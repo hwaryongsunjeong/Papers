@@ -7,8 +7,11 @@ import re
 ROOT = Path(__file__).resolve().parent.parent
 SKILL_NAMES = [
     "back-to-design",
+    "check",
     "compare",
     "finish",
+    "gpt-review",
+    "leash",
     "lesson",
     "log",
     "parallel",
@@ -17,16 +20,23 @@ SKILL_NAMES = [
     "refine",
     "retry",
     "seq",
+    "unleash",
     "verify",
 ]
 MANUAL_ONLY = {
     "back-to-design",
+    "check",
     "compare",
+    "finish",
+    "gpt-review",
+    "leash",
     "parallel",
     "pick",
     "refine",
     "retry",
     "seq",
+    "unleash",
+    "verify",
 }
 
 

@@ -12,7 +12,7 @@ argument-hint: "<주제>"
 
 ```markdown
 # <주제>
-- 날짜 / 관련 이슈·PR:
+- 날짜 / 관련 PR:
 ## 배경
 ## 선택지
 ## 결정과 이유
@@ -20,5 +20,5 @@ argument-hint: "<주제>"
 ```
 
 2. 사실만 쓴다. 확실하지 않은 내용은 "불확실"로 표시한다.
-3. 되돌리기 어려운 결정이면 ADR(`tracks/fullstack/docs/adr/ADR-<이슈번호>-<slug>.md`)도 필요하다고 알린다.
+3. 되돌리기 어려운 결정이면 ADR(`tracks/fullstack/docs/adr/ADR-<YYYYMMDD>-<slug>.md`)도 필요하다고 알린다.
 4. 커밋 전에 초안을 사람에게 보여준다.

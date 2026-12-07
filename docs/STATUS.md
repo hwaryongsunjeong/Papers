@@ -4,14 +4,15 @@
 
 ## 현재 상태
 
+- **기획서 v7 채택 (2026-12-07)**: [Papers 기획서 v7](product/Papers_기획서_v7.md)이 기준이다. 종이 동물 우체국 컨셉, 서비스팀·LAB팀 2부서, 직원·팀장·대표 3역할, 미니 LMS와 AI LAB 신설이 핵심이다. 현재 구현(회사·스페이스·다중 관리자 모델)과의 차이와 전환 전 결정 사항은 [v7 전환 현황](product/v7-transition.md)에 모았다. **전환 방식(기존 Identity·Document 수정 또는 대체), `apps/lms` 담당, ABSA 처리는 팀장 결정 대기**이며 결정 전에는 구현을 시작하지 않는다.
 - 로컬 MSA 레이아웃과 하네스 정비. [디렉토리 명세](../setting.md)와 [서비스 경계](SPEC.md)를 갱신했다.
 - 앱에는 서비스별 README가 있고 실행 가능한 스캐폴드는 준비 단계다. 공유 스키마 패키지는 유지한다.
 
 | 트랙 | 상태와 다음 작업 | 상세 |
 |---|---|---|
-| fullstack | 웹·Identity·Document 시작점과 연동 예시 준비 | [STATUS](../tracks/fullstack/docs/STATUS.md) |
-| infra | 인프라와 RAG 인덱싱 실행 단위 설계 | [STATUS](../tracks/infra/docs/STATUS.md) |
+| fullstack | 기존 웹·Identity·Document 구현을 v7 모델로 전환할 준비 (전환 방식 결정 대기). 미니 LMS·학습 로그·AI LAB은 신규 | [STATUS](../tracks/fullstack/docs/STATUS.md) |
+| infra | 인프라와 RAG 인덱싱 실행 단위 설계. 미니 LMS 배포 단위 추가 검토, ABSA GPU 쿼터 산정은 보류 | [STATUS](../tracks/infra/docs/STATUS.md) |
 | security | RAG 검색·권한 재검증 계약 협의 | [STATUS](../tracks/security/docs/STATUS.md) |
-| ML | ABSA 대시보드·주간 보고서 및 학습·서빙 연동 협의 | [STATUS](../tracks/ml/docs/STATUS.md) |
+| ML | v7에 ML 항목 없음(ABSA 보류). AI LAB 모델 후보·점수 기준 협의는 미정 | [STATUS](../tracks/ml/docs/STATUS.md) |
 
-GitHub Projects가 티켓 상태의 기준이다. 로컬 파일 변경과 원격 티켓·라벨 등록은 각각 확인한다.
+티켓(GitHub Issues·Projects·라벨)은 쓰지 않는다. 진행 상황의 기준은 트랙 STATUS와 `main`의 PR·커밋 이력이다. 코드 검증(검사·리뷰·독립 검증)은 `/check`, `/gpt-review`, `/verify` 스킬로만 실행한다.

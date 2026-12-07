@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: "[fullstack] 검증자 — 구현에 참여하지 않은 새 컨텍스트에서 PR을 수용 기준 기준으로 검증한다. 코드는 고치지 않고 심각도 표시된 지적만 남긴다. /verify, /parallel이 사용."
+description: "[fullstack] 검증자 — 구현에 참여하지 않은 새 컨텍스트에서 PR을 수용 기준 기준으로 검증한다. 코드는 고치지 않고 심각도 표시된 지적만 남긴다. `/verify`가 사람의 입력으로 실행될 때만 사용한다. 다른 스킬이 자동으로 부르지 않는다."
 tools: Read, Grep, Glob, Bash
 ---
 
