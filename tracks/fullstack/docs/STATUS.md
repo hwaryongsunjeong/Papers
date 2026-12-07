@@ -1,5 +1,14 @@
 # fullstack STATUS
 
+## 2026-12-07 v7 화면 B묶음: 인증 (`/seq`)
+
+- [작업 목록](design/2026-12-07-v7-frontend-tasks.md)의 B4~B6을 구현했다. 화면 단계라 모두 목 동작이며 API 호출은 없다.
+- B4 로그인: 이메일 대신 아이디 입력, 실패 문구 "아이디 또는 비밀번호가 맞지 않아요.", 가입·비밀번호 찾기 링크와 "로그인 상태 유지" 제거, 하단 "비밀번호를 잊으셨나요? 운영팀에게 문의하세요." 문구. 초대·재설정 쿼리 처리는 Login에서 뺐다(해당 라우트는 URL로만 남음). 목 계정(`features/auth/model/mockAccounts.ts`): `ceo`, `service-lead`, `service-staff`, `lab-lead`, `lab-staff`, `new-staff`(임시 비밀번호 상태). 비밀번호는 검사하지 않으며 코드에 두지 않았다. 로그인하면 프리뷰 신원이 그 계정의 역할·부서로 바뀐다.
+- B5 비밀번호 변경 `/change-password`: 현재·새·확인 입력, 규칙(8자 이상, 영문·숫자·특수문자, 임시 비밀번호와 다름, 확인 일치)은 `passwordRule.ts`. 성공하면 `must-change-password` 프리뷰 상태를 해제하고 홈으로 간다.
+- B6 가드: `(workspace)` 레이아웃의 `RouteGuard`가 임시 비밀번호 상태면 `/change-password`로, 역할·부서 밖 경로(`canAccess`)면 홈으로 보내고 셸 토스트 "접근 권한이 없어요."를 2.5초 띄운다. 하이드레이션 첫 렌더(서버 기본 신원)에서는 판단하지 않는다. `(auth)`·`(public)` 등 다른 라우트 그룹에는 비밀번호 가드가 없다.
+- 서버 모드(`NEXT_PUBLIC_API_MODE=server`)에서도 로그인은 목으로 동작한다. 서버 연동 때 Identity API(아이디 로그인, `must_change_password`)와 함께 다시 연결해야 하며 계약 변경이라 ADR 대상이다.
+- 실행한 것: 관련 단위 테스트 8개 파일 49개 통과(새 테스트: `passwordRule`, `mockAccounts`, `access`, 로그인 화면), 변경 파일 prettier 서식 적용, 개발 서버에서 `/login`, `/change-password` 응답 확인. format/lint/typecheck/build 전체 검사와 브라우저 상호작용 확인은 하지 않았다(`/check`로 별도 실행).
+
 ## 2026-12-07 v7 화면 A묶음: 공통 기반 (`/seq`)
 
 - [작업 목록](design/2026-12-07-v7-frontend-tasks.md)의 A1~A3을 구현했다. 범위는 화면뿐이며 API·DB·서버 연동은 없다.
