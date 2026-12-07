@@ -91,6 +91,10 @@ export type ProductData = {
 const ProductContext = createContext<ProductData | null>(null);
 export const useProduct = () => useContext(ProductContext);
 
+// DEFAULT: 기획서 v7 화면 단계에서는 백엔드 없이 목 데이터로 모든 화면을 연다.
+// 서버를 연결하는 작업에서 NEXT_PUBLIC_API_MODE=server 로 켜거나 기본값을 바꾼다.
+const screenOnly = () => process.env.NEXT_PUBLIC_API_MODE !== 'server';
+
 // Only explicit reference routes use browser fixtures. Normal product routes
 // never fall back to preview data after an API error or an anonymous response.
 export function ProductProvider({ children }: { children: ReactNode }) {
@@ -101,6 +105,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     : undefined;
   const preview =
     path.startsWith('/preview/') ||
+    screenOnly() ||
     params.get('preview') === '1' ||
     (!!requestedSpace &&
       [

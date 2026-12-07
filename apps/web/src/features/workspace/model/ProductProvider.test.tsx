@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ProductProvider } from './ProductProvider';
 import { Dashboard } from '@/features/home/components/Dashboard';
 import type { Account } from '@/lib/api/client';
@@ -67,6 +67,17 @@ const render = (children = <p>앱 화면</p>) =>
 beforeEach(() => {
   state.path = '/';
   state.account = anonymous;
+  // 기존 테스트는 서버 연동 모드를 검사한다. 화면 단계 기본값은 아래 별도 테스트에서 확인한다.
+  vi.stubEnv('NEXT_PUBLIC_API_MODE', 'server');
+});
+afterEach(() => vi.unstubAllEnvs());
+
+it('화면 단계 기본값에서는 세션 없이도 화면을 그대로 보여준다', () => {
+  vi.unstubAllEnvs();
+  state.account = undefined;
+  const html = render();
+  expect(html).toContain('앱 화면');
+  expect(html).not.toContain('서비스에 연결할 수 없습니다');
 });
 
 it('로그아웃 상태의 / 는 랜딩을 보여주고 로그인으로 연결한다', () => {

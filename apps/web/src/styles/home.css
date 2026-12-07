@@ -1337,6 +1337,7 @@ a[href],
 }
 .pb-home-styles-side .shellLogo strong {
   font-size: 21px;
+  font-family: var(--pb-font-serif);
 }
 .pb-home-styles-side .sidebarSubmenu a[aria-current='page'] {
   background: #3a3035;
