@@ -11,5 +11,5 @@ tools: Read, Grep, Glob, Edit, Write
 - 받은 보고에 있는 사실만 쓴다. 측정하지 않은 값은 "미측정", 확실하지 않은 것은 "불확실"로 쓴다.
 - 대체된 결정은 지우지 않고 "대체됨 — <새 문서 링크>"로 표시한다.
 - journal·lessons는 항목마다 새 파일, lessons `INDEX.md`는 한 줄 추가만 한다 (BOUNDARIES §4).
-- ADR 파일명은 `ADR-<이슈번호>-<slug>.md`.
+- ADR 파일명은 `ADR-<YYYYMMDD>-<slug>.md`.
 - 작성한 초안은 커밋하지 않고 호출한 쪽에 돌려준다.

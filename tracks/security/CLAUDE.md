@@ -4,7 +4,7 @@
 
 ## 담당 범위
 
-- 라벨 `security` — `apps/rag/search/**`, `sc-test/**`, `tracks/security/**`
+- 트랙 `security` — `apps/rag/search/**`, `sc-test/**`, `tracks/security/**`
 
 ## 보완 규칙
 

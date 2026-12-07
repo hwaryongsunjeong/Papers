@@ -1,5 +1,7 @@
 # Document API
 
+> **기획서 v7 전환 예정**: v7은 5단계 칸반(작성중→작성완료→검토대기→검토중→확정), 문서 종류 4개(`general`/`lms_summary`/`lms_parent`/`lab_report`), 부서 단위 열람과 대표의 승인된 문서 조회, 팀장 본인 문서 자기 승인으로 바꾼다. 작성자·리뷰어·참조자 ACL과 지정 리뷰어 방식은 대체 대상이다. 아래 설명은 현재 구현 기준이며, 전환 전까지의 동작이다. 기준은 [기획서 v7](../../docs/product/Papers_기획서_v7.md), 차이는 [v7 전환 현황](../../docs/product/v7-transition.md).
+
 NestJS / MySQL `document`. 템플릿·블록·문서·참조자·댓글·검토 및 감사 이력을 소유한다. Identity 테이블을 직접 읽거나 교차 스키마 FK/JOIN을 사용하지 않는다. Identity의 사용자용 조회 API에 요청 세션을 전달해 현재 사용자와 구성원 사실을 확인하고, Document에서 문서 권한을 결정한다. Identity 장애 시 권한을 추정하지 않고 503을 반환한다.
 
 실행은 [Identity 로컬 런처](../identity/README.md)를 따른다. 개별 실행은 `DOCUMENT_DB_HOST/PORT/NAME/USER/PASSWORD`, `IDENTITY_URL`, `WEB_ORIGIN`, 선택적인 `DOCUMENT_DB_CA`를 실행 환경에 제공하고 `pnpm --filter @papers/document migrate`, `seed`, `start` 순서로 진행한다.

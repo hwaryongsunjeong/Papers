@@ -26,7 +26,7 @@ description: 모드 변환
         source_path = Path(__file__).parent / "skills" / "finish" / "SKILL.md"
         converted = convert("finish", source_path.read_text(encoding="utf-8"))
         self.assertIn("tracks/fullstack/docs/lessons/INDEX.md", converted)
-        self.assertIn("workflow.md §11의 리뷰 대상", converted)
+        self.assertIn("검증 규칙(§6)", converted)
 
     def test_preserves_quoted_description(self):
         source = '---\nname: finish\ndescription: "[fullstack] /finish 실행"\n---\n'

@@ -11,7 +11,8 @@
 | Document API | 풀스택 | `apps/document/` | README만 있다. 테스트·빌드 명령, Dockerfile·컨텍스트, 공유 패키지 의존성, ECR 대상 확인 필요. |
 | RAG API | 풀스택, 검색 로직은 보안 | `apps/rag/api/`, `apps/rag/search/` | 실행 코드가 없다. API와 검색 모듈의 빌드 관계, 테스트·빌드 명령, Dockerfile·컨텍스트, ECR 대상은 양 담당자와 확인한다. |
 | RAG 인덱서 | 인프라 | `apps/rag/indexer/` | 실행 코드가 없다. 테스트·빌드 명령, Dockerfile·컨텍스트, 의존성과 ECR 대상 확인 필요. |
-| ABSA API 및 배치 | ML | `apps/absa/` | README만 있다. 실제 배포 단위, 테스트·빌드 명령, Dockerfile·컨텍스트, 의존성과 ECR 대상은 ML 담당과 확인한다. |
+| 미니 LMS | 미정(기본 풀스택) | `apps/lms/` | [기획서 v7](../../docs/product/Papers_기획서_v7.md)의 별도 웹 앱이다. README만 있으며 스택·테스트·빌드 명령·Dockerfile·ECR 대상은 담당이 정해진 뒤 확인한다. |
+| ABSA API 및 배치 | ML | `apps/absa/` | v7에 언급이 없어 보류 상태다. README만 있다. 실제 배포 단위, 테스트·빌드 명령, Dockerfile·컨텍스트, 의존성과 ECR 대상은 ML 담당과 확인한다. |
 
 현재 `packages/schemas/`에는 `format`, `lint`, `typecheck`, `test`, `build` 스크립트가 있다. 루트 `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`은 웹 검사의 공통 입력이다. 현재 웹 package에는 `@papers/schemas` workspace 의존성이 선언돼 있지 않으며, 향후 추가되면 영향 경로를 다시 확인한다. 공유 패키지는 컨테이너 배포 단위로 간주하지 않는다. 웹 package에는 `pnpm --filter @papers/web`의 각 스크립트가 정의돼 있다. 2026-12-02 풀스택이 사용하는 Node.js `26.13.1`과 pnpm `10.33.2`로 격리된 checkout에서 frozen lockfile 설치 후 다섯 명령을 모두 실행해 성공했다. 의존성 설치는 `--ignore-scripts`로 수행했다.
 

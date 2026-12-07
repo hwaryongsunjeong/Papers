@@ -102,7 +102,8 @@ G7 → G8 → G9는 공개 진입 경로다. G6과 C5–C7은 DNS 승인 전에�
 | Document API | `apps/document/` | API 검사·빌드, 공유 스키마와 연동 계약, 배포와 DB 변경의 순서 |
 | RAG API | `apps/rag/api/` | 런타임과 검사·빌드 명령, `apps/rag/search/` 연동과 포함 경로 |
 | RAG 인덱서 | `apps/rag/indexer/` | 별도 워커 이미지와 처리·재시도 테스트, 큐 연동의 검증 방법 |
-| ABSA API | `apps/absa/` | API 검사·빌드, 실제 분리할 배치·수집 실행 단위와 의존성 |
+| 미니 LMS | `apps/lms/` | 기획서 v7의 별도 웹 앱. 스택·담당 미정 `[설계 필요]`이므로 정해진 뒤 검사·빌드·이미지 입력 확인 |
+| ABSA API | `apps/absa/` | v7 기획서에 없어 보류. 재개 시 API 검사·빌드, 실제 분리할 배치·수집 실행 단위와 의존성 |
 
 각 행에서 실제 실행 스크립트와 Dockerfile 경로, 게시할 ECR 저장소와 GitOps 배포 대상을 확인한다. 서비스 간 CI 코드 재사용 여부는 이 조건이 두 개 이상에서 같을 때 결정한다.
 
@@ -128,4 +129,4 @@ G7 → G8 → G9는 공개 진입 경로다. G6과 C5–C7은 DNS 승인 전에�
 4. **실제 서비스 운용** · 준비된 서비스별 배포, CPU 증설·노드 교체, Ambient 기본 검증. 승인 뒤 CloudFront·NLB·Istio 외부 경로 포함.
 5. **지속 운영** · 장애 인수와 증거 보관, 비용/권한/버전 관리 및 재배포 복구를 검증. 별도 운영 환경과 추가 자동화는 팀 요구에 따라 적용.
 
-`develop` 대상 PR, 이슈 라벨의 변경 범위, 팀장 확인과 ADR, 트랙 STATUS 갱신을 해당 작업에서 적용한다. `.github/**`의 서비스별 CI 설정 변경에는 현재 하네스 경계를 적용한다. 이 파일은 순서 중심의 설계 백로그로 사용한다. [티켓 양식](../../../docs/conventions/TICKET.md) · [브랜치 규칙](../../../docs/conventions/BRANCH_STRATEGY.md)
+`develop` 대상 PR, 트랙별 변경 범위, 팀장 확인과 ADR, 트랙 STATUS 갱신을 해당 작업에서 적용한다. `.github/**`의 서비스별 CI 설정 변경에는 현재 하네스 경계를 적용한다. 이 파일은 순서 중심의 설계 백로그로 사용한다. [브랜치 규칙](../../../docs/conventions/BRANCH_STRATEGY.md)

@@ -4,7 +4,7 @@
 
 ## 담당 범위
 
-- 라벨 `infra` — `infra/**`, `apps/rag/indexer/**`, `tracks/infra/**`
+- 트랙 `infra` — `infra/**`, `apps/rag/indexer/**`, `tracks/infra/**`
 
 ## 보완 규칙
 
