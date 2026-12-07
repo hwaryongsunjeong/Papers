@@ -245,7 +245,7 @@ function PreviewReports({
               {compare
                 ? '서로 다른 주차의 유저 반응을 나란히 비교해요.'
                 : id
-                  ? `${week === 1 ? '10/31' : '11/' + (week * 7 - 7)}–${weekDate(week)} 수집 · ${weekDate(week)}(금) 18:00 생성 · 스페이스 전원에게 전달 · 읽음 5/8`
+                  ? `${week === 1 ? '10/31' : '11/' + (week * 7 - 7)}–${weekDate(week)} 수집 · ${weekDate(week)}(금) 18:00 생성 · 부서 전원에게 전달 · 읽음 5/8`
                   : '팀이 공유한 문서와 유저 반응 보고서를 한곳에서 확인하세요.'}
             </p>
           </div>
@@ -310,14 +310,14 @@ function PreviewReports({
                   주차 비교
                 </Link>
                 <OptionSelect
-                  label="스페이스 필터"
+                  label="부서 필터"
                   value={spaceFilter}
                   onChange={(value) => {
                     setSpaceFilter(value);
                     setPage(1);
                   }}
                   options={[
-                    { value: 'all', label: '모든 스페이스' },
+                    { value: 'all', label: '모든 부서' },
                     ...Array.from(
                       new Set(allRows.map((row) => row.spaceId)),
                     ).map((value) => ({ value, label: sampleName(value) })),

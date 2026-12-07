@@ -75,7 +75,7 @@ export function CalendarPage({
       return;
     }
     if (!draft.spaceId) {
-      setError('스페이스를 선택해 주세요.');
+      setError('부서를 선택해 주세요.');
       return;
     }
     setBusy(true);
@@ -326,7 +326,7 @@ export function CalendarPage({
                 </select>
               </label>
               <label>
-                스페이스·대상
+                부서·대상
                 {product ? (
                   <select
                     required
@@ -336,7 +336,7 @@ export function CalendarPage({
                       setDraft({ ...draft, spaceId: e.target.value })
                     }
                   >
-                    <option value="">스페이스 선택</option>
+                    <option value="">부서 선택</option>
                     {product.spaces.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name}

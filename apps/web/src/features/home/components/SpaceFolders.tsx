@@ -129,8 +129,8 @@ export function SpaceFolders({
               {noCompany
                 ? '아직 소속된 회사가 없어요'
                 : canCreate
-                  ? '스페이스를 생성하세요'
-                  : '참여 중인 스페이스가 없어요'}
+                  ? '부서를 생성하세요'
+                  : '참여 중인 부서가 없어요'}
             </h2>
             {noCompany ? (
               <Link href="/onboarding/company">
@@ -140,11 +140,11 @@ export function SpaceFolders({
             ) : canCreate ? (
               <Link href="/spaces/new">
                 <Plus size={14} />
-                스페이스 만들기
+                부서 만들기
               </Link>
             ) : (
               <p className="mt-4 text-sm text-muted-foreground">
-                회사 관리자에게 스페이스 참여를 요청해 주세요.
+                회사 관리자에게 부서 참여를 요청해 주세요.
               </p>
             )}
           </div>

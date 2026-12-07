@@ -7,15 +7,15 @@ import '@/styles/marketing-pages.css';
 const articles = [
   {
     category: '시작하기',
-    title: '우리 팀의 첫 스페이스',
+    title: '우리 팀의 첫 부서',
     body: '프로젝트와 사람을 한 공간에 모으는 첫 단계예요.',
     steps: [
-      '회사에서 스페이스 만들기를 선택하세요.',
+      '회사에서 부서 만들기를 선택하세요.',
       '이름과 아이콘을 설정해요. 이미지를 올리면 색상 선택이 잠겨요.',
       '게임 연결은 선택이에요. 생성 후 팀원을 초대하세요.',
     ],
     href: '/spaces/new',
-    cta: '스페이스 만들기',
+    cta: '부서 만들기',
   },
   {
     category: '문서 작성',
@@ -140,7 +140,7 @@ export function Guide() {
           <input
             type="search"
             aria-label="가이드 검색"
-            placeholder="템플릿, 댓글, 스페이스…"
+            placeholder="템플릿, 댓글, 부서…"
             value={q}
             onChange={(e) => Q(e.target.value)}
           />

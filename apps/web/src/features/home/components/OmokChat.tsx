@@ -254,8 +254,8 @@ function ConnectedOmokChat({
             <div className="omokSearchTips">
               <strong>이렇게 검색해 보세요</strong>
               <p>
-                문서 제목의 일부나 업무 키워드를 입력하고, 스페이스와 문서
-                상태로 범위를 좁혀보세요.
+                문서 제목의 일부나 업무 키워드를 입력하고, 부서와 문서 상태로
+                범위를 좁혀보세요.
               </p>
               <p>내 계정에 허용된 문서와 정보만 표시돼요.</p>
             </div>

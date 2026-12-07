@@ -40,7 +40,7 @@ export function SettingsEntry({
   return (
     <main className="mx-auto max-w-xl space-y-5 p-8">
       <h1 className="text-2xl font-bold">
-        {space ? '스페이스 설정' : '내 프로필'}
+        {space ? '부서 설정' : '내 프로필'}
       </h1>
       {error ? (
         <>
@@ -55,7 +55,7 @@ export function SettingsEntry({
         </p>
       )}
       <Link className="block text-primary underline" href="/">
-        워크스페이스로 이동
+        부서로 이동
       </Link>
     </main>
   );
@@ -91,7 +91,7 @@ function SettingsLoader({
           <Button onClick={() => void query.refetch()}>다시 연결</Button>
         )}
         <Link href="/" className="block text-primary">
-          워크스페이스로
+          부서로
         </Link>
       </main>
     );
