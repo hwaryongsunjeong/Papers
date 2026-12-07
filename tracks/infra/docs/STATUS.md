@@ -2,6 +2,8 @@
 
 ## 현재 상태
 
+- 2026-12-07 [기획서 v7](../../../docs/product/Papers_기획서_v7.md) 채택: 배포 단위에 미니 LMS(`apps/lms`)가 추가되고 ABSA는 보류된다. 아키텍처 v0.1의 Steam·ABSA 내용은 서비스 목록 재확정 때 갱신한다. 문서만 수정했고 Terraform·AWS 변경은 없다. [v7 전환 현황](../../../docs/product/v7-transition.md)
+
 - EKS 작업 브랜치에 foundation의 IAM·Velero 버킷·종료/재기동 Step Functions, cluster의 EKS·CPU 노드·관리형 애드온, platform의 Helm release·root Application과 복원 Job을 준비했다. 세 Terraform root의 구문 검증과 백업·복원·상태 기계 모의 검사를 통과했다. AWS 권한·CodeBuild 설정, 실제 plan·apply와 백업·복구 전체 경로는 미검증이므로 관련 이슈는 열린 상태다. 기존 IAM 사용자 네 명은 `eks_developer_user_names` 입력으로 지정한다.
 
 - [인프라 저장소 목표 구조](../../../infra/README.md)와 영역별 역할 문서화 (#32)
