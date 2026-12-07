@@ -1,108 +1,87 @@
 'use client';
-import { api, type Account } from '@/lib/api/client';
-import { useSession } from '@/features/auth/api/session';
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
 import {
   AuthBrand,
-  AuthToast,
   PasswordInput,
-  emailError,
 } from '@/features/auth/components/AuthControls';
-
+import { loginFailedText, mockLogin } from '@/features/auth/model/mockAccounts';
+import { useMustChangePassword } from '@/features/auth/model/useMustChangePassword';
+import { useStored } from '@/features/workspace/model/useStored';
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { FormField } from '@/components/common/FormField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/common/Checkbox';
-import { TextLink } from '@/components/common/TextLink';
 
 const subscribe = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
+const requiredText = {
+  loginId: '아이디를 입력해 주세요.',
+  password: '비밀번호를 입력해 주세요.',
+} as const;
 
 export function Login({
   preview,
-  invitation,
-  adminInvitation,
-  resetPreview = false,
 }: {
   preview?: 'invalid' | 'loading' | 'server';
-  invitation?: string;
-  adminInvitation?: string;
-  resetPreview?: boolean;
 }) {
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const router = useRouter();
-  const session = useSession(false);
-  const [serverError, setServerError] = useState('');
+  const [, setIdentity] = useStored<unknown>('preview-identity', null);
+  const [, setMustChange] = useMustChangePassword();
   const [errors, setErrors] = useState({
-    email: preview === 'invalid' ? '이메일 주소를 확인해 주세요.' : '',
+    loginId: preview === 'invalid' ? requiredText.loginId : '',
     password: '',
   });
   const [busy, setBusy] = useState(preview === 'loading');
   const [failed, setFailed] = useState(preview === 'server');
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const form = event.currentTarget;
-    const email = form.elements.namedItem('email') as HTMLInputElement;
+    const loginId = form.elements.namedItem('loginId') as HTMLInputElement;
     const password = form.elements.namedItem('password') as HTMLInputElement;
     const next = {
-      email: emailError(email.value),
-      password: password.value ? '' : '비밀번호를 입력해 주세요.',
+      loginId: loginId.value.trim() ? '' : requiredText.loginId,
+      password: password.value ? '' : requiredText.password,
     };
     setErrors(next);
     setFailed(false);
-    if (next.email || next.password) {
-      (next.email ? email : password).focus();
+    if (next.loginId || next.password) {
+      (next.loginId ? loginId : password).focus();
+      return;
+    }
+    if (preview) {
+      setFailed(true);
+      return;
+    }
+    // DEFAULT: 화면 단계라 목 계정으로만 로그인한다 (mockAccounts.ts).
+    const result = mockLogin(loginId.value);
+    password.value = '';
+    if (!result.ok) {
+      setFailed(true);
+      loginId.focus();
       return;
     }
     setBusy(true);
-    setServerError('');
-    try {
-      if (preview) {
-        if (preview === 'server' || preview === 'invalid') setFailed(true);
-        return;
-      }
-      const current = await api<Account>('identity', '/auth/me');
-      await api('identity', '/auth/login', {
-        method: 'POST',
-        csrf: current.csrfToken,
-        body: { email: email.value.trim(), password: password.value },
-      });
-      await session.refresh();
-      password.value = '';
-      router.push(
-        adminInvitation
-          ? '/admin-invite/' + encodeURIComponent(adminInvitation)
-          : invitation
-            ? '/invite/' + encodeURIComponent(invitation)
-            : '/',
-      );
-    } catch (error) {
-      setServerError(
-        error instanceof Error
-          ? error.message
-          : '로그인하지 못했어요. 다시 시도해 주세요.',
-      );
-    } finally {
-      setBusy(false);
-    }
+    setIdentity(result.identity);
+    setMustChange(result.mustChangePassword);
+    router.push(result.mustChangePassword ? '/change-password' : '/');
   }
   return (
     <Layout>
       <Panel>
         <h2>
           <span>
-            게임사 보고서,
+            쓰고, 검토하고,
             <br />
-            오목이와 함께 써요
+            확정해서 보내요
           </span>
         </h2>
         <p>
           <span>
-            작성부터 검토, 매주 금요일 유저 반응 보고까지 한 곳에서 이어져요.
+            종이 동물 친구들이 운영하는 Papers 우체국이 문서 작업을 도와요.
           </span>
         </p>
       </Panel>
@@ -116,39 +95,36 @@ export function Login({
           <header>
             <AuthBrand />
             <h1>다시 만나서 반가워요</h1>
-            <p>회사 이메일로 로그인해 주세요.</p>
+            <p>발급받은 아이디로 로그인해 주세요.</p>
           </header>
-          {serverError && (
-            <p className="pb-login-login-errortext" role="alert">
-              {serverError}
-            </p>
-          )}
           {failed && (
             <p className="pb-login-login-errortext" role="alert">
-              이메일 또는 비밀번호가 맞지 않아요
+              {loginFailedText}
             </p>
           )}
-          {(['email', 'password'] as const).map((id) => {
+          {(['loginId', 'password'] as const).map((id) => {
             const Control = id === 'password' ? PasswordInput : Input;
             return (
               <FormField
                 key={id}
                 id={id}
-                label={id === 'email' ? '이메일' : '비밀번호'}
+                label={id === 'loginId' ? '아이디' : '비밀번호'}
                 error={errors[id]}
               >
                 <Control
                   id={id}
                   name={id}
-                  type={id}
+                  type={id === 'password' ? 'password' : 'text'}
                   disabled={!ready || busy}
                   required
+                  autoCapitalize="none"
+                  spellCheck={false}
                   autoComplete={
-                    id === 'email' ? 'username' : 'current-password'
+                    id === 'loginId' ? 'username' : 'current-password'
                   }
                   placeholder={
-                    id === 'email'
-                      ? 'name@company.com'
+                    id === 'loginId'
+                      ? '아이디를 입력하세요'
                       : '비밀번호를 입력하세요'
                   }
                   aria-invalid={!!errors[id]}
@@ -156,12 +132,7 @@ export function Login({
                   onBlur={(e) =>
                     setErrors((old) => ({
                       ...old,
-                      [id]:
-                        id === 'email'
-                          ? emailError(e.target.value)
-                          : e.target.value
-                            ? ''
-                            : '비밀번호를 입력해 주세요.',
+                      [id]: e.target.value.trim() ? '' : requiredText[id],
                     }))
                   }
                   onChange={() => {
@@ -172,10 +143,6 @@ export function Login({
               </FormField>
             );
           })}
-          <div className="pb-login-login-options">
-            <Checkbox label="로그인 상태 유지" defaultChecked />
-            <TextLink href="/forgot-password">비밀번호를 잊으셨나요?</TextLink>
-          </div>
           <Button type="submit" disabled={!ready || busy} aria-busy={busy}>
             {busy ? (
               <>
@@ -185,13 +152,8 @@ export function Login({
               '로그인'
             )}
           </Button>
-          <footer>
-            아직 계정이 없나요? <TextLink href="/signup">회원가입</TextLink>
-          </footer>
+          <footer>비밀번호를 잊으셨나요? 운영팀에게 문의하세요.</footer>
         </form>
-        {resetPreview && (
-          <AuthToast message="이메일과 비밀번호를 입력해 로그인해 주세요." />
-        )}
       </Right>
     </Layout>
   );
