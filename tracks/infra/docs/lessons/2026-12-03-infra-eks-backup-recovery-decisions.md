@@ -1,5 +1,7 @@
 # EKS 종료와 복구 설계 결정
 
+> **OUTDATED — 당시 논의 기록.** 현재의 제품 모델·배포 및 복구 기준은 [v8 인프라 아키텍처](../architecture-v8.md)와 [SPEC](../../../../docs/SPEC.md)을 따른다.
+
 - EKS 종료·재생성의 번거로움을 줄이기 위해 Velero와 EBS CSI 스냅샷 기반 복구를 검토한다. PVC와 워크로드 선언은 Kubernetes/GitOps 경계를 유지한다. Velero는 Terraform Helm, VolumeSnapshotClass와 Restore Application은 Argo CD, EBS CSI와 Snapshot Controller는 Terraform 관리형 애드온으로 계획한다.
 - Velero 백업 저장용 S3 버킷은 EKS의 cluster 범위와 별개인 foundation Terraform으로 관리한다. 백업 보관 기간은 7일이며 평상시 예약 백업은 사용하지 않는다.
 - 전체 namespace의 PVC와 관련 PV 및 볼륨 데이터를 백업 대상으로 한다. PV는 cluster 범위이므로 Velero 리소스 필터와 CSI snapshot 연관 리소스 포함 여부를 구현 시 검증한다. Kubernetes Secret은 백업에서 제외하고 ESO가 관리하는 Secret은 외부 원본에서 재생성한다. ESO가 관리하지 않는 Secret의 원본과 재생성 경로는 별도로 확인한다.

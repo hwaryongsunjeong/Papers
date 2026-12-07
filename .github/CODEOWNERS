@@ -21,7 +21,7 @@
 /tracks/*/CLAUDE.md        @maru-dev4905
 /tracks/fullstack/docs/workflow.md         @maru-dev4905
 /tracks/fullstack/docs/test-agent-rules.md @maru-dev4905
-/apps/rag/README.md        @maru-dev4905
-/apps/rag/package.json     @maru-dev4905
-/apps/rag/pyproject.toml   @maru-dev4905
-/apps/rag/Makefile         @maru-dev4905
+/apps/omoki/README.md        @maru-dev4905
+/apps/omoki/package.json     @maru-dev4905
+/apps/omoki/pyproject.toml   @maru-dev4905
+/apps/omoki/Makefile         @maru-dev4905

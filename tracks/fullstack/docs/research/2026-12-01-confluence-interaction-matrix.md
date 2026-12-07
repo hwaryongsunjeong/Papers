@@ -37,4 +37,4 @@
 - REA 블록·2단·체크·펼치기 상태: `ev_72e634d48fabaebb7c73f2990efe42e5ee03d4cff1d7b018ffaac42f4fc8b025`.
 - 원본 상태 캡처: `/tmp/pb-reference-interactions/01-template-default.png`부터 `25-expand-open.png`까지 생성된 파일. 누락된 번호는 파일 존재 기준으로 확인한다.
 - Papers 상태 캡처: `/tmp/pb-library-final`, `/tmp/pb-block-controls`, `/tmp/pb-04-write*-1920.png` 및 `390.png`.
-- 저장소 회귀 검사: `apps/web/scripts/check-template-dialog.mjs`. Playwright가 설치된 실행 환경에서 `NODE_PATH`를 지정하고 `PB_UI_URL`로 서버를 선택한다. 현재 테스트는 실제 서비스 API 연동이나 동시 편집을 검증하지 않는다.
+- 저장소 회귀 검사: `apps/papers_web/scripts/check-template-dialog.mjs`. Playwright가 설치된 실행 환경에서 `NODE_PATH`를 지정하고 `PB_UI_URL`로 서버를 선택한다. 현재 테스트는 실제 서비스 API 연동이나 동시 편집을 검증하지 않는다.

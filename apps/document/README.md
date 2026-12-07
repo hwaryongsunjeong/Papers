@@ -1,18 +1,32 @@
 # Document API
 
-> **기획서 v7 전환 예정**: v7은 5단계 칸반(작성중→작성완료→검토대기→검토중→확정), 문서 종류 4개(`general`/`lms_summary`/`lms_parent`/`lab_report`), 부서 단위 열람과 대표의 승인된 문서 조회, 팀장 본인 문서 자기 승인으로 바꾼다. 작성자·리뷰어·참조자 ACL과 지정 리뷰어 방식은 대체 대상이다. 아래 설명은 현재 구현 기준이며, 전환 전까지의 동작이다. 기준은 [기획서 v7](../../docs/product/Papers_기획서_v7.md), 차이는 [v7 전환 현황](../../docs/product/v7-transition.md).
+> **현재 기준:** [기획서 v8](../../docs/product/Papers_기획서_v8.md)과 [SPEC](../../docs/SPEC.md). 아래 확정 사항은 목표이며 v8 구현 완료를 뜻하지 않는다. 기존 구현 안내는 `OUTDATED`로 표시한다.
+
+## 현재 결정 사항
+
+Document는 일반 문서·정형 문서·AI Lab 결과 보고서, 대시보드용 학습 로그 사본과 학부모 메일 발송을 소유한다. 같은 부서의 팀장·팀원은 승인 여부와 관계없이 문서를 조회하며, 대표는 승인된 전체 문서만 조회한다. 팀장은 자기 문서를 승인할 수 있고 정형 문서는 생성 즉시 승인된다.
+
+LMS 원본 로그는 Outbox → SNS → SQS로 받아 자체 MySQL 스키마에 사본을 저장한다. 문서 생성·변경도 Outbox → SNS → SQS로 오목이에 전달한다. 이벤트 실패는 DLQ를 사용하고 상세 계약과 재처리 정책은 풀스택이 설계한다. Identity 확인 실패 시 문서 조회·변경을 거부한다. 학부모 메일은 발송 직전 LMS에서 현재 동의를 확인하고, 미동의는 발송 차단·안내, 일시적 확인·발송 오류는 제한된 재시도 후 실패 안내로 처리한다.
+
+문서 내보내기는 반복 렌더링과 비공개 S3 산출물 재사용을 비교한다. 재사용 시 현재 문서 조회 권한을 확인하고 짧게 만료되는 presigned URL을 발급한다. [비교 실험 기준](../../tracks/infra/docs/architecture-v8.md#문서-내보내기-비교-실험)
+
+## OUTDATED — 기존 구현 및 실행 안내
+
+> 이 섹션부터 문서 끝까지는 기존 코드의 동작을 설명한다. v8 설계·권한·계약의 기준이 아니며 전환 중 참고 자료로만 사용한다.
+
+
 
 NestJS / MySQL `document`. 템플릿·블록·문서·참조자·댓글·검토 및 감사 이력을 소유한다. Identity 테이블을 직접 읽거나 교차 스키마 FK/JOIN을 사용하지 않는다. Identity의 사용자용 조회 API에 요청 세션을 전달해 현재 사용자와 구성원 사실을 확인하고, Document에서 문서 권한을 결정한다. Identity 장애 시 권한을 추정하지 않고 503을 반환한다.
 
 실행은 [Identity 로컬 런처](../identity/README.md)를 따른다. 개별 실행은 `DOCUMENT_DB_HOST/PORT/NAME/USER/PASSWORD`, `IDENTITY_URL`, `WEB_ORIGIN`, 선택적인 `DOCUMENT_DB_CA`를 실행 환경에 제공하고 `pnpm --filter @papers/document migrate`, `seed`, `start` 순서로 진행한다.
 
-## 공통
+## OUTDATED — 공통
 
 아래 접두사는 `/v1/spaces/:spaceId`. GET은 현재 스페이스 접근 권한을 요구한다. POST/PATCH/DELETE는 추가로 Origin과 세션에 연결된 CSRF 토큰을 확인한다. 목록은 `{items,nextCursor}`이고 `cursor`, `limit`(1–100, 기본 30), `q`, 카탈로그의 `category`를 받는다.
 
 내용은 `{schemaVersion:1,blocks:[...]}` 형식의 BlockNote JSON이다. 본문 문자열은 서버가 해당 JSON에서 파생하며 별도 클라이언트 body를 받지 않는다. 최대 800KB, 2,000개 최상위 블록, 블록 깊이 10 및 전체 값 깊이/개수 제한을 적용한다. 지원 블록 유형을 제한하고 링크·미디어 URL은 HTTP/HTTPS만 허용한다. 서버가 URL을 가져오거나 임의 HTML을 실행하지 않는다.
 
-## 카탈로그
+## OUTDATED — 카탈로그
 
 `/templates`, `/blocks`: GET 목록 / POST 작성.
 `/templates/:id`, `/blocks/:id`: GET 상세 / PATCH 수정 / DELETE 삭제.
@@ -21,7 +35,7 @@ NestJS / MySQL `document`. 템플릿·블록·문서·참조자·댓글·검토 
 
 `catalog.json`은 Papers가 작성한 프론트 양식을 구조화한 시드다. `pnpm --filter @papers/document catalog:generate`로 갱신할 수 있다. 선택 가능한 템플릿 54개·블록 43개를 포함한다. 자동 생성 전용 유저 반응 보고서는 제외한다. 시드는 안정된 ID를 사용하고 기존 항목을 덮어쓰지 않는다. 시드 수정은 별도 데이터 마이그레이션으로 적용해야 한다.
 
-## 문서
+## OUTDATED — 문서
 
 | 경로                            | 메서드     | 입력                                                                |
 | ------------------------------- | ---------- | ------------------------------------------------------------------- |
@@ -43,25 +57,25 @@ NestJS / MySQL `document`. 템플릿·블록·문서·참조자·댓글·검토 
 - 상태: `draft → review → approved/rejected`, `rejected → review`. 재요청 시 현재 반려 사유만 비우고 검토 이력은 보존한다.
 - 조회 후 변경 시 받은 `version`을 필수로 보내며 행 잠금과 버전 비교로 충돌을 409 처리한다. 무조건 덮어쓰기 옵션은 없다.
 - 댓글은 문서 접근 권한을 요구하고 작성자는 기존 댓글에 답글만 남길 수 있다. 답글 대상도 같은 문서에 속해야 한다.
-- 확정 SQL 상태와 검토 이력까지 구현했다. **S3 확정 스냅샷, Outbox/SNS·SQS 발행, RAG 공개, ABSA 연동은 아직 구현하지 않았다.** API의 approved가 검색 인덱싱·외부 전달 완료를 의미하지 않는다.
+- 확정 SQL 상태와 검토 이력까지 구현했다. **S3 스냅샷, Outbox/SNS·SQS 발행과 오목이 연동은 아직 구현하지 않았다. ABSA는 서비스 범위에서 삭제했다.** API의 approved가 검색 인덱싱·외부 전달 완료를 의미하지 않는다.
 
 오류 형식과 CSRF 부트스트랩은 Identity README를 따른다. 별도 내부 권한 API를 새로 공개하지 않았다. 현 단계 Identity 통신은 승인된 사용자용 API를 재사용한다.
 
-## 웹 연결
+## OUTDATED — 웹 연결
 
-`http://localhost:3960/login`에서 정상 계정으로 로그인하면 홈과 UUID 스페이스의 보드·문서·양식·구성원·설정이 서버 데이터로 동작한다. `/workspace`도 기존 API 작업 화면으로 유지한다. `/spaces/demo/**`는 명시적 시안 프리뷰이며 브라우저 문서를 자동 업로드하지 않는다. 메일·RAG/ABSA 등 외부 서비스는 준비 안내 상태다. 자세한 연결 범위는 `tracks/fullstack/docs/research/2026-12-03-product-api-integration.md`에 기록한다.
+`http://localhost:3960/login`에서 정상 계정으로 로그인하면 홈과 UUID 스페이스의 보드·문서·양식·구성원·설정이 서버 데이터로 동작한다. `/workspace`도 기존 API 작업 화면으로 유지한다. `/spaces/demo/**`는 명시적 시안 프리뷰이며 브라우저 문서를 자동 업로드하지 않는다. 메일·오목이 등 외부 서비스는 준비 안내 상태이며 ABSA는 서비스 범위에서 삭제했다. 자세한 연결 범위는 `tracks/fullstack/docs/research/2026-12-03-product-api-integration.md`에 기록한다.
 
 초기 구현 당시에는 테스트·리뷰를 생략했으나, 2026-12-02 후속 요청으로 단위·통합·브라우저 검사를 수행했다. [검사 결과](../../tracks/fullstack/docs/research/2026-12-02-architecture-test-review.md)에서 실행 범위와 독립 리뷰 상태를 확인한다.
 
 공개 계약: [OpenAPI v1](../../contracts/openapi/document.v1.json).
 
-## 기본 양식 갱신
+## OUTDATED — 기본 양식 갱신
 
 `pnpm --filter @papers/document catalog:generate`로 웹과 같은 원본에서 기본 카탈로그를 생성합니다. 기본 `seed`는 기존 항목을 유지합니다. `pnpm --filter @papers/document seed --refresh-system`은 시스템 소유의 기본 항목 중 본문이 달라진 항목만 갱신하고 버전을 올립니다. 사용자 양식·복제본·작성한 문서는 변경하지 않습니다.
 
 로컬 런처를 다시 시작할 때 `node apps/identity/scripts/local-services.mjs --refresh-system-catalog`로 동일한 갱신을 적용할 수 있습니다. 기존 서비스가 실행 중이면 먼저 해당 런처를 종료해야 합니다. 이미지 양식의 `/images/forms/*.svg`는 웹이 제공하는 교체용 예시 도식입니다.
 
-## 로컬 통합 검사
+## OUTDATED — 로컬 통합 검사
 
 최신 빌드의 로컬 Identity(4010)·Document(4020)·MySQL이 실행 중일 때 `pnpm --filter @papers/document test:integration`으로 검사한다. Origin은 웹 3960이다. 스크립트는 고유 테스트 계정·회사·공간을 생성하므로 팀 운영 DB에는 실행하지 않는다. 테스트 공간은 논리 삭제하고 계정/회사는 남긴다. 인증·권한·버전 충돌·댓글 경쟁·반려 이력·삭제 후 격리를 확인한다.
 

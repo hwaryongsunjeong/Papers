@@ -1,6 +1,16 @@
 # Papers 웹
 
-> **기획서 v7 전환 예정**: v7은 우체국 모자 로고, 부서 카드 홈, 읽기 전용 뷰어와 수정 모드, `/dashboard/learning`·`/ai-lab`·`/admin/users` 화면 신설, `/signup` 제거로 바꾼다. `/workspace`와 스페이스 중심 라우트는 대체 대상이다. 아래 설명은 현재 구현 기준이며, 전환 전까지의 동작이다. 기준은 [기획서 v7](../../docs/product/Papers_기획서_v7.md), 차이는 [v7 전환 현황](../../docs/product/v7-transition.md).
+> **현재 기준:** [기획서 v8](../../docs/product/Papers_기획서_v8.md)과 [SPEC](../../docs/SPEC.md). 아래 확정 사항은 목표이며 v8 구현 완료를 뜻하지 않는다. 기존 구현 안내는 `OUTDATED`로 표시한다.
+
+## 현재 결정 사항
+
+Papers 웹은 사내 문서, 학습 로그·보고서 대시보드, AI Lab 화면을 제공한다. 학부모 메일은 이 화면에서 요청하고 상태를 표시하며 예약·SES 발송·이력은 Document가 관리한다. 학생용 LMS 화면은 별도 apps/lms_web에 둔다.
+
+## OUTDATED — 기존 구현 및 실행 안내
+
+> 이 섹션부터 문서 끝까지는 기존 코드의 동작을 설명한다. v8 설계·권한·계약의 기준이 아니며 전환 중 참고 자료로만 사용한다.
+
+
 
 `pnpm --filter @papers/web dev`로 웹을 시작한다. Next.js App Router, Tailwind CSS, shadcn/ui, BlockNote, TanStack Query를 사용한다.
 
@@ -14,7 +24,7 @@
 
 기능별 컴포넌트 배치·상태 소유권·API 캐시/취소 정책과 선택 이유는 [프론트엔드 구조 문서](../../tracks/fullstack/docs/design/2026-12-02-frontend-architecture.md)에 정리했다.
 
-## 화면별 원본 이미지
+## OUTDATED — 화면별 원본 이미지
 
 핸드오프 PNG와 대조해 WebP로 저장했다. 파일은 `public/images/`에 있다.
 

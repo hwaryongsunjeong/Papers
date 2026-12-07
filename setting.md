@@ -1,22 +1,22 @@
 # Papers 디렉토리 명세
 
+> 아래는 현재 저장소 구조다. 서비스 경계는 [SPEC의 최근 결정](docs/SPEC.md#최근-결정과-목표-구조)을 따른다. 트랙은 팀 문서·정책을 위한 공간이다.
+
 > 저장소 구조의 기준 문서다. 수정은 `harness` 트랙과 팀장 승인 절차를 따른다.
 
 ```text
 Papers/
-├── AGENTS.md                 # CLAUDE.md의 Codex용 사본
+├── AGENTS.md                 # Codex용 공통 진입 지침
 ├── CLAUDE.md                 # 공통 하네스 원본
 ├── setting.md                # 디렉토리 명세
 ├── apps/
-│   ├── web/                  # SSR 웹 (풀스택)
+│   ├── papers_web/           # Papers SSR 웹 (풀스택)
 │   ├── identity/             # 로그인·부서·역할·임시 비밀번호 API (풀스택)
 │   ├── document/             # 문서·칸반 승인·조회 권한 API (풀스택)
-│   ├── lms/                  # 미니 LMS: 학습자 사이트, 학습 로그 전송 (담당 [설계 필요], 기본 풀스택)
-│   ├── rag/
-│   │   ├── api/              # 검색·답변 HTTP API (풀스택)
-│   │   ├── search/           # 검색·권한·프롬프트 (보안)
-│   │   └── indexer/          # 확정 문서 인덱싱 워커 (인프라)
-│   └── absa/                 # 리뷰 수집·API·배치·학습 (ML, v7 범위 밖으로 보류)
+│   ├── lms_web/              # LMS 학생 화면 (초기 구성)
+│   ├── lms_api/              # LMS 백엔드 (초기 구성)
+│   ├── omoki/                # 권한 기반 문서 검색·답변
+│   └── ailab/                # 바둑이 후보 모델 비교 실험
 ├── packages/
 │   └── schemas/              # TypeScript 앱의 공유 스키마
 ├── contracts/                # OpenAPI 및 서비스 간 이벤트 계약
@@ -24,7 +24,7 @@ Papers/
 ├── sc-test/                  # 보안 검증 스크립트와 도구
 ├── docs/
 │   ├── STATUS.md             # 전체 상태 요약 (팀장)
-│   ├── product/              # 기준 기획서(v7)와 v7 전환 현황
+│   ├── product/              # 기준 기획서(v8)와 v8 전환 현황
 │   ├── BOUNDARIES.md         # 트랙별 수정 경로와 승인 규칙
 │   ├── SPEC.md               # 서비스 경계와 기술 스택
 │   ├── conventions/         # 브랜치·커밋·PR 규칙
@@ -34,7 +34,7 @@ Papers/
 │   ├── fullstack/            # 규칙, 워크플로우, STATUS, ADR, 교훈
 │   ├── infra/                # 규칙, STATUS, ADR, 교훈
 │   ├── security/             # 규칙, STATUS, ADR, 교훈, 검증 기록 및 보관된 하네스
-│   └── ml/                   # 규칙, STATUS, ADR, 교훈
+│   └── ai/                   # AI 팀 문서와 정책
 ├── .claude/
 │   ├── settings.json
 │   ├── agents/
@@ -47,12 +47,12 @@ Papers/
 └── pnpm-lock.yaml
 ```
 
-기준 기획서는 [Papers 기획서 v7](docs/product/Papers_기획서_v7.md)이고 현재 구현과의 차이는 [v7 전환 현황](docs/product/v7-transition.md)에 있다. `apps/lms`는 기획서 v7의 미니 LMS 자리이며 아직 README만 있다.
+기준 기획서는 [Papers 기획서 v8](docs/product/Papers_기획서_v8.md)이고 현재 구현과의 차이는 [v8 전환 현황](docs/product/v8-transition.md)에 있다. `apps/lms_web`, `apps/lms_api`, `apps/omoki`, `apps/ailab`은 초기 구성 단계다.
 
 업무 서비스의 배포·데이터 경계는 [SPEC](docs/SPEC.md), 경로별 담당은 [BOUNDARIES](docs/BOUNDARIES.md)를 따른다. 각 앱 README에서 현재 구현 상태와 검사 진입점을 확인한다.
 
 ## Claude Code와 Codex 하네스
 
-공통 규칙 원본은 [CLAUDE.md](CLAUDE.md), 스킬 원본은 [.claude/skills/](.claude/skills/)다. Claude Code는 원본을 읽고 Codex는 Git에 포함된 [AGENTS.md](AGENTS.md)와 [.agents/skills/](.agents/skills/)를 읽는다. 트랙 규칙은 각 `tracks/<트랙>/CLAUDE.md`에서 관리한다.
+공통 작업 규칙은 [CLAUDE.md](CLAUDE.md), 스킬 원본은 [.claude/skills/](.claude/skills/)다. Claude Code는 CLAUDE.md를 읽고 Codex는 간결한 [AGENTS.md](AGENTS.md)에서 CLAUDE.md와 공통 문서로 진입한다. Codex용 스킬은 [.agents/skills/](.agents/skills/)에 둔다. 트랙 규칙은 각 `tracks/<트랙>/CLAUDE.md`에서 관리한다.
 
-원본이 바뀌면 대응하는 Codex 사본도 함께 갱신한다. Claude가 리뷰를 조율하는 `/codex`는 Claude Code에서 실행한다.
+공통 지침이 바뀌면 AGENTS.md의 안내도 정합성을 유지하고, 스킬 원본이 바뀌면 대응하는 Codex 사본도 함께 갱신한다. Claude가 리뷰를 조율하는 `/codex`는 Claude Code에서 실행한다.

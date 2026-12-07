@@ -13,7 +13,7 @@
 
 - 포커스: 409 재조회 완료→busy 해제/팝업 닫기. 원래 대상이 비활성이거나 사라졌으면 활성 헤더 동작으로 복귀한다. 일반 백그라운드 갱신에 포커스를 다시 지정하는 effect는 추가하지 않았다.
 - 최초 목록: 이동 버튼과 열기 핸들러가 pending/error를 검사한다. 스페이스 대기 안내, 오류 재조회와 저장 잠금도 함께 제공한다. 이미 편집 중인 선택지를 뒤늦은 응답으로 덮어쓰지 않는다.
-- `NODE_PATH=/tmp/pb94-browser/node_modules node apps/web/scripts/check-company-management-delays.mjs`: 수정 전 production에서는409 포커스와 미로딩 이동 단언 실패,200 포커스는 통과. 수정 후3개 모두 통과. 서버 조회는 실제 합성 계정 fixture를 사용하고 변경 요청만 가로채며, DB 쓰기는 없다.
+- `NODE_PATH=/tmp/pb94-browser/node_modules node apps/papers_web/scripts/check-company-management-delays.mjs`: 수정 전 production에서는409 포커스와 미로딩 이동 단언 실패,200 포커스는 통과. 수정 후3개 모두 통과. 서버 조회는 실제 합성 계정 fixture를 사용하고 변경 요청만 가로채며, DB 쓰기는 없다.
 - 웹 format/lint/typecheck/test69/build 종료0. 기존 `check-company-management-recovery.mjs`의503 선택 보존·submit 차단·버전 복구 및 `/tmp/pb-company-focus-layout.cjs` 포커스·320px·고의 넘침 검출 통과.
 - 로그 `/tmp/pb-company-delays-before.log`, `/tmp/pb-company-delays-after.log`, `/tmp/pb-company-low-{build,recovery,layout}.log`. 백엔드·rate-limit·가입 전수·Gmail은 이번 작은 웹 수정에서 재실행하지 않았다. 최종 커밋의 독립 재리뷰는 별도 요청한다.
 
@@ -70,7 +70,7 @@
 | 네 단위 build | 모두 종료0; 웹은 최종 UI 수정 후 재빌드 |
 | `node apps/identity/scripts/check-company-administration.mjs` | 7그룹 통과: 개인 가입/회사 생성권·재시도, 다중 초대/단일 사용/대표 ACL, ON 배정/OFF 문서 차단, 역할/이동/자가상승 거부, 기존 비밀번호 불변, 충돌/팀/비활성 복구, 재발송/취소 |
 | `node apps/document/scripts/check-api-flow.mjs` | 기존14시나리오 통과. 정책1 팀원→관리자→팀원 변경 후 권한 플래그/실제 관리 요청 거부 단언 추가 |
-| `NODE_PATH=/tmp/pb94-browser/node_modules node apps/web/scripts/check-company-administration-ui.mjs` | 실제 API 연결5기능그룹 + pageerror0 통과. 뱃지/권한 토글/사원 역할·이동/초대 가입 자동로그인/개인 가입·건너뛰기·후속 회사 생성 |
+| `NODE_PATH=/tmp/pb94-browser/node_modules node apps/papers_web/scripts/check-company-administration-ui.mjs` | 실제 API 연결5기능그룹 + pageerror0 통과. 뱃지/권한 토글/사원 역할·이동/초대 가입 자동로그인/개인 가입·건너뛰기·후속 회사 생성 |
 | `/tmp/pb-company-focus-layout.cjs` | 초대/권한 팝업 취소 후 원래 버튼 포커스,320px 바깥 넘침 없음. 일부러1600px 폭을 주입하면 넘침 검사가 실패함을 확인 |
 | 시각 검사 | 1920·390·320px 보드, 초대 팝업, 초대 수락, 회사 등록 캡처 직접 열람. 폴더/기존 전체 페이지 픽셀 일치는 이번 변경 검사가 아님 |
 
@@ -84,4 +84,4 @@
 - Gmail 실제 자격 증명·받은 편지함 도착은 미검증. 로컬 메일함 발송만 확인했다. 메일 일부 실패/재시도는 서비스 단위 테스트이며 실제 공급자 장애·여러 프로세스 동시 실행·lease 회수 부하 검사는 하지 않았다.
 - 테마 변경 버튼은 기존 서비스에서 준비 중이다. 임의 `.dark` 주입은 실제 테마 경로가 아니므로 다크 모드 통과로 보고하지 않는다. 새 화면은 기존 `--pb-*` 색상 토큰을 사용한다.
 - Safari/Firefox·화면낭독기·부하·운영 프록시 IP 식별·실제 RAG/ABSA/S3·전체 API 계약 동기화는 이번 완료 범위가 아니다. 기존 영구 문서 초안/일반 문서 POST 멱등성·알림 선호 전달도 별도 미완료다.
-- 인프라·보안·환경·공통 계약 파일은 이번 diff에서 수정하지 않았다. origin/develop 대비 브랜치에는 이전 작업의 contracts JSON 변경이 이미 존재하므로 이번 리뷰 기준을 `88da13c..구현SHA`로 명확히 한다. 사용자 소유 미추적 `apps/web/AGENTS.md`는 제외한다.
+- 인프라·보안·환경·공통 계약 파일은 이번 diff에서 수정하지 않았다. origin/develop 대비 브랜치에는 이전 작업의 contracts JSON 변경이 이미 존재하므로 이번 리뷰 기준을 `88da13c..구현SHA`로 명확히 한다. 사용자 소유 미추적 `apps/papers_web/AGENTS.md`는 제외한다.

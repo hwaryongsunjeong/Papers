@@ -1,5 +1,7 @@
 # EKS와 GitOps는 자원 수명·초기 설치·복구를 함께 설계한다
 
+> **OUTDATED — 당시 논의 기록.** 현재의 제품 모델·배포 및 복구 기준은 [v8 인프라 아키텍처](../architecture-v8.md)와 [SPEC](../../../../docs/SPEC.md)을 따른다.
+
 > 백업·복구와 자식 동기화의 최신 결정은 [후속 기록](2026-12-03-infra-eks-backup-recovery-decisions.md)을 따른다. 아래 관련 내용은 논의 당시의 결정 이력이다.
 
 > EKS CloudWatch 로그의 보관 기간은 CloudWatch가 28일을 지원하지 않아 담당자가 30일로 변경했다.

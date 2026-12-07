@@ -1,5 +1,24 @@
 # 서비스 계약
 
-사용자용 API와 서비스 간 내부 API의 OpenAPI, 비동기 이벤트 스키마와 공통 입출력 예시를 이곳에서 관리한다. 첫 연동 대상은 Document 스냅샷·권한 확인, RAG 검색이다. [기획서 v7](../docs/product/Papers_기획서_v7.md) 기준의 후보는 미니 LMS → Papers 수집 API(`POST /api/ingest/learning-logs`, `POST /api/ingest/learners`, 서비스 토큰 인증, `log_id` 멱등)와 AI LAB 실행 API(`/api/lab/runs`)이며 모두 합의 전이다 `[설계 필요]`. ABSA 대시보드·주간 보고서는 v7에 없어 보류한다. 실제 URL과 스키마는 생산자·소비자 합의 후 등록한다.
+사용자용 API와 서비스 간 내부 API의 OpenAPI, 비동기 이벤트 스키마와 공통 입출력 예시를 관리한다. 제품 기준은 [기획서 v8](../docs/product/Papers_기획서_v8.md), 서비스 경계는 [SPEC](../docs/SPEC.md)이다.
 
-공개·내부 계약 변경은 `contracts` 트랙 브랜치·PR과 팀장 승인 절차를 따른다. [BOUNDARIES](../docs/BOUNDARIES.md) · [서비스 경계](../docs/SPEC.md)
+## 현재 결정된 계약 방향
+
+새 URL·필드·오류·이벤트 스키마는 풀스택이 생산자·소비자와 합의해 설계한다. 아래는 구현 완료된 계약이 아니라 확정된 서비스 경계다.
+
+| 경계 | 합의한 방향 | 계약 설계 항목 |
+|---|---|---|
+| Identity → Document | 인증된 사용자 ID를 기준으로 Identity API에서 현재 사용자·팀·역할을 확인하고 Document가 문서 권한 판단. 확인 실패 시 조회·변경 거부 | 인증 정보 전달·서비스 간 인증은 인프라 설계에서 보완 |
+| LMS API → Document | 로그 원본은 LMS, 대시보드·문서용 사본은 Document. Outbox → SNS → SQS 전달 | 이벤트 스키마·버전, 중복·순서 변경·과거 데이터 동기화 |
+| LMS API → Document 동의 정보 | 동의 변경 이벤트로 사본 갱신, 실제 메일 발송 직전 LMS API에서 현재 동의 확인 | 학습자·동의 정보 계약, 확인 오류와 미동의 구분 |
+| Document → 오목이 | 문서 생성·변경을 Outbox → SNS → SQS로 전달하여 검색 인덱스 갱신 | 원문 접근, 문서 버전, 삭제·권한 변경 전파 |
+| AI Lab → Document | 실험 결과는 AI Lab 소유, 보고서 생성 요청 시 결과를 전달해 Document가 보고서 생성·소유 | 결과 전달·보고서 생성 계약과 실패·재시도 |
+| Papers 웹 → Document | 수동·예약 메일 발송 요청과 상태 조회, Document가 SES 발송·이력 관리 | 예약·재시도·중복 발송 방지·실패 안내 |
+
+이벤트 실패 처리는 DLQ를 사용하는 방향이며 세부 재시도·재처리 정책은 풀스택이 설계한다. 서비스 간 직접 DB 조회·JOIN·외래 키 참조는 사용하지 않는다. 상세 DB·이벤트 스키마는 풀스택에 맡기며 아직 결정하지 않은 값을 계약에 확정값으로 넣지 않는다.
+
+## OUTDATED — 기존 OpenAPI 계약
+
+`openapi/identity.v1.json`과 `openapi/document.v1.json`은 전환 전 회사·스페이스 기반 구현을 기술한다. v8 팀·역할·권한과 이벤트 연동의 기준이 아니며, 현재 실행 중인 구형 구현을 확인할 때만 참고한다. v8 계약은 아직 작성되지 않았다.
+
+공개·내부 계약 변경은 `contracts` 트랙 브랜치·PR과 팀장 승인 절차를 따른다. [BOUNDARIES](../docs/BOUNDARIES.md)

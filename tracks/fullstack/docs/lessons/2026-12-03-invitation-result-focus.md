@@ -5,7 +5,7 @@
 - 원인: Dialog의 닫힘 시점만 처리하고 비동기 요청 완료 후 DOM 교체를 다루지 않았다. 최초 검사도 팝업 진입과 폼 진입만 확인했다.
 - 수정: 사용자 전환 의도를 기록하고 layout effect에서 렌더된 결과에 포커스한다. 요청 중에는 접근성 이름이 있는 stage, 성공은 복사, 실패/다음 초대는 이메일, 폼 취소는 재발급 버튼이다. Dialog 닫힘 후에도 현재 상태에 맞춰 복구한다. 일반 백그라운드 조회만으로는 포커스를 옮기지 않는다.
 - 예방: Dialog 종료 후 activeElement를 단정한다. 응답을 350ms 지연시켜 팝업 닫힘이 요청보다 빠른 경로도 검사한다. 실패 입력에는 오류 설명을 aria-describedby로 연결한다. 이전 빌드에서 포커스 검사 4그룹 실패를 확인했다.
-- 방어 수준: L3 — `apps/web/scripts/check-workspace-followup.mjs`
+- 방어 수준: L3 — `apps/papers_web/scripts/check-workspace-followup.mjs`
 
 ## 후속: 결과가 나온 뒤의 재조회는 포커스 전환이 아니다
 

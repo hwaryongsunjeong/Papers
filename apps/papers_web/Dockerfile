@@ -9,19 +9,19 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm fetch --frozen-lockfile
 
 FROM dependencies AS build
-COPY apps/web ./apps/web
+COPY apps/papers_web ./apps/papers_web
 COPY packages ./packages
 RUN pnpm install --offline --frozen-lockfile
 RUN pnpm --filter @papers/web run build
 
 FROM node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS runtime
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
-WORKDIR /app/apps/web
+WORKDIR /app/apps/papers_web
 COPY --from=build --chown=node:node /app/node_modules /app/node_modules
-COPY --from=build --chown=node:node /app/apps/web/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/apps/web/.next ./.next
-COPY --from=build --chown=node:node /app/apps/web/public ./public
-COPY --from=build --chown=node:node /app/apps/web/package.json ./package.json
+COPY --from=build --chown=node:node /app/apps/papers_web/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/apps/papers_web/.next ./.next
+COPY --from=build --chown=node:node /app/apps/papers_web/public ./public
+COPY --from=build --chown=node:node /app/apps/papers_web/package.json ./package.json
 COPY --from=build --chown=node:node /app/packages /app/packages
 USER node
 EXPOSE 3000

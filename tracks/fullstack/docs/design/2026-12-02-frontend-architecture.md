@@ -2,7 +2,7 @@
 
 - 날짜: 2026-12-02
 - 관련 이슈: #103, #27
-- 적용 범위: `apps/web`, 이에 의존하는 Document 카탈로그 생성 경로
+- 적용 범위: `apps/papers_web`, 이에 의존하는 Document 카탈로그 생성 경로
 - 새 라이브러리·공개 API·DB 변경 없음. 기존 Next.js App Router, Tailwind/shadcn, TanStack Query를 사용한다.
 
 ## 문제와 선택
@@ -14,7 +14,7 @@ Next.js는 단일 폴더 설계를 강제하지 않는다. [공식 구조 가이
 ## 실제 디렉터리
 
 ```text
-apps/web/src/
+apps/papers_web/src/
   app/                    # URL 진입점, layout, loading, route groups
     (auth)/
     (onboarding)/

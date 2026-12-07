@@ -1,5 +1,19 @@
 # AWS 콘솔에서 Terraform 실행 환경 구성하기
 
+## v8 실행 기준
+
+CodeBuild 실행 환경과 역할은 수동 관리하고 EKS 밖에 유지한다. 일반 변경은 `main`의 같은 SHA에서 생성한 저장 plan을 검토하고 별도 apply 프로젝트에서 적용한다. 저장소의 소스 가드와 운영 CodeBuild 설정에는 `develop` 참조가 남아 있어 함께 전환하고 검증해야 한다. foundation·data는 보존하며 종료는 platform → cluster, 복구는 cluster → platform 순서다. [v8 아키텍처](../../tracks/infra/docs/architecture-v8.md) · [종료·복구 절차](../../tracks/infra/docs/eks-recovery-design.md)
+
+### 일반 변경과 수명주기 실행
+
+1. 계정·리전·환경·Terraform root와 검토 대상 `main` SHA를 확인한다. 전환이 끝난 CodeBuild plan 프로젝트에 같은 SHA를 지정하고, 빌드에서 확인한 source revision과 plan 객체를 기록한다.
+2. 담당자는 로그에서 변경 내용을 검토한다. apply 프로젝트는 검토한 객체의 키와 버전을 사용하며 계정·리전·root·SHA·plan 해시를 확인한다. state 변경으로 plan이 오래되었거나 apply가 중간에 실패하면 실제 자원과 state를 대조한 뒤 새 plan을 검토한다.
+3. 종료와 기동은 Step Functions의 별도 수명주기 실행으로 시작한다. 종료 전 지정 PVC의 백업 성공, 쓰기·소비 정리, NLB·origin 정리 조건을 확인한다. 복원할 백업이 없다면 복구 재기동을 중단한다. 빈 PVC는 최초 설치에서만 허용한다.
+
+## OUTDATED — 기존 CodeBuild 설정과 검증 기록
+
+> 아래 `develop`과 프로젝트 설정 예시는 전환 전 동작 및 검증 결과다. v8 적용 명령으로 사용하기 전에 소스·권한과 대상 환경을 대조한다.
+
 > PR #109 병합 후 plan·apply 프로젝트의 임시 차단을 해제하고 저장소 buildspec을 사용한다. 두 프로젝트의 `TF_ROOT` 기본값은 `example`이므로 실행할 때 `foundation` 또는 `cluster`를 지정한다.
 
 > 빌드 로그 결정: 현재 IAM 사용자 네 명과 루트가 CodeBuild plan·apply 로그를 읽을 수 있다. `papers-usergroup`의 기존 `ReadOnlyAccess`에 대한 로그 차단 정책을 제거했고 네 사용자의 읽기 허용을 IAM 시뮬레이션으로 확인했다. 새 IAM 사용자가 생기면 Terraform 로그 접근은 별도로 제한한다. 새 buildspec의 결과 출력은 운영 프로젝트에 적용했고 plan 로그에서 확인했다.
@@ -383,7 +397,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 ### 비용 절감용 클러스터 종료·복구 설계
 
-아키텍처의 우선안은 웹·API 상시, GPU 시간제다. 예산 초과 시 전체 컴퓨팅을 시간제로 전환하면서 EKS를 삭제할 수 있다. RDS·업무 S3·백업·Parameter Store·원격 state·CodeBuild 복구 기반은 유지한다. 초기 종료·복구 흐름은 사람이 Step Functions를 수동 시작하는 설계이며 예약 실행은 초기 범위 밖이다. [아키텍처 종료·복구](../../tracks/infra/docs/references/Papers-Architecture-v0.1.md)
+아키텍처의 우선안은 웹·API 상시, GPU 시간제다. 예산 초과 시 전체 컴퓨팅을 시간제로 전환하면서 EKS를 삭제할 수 있다. RDS·업무 S3·백업·Parameter Store·원격 state·CodeBuild 복구 기반은 유지한다. 초기 종료·복구 흐름은 사람이 Step Functions를 수동 시작하는 설계이며 예약 실행은 초기 범위 밖이다. [아키텍처 종료·복구](../../tracks/infra/docs/architecture-v8.md#비용-절감과-복구)
 
 클러스터 종료는 담당자가 수동 실행한 Step Functions에서 Velero 백업 성공을 확인한 뒤 platform state, cluster state 순서로 삭제하는 방향으로 설계한다. 쓰기 중지와 데이터 flush 자동화는 후속 개선으로 보류했다. 백업 실패 시 삭제하지 않는다. foundation과 data는 삭제 대상이 아니다.
 

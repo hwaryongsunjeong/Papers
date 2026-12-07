@@ -1,5 +1,7 @@
 # 플랫폼 버전과 용량 검토
 
+v8 구현 기준은 EKS 1.36과 도쿄 1c의 ARM64 `t4g.xlarge` Standard 관리형 CPU 노드 1대다. GPU는 도쿄 Spot 8 vCPU 쿼터에서 x86_64 노드와 모델 적합성을 검증한다. 아래 버전·가격·AMI 조회와 x86 CPU 비교는 조회 당시 기록이다. 실제 배포 시 지원 상태와 런타임 호환성을 재확인한다. [v8 인프라 아키텍처](architecture-v8.md)
+
 [이슈 #42](https://github.com/hwaryongsunjeong/Papers/issues/42)의 버전·용량 계획이다. 2026-12-01에 공식 문서와 도쿄 리전 EKS 애드온 API를 확인했다. 아래 조합은 구현과 재측정을 위한 기준이며 실제 배포·동작은 후속 이슈에서 검증한다.
 
 ## EKS 버전 후보
@@ -35,7 +37,7 @@
 | VPC CNI·CoreDNS·kube-proxy·Pod Identity Agent·EBS CSI | 선택한 Kubernetes 버전과 리전별 제공 버전, 컴퓨팅 유형·아키텍처와 구성 호환성을 확인한다. [애드온 호환성](https://docs.aws.amazon.com/eks/latest/userguide/addon-compat.html) |
 | Istio Ambient | Istio 릴리스의 Kubernetes 지원 범위와 CNI·ztunnel 동작을 확인한다. 조회한 설치 안내는 Istio 1.32의 Kubernetes 1.33~1.37 시험 범위를 명시한다. [Istio 설치](https://istio.io/latest/docs/setup/install/) |
 | Argo CD·Karpenter·AWS Load Balancer Controller | 각 프로젝트의 릴리스별 지원 범위와 CRD·chart·IAM 호환성을 확인한다. LBC 설치 안내의 최소 버전 조건만으로 특정 최신 Kubernetes 버전의 전체 동작을 판정하지 않는다. [LBC 설치](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/installation/) |
-| KFP·KServe·vLLM·GPU | 선택 버전의 Kubernetes 호환성, GPU 드라이버·플러그인, 모델과 런타임·메모리 적합성을 확인한다. [GPU 계획](./aws-cost-quotas.md) |
+| vLLM·GPU | 선택 버전의 Kubernetes 호환성, GPU 드라이버·플러그인, 모델과 런타임·메모리 적합성을 확인한다. [GPU 계획](./aws-cost-quotas.md) |
 
 ### Kubernetes 1.36 기준 조합
 
@@ -50,9 +52,8 @@
 | Karpenter | `1.14.4` LTS. Kubernetes 1.36은 1.13 이상, LTS 지원 종료 2027-07 | NodePool·NodeClass·IAM과 Spot 중단 처리 검증. [호환성·지원](https://karpenter.sh/v1.14/upgrading/compatibility/) |
 | Argo CD | `3.6.3`. 3.6 계열은 Kubernetes 1.36을 시험한 버전으로 명시 | 지원 종료와 관리자 권한 경계 및 동기화 시험. [설치·시험 버전](https://argo-cd.readthedocs.io/en/stable/operator-manual/installation/) |
 | AWS Load Balancer Controller | controller `3.7.0` 및 공식 Helm chart `3.7.0`. 설치 안내의 Kubernetes 최소 조건을 충족한다. | 최소 조건만으로 실제 1.36 동작을 보증하지 않는다. CRD·IAM·NLB를 후속 검증한다. 3.7.0은 CRD 및 추가 IAM 권한을 요구한다. [chart](https://github.com/aws/eks-charts/blob/master/stable/aws-load-balancer-controller/Chart.yaml), [릴리스](https://github.com/kubernetes-sigs/aws-load-balancer-controller/releases/tag/v3.7.0) |
-| KFP·KServe | KFP 2.16.1·KServe 0.18.0은 Kubeflow 배포판의 Kubernetes 1.36 CI 기록에 등장하는 조사 후보 | 배포판 CI 결과를 독립형 KFP와 KServe Standard 구성의 확정 지원으로 간주하지 않는다. 수동 트리거·모델 실행·버전 호환을 별도로 시험한다. [Kubeflow 배포판 릴리스](https://github.com/kubeflow/community-distribution/releases) |
 
-Argo CD·LBC·EKS 애드온별 고정된 지원 종료일은 위 자료에서 확인하지 못했다. 구현 담당은 배포 시 지원 상태를 재확인하고, 버전 변경은 [작업 계획 O4](./platform-plan.md)의 업그레이드 절차로 추적한다. KFP·KServe는 이번 이슈의 필수 버전 결정 대상 밖인 후속 모델 플랫폼 검증으로 남긴다.
+Argo CD·LBC·EKS 애드온별 고정된 지원 종료일은 위 자료에서 확인하지 못했다. 구현 담당은 배포 시 지원 상태를 재확인하고, 버전 변경은 [작업 계획 O4](./platform-plan.md)의 업그레이드 절차로 추적한다. 모델 서빙의 검증 범위는 [v8 인프라 아키텍처](architecture-v8.md)를 따른다.
 
 ## 용량 산정
 
@@ -60,9 +61,9 @@ Argo CD·LBC·EKS 애드온별 고정된 지원 종료일은 위 자료에서 �
 
 Pod 여유는 kubelet의 실제 `maxPods`에서 실행 중인 시스템·업무 Pod 수를 뺀 값과 사용 가능한 Pod IP 수를 함께 확인한다. ENI·IP 기반 기본 산식은 `ENI 수 × (ENI당 IPv4 수 − 1) + 2`이지만 prefix delegation, 사용자 지정 설정, 인스턴스와 관리형 노드의 제한에 따라 실제 값이 달라진다. subnet 잔여 IP는 AZ별 노드·Pod·로드밸런서·기타 ENI와 확장 여유를 반영해 별도로 계산한다. [EKS 인스턴스 선택](https://docs.aws.amazon.com/eks/latest/userguide/choosing-instance-type.html)
 
-Pod별 requests와 Pod 수는 워크로드가 추가될 때 정한다. 현재 기준 노드 후보와 용량 산정식을 선택하고, 이후 실제 노드에서 allocatable·예약·requests·Pod/IP와 Pending 원인을 기록한다. 노드 중단 시 업무 및 관측 중단 영향을 검증한다. GPU는 선택 리전의 G/VT Spot 8 vCPU 확보를 계획 가정으로 사용하며 실제 승인과 공급은 별도 확인한다.
+Pod별 requests와 Pod 수는 워크로드가 추가될 때 정한다. 현재 기준 노드 후보와 용량 산정식을 선택하고, 이후 실제 노드에서 allocatable·예약·requests·Pod/IP와 Pending 원인을 기록한다. 노드 중단 시 업무 및 관측 중단 영향을 검증한다. 도쿄의 GPU Spot 8 vCPU 쿼터를 기준으로 실제 공급과 GPU 메모리를 검증한다.
 
-### CPU 인스턴스 비교와 검증 기준
+### OUTDATED — 이전 x86 CPU 인스턴스 비교
 
 2026-12-01 도쿄 리전 `describe-instance-types`와 `describe-instance-type-offerings`를 조회했다. 두 유형 모두 리전 제공 목록에 있으나 특정 AZ의 실제 용량 확보를 의미하지 않는다. 아래 Pod 수는 일반 IPv4 비-prefix 산식의 이론값으로 실제 `maxPods`와 다를 수 있다.
 
@@ -83,4 +84,4 @@ Pod별 requests와 Pod 수는 워크로드가 추가될 때 정한다. 현재 �
 
 ## 완료 기준과 후속 검증
 
-이슈 #42의 산출물은 위 버전 선택·지원 일정, CPU·메모리·Pod/IP 산식과 후속 재측정 기준이다. AWS 리소스 생성과 실제 배포는 이 이슈의 범위 밖이다. 도쿄 이외의 GPU 실행 리전을 선택하면 해당 리전의 애드온·AMI 가용성을 확인한다. LBC·독립형 KFP·KServe의 1.36 실행 적합성과 실제 노드의 CPU·메모리·Pod/IP는 해당 후속 구축 작업에서 검증한다. 새 Pod는 추가 시 requests와 여유를 산정한다.
+이슈 #42의 산출물은 위 버전 선택·지원 일정, CPU·메모리·Pod/IP 산식과 후속 재측정 기준이다. AWS 리소스 생성과 실제 배포는 이 이슈의 범위 밖이다. 도쿄 내 대상 AZ의 GPU 공급과 AMI 가용성을 확인한다. LBC 및 GPU 드라이버·플러그인의 호환성과 실제 노드의 CPU·메모리·Pod/IP는 해당 후속 구축 작업에서 검증한다. 새 Pod는 추가 시 requests와 여유를 산정한다.

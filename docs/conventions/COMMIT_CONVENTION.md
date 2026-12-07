@@ -25,7 +25,7 @@ Conventional Commits 기반.
 
 [BOUNDARIES.md](../BOUNDARIES.md) 트랙, [브랜치 트랙](BRANCH_STRATEGY.md)과 동일하게 통일:
 
-`fullstack` | `infra` | `security` | `ml` | `contracts` | `harness`
+`fullstack` | `infra` | `security` | `ai` | `contracts` | `harness`
 
 - `contracts`: 공개 API 계약(`contracts/**`) 변경
 - `harness`: 하네스 문서·설정 변경 (루트 `CLAUDE.md`, `docs/SPEC.md`, `docs/BOUNDARIES.md`, `docs/conventions/**`, `.claude/**`, `.github/**` 등)

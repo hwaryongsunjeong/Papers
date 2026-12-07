@@ -1,5 +1,13 @@
 # GitHub Actions 웹 ECR 게시 권한
 
+## v8 게시 기준
+
+GitHub Actions는 `main`의 승인된 소스에서 빌드한 이미지를 ECR에 게시한다. AWS OIDC 신뢰 조건과 워크플로 브랜치 조건을 함께 전환하고 승인된 이벤트에서만 역할을 얻는지 검증한다. 기존 `papers/web` 이미지 경로는 AWS 리소스 식별자다. [v8 아키텍처](../../tracks/infra/docs/architecture-v8.md)
+
+## OUTDATED — 전환 전 게시 설정
+
+> 아래는 `develop`용 OIDC 신뢰 정책과 기존 역할의 기록이다.
+
 웹 이미지는 GitHub Actions가 빌드하고 ECR `papers/web`에 게시한다. Terraform foundation은 GitHub OIDC 공급자, `papers-github-web-ecr` 역할 및 웹 저장소에 한정된 게시 정책을 관리한다. OIDC의 audience는 `sts.amazonaws.com`이고 subject는 `repo:hwaryongsunjeong@360544457/Papers@1469735675:ref:refs/heads/develop`이다. GitHub Environment를 사용하는 job은 subject 형식이 달라 이 역할을 획득할 수 없으므로 별도 변경·검증이 필요하다. 역할은 Terraform apply나 EKS 배포 권한이 없다.
 
 `ecr:GetAuthorizationToken`은 AWS가 리소스별 제한을 지원하지 않아 `*`에 부여한다. 이미지 업로드·게시 권한은 웹 저장소 ARN으로 제한한다. GitHub Actions job은 게시 시에만 `id-token: write`를 사용하고, PR 코드 실행과 게시 권한을 분리한다. 이미지 빌드·게시 workflow와 Dockerfile은 별도 하네스 및 서비스 경로에서 진행한다.

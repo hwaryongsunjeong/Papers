@@ -1,6 +1,6 @@
 # AWS 환경과 담당 범위
 
-이 문서는 [이슈 #38](https://github.com/hwaryongsunjeong/Papers/issues/38)의 확인 사항과 후속 검토 항목을 기록한다. 프로젝트 기준은 [SPEC](../../../docs/SPEC.md)이며, 연결 설계는 [상세 아키텍처 §3–4·§5](./references/Papers-Architecture-v0.1.md)와 [아키텍처 요약 §1](./references/Papers-Architecture-Summary-v0.1.md)을 대조했다. 실제 AWS 구성이나 접속 성공을 확인한 문서는 아니다.
+이 문서는 [이슈 #38](https://github.com/hwaryongsunjeong/Papers/issues/38)의 확인 사항과 후속 검토 항목을 기록한다. 프로젝트 기준은 [SPEC](../../../docs/SPEC.md)이며, 현재 연결 설계는 [v8 인프라 아키텍처](architecture-v8.md)를 따른다. 실제 AWS 구성이나 접속 성공을 확인한 문서는 아니다.
 
 ## 확인된 환경과 담당
 
@@ -29,8 +29,9 @@
 
 | 경로 | 목표 설계와 경계 |
 | --- | --- |
-| 인터넷 사용자 | CloudFront → Public NLB → Istio Ingress → SSR 웹 또는 사용자용 API. 내부 API, 워커, Qdrant와 모델 서버는 내부 경로에서 접근한다. |
-| 서브넷 배치 | EKS 노드와 클러스터 연결 ENI는 private subnet, RDS는 private DB subnet에 배치한다. Public NLB와 NAT Gateway는 public subnet에 둔다. |
+| 인터넷 사용자 | CloudFront VPC origin → 사설 NLB → Istio Ingress → SSR 웹 또는 사용자용 API. 내부 API, 워커, Qdrant와 모델 서버는 내부 경로에서 접근한다. |
+| 서브넷 배치 | EKS 노드와 클러스터 연결 ENI는 private subnet, RDS는 private DB subnet에 배치한다. 사설 NLB는 private subnet에 둔다. NAT Gateway 배치와 비용은 별도 검증한다. |
+| 관리 화면 | Argo CD와 Grafana는 CloudFront HTTPS로 공개하고 각 제품의 사용자 이름·비밀번호 로그인으로 제한한다. |
 | EKS 관리 | private·public endpoint를 사용한다. VPC 연결 CodeBuild와 노드는 private endpoint, 로컬 관리는 관리자 공인 IP CIDR로 제한한 public endpoint를 사용한다. IAM·Kubernetes 인증/인가는 별도로 확인하며 사용자 요청 경로와 구분한다. |
 | 외부 송신 | 관리 실행기와 노드에 필요한 AWS API, ECR, S3, Git·차트 저장소 및 서비스의 외부 API 경로를 검토한다. NAT 수·배치와 VPC endpoint 세부 구성은 비용·연결 검증 후 정한다. |
 
@@ -48,4 +49,4 @@
 | 실제 AWS 작업 | 인프라 담당 | 필요한 접근과 작업·자원 범위를 확인한다. 배포 설정 변경은 팀장 확인과 ADR을 따른다. |
 | 대체 운영 | 인프라 담당 | 운영 절차 확정 전에 담당자 부재 시 대응·연락·권한 인계 방법을 확인한다. 현재 대체 담당자가 있다고 가정하지 않는다. |
 
-[작업 계획 A1–A5](./platform-plan.md)는 개발 환경을 전제한다. 현재 `prod` 환경과 대조해 후속 작업별 범위와 승인 조건을 확인한다. 비용·버전 검토는 별도 이슈 범위에서 진행한다.
+현재 환경은 `prod` 하나로 기록되어 있다. 비용 절감용 전체 종료·재기동은 운영 데이터와 격리된 검증 범위에서 먼저 시험한다. [작업 계획](platform-plan.md) 비용·버전 검토는 별도 이슈 범위에서 진행한다.

@@ -1,5 +1,7 @@
 # 웹 ECR 저장소
 
+Papers 웹 소스는 `apps/papers_web`이다. v8은 `main`의 승인된 빌드를 ECR에 게시하고 Argo CD가 digest를 동기화한다. 아래 저장소와 IAM 기록은 기존 계정 자산과 검증을 설명한다. [ECR 게시 권한](ecr-publish.md)
+
 [이슈 #53](https://github.com/hwaryongsunjeong/Papers/issues/53)의 첫 배포 단위는 `papers/web`이다. Terraform foundation에서 도쿄 리전에 생성하도록 선언한다. 저장소는 AES256 암호화와 불변 이미지 태그를 사용한다. 이미지를 자동 삭제하는 lifecycle 정책은 초기에는 설정하지 않는다. `force_delete = false`이므로 이미지가 남은 저장소를 Terraform이 강제 삭제하지 않는다. 이후 삭제 기준을 정할 때 배포·롤백에 필요한 digest를 보존해야 한다.
 
 웹은 ARM을 목표로 하므로 후속 이미지 빌드에서는 `linux/arm64`를 명시하고 게시된 이미지 manifest를 확인한다. ECR 저장소 자체는 특정 CPU 아키텍처에 묶이지 않는다. Dockerfile, GitHub Actions 게시 workflow, OIDC 게시 역할은 별도 작업이다. 이미지 취약점 스캔은 CI/CD 완료 후 보안 담당자가 검토한다. 현재 저장소의 push 시 스캔은 끈다.

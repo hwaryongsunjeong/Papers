@@ -154,7 +154,7 @@
 
 ```bash
 git diff --no-renames --name-only origin/main...HEAD -- \
-  apps/web apps/identity apps/document apps/lms apps/rag apps/absa packages \
+  apps/papers_web apps/identity apps/document apps/lms apps/rag apps/absa packages \
   ':(exclude,glob)**/README.md'
 ```
 

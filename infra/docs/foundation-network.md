@@ -1,5 +1,7 @@
 # Foundation 네트워크
 
+v8의 사용자 경로는 CloudFront VPC origin → 사설 NLB → Istio Ingress Gateway다. 노드·NLB는 private subnet, RDS는 DB subnet에 배치한다. NAT 및 endpoint는 외부 AI API·AWS API 접근과 비용을 함께 검증한다. 아래 CIDR와 적용 기록은 foundation의 기존 기반을 설명한다. [v8 인프라 아키텍처](../../tracks/infra/docs/architecture-v8.md)
+
 VPC `10.0.0.0/16`을 도쿄 1a·1c·1d에 구성한다. 각 AZ의 노드용 private subnet은 `/20`, public과 DB subnet은 각각 `/24`다. AWS 예약 주소를 제외한 사용 가능 IPv4는 `/20`당 4,091개, `/24`당 251개다.
 
 | AZ | 노드 private | public | DB private |

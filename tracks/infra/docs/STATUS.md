@@ -1,20 +1,31 @@
+> **현재 기준:** [기획서 v8](../../../docs/product/Papers_기획서_v8.md), [SPEC](../../../docs/SPEC.md). 아래 날짜별 기록은 당시 상태다.
+
 # infra STATUS
 
 ## 현재 상태
+
+- [v8 인프라 아키텍처](architecture-v8.md)가 설계 기준이다. 목표 배포 소스는 `main`이다. GHA·CodeBuild·Argo CD·AWS OIDC의 기존 `develop` 참조는 전환 대상이다.
+- 저장소에는 foundation·cluster·platform Terraform, CodeBuild와 Step Functions 흐름, Velero 백업·복원 선언이 있다. v8의 서비스 배치·Qdrant·Prometheus 대상 PVC 정책·전체 AWS 복구는 검증 전이다.
+- 사설 NLB와 CloudFront VPC origin, Argo CD·Grafana의 공개 HTTPS와 비밀번호 로그인, Tempo를 목표 구성으로 확정했다. 빈 PVC는 최초 설치에서만 허용한다.
+- 기존 인프라 ADR은 삭제했다. 합의된 수명·소유권과 변경 경로는 [아키텍처](architecture-v8.md#적용-기반과-소유권)에 기록했다.
+
+- [EKS 복구 전환 설계](eks-recovery-v8-gap.md)에 기존 코드와 v8 요구의 차이, 격리된 종료·재기동 시험, 메트릭 복구 기준을 정리했다. RTO는 첫 복구 실측 후 정한다.
+
+## OUTDATED — 이전 작업 기록
 
 - 2026-12-07 [기획서 v7](../../../docs/product/Papers_기획서_v7.md) 채택: 배포 단위에 미니 LMS(`apps/lms`)가 추가되고 ABSA는 보류된다. 아키텍처 v0.1의 Steam·ABSA 내용은 서비스 목록 재확정 때 갱신한다. 문서만 수정했고 Terraform·AWS 변경은 없다. [v7 전환 현황](../../../docs/product/v7-transition.md)
 
 - EKS 작업 브랜치에 foundation의 IAM·Velero 버킷·종료/재기동 Step Functions, cluster의 EKS·CPU 노드·관리형 애드온, platform의 Helm release·root Application과 복원 Job을 준비했다. 세 Terraform root의 구문 검증과 백업·복원·상태 기계 모의 검사를 통과했다. AWS 권한·CodeBuild 설정, 실제 plan·apply와 백업·복구 전체 경로는 미검증이므로 관련 이슈는 열린 상태다. 기존 IAM 사용자 네 명은 `eks_developer_user_names` 입력으로 지정한다.
 
 - [인프라 저장소 목표 구조](../../../infra/README.md)와 영역별 역할 문서화 (#32)
-- [RAG 인덱서](../../../apps/rag/README.md)의 담당 경로를 MSA 규칙에 명시했다.
+- [RAG 인덱서](../../../apps/omoki/README.md)의 담당 경로를 MSA 규칙에 명시했다.
 - [AWS·EKS, Terraform, GitOps, CI/CD 작업 계획](./platform-plan.md)을 정리했다. Terraform 실행은 CodeBuild, 이미지 빌드·게시는 배포 단위별 GitHub Actions, EKS 배포는 Argo CD를 기준으로 계획한다.
 - [AWS 환경과 담당 범위](./aws-environment.md)에 #38의 수용 기준에 따른 환경·담당·작업 범위와 후속 확인 조건을 정리했다. 현재 존재하는 환경은 `prod` 하나이며 기존 VPC·외부망 연동은 후속 확인 사항이다. 문서는 PR 리뷰 중이다.
 - [인프라 변경 경로와 리뷰](./change-review.md)에 #39의 `develop` 보호 설정과 Code Owner 적용 범위, 후속 검증 지점을 기록했다. 문서는 PR 리뷰 중이다.
 - [서비스별 CI 입력과 권한](../../../infra/docs/service-ci.md)에 #40의 배포 단위와 미준비 입력을 조사했다. `develop`에 웹 코드와 검사 스크립트가 추가됐으나 Dockerfile·ECR 대상은 아직 없고, GitHub Actions OIDC 공급자와 도쿄 ECR 저장소는 확인 시 0개였다. 서비스별 권한과 이미지 게시 검증은 남아 있다.
 - [AWS 비용과 서비스 쿼터](./aws-cost-quotas.md)에 #41의 산정 가정, 상시·종료/복구 운영 비교와 도쿄·서울 GPU Spot 가격 이력 예시를 정리했다. 도쿄 일반 On-Demand 적용 쿼터는 5 vCPU이며, GPU 후속 계획은 G/VT Spot 8 vCPU 확보를 가정한다. 나머지 쿼터·사용량 확인과 총액 산정은 미완료다.
 - [플랫폼 버전과 용량 검토](./platform-versions.md)에 #42의 EKS 1.36 기준 조합, CPU 후보와 Pod/IP 용량 산식·재측정 기준을 정리했다. PR 리뷰 중이며 실제 배포 및 용량 실측은 후속 구축 작업에서 검증한다.
-- [환경·변경·자원 소유권 ADR](./adr/ADR-44-platform-ownership.md)에 #44의 소유권과 변경 경로를 정리했다. 인프라 담당 사용자가 팀장 승인 완료를 확인했으며 PR 리뷰 중이다. #41의 상세 비용·쿼터는 열린 상태로 추적한다.
+- #44에서 환경·변경·자원 소유권을 검토했다. 현재 합의는 [v8 아키텍처](architecture-v8.md#적용-기반과-소유권)에 정리했다. 인프라 담당 사용자가 팀장 승인 완료를 확인했으며 PR 리뷰 중이다. #41의 상세 비용·쿼터는 열린 상태로 추적한다.
 - 인프라 담당자의 승인에 따라 CodeBuild Terraform 실행 기반과 실행 역할은 수동 관리하며 foundation Terraform 소유에서 제외한다. 생성·변경 기록과 복구 절차는 #48에서 마련한다.
 - [Terraform root와 대상 입력](../../../infra/docs/terraform-layout.md)에 #45의 `foundation`·`cluster` root, 버전 및 계정·리전·환경 검증을 정리했다. `data` root는 후속 범위다. state용 S3 버킷은 인프라 담당자가 수동 생성했다.
 - [Terraform 원격 state](../../../infra/docs/terraform-state.md)에 #46의 S3 backend와 버킷·접근·잠금 검증 결과를 정리했다. 두 root의 원격 초기화와 plan, 격리된 state의 동시 잠금 및 역할 접근·버킷 삭제 거부 검증을 마쳤다.
@@ -34,10 +45,7 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 
 ## 아키텍처 참고 문서
 
-- [아키텍처 요약](./references/Papers-Architecture-Summary-v0.1.md) — 기능 흐름, 서비스 간 연결과 배포 개요.
-- [상세 아키텍처](./references/Papers-Architecture-v0.1.md) — AWS·EKS, 서비스 경계, GitOps, 운영·복구의 설계 근거.
-
-두 문서는 설계 초안이다. 프로젝트 기준은 [SPEC](../../../docs/SPEC.md)을 따른다. [작업 계획](./platform-plan.md)의 개발 환경 전제와 후속으로 분류한 범위는 두 아키텍처 문서와 작업마다 대조하며, 각 작업의 선행 조건·승인·완료 증거를 확인한다.
+- [v8 인프라 아키텍처](architecture-v8.md) · [SPEC](../../../docs/SPEC.md) · [작업 계획](platform-plan.md)
 
 - Terraform 구조와 변경관리 정리 후 GitHub Actions 검사 및 이미지 게시 경로를 진행한다. `.github/**`는 별도 harness 이슈와 팀장 리뷰를 따른다.
 - CodeBuild buildspec을 `infra/operations/codebuild/buildspec.yml`로 이동하고 PR #106 병합 후 두 프로젝트의 buildspec 경로·plan 버킷을 전환했다. 기본 설정으로 두 root plan이 성공했으며 cluster는 output 추가가 남았다.

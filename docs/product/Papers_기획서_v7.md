@@ -1,5 +1,7 @@
 # Papers 기획서 v7 — 종이 동물 우체국 · 미니 LMS · AI LAB (Claude Code 전달용)
 
+> **후속 결정:** ABSA는 삭제하고 LMS는 `apps/lms_web`·`apps/lms_api`, 오목이는 `apps/omoki`, AI 팀은 `tracks/ai`를 사용한다. 바둑이·AI Lab, 문서 조회·검색 권한, 정형 문서 승인, 학부모 메일 및 목표 서비스 구조는 [SPEC의 최근 결정](../SPEC.md#최근-결정과-목표-구조)이 이 문서보다 우선한다. 아래 본문은 기존 v7 기획 기록이며 아직 전환되지 않은 내용이 있다.
+
 Dec 7, 2026 · @마루
 
 ## 읽는 법과 변경 요약

@@ -45,7 +45,7 @@ BlockNote 본문은 API `content`를 그대로 사용해 썸네일, 갤러리 �
 - Identity/Document migration: `004_user_preferences.sql`, `003_product_activity.sql` 적용.
 - `apps/document/scripts/check-api-flow.mjs`: 14개 통합 시나리오 통과. 개인 설정 격리/409, 일정 소유권·삭제, 실제 이벤트 알림·읽음, 기존 ACL·댓글·검토·삭제 격리 포함.
 - 통합 스크립트 사본의 잘못된 버전 기대값(-99)은 실제 값1에서 실패하는 것을 먼저 확인했다.
-- `NODE_PATH=/tmp/pb94-browser/node_modules node apps/web/scripts/check-product-integration.mjs`: 정상 디자인 가입→회사→건너뛰기→빈 홈→공간 생성, 초대 수락·로그아웃 후 실제 로그인, 실제 양식 즐겨찾기→문서 생성/저장/재접속→보드, 일정 재접속, 조직도 권한 확인, 390px 7개 경로 가로 넘침과 런타임 오류 확인. 최종 실행 로그는 `/tmp/pb-product-browser-final3.log`.
+- `NODE_PATH=/tmp/pb94-browser/node_modules node apps/papers_web/scripts/check-product-integration.mjs`: 정상 디자인 가입→회사→건너뛰기→빈 홈→공간 생성, 초대 수락·로그아웃 후 실제 로그인, 실제 양식 즐겨찾기→문서 생성/저장/재접속→보드, 일정 재접속, 조직도 권한 확인, 390px 7개 경로 가로 넘침과 런타임 오류 확인. 최종 실행 로그는 `/tmp/pb-product-browser-final3.log`.
 - `PB_TEST_OVERFLOW=1` 실행에서는 의도적으로 1800px 폭을 주입한 첫 모바일 홈에서 검사가 실패했다. 일반 실행은 통과했다.
 - `check-review-followup.mjs`: 기존 9개 저장 보호 경로 통과(세션 만료·타계정 격리·댓글 응답 유실·503·수동 복사·복원·빈 페이지 삭제 복귀).
 - 실제 화면 캡처: `/tmp/pb-product-ui/{document,board,calendar}.png`. 기존 `/pages`의 시안 비교용 캡처를 최신 실제 API 화면 캡처로 오인하지 않는다.

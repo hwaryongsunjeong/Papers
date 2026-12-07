@@ -13,37 +13,39 @@
 | `fullstack` | `feat(fullstack): ...` | `feat/fullstack/...` | fullstack 트랙 |
 | `infra` | `fix(infra): ...` | `fix/infra/...` | infra 트랙 |
 | `security` | `feat(security): ...` | `feat/security/...` | security 트랙 |
-| `ml` | `feat(ml): ...` | `feat/ml/...` | ML 트랙 |
+| `ai` | `feat(ai): ...` | `feat/ai/...` | AI 트랙 |
 | `contracts` | `docs(contracts): ...` | `docs/contracts/...` | 팀장 승인 |
 | `harness` | `docs(harness): ...` | `docs/harness/...` | 팀장 승인 |
 
 - 한 작업은 **메인 트랙 하나**를 가진다. 브랜치 접두어, 기본 수정 범위, PR 제목 scope가 메인 트랙을 따른다.
 - 다른 트랙의 경로를 함께 고쳐야 하면 그 트랙 경로를 수정할 수 있다. 이 경우 커밋을 그 트랙 scope로 나누고, PR 본문에 그 트랙의 리뷰가 필요하다고 적는다. 서브 라벨 같은 별도 표시는 없다.
 - `contracts`, `harness`는 메인 트랙으로만 쓴다. 계약·하네스 변경은 기능 변경과 별도 브랜치·PR로 분리한다 (§3).
-- 서비스별 구분이 필요하면 PR 제목이나 본문에 서비스 이름(`web`, `identity`, `document`, `lms`, `rag`, `absa`)을 적는다. 커밋 scope나 브랜치에는 쓰지 않는다.
+- 서비스별 구분이 필요하면 PR 제목이나 본문에 서비스 이름(`papers_web`, `lms_web`, `lms_api`, `identity`, `document`, `omoki`, `ailab`)을 적는다. 커밋 scope나 브랜치에는 쓰지 않는다.
 
 ## 2. 트랙별 수정 가능 경로
+
+`tracks/`에는 팀 문서와 정책을 둔다. 애플리케이션 코드와 실행 설정은 `apps/`, 공통 인프라 코드는 `infra/`에 둔다.
 
 > 수정 가능 범위 = **메인 트랙 경로 + 함께 고치기로 한 다른 트랙의 경로**.
 
 ### `fullstack`
-- `apps/web/**`, `apps/identity/**`, `apps/document/**`, `apps/lms/**`, `apps/rag/api/**`
-- `apps/lms/**`의 담당 트랙은 v7 기획서에서 정하지 않았다. 기본값으로 fullstack에 두며 확정은 팀장이 한다 `[설계 필요]`
+- `apps/papers_web/**`, `apps/identity/**`, `apps/document/**`, `apps/lms_web/**`, `apps/lms_api/**`, `apps/omoki/api/**`
+- `apps/lms_web/**`, `apps/lms_api/**`의 담당 트랙은 기본값으로 fullstack에 두며 확정은 팀장이 한다 `[설계 필요]`
 - `packages/**` (공유 패키지, 예: `packages/schemas`)
 - `tracks/fullstack/**`
 
 ### `infra`
-- `infra/**`, `apps/rag/indexer/**`
+- `infra/**`, `apps/omoki/indexer/**`
 - `tracks/infra/**`
 
 ### `security`
-- `apps/rag/search/**`
+- `apps/omoki/search/**`
 - `sc-test/**`
 - `tracks/security/**`
 
-### `ml`
-- `apps/absa/**`
-- `tracks/ml/**`
+### `ai`
+- `tracks/ai/**` — 모델 비교 실험의 평가 기준·결과 및 팀 정책 문서
+- `apps/ailab/**`의 구현·실행 설정 담당 범위는 별도 합의한다 `[설계 필요]`
 
 ### `contracts` (팀장 승인)
 - `contracts/**`
@@ -51,13 +53,13 @@
 ### `harness` (팀장 승인)
 - 루트 `AGENTS.md`, `CLAUDE.md`, `setting.md`
 - `docs/SPEC.md`, `docs/BOUNDARIES.md`, `docs/conventions/**`
-- `docs/product/**` (기준 기획서와 v7 전환 현황)
+- `docs/product/**` (기준 기획서와 v8 전환 현황)
 - `docs/lessons/**` (공통으로 승격된 교훈)
 - `.claude/**` (settings.json, agents/, skills/)
 - `.agents/skills/**` (Claude 스킬의 Codex용 사본)
 - `tracks/*/CLAUDE.md` — 트랙 하네스라도 공통 규칙과 충돌할 수 있으므로 같은 절차를 따른다
 - `tracks/fullstack/docs/workflow.md`, `tracks/fullstack/docs/test-agent-rules.md`
-- `apps/rag/README.md` 및 여러 트랙이 공유하는 RAG 루트의 빌드·패키지 설정. 트랙별 실행 설정은 각 담당 하위 경로에 둔다.
+- `apps/omoki/README.md` 및 여러 트랙이 공유하는 RAG 루트의 빌드·패키지 설정. 트랙별 실행 설정은 각 담당 하위 경로에 둔다.
 - `.github/**` (PR 템플릿, CODEOWNERS, 워크플로우)
 - `.gitattributes`, `.gitignore`
 - 루트 `package.json`, `pnpm-workspace.yaml` (pnpm 워크스페이스 설정)

@@ -18,7 +18,7 @@ main                    # 항상 배포 가능 상태. 보호 브랜치. 직접 
 `<type>/<트랙>/<짧은-설명>`
 
 - type: `feat` | `fix` | `refactor` | `docs` | `test` | `chore` ([커밋 type](COMMIT_CONVENTION.md)과 동일)
-- 트랙은 `fullstack` | `infra` | `security` | `ml` | `contracts` | `harness`이다. [BOUNDARIES 트랙](../BOUNDARIES.md)과 [커밋 scope](COMMIT_CONVENTION.md)를 맞춘다.
+- 트랙은 `fullstack` | `infra` | `security` | `ai` | `contracts` | `harness`이다. [BOUNDARIES 트랙](../BOUNDARIES.md)과 [커밋 scope](COMMIT_CONVENTION.md)를 맞춘다.
   - `contracts`: 공개 API 계약(`contracts/**`) 변경
   - `harness`: 하네스 문서·설정 변경 (루트 `CLAUDE.md`, `docs/SPEC.md`, `docs/BOUNDARIES.md`, `docs/conventions/**`, `.claude/**`, `.github/**` 등)
 - 설명: **영문 소문자 kebab-case**, 짧게 (예: `rag-search`, `split-helm`)

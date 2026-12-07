@@ -1,5 +1,11 @@
 # 인프라 변경 경로와 리뷰
 
+## v8 리뷰 기준
+
+배포 소스는 `main`이다. GHA·CodeBuild·Argo CD·OIDC 변경은 대상과 검증을 함께 리뷰한다. 아래 보호 규칙 조사는 `develop`을 사용하던 시점의 기록이며 현재 `main`의 설정은 별도 확인이 필요하다. [공통 작업 규칙](../../../CLAUDE.md) · [v8 인프라 아키텍처](architecture-v8.md)
+
+## OUTDATED — 이전 브랜치 보호 조사
+
 [이슈 #39](https://github.com/hwaryongsunjeong/Papers/issues/39)의 조사 기록이다. 2026-11-30에 GitHub의 `develop` 보호 설정과 해당 브랜치의 `CODEOWNERS`를 조회했다. 보호 설정은 바뀔 수 있으므로 실제 적용 전 다시 확인한다.
 
 ## 현재 확인된 설정
@@ -17,4 +23,4 @@
 | Terraform·인프라 선언 | `infra` 이슈의 허용 경로에서 트랙 리뷰를 받는다. 배포 설정 변경은 팀장 확인과 이슈 번호를 사용하는 ADR이 필요하다. | 적용 대상과 실제 보호 수준을 검토한다. 필요하면 보호 경로와 담당자를 팀장과 정하고 별도 `harness` 이슈로 처리한다. |
 | Argo CD 관리자 선언 및 참조 구성 | 인프라 선언의 리뷰 절차를 따른다. Argo CD가 참조하는 저장소·chart·values·manifest도 배포 결과에 영향을 줄 수 있다. | 자동 동기화 전에 관리자 선언과 그 참조 경로의 변경이 의도한 리뷰·검사를 거치는지 확인한다. 허용 대상과 권한 경계는 G2에서 검증한다. |
 
-기준 문서는 [경계 규칙](../../../docs/BOUNDARIES.md), [PR 전략](../../../docs/conventions/PR_STRATEGY.md), [인프라 아키텍처](./references/Papers-Architecture-v0.1.md) §11 및 [작업 계획](./platform-plan.md) A4·G2·G4·C2·C3이다. 이 조사에서는 GitHub 설정을 변경하지 않았다.
+기준 문서는 [경계 규칙](../../../docs/BOUNDARIES.md), [PR 전략](../../../docs/conventions/PR_STRATEGY.md), [인프라 아키텍처](architecture-v8.md) 및 [작업 계획](./platform-plan.md) A4·G2·G4·C2·C3이다. 이 조사에서는 GitHub 설정을 변경하지 않았다.

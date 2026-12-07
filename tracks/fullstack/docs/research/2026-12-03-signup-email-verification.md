@@ -21,7 +21,7 @@ Gmail SMTP 어댑터는 앱 비밀번호 또는 발송용 OAuth 설정을 런타
 | document format/lint/typecheck/test/build | 통과, 단위12; 변경은 가입 fixture 스크립트 |
 | `node apps/identity/scripts/check-email-verification.mjs` | 2그룹 통과: 중복·미인증·타브라우저·변조·소비·오입력 제한 |
 | `node apps/identity/scripts/check-email-storage.mjs` | 4그룹 통과: 만료/재발송, 소비 롤백, 발송 실패, 늦은 발송 응답·동시 소비 |
-| `node apps/web/scripts/check-email-ui.mjs` (NODE_PATH 설정) | 4그룹 통과: 다음/submit 차단, 이메일 변경, 실제 상태 화면, 늦은 응답·오입력·모바일 |
+| `node apps/papers_web/scripts/check-email-ui.mjs` (NODE_PATH 설정) | 4그룹 통과: 다음/submit 차단, 이메일 변경, 실제 상태 화면, 늦은 응답·오입력·모바일 |
 | check-company-signup | 5그룹 통과; 인증 단계로 중복 차단 시점을 앞당기고 응답 유실/세션 재조회 실패 복구 유지 |
 | check-api-flow | 14시나리오 통과 |
 | check-product-integration | 9그룹 통과 |

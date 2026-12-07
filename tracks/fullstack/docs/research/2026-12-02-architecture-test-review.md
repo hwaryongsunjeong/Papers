@@ -59,9 +59,9 @@ HTTP 테스트는 잘못된 JSON·CSRF 누락·변경 요청 재시도 금지·A
 
 Chrome + 기존 도구의 playwright-core로 실제 3960 프로덕션을 검사했다. 실행 시 설치된 Playwright 경로를 `NODE_PATH`로 제공한다. 프로젝트 의존성을 추가하지 않았다. 신규 브라우저 검사도 임시 사본의 예상 상태/입력값을 고의로 틀리게 바꿔 종료 1을 확인했다.
 
-- `apps/web/scripts/check-pages.mjs`: 현황판 48개 URL × 1920·390·320px = **144건**. 예상 응답·document 가로 넘침 없음·pageerror 없음 확인.
-- `apps/web/scripts/check-settings.mjs`: 가입→공간 생성→프로필/스페이스/보고서 설정 저장→새로고침, PC/MO 캡처. 백그라운드 계정 조회 실패 시 미저장 설정 유지도 통과했다.
-- `apps/web/scripts/check-template-dialog.mjs`: 이미지 패널 Escape에서 초안 유지, 이미지 삽입/링크 Enter가 바깥 템플릿을 조기 저장하지 않음, 명시적 저장 뒤 URL 보존 확인. 세 경로 모두 통과했다. 과거 대화상자 이름·입력 라벨·중복 이미지 버튼 선택자를 현재 UI에 맞게 수정했다. 링크는 현재 제공하는 툴바의 링크 삽입 대화상자로 검사한다.
+- `apps/papers_web/scripts/check-pages.mjs`: 현황판 48개 URL × 1920·390·320px = **144건**. 예상 응답·document 가로 넘침 없음·pageerror 없음 확인.
+- `apps/papers_web/scripts/check-settings.mjs`: 가입→공간 생성→프로필/스페이스/보고서 설정 저장→새로고침, PC/MO 캡처. 백그라운드 계정 조회 실패 시 미저장 설정 유지도 통과했다.
+- `apps/papers_web/scripts/check-template-dialog.mjs`: 이미지 패널 Escape에서 초안 유지, 이미지 삽입/링크 Enter가 바깥 템플릿을 조기 저장하지 않음, 명시적 저장 뒤 URL 보존 확인. 세 경로 모두 통과했다. 과거 대화상자 이름·입력 라벨·중복 이미지 버튼 선택자를 현재 UI에 맞게 수정했다. 링크는 현재 제공하는 툴바의 링크 삽입 대화상자로 검사한다.
 
 통과한 가로 넘침/응답 검사는 시안과 픽셀 단위로 일치한다는 증거가 아니다. 역할·브라우저·모든 API 조합을 전수 검증한 것도 아니다. RAG/ABSA/메일/결제/운영 부하 테스트는 실행할 구현이 없거나 이번 로컬 범위 밖이다.
 
@@ -164,8 +164,8 @@ Low 4건은 소스에 근거한 정적 지적이며 추가 브라우저/DB 장�
 - server → Identity/Document 순으로 build 통과. 세 단위 format·lint·typecheck와 test23(server6/Identity6/Document11) 통과.
 - 최신 백엔드 빌드로 로컬 launcher 재시작. 기존 웹3960·MySQL 데이터를 유지했다.
 - `node apps/document/scripts/check-api-flow.mjs`: 실제 API11 통과.
-- `NODE_PATH=/tmp/pb94-browser/node_modules node apps/web/scripts/check-review-followup.mjs`: Chrome9 통과, runtime 오류 없음.
-- 같은 NODE_PATH의 `apps/web/scripts/check-settings.mjs`: 프로필·스페이스·보고서 수신 설정 저장/새로고침, 세션 조회 실패 시 초안 유지 통과. 캡처는 `/tmp/pb-ux/settings/`.
+- `NODE_PATH=/tmp/pb94-browser/node_modules node apps/papers_web/scripts/check-review-followup.mjs`: Chrome9 통과, runtime 오류 없음.
+- 같은 NODE_PATH의 `apps/papers_web/scripts/check-settings.mjs`: 프로필·스페이스·보고서 수신 설정 저장/새로고침, 세션 조회 실패 시 초안 유지 통과. 캡처는 `/tmp/pb-ux/settings/`.
 - `/`, `/pages`, `/workspace`, `/me`와 Identity 세션 응답 확인. Document는 익명 접근을 차단한다.
 
 브라우저 검사와 API 검사는 고유 로컬 테스트 계정을 만든다. 테스트 계정은 로컬 DB에 남으며 API 검사의 공간은 논리 삭제된다. 이번 변경은 프론트 소스를 수정하지 않아 웹 빌드/전체144페이지/rate-limit 부하/실제 DB 장애/운영 프록시를 재검사하지 않았다. 전체 화면 API 전환과 외부 서비스는 여전히 미완료이며 [기능별 현황](../design/2026-12-02-api-implementation-status.md)에 주소와 제한을 갱신했다. 공통화에 대한 독립 판정은 별도 리뷰로 구분한다.

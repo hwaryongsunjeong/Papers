@@ -3,6 +3,5 @@
 # README만 있는 디렉토리는 패키지 검사의 대상이 아니다.
 packages:
   - "apps/*"
-  - "apps/rag/*"
-  - "apps/absa/*"
+  - "apps/omoki/*"
   - "packages/*"

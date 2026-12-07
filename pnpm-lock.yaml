@@ -100,7 +100,7 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@22.20.7)(@vitest/coverage-v8@4.1.12)(vite@8.4.0(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4))
 
-  apps/web:
+  apps/papers_web:
     dependencies:
       '@blocknote/core':
         specifier: ^0.57.0

@@ -2,8 +2,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const ts = require('../../../apps/web/node_modules/typescript');
-const root = path.resolve(__dirname, '../../web/src');
+const ts = require('../../../apps/papers_web/node_modules/typescript');
+const root = path.resolve(__dirname, '../../papers_web/src');
 const cache = new Map();
 function load(name) {
   const file = path.resolve(root, name + '.ts');

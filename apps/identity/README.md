@@ -1,10 +1,22 @@
 # Identity API
 
-> **기획서 v7 전환 예정**: v7은 회원가입 없는 아이디·비밀번호 로그인, 임시 비밀번호(`must_change_password`), 부서 2개와 `CEO`/`LEAD`/`STAFF` 3역할, 대표의 계정 생성·초기화로 바꾼다. 회사·스페이스·이메일 인증 가입·다중 관리자 초대(정책 v1.3·v2)는 대체 대상이다. 아래 설명은 현재 구현 기준이며, 전환 전까지의 동작이다. 기준은 [기획서 v7](../../docs/product/Papers_기획서_v7.md), 차이는 [v7 전환 현황](../../docs/product/v7-transition.md).
+> **현재 기준:** [기획서 v8](../../docs/product/Papers_기획서_v8.md)과 [SPEC](../../docs/SPEC.md). 아래 확정 사항은 목표이며 v8 구현 완료를 뜻하지 않는다. 기존 구현 안내는 `OUTDATED`로 표시한다.
+
+## 현재 결정 사항
+
+Identity는 직원 인증·계정·팀·역할을 소유한다. 대표와 관리자는 동일 역할이며 별도 결정 전까지 한 명이다. Papers는 회원가입 없이 로그인만 제공하고 대표가 팀장·팀원 계정을 생성한다. 서비스팀·LAB팀으로 시작한다. Document는 인증된 사용자 ID를 기준으로 Identity API에서 현재 사용자·팀·역할을 확인한다.
+
+서비스별 MySQL 스키마와 전용 계정을 사용하고 다른 서비스 DB에 직접 접근하지 않는다. 인증 정보 전달과 서비스 간 인증·권한의 세부 방식은 인프라 아키텍처 설계에서 보완한다. Cognito는 사용하지 않는다.
+
+## OUTDATED — 기존 구현 및 실행 안내
+
+> 이 섹션부터 문서 끝까지는 기존 코드의 동작을 설명한다. v8 설계·권한·계약의 기준이 아니며 전환 중 참고 자료로만 사용한다.
+
+
 
 NestJS / MySQL `identity`. 회사·팀·멤버십·초대·세션만 소유한다. Document DB에 접근하지 않는다.
 
-## 로컬 실행
+## OUTDATED — 로컬 실행
 
 저장소 루트에서:
 
@@ -21,7 +33,7 @@ DB 비밀번호는 매 실행 시 메모리에서 생성하고 서비스 프로�
 
 외부 DB에는 서비스별 `IDENTITY_DB_HOST`, `IDENTITY_DB_PORT`, `IDENTITY_DB_NAME`, `IDENTITY_DB_USER`, `IDENTITY_DB_PASSWORD`를 실행 환경에서 제공한다. 원격/production은 인증서 검증 TLS가 필요하며 선택적으로 공개 CA를 `IDENTITY_DB_CA`로 제공한다. 공개키 자동 조회는 비production 루프백 DB에만 허용한다. 런처는 개발용이며 production 배포 도구가 아니다.
 
-## 사용자 API
+## OUTDATED — 사용자 API
 
 모든 응답은 `Cache-Control: no-store`. 먼저 `GET /v1/auth/me`로 CSRF 토큰을 받는다. 로그인 전에는 `{user:null,csrfToken}`, 로그인 후에는 `{user,csrfToken,companies,spaces}`를 반환한다. `spaceId` 쿼리가 있으면 해당 스페이스에 접근할 수 있을 때만 `space` 사실을 추가한다.
 
@@ -46,7 +58,7 @@ DB 비밀번호는 매 실행 시 메모리에서 생성하고 서비스 프로�
 
 역할 값은 `admin/member/leader/executive`, 상태는 `active/disabled`. 관리자 계정은 일반 업무 역할을 겸임하지 않는다. 관리자 초대는 아래 최초 관리자 정책을 따른다. 회원가입 비밀번호는 12–128자다. 기존 계정의 초대 수락은 로그인이 필요하다. 초대 메일 자동 발송·비밀번호 재설정은 미연동이다. 신규 가입 이메일 인증 API와 Gmail SMTP 어댑터는 구현했으며 실제 외부 발송은 런타임 설정 후 확인해야 한다.
 
-## 가입 이메일 인증 (2026-12-03 승인)
+## OUTDATED — 가입 이메일 인증 (2026-12-03 승인)
 
 `006_signup_email_verification.sql`은 인증 흐름 테이블과 `users.email_verified_at`을 추가한다. 기존 사용자·초대 수락 사용자의 인증 여부를 추정하지 않고 기존 로그인도 막지 않는다. 새 signup은 같은 브라우저 쿠키·발송 ID·이메일에 결합된 유효 증명을 필수로 요구한다. 회원가입 트랜잭션에서 행을 잠그고 계정 생성과 증명 소비를 함께 커밋한다.
 
@@ -66,9 +78,9 @@ DB 비밀번호는 매 실행 시 메모리에서 생성하고 서비스 프로�
 
 SMTP는 smtp.gmail.com:465/TLS, 인증서 검증, 시간 제한, debug off, 파일·URL 본문 접근 금지를 적용한다. 설정이 없거나 발송이 실패하면503이며 개발 메일함으로 자동 대체하지 않는다. 메일 공급자 수락과 실제 받은 편지함 도착은 다르다. Google 소셜 로그인은 별도 후속 기능이다.
 
-검사: `node apps/identity/scripts/check-email-verification.mjs`, `node apps/identity/scripts/check-email-storage.mjs` (소유 라벨이 있는 로컬 DB 한정), `NODE_PATH=/tmp/pb94-browser/node_modules node apps/web/scripts/check-email-ui.mjs`. API·브라우저 기존 가입 fixture도 공개 발송/확인 API와 로컬 메일함을 통해 인증한다. 프로덕션 인증 우회 플래그는 없다.
+검사: `node apps/identity/scripts/check-email-verification.mjs`, `node apps/identity/scripts/check-email-storage.mjs` (소유 라벨이 있는 로컬 DB 한정), `NODE_PATH=/tmp/pb94-browser/node_modules node apps/papers_web/scripts/check-email-ui.mjs`. API·브라우저 기존 가입 fixture도 공개 발송/확인 API와 로컬 메일함을 통해 인증한다. 프로덕션 인증 우회 플래그는 없다.
 
-## SQL 적용과 오류
+## OUTDATED — SQL 적용과 오류
 
 `pnpm --filter @papers/identity migrate`. 파일 순서대로 실행하며 DB별 advisory lock과 적용 파일 체크섬을 사용한다. MySQL DDL은 암묵 커밋하므로 전체 롤백을 주장하지 않는다. 중간 실패 시 적용되지 않은 DDL을 확인하고 복구한 다음 재실행한다. 기존 적용 파일의 체크섬이 바뀌면 중단한다.
 
@@ -78,7 +90,7 @@ SMTP는 smtp.gmail.com:465/TLS, 인증서 검증, 시간 제한, debug off, 파�
 
 공개 계약: [OpenAPI v1](../../contracts/openapi/identity.v1.json).
 
-## 계정·스페이스 설정 확장 (2026-12-02 승인)
+## OUTDATED — 계정·스페이스 설정 확장 (2026-12-02 승인)
 
 `002_account_space_settings.sql`은 users.profile_json, spaces.settings_json/deleted_at을 추가한다. 활성 이름 생성 열과 회사별 고유 인덱스로 삭제된 이름의 재사용을 허용한다. 삭제 행·문서는 보존하며 새 스페이스는 새 UUID를 가진다. Document 접근 확인에는 삭제된 공간을 반환하지 않는다.
 
@@ -118,7 +130,7 @@ avatar는 빈 문자열로 삭제하거나 PNG/JPEG/WebP base64 data URL로 설�
 
 웹: 로그인한 `/me`와 `/spaces/<UUID>/settings`. `/workspace`의 사용자 이름·스페이스 설정 링크로 진입한다. `/me?preview=1` 및 demo/local 공간은 프리뷰다. 이번 확장 계약은 팀장 승인안에 따라 이 README에 기록하며 공통 OpenAPI 파일에는 아직 추가하지 않았다.
 
-## 인증 제한 회귀 검사
+## OUTDATED — 인증 제한 회귀 검사
 
 로컬 런처로 `003_auth_rate_buckets.sql`을 적용한 뒤 `node apps/identity/scripts/check-rate-limit.mjs`를 실행한다. 소유 라벨이 있는 로컬 DB의 임시 최소 권한 사용자·무작위 키만으로 두 연결의 동시성·만료·키 격리를 검사한다. SQL 검사 버킷과 임시 DB 사용자는 종료 시 정리한다. HTTP 검사는 매번 별도 계정·회사를 만들며 해당 데이터는 로컬 DB에 남는다. 실제 로컬 IP의 100회 제한은 소모하지 않는 수준의 요청을 사용하므로 같은 검사를 15분 안에 반복 실행하면 다른 로컬 인증 검사와 합산될 수 있다.
 
@@ -162,7 +174,7 @@ PATCH는 현재 `version`(첫 저장은 0)과 변경할 `pinnedSpaces`, `favorit
 - 토큰은 AES-256-GCM으로 발송 전까지만 보관한다. 런타임의 `ADMIN_INVITE_ENCRYPTION_KEY` 또는 기존 `EMAIL_VERIFICATION_HMAC_KEY`(최소32자)를 용도 분리해 사용한다. 키를 파일/로그/응답에 노출하지 않는다. 운영에서는 키를 재시작 간 유지해야 한다. 현재 로컬 실행기는 매 실행 임시 키를 만들므로 재시작 전 미발송 초대는 재발송해야 한다. 전용 키의 운영 주입은 별도 배포 담당 범위다.
 - 실제 Gmail 어댑터는 기존 SMTP 설정을 사용하며, 이번 검증은 loopback 개발 메일함으로 했다. Gmail 자격 증명/발신 주소/수신함 도착은 미검증이다. 보안·인프라·환경 파일은 수정하지 않는다.
 
-실제 API 검사: `node apps/identity/scripts/check-company-administration.mjs`. 브라우저 검사: `NODE_PATH=/tmp/pb94-browser/node_modules node apps/web/scripts/check-company-administration-ui.mjs`. API 검사가 생성한 합성 계정의 임시 세션 fixture를 브라우저 검사에 사용한다. 테스트 계정은 로컬 DB에 남으며, 검사 반복은 인증 한도에 합산된다.
+실제 API 검사: `node apps/identity/scripts/check-company-administration.mjs`. 브라우저 검사: `NODE_PATH=/tmp/pb94-browser/node_modules node apps/papers_web/scripts/check-company-administration-ui.mjs`. API 검사가 생성한 합성 계정의 임시 세션 fixture를 브라우저 검사에 사용한다. 테스트 계정은 로컬 DB에 남으며, 검사 반복은 인증 한도에 합산된다.
 
 정책2 관리 경로 보완:
 
@@ -172,4 +184,4 @@ PATCH는 현재 `version`(첫 저장은 0)과 변경할 `pinnedSpaces`, `favorit
 - 초대 발행/재발송은 대표별·회사별 각각100명/15분, 수신자별5회/15분, 수신자별1회/60초로 제한한다. 배치는 실제 신규 발송 대상 수로 예약하며 한도 초과는429 `INVITE_RATE_LIMIT`과 전체 롤백이다. 기존 동일 requestId 재시도는 추가 발송/차감이 없다. 자동 SMTP 재시도는 기존 예약 작업의 최대3회 재시도이며 새로운 사용자 발행이 아니다. 기존 `auth_rate_buckets`를 재사용하므로 추가 마이그레이션은 없다.
 - 새 회사 이름에는 URL(`http://`, `https://`, `www.`)·줄바꿈·제어 문자를 받지 않는다.
 
-관리 팝업 오류 검사: `NODE_PATH=/tmp/pb94-browser/node_modules node apps/web/scripts/check-company-management-recovery.mjs`. 실제 API fixture를 읽되 변경 요청/조회 실패는 가로채며, 선택 보존·전송 차단·복구·409 후 최신 버전을 검사한다. 실제 API/UI 검사와 같은 fixture를 변경하므로 순서대로 실행한다. `PB_PROBE_DEFECT=1`은 선택지를 강제로 제거하는 음성 대조군이며 반드시 실패해야 한다.
+관리 팝업 오류 검사: `NODE_PATH=/tmp/pb94-browser/node_modules node apps/papers_web/scripts/check-company-management-recovery.mjs`. 실제 API fixture를 읽되 변경 요청/조회 실패는 가로채며, 선택 보존·전송 차단·복구·409 후 최신 버전을 검사한다. 실제 API/UI 검사와 같은 fixture를 변경하므로 순서대로 실행한다. `PB_PROBE_DEFECT=1`은 선택지를 강제로 제거하는 음성 대조군이며 반드시 실패해야 한다.

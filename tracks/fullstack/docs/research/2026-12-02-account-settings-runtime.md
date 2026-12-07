@@ -13,8 +13,8 @@
 
 최종 화면은 로컬 데모 데이터로 촬영했다. PC 1440×1000, 모바일 390×844 기준이다. 프로필 직무·소개와 스페이스 설명·색상은 저장 후 새로고침했고 보고서 수신 토글은 저장 완료 화면을 캡처했다. 비밀번호/삭제의 별도 회귀 시나리오는 이번에 실행하지 않았다.
 
-- [프로필 PC](../../../../apps/web/public/design-review/connected-settings/profile-pc.png) · [프로필 MO](../../../../apps/web/public/design-review/connected-settings/profile-mo.png)
-- [스페이스 PC](../../../../apps/web/public/design-review/connected-settings/space-pc.png) · [스페이스 MO](../../../../apps/web/public/design-review/connected-settings/space-mo.png)
-- [보고서 수신 설정 MO](../../../../apps/web/public/design-review/connected-settings/report-mo.png)
+- [프로필 PC](../../../../apps/papers_web/public/design-review/connected-settings/profile-pc.png) · [프로필 MO](../../../../apps/papers_web/public/design-review/connected-settings/profile-mo.png)
+- [스페이스 PC](../../../../apps/papers_web/public/design-review/connected-settings/space-pc.png) · [스페이스 MO](../../../../apps/papers_web/public/design-review/connected-settings/space-mo.png)
+- [보고서 수신 설정 MO](../../../../apps/papers_web/public/design-review/connected-settings/report-mo.png)
 
 구현 커밋: `52110ba` (Identity/API/ADR), `bb666d7` (웹 연결).

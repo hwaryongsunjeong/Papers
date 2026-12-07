@@ -1,5 +1,13 @@
 # Terraform 원격 state 준비
 
+## v8 상태 경계
+
+`foundation`, `cluster`, `platform` 각각 별도 state를 관리한다. 후속 `data` root도 별도 state로 관리한다. state와 저장 plan은 별도 S3 버킷이며 부트스트랩 실행 기반과 함께 EKS 종료 대상에서 제외한다. [Terraform root](terraform-layout.md)
+
+## 기존 설정과 검증 기록
+
+> 아래의 두 root 기준 절차와 시험은 초기 foundation·cluster 구성 당시의 기록이다.
+
 > state와 plan은 별도의 수동 생성 S3 버킷에 둔다. 새 plan 버킷에는 루트·CodeBuild apply 역할만 읽도록 정책을 적용하고 실제 접근을 검증했다. 아래 정책은 기존 state 버킷에 현재 적용된 정책이다. 진단 파일의 읽기는 루트로 제한한다.
 
 > 담당자의 요청으로 기존 임시 state 및 잠금 객체 버전을 영구 삭제했다. PR #109 병합 후 CodeBuild 실행을 재개했고, 담당자가 수동 apply한 foundation state가 새 경로에 생성됐다. 삭제된 기존 state 버전의 별도 백업은 없다.

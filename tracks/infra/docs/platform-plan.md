@@ -1,3 +1,5 @@
+> **기준 갱신:** 현재 서비스 범위는 [SPEC](../../../docs/SPEC.md)과 [기획서 v8](../../../docs/product/Papers_기획서_v8.md)이다. [v8 인프라 아키텍처](architecture-v8.md)의 결정이 이전 작업 계획보다 우선한다.
+
 # Papers 인프라 전체 작업 목록
 
 AWS·EKS, Terraform, GitOps, CI/CD의 설계 검토안이다. 각 행의 선행 조건과 완료 증거를 기준으로 하나씩 진행한다. 선행 조건의 코드는 이 문서의 작업을 가리킨다. 조건부 작업은 필요성과 승인 여부를 확인한 뒤 착수한다. 티켓은 PR 하나로 검증할 수 있는 단위로 작성한다. 이 문서의 완료 증거는 구현할 때 수집할 검증 기준이다.
@@ -10,7 +12,7 @@ AWS·EKS, Terraform, GitOps, CI/CD의 설계 검토안이다. 각 행의 선행 
 4. **서비스를 받을 수 있다.** 준비된 업무 서비스가 공통 배포 방식으로 들어오고, 승격 권한·네트워크 노출 및 의존성 점검을 각 서비스별로 확인한다.
 5. **운영자가 유지할 수 있다.** 비용·용량·접근과 버전을 검토할 책임자, AWS/Terraform/GitOps/CI 장애 대응과 버전 변경 절차, 운영 인수 증거가 있다.
 
-**이번 범위**는 AWS 개발 플랫폼, 팀이 승인한 외부 진입 경로, 개발 배포 및 서비스를 붙이는 방법, 배포와 플랫폼 설정의 복구·갱신이다. RDS·업무 S3·Qdrant와 백업, SNS/SQS, GPU·KFP·KServe·모델, 서비스별 인증·인가, 중앙 로그·메트릭·트레이스, 클러스터 전체 삭제·복구 자동화는 후속이다. 이번 작업은 해당 영역에 필요한 사전 조건을 문서화하고, 실제 의존성이 없을 때는 검증용 워크로드로 실행한다.
+**이번 범위**는 AWS 개발 플랫폼, 팀이 승인한 외부 진입 경로, 개발 배포 및 서비스를 붙이는 방법, 배포와 플랫폼 설정의 복구·갱신이다. RDS·업무 S3·Qdrant와 백업, SNS/SQS, GPU·모델 서빙, 서비스별 인증·인가, 중앙 로그·메트릭·트레이스, 클러스터 전체 삭제·복구 자동화는 후속이다. 이번 작업은 해당 영역에 필요한 사전 조건을 문서화하고, 실제 의존성이 없을 때는 검증용 워크로드로 실행한다.
 
 [저장소 SPEC](../../../docs/SPEC.md) · [트랙 경계](../../../docs/BOUNDARIES.md)
 
@@ -22,7 +24,7 @@ AWS·EKS, Terraform, GitOps, CI/CD의 설계 검토안이다. 각 행의 선행 
 | A2. 비용과 서비스 쿼터 산정 | A1 | EKS, CPU 노드·EBS, NAT/엔드포인트·전송·공인 IPv4, ECR, LB·CloudFront, 로그·state의 기본/상한 사용량을 모델링한다. 예상 노드, vCPU·IP·ENI, LB·주소와 AZ 가용성을 확인한다. 후속 영역이 쓸 예산 여유를 남긴다. | 리전·단가 출처·산정일·쿼터 결과·비용 초과 대응 표. 승인된 계정 한도 확인 |
 | A3. 호환 버전·용량 결정 | A1 | EKS 표준 지원 기간과 클러스터·AMI·Kubernetes 도구·애드온, Argo CD·Karpenter·Istio·LBC 호환 조합을 고른다. 최소 노드의 allocatable과 플랫폼 requests 및 Pod/IP 여유, 노드 중단 시 허용 영향을 추정한다. | 지원 종료일을 포함한 버전표, CPU/메모리/Pod/IP 산식, 선택 근거. 검증 환경에서 재측정할 기준 |
 | A4. 변경 경로와 리뷰 권한 확정 | 시작점 | 서비스별 CI 워크플로우의 변경은 현재 하네스 경로와 팀장 리뷰 절차를 적용한다. 인프라 선언과 GitOps 관리자 경로의 보호는 해당 선언의 위험과 소유자에 맞춰 확인한다. | 적용되는 Code Owner·보호 브랜치 정책과 보완할 경로를 기록. 실제 서비스 CI PR과 GitOps 자동 동기화 전에 해당 보호를 따로 검증 |
-| A5. 환경·변경·자원 소유권 ADR | A1, A2, A3, A4 | VPC와 EKS 접근안, state 수명, CodeBuild Terraform 실행, Argo bootstrap, 모노레포 경계, `develop` 기준 개발 승격, 비용·보안 예외를 정리한다. 팀장 확인 대상인 배포 설정은 이슈 번호로 ADR을 만든다. | AWS 리소스·Kubernetes 선언을 각각 누가 변경하고 적용하는지 명시. 예를 들어 EKS 관리형 애드온은 Terraform, NLB는 LBC, 업무 리소스는 Argo CD |
+| A5. 환경·변경·자원 소유권 ADR | A1, A2, A3, A4 | VPC와 EKS 접근안, state 수명, CodeBuild Terraform 실행, Argo bootstrap, 모노레포 경계, `main` 기준 개발 승격, 비용·보안 예외를 정리한다. 팀장 확인 대상인 배포 설정은 이슈 번호로 ADR을 만든다. | AWS 리소스·Kubernetes 선언을 각각 누가 변경하고 적용하는지 명시. 예를 들어 EKS 관리형 애드온은 Terraform, NLB는 LBC, 업무 리소스는 Argo CD |
 
 A1에서 검토할 환경을 정하면 비용·버전 검토를 병행할 수 있다. A4는 계정 준비와 독립적으로 진행한다. AWS 적용을 시작하기 전에 계정·비용·권한과 위험 변경의 승인을 확인한다. [AWS EKS 가격](https://aws.amazon.com/eks/pricing/) · [EKS 버전 수명](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html) · [CODEOWNERS](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)
 
@@ -30,10 +32,10 @@ A1에서 검토할 환경을 정하면 비용·버전 검토를 병행할 수 �
 
 | 작업 | 선행 조건 | 할 일 | 완료 증거 |
 | --- | --- | --- | --- |
-| T1. root·환경 입력 표준 | A5 | `foundation`, `cluster`의 경로·계정·리전·환경 입력을 정한다. Terraform/provider 버전과 root별 lockfile, 이름·태그·비민감 출력 규칙을 잠근다. 이후 `data` root의 state/소유 경계를 예약한다. state용 S3 버킷은 인프라 담당자가 최초 수동 생성하며 별도 bootstrap root는 두지 않는다. | 새 checkout에서 같은 버전으로 root를 초기화함. 계정·리전·환경이 예상 대상과 다르면 실행이 중단됨 |
+| T1. root·환경 입력 표준 | A5 | `foundation`, `cluster`, `platform`의 경로·계정·리전·환경 입력을 정한다. Terraform/provider 버전과 root별 lockfile, 이름·태그·비민감 출력 규칙을 잠근다. 이후 `data` root의 state/소유 경계를 예약한다. state용 S3 버킷은 인프라 담당자가 최초 수동 생성하며 별도 bootstrap root는 두지 않는다. | 새 checkout에서 같은 버전으로 root를 초기화함. 계정·리전·환경이 예상 대상과 다르면 실행이 중단됨 |
 | T2. S3 원격 state 준비 | T1 | 인프라 담당자가 최초 수동 생성한 버킷의 암호화·버전 관리·공개 차단, `use_lockfile`, 환경/root별 key와 lock 파일 권한을 구성·검증한다. backend 자체 보호를 정한다. | 원격 초기화 성공, 동시 실행 직렬화, 미승인 역할 거부. bucket 삭제는 일반 적용 권한으로 실행할 수 없음 |
 | T3. state 백업·복구·접근 절차 | T2 | 버전 조회와 복원, 잠금 소유 확인, 새 작업환경 초기화를 정리한다. state·plan·출력의 민감도를 분류하고 읽을 수 있는 역할과 보존 위치를 제한한다. | 격리된 key에서 이전 버전 복원 및 초기화 검증. 전체 state를 공유하지 않고 VPC 등 비민감 입력 전달 |
-| T4. plan·apply와 동시성 | T7 | `develop`의 같은 커밋에서 생성한 저장 plan을 별도 plan S3 버킷에 보관하고 담당자가 검토한 뒤 CodeBuild apply를 수동 시작한다. plan 파일은 루트와 apply 역할이 읽는다. `foundation → cluster` 순서, 같은 root의 직렬 적용 및 실패 후 재검토를 정의한다. | 계정·리전·환경·커밋·Terraform 버전·state key와 실행 주체, plan 객체 버전·해시 및 실행 환경을 검증한다. 변경된 state에서는 저장 plan을 재생성하고 실패 후 state와 AWS 실자원을 대조한다. |
+| T4. plan·apply와 동시성 | T7 | `main`의 같은 커밋에서 생성한 저장 plan을 별도 plan S3 버킷에 보관하고 담당자가 검토한 뒤 CodeBuild apply를 수동 시작한다. plan 파일은 루트와 apply 역할이 읽는다. `foundation → cluster` 순서, 같은 root의 직렬 적용 및 실패 후 재검토를 정의한다. | 계정·리전·환경·커밋·Terraform 버전·state key와 실행 주체, plan 객체 버전·해시 및 실행 환경을 검증한다. 변경된 state에서는 저장 plan을 재생성하고 실패 후 state와 AWS 실자원을 대조한다. |
 | T5. drift·예외 변경 관리 | T4, K1 | 적용 후 AWS 상태와 선언을 대조한다. 승인된 비상 콘솔 변경의 기록, 다시 IaC에 반영하거나 되돌리는 방법과 변경 소유권을 정한다. | 검증 환경에서 임시 변경을 탐지하고 후속 PR 또는 승인된 복귀로 수렴. 보호 대상에는 무인 apply가 없음 |
 | T6. IaC 확장·정리 조건 | T4 및 자원 인수·구조 변경 필요 | 기존 AWS 자원을 인수하거나 모듈을 재구성할 때 import·주소 이동의 state 변경을 따로 검토한다. provider 업그레이드에서는 lockfile 변경, 호환성, replacement 유무를 확인한다. 환경 확대 시 key·역할이 섞이지 않도록 하고, 테스트 자원 정리 목록에서 state 버킷·기반 자원·데이터를 제외한다. | 해당되는 격리 환경에서 import/이동 계획 및 정리의 삭제 대상 검토. 공유 자원·state 잔존 확인 |
 | T7. CodeBuild Terraform 실행기 | T1, T2의 버킷·초기화·잠금 준비 | EKS·VPC에 의존하지 않는 최소 runner와 실행 IAM 역할을 인프라 담당자가 수동 관리한다. 역할 준비 후 T2의 운영 권한 검증을 마친다. 설정·신뢰·권한의 변경 기록과 재생성 절차, 소스 SHA·buildspec·Terraform 버전, plan 보관·실행 로그와 CodeBuild 수동 apply 실행 경로을 정의한다. | AWS API와 격리된 state에 접근하는 첫 실행 성공. 허용되지 않은 실행 권한 거부. 실제 VPC·private EKS 경로는 K1/K2/K4에서 검증 |
@@ -70,9 +72,9 @@ T2와 T7은 완료를 서로 기다리지 않는다. T2에서 버킷·원격 초
 | G5. 공통 워크로드 규격 | G3 | Deployment/Service 또는 실제 워크로드 유형에 맞춰 readiness/startup/liveness 의미, requests/limits, 필요 시 namespace quota, rolling update, 종료 동작과 요청·스트리밍 drain, runtime 권한, 공개 여부, 설정과 비밀값 참조 방식을 정한다. | 검증용 선언에 probe·리소스·종료 설정을 반영하고 렌더를 확인. 실제 readiness와 HTTP는 G6/C7에서 확인. 배치/워커의 성공·재처리 조건 기록 |
 | G6. smoke fixture 배포 | G5 | 공개 고정 digest로 초기 Argo 경로를 부트스트랩한다. 필요하면 작은 HTTP 소스·응답 버전과 실패 fixture를 둔다. ECR 검증은 준비된 첫 서비스나 승인된 이미지 게시 경로로 진행한다. | 고정 digest 검증용 Pod가 승인된 수동 sync 뒤 Ready이고 내부 HTTP가 성공. 버전 교체와 실패·롤백은 C7에서 검증 |
 | G7. Istio Ambient 기본 설치 | G3, K6 | 버전 조합을 고정하고 Istiod·CNI·ztunnel과 대상 namespace를 단계별로 구성한다. 승인된 기본 mTLS 경로를 검증한다. | 필수 구성 readiness와 mTLS 증거. 평문/편입 범위는 합의한 테스트에서 기대 결과 확인 |
-| G8. NLB·Istio Ingress | G6, G7, K1 | AWS Load Balancer Controller 권한, NLB 대상 방식·subnet·보안그룹, 포트·health check, 테스트 라우팅을 정한다. | 승인된 대상만 healthy. 인프라 담당자가 NLB DNS와 대상 상태를 CloudFront Terraform 입력으로 전달 |
-| G9. CloudFront·DNS·TLS | G8 및 DNS·TLS·외부 공개 승인 | viewer/origin 인증서와 프로토콜, DNS·호스트 라우팅, origin 제한, 인증 응답의 공유 캐시 제외를 승인받고 구성한다. 준비 전에는 내부 검증을 진행한다. | viewer TLS, origin 통신·직접 접근 제한, Host/인증 헤더 전달, 캐시·timeout·스트리밍 정책, 내부 경로 비노출을 확인. NLB 교체 후 origin 갱신 절차 기록 |
-| G10. 서비스별 배포 연결 | C7, G5 및 서비스별 빌드·의존성 준비. 공개 서비스는 G9 | Web·Identity·Document·RAG API·RAG 인덱서·ABSA 중 실행 가능한 서비스를 각각 연결한다. 앱/워커별 build context, 포트·health·아키텍처, 환경 설정, DB·큐·외부 의존성, 배포와 롤백 담당을 받아서 rollout한다. DB 변경이 있는 릴리스는 앱 담당의 migration 실행·호환성 확인을 승격 조건으로 연결한다. | 각 서비스에서 소스 SHA→digest→배포 revision과 readiness/동작 검증. 준비되지 않은 서비스는 의존성으로 남김 |
+| G8. NLB·Istio Ingress | G6, G7, K1 | AWS Load Balancer Controller 권한, 사설 NLB 대상 방식·private subnet·보안 그룹, 포트·health check, 테스트 라우팅을 정한다. | 승인된 대상만 healthy. 인프라 담당자가 사설 NLB의 식별자와 대상 상태를 CloudFront VPC origin 구성에 전달 |
+| G9. CloudFront·DNS·TLS | G8 및 DNS·TLS·외부 공개 승인 | CloudFront VPC origin, viewer/origin 인증서와 프로토콜, DNS·호스트 라우팅, origin 접근 제한, 인증 응답의 공유 캐시 제외를 승인받고 구성한다. 준비 전에는 내부 검증을 진행한다. | viewer TLS, origin 통신·직접 접근 제한, Host/인증 헤더 전달, 캐시·timeout·스트리밍 정책, 내부 경로 비노출을 확인. NLB 교체 후 origin 갱신 절차 기록. Argo CD·Grafana는 공개 HTTPS와 로그인 전 접근 차단을 확인 |
+| G10. 서비스별 배포 연결 | C7, G5 및 서비스별 빌드·의존성 준비. 공개 서비스는 G9 | Papers 웹·Identity·Document·LMS 웹·LMS API·오목이 API·인덱서·AI Lab 중 실행 가능한 서비스를 각각 연결한다. 앱/워커별 build context, 포트·health·아키텍처, 환경 설정, DB·큐·외부 의존성, 배포와 롤백 담당을 받아서 rollout한다. DB 변경이 있는 릴리스는 앱 담당의 migration 실행·호환성 확인을 승격 조건으로 연결한다. | 각 서비스에서 소스 SHA→digest→배포 revision과 readiness/동작 검증. 준비되지 않은 서비스는 의존성으로 남김 |
 | G11. 추가 환경·승격 정책 | G10 및 추가 환경 필요 승인 | 테스트/운영 환경이 필요할 때 계정·클러스터·namespace의 격리, 브랜치와 배포 경로, 역할·외부 공개, 가용성·승인자를 결정한다. HA 요구가 있으면 다중 노드/AZ, replica, PDB, 분산 배치를 함께 검증한다. HPA는 필요한 서비스와 신뢰할 지표가 정해진 뒤 검토한다. 환경 사이에서는 승인된 동일 이미지를 승격한다. | 환경별 권한 인계와 동일 digest 승격 시험. 승인 없는 환경 변경 거부 및 환경별 롤백 검증 |
 
 G7 → G8 → G9는 공개 진입 경로다. G6과 C5–C7은 DNS 승인 전에도 내부에서 검증할 수 있다. 서비스 코드·Dockerfile은 해당 트랙, 플랫폼 선언은 infra의 승인 경로에서 수정한다. [Argo CD Projects](https://argo-cd.readthedocs.io/en/stable/user-guide/projects/) · [동기화 순서](https://argo-cd.readthedocs.io/en/stable/user-guide/sync-waves/) · [Argo CD 자동 동기화와 롤백](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/) · [EKS NLB](https://docs.aws.amazon.com/eks/latest/userguide/network-load-balancing.html) · [CloudFront VPC origin 조건](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-vpc-origins.html)
@@ -97,13 +99,13 @@ G7 → G8 → G9는 공개 진입 경로다. G6과 C5–C7은 DNS 승인 전에�
 
 | 배포 단위 | 시작 경로 | 워크플로우 전에 확인할 것 |
 | --- | --- | --- |
-| Web | `apps/web/` | Next.js SSR 검사·빌드, workspace 입력, SSR 이미지와 health |
+| Web | `apps/papers_web/` | Next.js SSR 검사·빌드, workspace 입력, SSR 이미지와 health |
 | Identity API | `apps/identity/` | NestJS 검증·빌드, 공유 스키마 사용 여부, API 기동 검사 |
 | Document API | `apps/document/` | API 검사·빌드, 공유 스키마와 연동 계약, 배포와 DB 변경의 순서 |
-| RAG API | `apps/rag/api/` | 런타임과 검사·빌드 명령, `apps/rag/search/` 연동과 포함 경로 |
-| RAG 인덱서 | `apps/rag/indexer/` | 별도 워커 이미지와 처리·재시도 테스트, 큐 연동의 검증 방법 |
-| 미니 LMS | `apps/lms/` | 기획서 v7의 별도 웹 앱. 스택·담당 미정 `[설계 필요]`이므로 정해진 뒤 검사·빌드·이미지 입력 확인 |
-| ABSA API | `apps/absa/` | v7 기획서에 없어 보류. 재개 시 API 검사·빌드, 실제 분리할 배치·수집 실행 단위와 의존성 |
+| RAG API | `apps/omoki/api/` | 런타임과 검사·빌드 명령, `apps/omoki/search/` 연동과 포함 경로 |
+| RAG 인덱서 | `apps/omoki/indexer/` | 별도 워커 이미지와 처리·재시도 테스트, 큐 연동의 검증 방법 |
+| 미니 LMS | `apps/lms_web/` 및 `apps/lms_api/` | 기획서 v8의 별도 웹·API. 스택·담당 미정 `[설계 필요]`이므로 정해진 뒤 검사·빌드·이미지 입력 확인 |
+| AI Lab | `apps/ailab/` | 실험 실행 도구·배포 및 CI 입력은 AI·인프라 담당이 설계 |
 
 각 행에서 실제 실행 스크립트와 Dockerfile 경로, 게시할 ECR 저장소와 GitOps 배포 대상을 확인한다. 서비스 간 CI 코드 재사용 여부는 이 조건이 두 개 이상에서 같을 때 결정한다.
 
@@ -121,12 +123,22 @@ G7 → G8 → G9는 공개 진입 경로다. G6과 C5–C7은 DNS 승인 전에�
 
 운영 문서는 설계와 병행해 초안을 작성하고 실제 검증 출력으로 보완한다. 중앙 관측이나 업무 데이터 RPO/RTO는 이 테스트로 입증할 수 없다. [EKS 업그레이드 가이드](https://docs.aws.amazon.com/eks/latest/userguide/update-cluster.html) · [Argo CD 복구](https://argo-cd.readthedocs.io/en/stable/operator-manual/disaster_recovery/)
 
+## v8 전환 검증
+
+| 대상 | 작업과 완료 증거 |
+|---|---|
+| 배포 소스 | GHA 브랜치 조건, GitHub OIDC 신뢰 조건, CodeBuild 소스와 SHA 검사, Argo CD root·자식 Application을 `main`으로 전환한다. 승인된 실행의 역할 획득과 동일 SHA의 배포·복구를 검증한다. |
+| 비용 절감·복구 | Qdrant 등 지정 PVC만 백업한다. 종료 전 쓰기·소비를 정리하고 백업 결과와 외부 자원 정리를 확인한다. 최초 설치만 빈 PVC를 허용하며 복구 재기동의 백업 없음·만료는 중단한다. |
+| 인덱스·메시징 | 오목이는 문서 이벤트를 재처리해 백업 이후의 인덱스 변경을 되살린다. Document 원본과 버전을 대조하고 SNS·SQS·DLQ 실패 처리, 검색·권한의 정상 동작을 확인한다. |
+| 관측 | Prometheus 메트릭, Loki 로그, Alloy를 거쳐 Tempo에 저장한 OpenTelemetry 트레이스를 Grafana에서 함께 확인한다. 28일 보관 목표를 실제 유입량과 비용으로 검증한다. |
+| 모델·내보내기 | AI Lab의 순차 교체와 Spot 중단 처리를 시험한다. Document의 S3 내보내기 재사용과 반복 렌더링의 지연·실패·비용을 비교한다. |
+
 ## 의존관계 중심 구축 순서
 
 1. **착수 가능** · A1–A5에서 계정, 비용, 호환 버전, 소유권과 위험 변경 승인 확정. AWS 리소스 없이 가능한 T1/C1과 리뷰 정책 작업을 병행.
 2. **기반 재현** · state 버킷 최초 수동 생성과 CodeBuild → VPC/관리 경로/IAM → EKS·기본 노드·관리형 애드온. ECR 저장소와 PR 검사는 독립적으로 준비.
 3. **내부 배포 증명** · Argo 보호 경로와 bootstrap → 준비된 서비스의 CI와 ECR OIDC → 검토된 digest 변경 → Argo sync → 실패·롤백. 이 시점에 첫 플랫폼 배포 경로를 인수.
-4. **실제 서비스 운용** · 준비된 서비스별 배포, CPU 증설·노드 교체, Ambient 기본 검증. 승인 뒤 CloudFront·NLB·Istio 외부 경로 포함.
+4. **실제 서비스 운용** · 준비된 서비스별 배포, CPU 증설·노드 교체, Ambient 기본 검증. CloudFront VPC origin·사설 NLB·Istio 외부 진입 경로를 검증한다.
 5. **지속 운영** · 장애 인수와 증거 보관, 비용/권한/버전 관리 및 재배포 복구를 검증. 별도 운영 환경과 추가 자동화는 팀 요구에 따라 적용.
 
-`develop` 대상 PR, 트랙별 변경 범위, 팀장 확인과 ADR, 트랙 STATUS 갱신을 해당 작업에서 적용한다. `.github/**`의 서비스별 CI 설정 변경에는 현재 하네스 경계를 적용한다. 이 파일은 순서 중심의 설계 백로그로 사용한다. [브랜치 규칙](../../../docs/conventions/BRANCH_STRATEGY.md)
+`main` 대상 PR, 트랙별 변경 범위, 팀장 확인과 ADR, 트랙 STATUS 갱신을 해당 작업에서 적용한다. `.github/**`의 서비스별 CI 설정 변경에는 현재 하네스 경계를 적용한다. 이 파일은 순서 중심의 설계 백로그로 사용한다. [브랜치 규칙](../../../docs/conventions/BRANCH_STRATEGY.md)
