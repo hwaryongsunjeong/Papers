@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 import Image from 'next/image';
+import { logoMark } from '@/components/common/papersLogo';
 import { PageHelp } from '@/features/help/components/PageHelp';
 export function Layout({
   className,
@@ -36,8 +37,8 @@ export function Right({ className, ...props }: ComponentProps<'section'>) {
 }
 export function Brand() {
   return (
-    <strong>
-      <Image src="/images/bird-emblem.webp" width={36} height={24} alt="" />
+    <strong style={{ fontFamily: 'var(--pb-font-serif)' }}>
+      <Image {...logoMark} alt="" style={{ height: 28, width: 'auto' }} />
       Papers
     </strong>
   );

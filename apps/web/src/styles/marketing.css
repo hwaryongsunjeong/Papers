@@ -38,9 +38,10 @@
   font-weight: 800;
   letter-spacing: -1.3px;
   white-space: nowrap;
+  font-family: var(--pb-font-serif);
 }
 .marketingBrand img {
-  width: 37px;
+  width: 52px;
   height: 32px;
   object-fit: contain;
 }
@@ -356,6 +357,7 @@
   transform: rotate(6deg);
 }
 .sceneBird {
+  height: auto;
   position: absolute;
   bottom: -18px;
   left: -22px;

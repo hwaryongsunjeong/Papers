@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import { logoMark } from '@/components/common/papersLogo';
 import { useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -48,12 +49,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
       </a>
       <header className="marketingHeader">
         <Link href="/" className="marketingBrand">
-          <Image
-            width={320}
-            height={320}
-            src="/images/bird-emblem.webp"
-            alt=""
-          />
+          <Image {...logoMark} alt="" />
           Papers<span>®</span>
         </Link>
         <nav aria-label="주 메뉴">
@@ -82,12 +78,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
       <footer className="marketingFooter">
         <div>
           <Link href="/" className="marketingBrand">
-            <Image
-              width={320}
-              height={320}
-              src="/images/bird-emblem.webp"
-              alt=""
-            />
+            <Image {...logoMark} alt="" />
             Papers
           </Link>
           <p>팀의 생각이, 다음 행동이 되는 곳.</p>
