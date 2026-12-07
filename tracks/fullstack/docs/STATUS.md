@@ -1,5 +1,15 @@
 # fullstack STATUS
 
+## 2026-12-07 v7 화면 A묶음: 공통 기반 (`/seq`)
+
+- [작업 목록](design/2026-12-07-v7-frontend-tasks.md)의 A1~A3을 구현했다. 범위는 화면뿐이며 API·DB·서버 연동은 없다.
+- A1: 셸·홈·검색·계정·멤버·보고서·보드 등 v7 셸에서 닿는 화면의 "스페이스"를 "부서"로 바꿨다. `ASSISTANT_NAME`(`features/assistant/model/assistantName.ts`)은 임시값이다. 회사·스페이스 전용 화면(`company/`, `spaces/`, `ConnectedWorkspace`, `ServerSettings`, 인증·마케팅)과 e2e 스크립트의 문구는 그대로다.
+- A2: `public/images/papers-logo.png`(원본, 수정 안 함)에서 모자 영역만 잘라 `papers-logo-mark.png`(647×400)와 `app/icon.png`·`favicon.ico`(모자 단독)를 만들었다. 5곳의 `bird-emblem.webp`를 교체했다. 워드마크는 `--pb-font-serif`(Noto Serif KR 우선, 웹폰트는 싣지 않음)다. 원본 PNG는 1.3MB이고 후광이 남아 있어 밝은 배경에서의 모습은 사람이 확인해야 한다.
+- A3: `AppFrame` 셸을 부서·역할 기반으로 바꿨다. 사이드바는 `features/department/model/identity.ts`의 `navItems`가 정하고, 프리뷰 전환 스위처(`IdentitySwitcher`)로 부서·역할(CEO/LEAD/STAFF)을 바꾼다. 신원은 세션 저장소의 프리뷰 값이며 권한이 아니다. 새 메뉴 경로 4개(`/departments/[key]/board`, `/dashboard/learning`, `/ai-lab`, `/admin/users`)는 `ComingSoon` 자리표시다. 로그인 전에도 `ProductFrame`이 v7 셸을 보여 준다. 사용하지 않게 된 `features/workspace/components/Menu.tsx`를 삭제했다.
+- 화면 단계에서는 백엔드 없이 모든 화면이 열린다. `ProductProvider`가 `NEXT_PUBLIC_API_MODE=server`가 아니면 프리뷰로 동작한다(`// DEFAULT:`). 서버 연동 작업에서 이 값을 켜거나 기본값을 바꾼다. 기존 provider 테스트는 서버 모드로 고정했고 화면 단계 기본값 테스트를 추가했다.
+- 알려진 한계: 프리뷰 홈(`/preview/home`)은 바깥 셸의 `sample` 값이 적용되지 않아 우측 도구의 샘플 데이터가 달라질 수 있다. 기존 스페이스·회사 화면은 메뉴에서 빠져 URL로만 접근한다. 홈의 부서 카드(C7)와 칸반 본 화면은 다음 작업이다.
+- 실행한 것: 새 단위 테스트(`features/department`, `features/assistant`) 11개와 변경 파일 prettier 서식 적용. format/lint/typecheck/build 전체 검사와 브라우저 확인은 하지 않았다(`/check`로 별도 실행).
+
 ## 2026-12-07 기획서 v7 채택 — 전환 준비
 
 - [Papers 기획서 v7](../../../docs/product/Papers_기획서_v7.md)을 기준으로 삼는다. 아래 기록의 회사·스페이스·다중 관리자·정책 v1.3·v2 모델은 v7의 부서·3역할 모델로 대체될 예정이며, **아래 기록은 당시 상태를 보존한다.** 차이와 순서는 [v7 전환 현황](../../../docs/product/v7-transition.md).

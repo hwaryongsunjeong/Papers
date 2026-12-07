@@ -1,0 +1,87 @@
+'use client';
+import { Building2, Check, ChevronsUpDown } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  departmentKeys,
+  departmentName,
+  roleName,
+  type Role,
+} from '../model/identity';
+import { usePreviewIdentity } from '../model/usePreviewIdentity';
+
+const roles: readonly Role[] = ['STAFF', 'LEAD', 'CEO'];
+
+/** 화면 확인용 부서·역할 전환. 서버 연동 전의 프리뷰이며 실제 권한이 아니다. */
+export function IdentitySwitcher({
+  compact,
+  open,
+  onOpenChange,
+}: {
+  compact: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { identity, setRole, setDepartment } = usePreviewIdentity();
+  const title = identity.department
+    ? departmentName[identity.department]
+    : '전체 부서';
+  return (
+    <DropdownMenu open={open} onOpenChange={onOpenChange}>
+      <DropdownMenuTrigger asChild>
+        <button
+          className="workspace"
+          type="button"
+          aria-label={`부서·역할 전환 (프리뷰), 현재 ${title} ${roleName[identity.role]}`}
+        >
+          <Building2 size={18} />
+          <span className="wide">
+            <b>{title}</b>
+            <small>{roleName[identity.role]} · 프리뷰</small>
+          </span>
+          <ChevronsUpDown className="wide workspaceChevron" size={14} />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        className="pb-shell-menu spaceMenu"
+        side={compact ? 'right' : 'bottom'}
+        align="start"
+        sideOffset={16}
+      >
+        <DropdownMenuLabel>역할 (프리뷰)</DropdownMenuLabel>
+        {roles.map((role) => (
+          <DropdownMenuItem
+            key={role}
+            onSelect={() => setRole(role)}
+            data-selected={identity.role === role}
+          >
+            <span>{roleName[role]}</span>
+            {identity.role === role && <Check size={16} />}
+          </DropdownMenuItem>
+        ))}
+        {identity.role !== 'CEO' && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>부서 (프리뷰)</DropdownMenuLabel>
+            {departmentKeys.map((key) => (
+              <DropdownMenuItem
+                key={key}
+                onSelect={() => setDepartment(key)}
+                data-selected={identity.department === key}
+              >
+                <span>{departmentName[key]}</span>
+                {identity.department === key && <Check size={16} />}
+              </DropdownMenuItem>
+            ))}
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

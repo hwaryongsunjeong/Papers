@@ -42,9 +42,7 @@ export function ProfileDetails() {
         <article>
           <FileText />
           <b>{docs.length}</b>
-          <span>
-            {space === 'demo' ? '예시 스페이스 문서' : '현재 스페이스 문서'}
-          </span>
+          <span>{space === 'demo' ? '예시 부서 문서' : '현재 부서 문서'}</span>
         </article>
         <article>
           <CalendarDays />
@@ -143,7 +141,7 @@ export function ProfileDetails() {
             </Link>
           </div>
           <div className="profileRecent">
-            <h3>현재 스페이스 문서</h3>
+            <h3>현재 부서 문서</h3>
             {docs.slice(0, 4).map((d) => (
               <Link
                 key={d.id}

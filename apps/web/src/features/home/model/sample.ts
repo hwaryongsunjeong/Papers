@@ -101,5 +101,5 @@ export const reports = [
 ];
 export const sampleIds = ['demo', 'block-puzzle', 'prototype'];
 export function sampleName(id: string) {
-  return sampleSpaces[sampleIds.indexOf(id)]?.name ?? '내 스페이스';
+  return sampleSpaces[sampleIds.indexOf(id)]?.name ?? '내 부서';
 }

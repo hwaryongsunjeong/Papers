@@ -65,7 +65,7 @@ export function InviteMembers({
             return;
           }
           if (!spaces.length) {
-            setError('스페이스를 한 개 이상 선택해 주세요.');
+            setError('부서를 한 개 이상 선택해 주세요.');
             return;
           }
           const data = new FormData(form);
@@ -121,7 +121,7 @@ export function InviteMembers({
         }}
       >
         <p className="muted">
-          초대할 팀원의 이메일과 역할, 참여할 스페이스를 정해 주세요.
+          초대할 팀원의 이메일과 역할, 참여할 부서를 정해 주세요.
         </p>
         <fieldset disabled={sending}>
           <label className="field" htmlFor="invite-email">
@@ -200,7 +200,7 @@ export function InviteMembers({
           </fieldset>
           <small>임원과 관리자 역할은 초대로 지정할 수 없어요.</small>
           <fieldset className="spaceChoices">
-            <legend>참여할 스페이스</legend>
+            <legend>참여할 부서</legend>
             {(product
               ? product.spaces
                   .filter((s) => s.companyId === product.space?.companyId)

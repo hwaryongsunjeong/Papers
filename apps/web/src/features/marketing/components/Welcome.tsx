@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import { logoMark } from '@/components/common/papersLogo';
 import Link from 'next/link';
 import {
   ArrowUpRight,
@@ -117,13 +118,7 @@ export function Welcome() {
           <div className="sceneApproved">
             <Check size={16} /> 검토 완료. 다음 단계로!
           </div>
-          <Image
-            width={320}
-            height={320}
-            className="sceneBird"
-            src="/images/bird-emblem.webp"
-            alt=""
-          />
+          <Image {...logoMark} className="sceneBird" alt="" />
         </div>
       </section>
       <div className="marketWorkflow" aria-label="문서 작업 흐름">

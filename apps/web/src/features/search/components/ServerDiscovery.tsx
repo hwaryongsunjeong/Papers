@@ -209,11 +209,11 @@ export function ServerSearch({ initial }: { initial: string }) {
           </button>
         ))}
         <select
-          aria-label="스페이스"
+          aria-label="부서"
           value={space}
           onChange={(e) => setSpace(e.target.value)}
         >
-          <option value="">전체 스페이스</option>
+          <option value="">전체 부서</option>
           {product.spaces.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -222,7 +222,7 @@ export function ServerSearch({ initial }: { initial: string }) {
         </select>
       </div>
       <p className="my-4 text-sm text-muted-foreground">
-        접근 가능한 스페이스의 문서와 양식 {results.length}건
+        접근 가능한 부서의 문서와 양식 {results.length}건
       </p>
       <div className="grid gap-3">
         {results.map((e) => (

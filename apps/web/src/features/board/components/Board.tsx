@@ -233,8 +233,8 @@ export function Board({ space, base }: { space: string; base: string }) {
     <Workspace title="보드" space={space}>
       {canManageCompany(product?.space) && (
         <p className="mb-4 text-sm text-muted-foreground">
-          관리자는 구성원과 스페이스를 관리해요. 문서는
-          작성자·리뷰어·참조자에게만 표시됩니다.
+          관리자는 구성원과 부서를 관리해요. 문서는 작성자·리뷰어·참조자에게만
+          표시됩니다.
         </p>
       )}
       <div className="boardFilters">

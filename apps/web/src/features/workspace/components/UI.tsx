@@ -57,9 +57,7 @@ export function Workspace({
       <Surface data-view={title}>
         {selected &&
           reaction &&
-          ['보드', '블록', '템플릿', '구성원', '스페이스 설정'].includes(
-            title,
-          ) && (
+          ['보드', '블록', '템플릿', '구성원', '부서 설정'].includes(title) && (
             <ReportAnnouncement
               space={space}
               name={selected.name}

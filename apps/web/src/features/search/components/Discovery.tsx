@@ -165,7 +165,7 @@ function PreviewSearch({
   const visibleSpaces =
     customLibrary.localName === null ? sampleIds : [...sampleIds, 'local'];
   const nameOfSpace = (id: string) =>
-    id === 'local' ? customLibrary.localName || '내 스페이스' : sampleName(id);
+    id === 'local' ? customLibrary.localName || '내 부서' : sampleName(id);
   const docSets: Record<string, typeof demo> = {
     demo,
     'block-puzzle': puzzle,
@@ -390,11 +390,11 @@ function PreviewSearch({
         </div>
         <div className="discoverySearchFilters">
           <select
-            aria-label="스페이스 필터"
+            aria-label="부서 필터"
             value={selection.space}
             onChange={(e) => changeFilter({ space: e.target.value })}
           >
-            <option value="">모든 스페이스</option>
+            <option value="">모든 부서</option>
             {visibleSpaces.map((id) => (
               <option value={id} key={id}>
                 {nameOfSpace(id)}
@@ -493,7 +493,7 @@ function PreviewSearch({
         )}
       </section>
       <p className="discoverySearchNote">
-        내가 볼 수 있는 스페이스와 문서만 검색돼요.
+        내가 볼 수 있는 부서와 문서만 검색돼요.
       </p>
     </Workspace>
   );

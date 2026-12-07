@@ -192,7 +192,7 @@ export function SpaceFields({
         disabled={!!s.avatar}
         showIcon={false}
       />
-      <SettingsField label="스페이스 이름">
+      <SettingsField label="부서 이름">
         <input
           className={inputClass}
           required

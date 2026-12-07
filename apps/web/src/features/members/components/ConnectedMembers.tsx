@@ -66,7 +66,7 @@ export function ConnectedMembers({
       <section className="rounded-2xl border p-5">
         <h2 className="font-semibold">회사 구성원 관리</h2>
         <p className="my-3 text-sm text-muted-foreground">
-          역할과 스페이스 배정은 사원 관리보드에서 관리해요.
+          역할과 부서 배정은 사원 관리보드에서 관리해요.
         </p>
         <a href={'/companies/' + companyId + '/employees'}>
           사원 관리보드 열기

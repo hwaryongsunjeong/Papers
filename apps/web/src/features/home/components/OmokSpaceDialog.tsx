@@ -23,9 +23,7 @@ export function OmokSpaceDialog({
       onOpenChange={(v) => {
         if (!v) close();
       }}
-      title={
-        spaces.length ? '어떤 스페이스에서 작업할까요?' : '스페이스가 없어요!'
-      }
+      title={spaces.length ? '어떤 부서에서 작업할까요?' : '부서가 없어요!'}
       className={
         spaces.length
           ? 'omokSpacePicker sm:max-w-[540px]'
@@ -34,11 +32,11 @@ export function OmokSpaceDialog({
     >
       {spaces.length ? (
         <>
-          <p>고른 스페이스에 맞춰 오목이가 초안을 만들어 드려요.</p>
+          <p>고른 부서에 맞춰 오목이가 초안을 만들어 드려요.</p>
           <div
             className="omokSpaceOptions"
             role="radiogroup"
-            aria-label="작업할 스페이스"
+            aria-label="작업할 부서"
           >
             {spaces.map((s) => (
               <label key={s.id} data-selected={choice === s.id}>
@@ -73,14 +71,14 @@ export function OmokSpaceDialog({
       ) : (
         <>
           <span className="omokAvatar" />
-          <h3>스페이스를 먼저 생성해봐요!</h3>
-          <p>스페이스를 만들면 오목이와 함께 문서를 쓸 수 있어요.</p>
+          <h3>부서를 먼저 생성해봐요!</h3>
+          <p>부서를 만들면 오목이와 함께 문서를 쓸 수 있어요.</p>
           <footer>
             <Button variant="outline" onClick={close}>
               닫기
             </Button>
             <Button asChild>
-              <Link href="/spaces/new">스페이스 만들기</Link>
+              <Link href="/spaces/new">부서 만들기</Link>
             </Button>
           </footer>
         </>

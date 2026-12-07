@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import { logoMark } from '@/components/common/papersLogo';
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ShieldCheck } from 'lucide-react';
@@ -226,10 +227,9 @@ export function InvitationLetter({
             <span className="inviteFront" aria-hidden />
             <span className="inviteSeal" aria-hidden>
               <Image
-                src="/images/bird-emblem.webp"
-                width={34}
-                height={26}
+                {...logoMark}
                 alt=""
+                style={{ height: 26, width: 'auto' }}
               />
             </span>
           </div>

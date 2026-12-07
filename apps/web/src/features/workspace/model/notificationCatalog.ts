@@ -49,7 +49,7 @@ export const notificationCatalog = [
     group: '이번 주',
     kind: '새 구성원',
     filter: '구성원',
-    title: '이세준님이 테트리스RPG 스페이스에 참여했어요',
+    title: '이세준님이 테트리스RPG 부서에 참여했어요',
     previewTitle: '새 구성원이 참여했어요',
     description: '직원 · 클라이언트 개발',
     time: '월 08:45',

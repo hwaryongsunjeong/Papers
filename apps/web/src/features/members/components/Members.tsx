@@ -307,7 +307,7 @@ export function Members({
           ? (product.account.companies?.find(
               (c) => c.id === product.space?.companyId,
             )?.name ?? '회사') + '의 구성원이에요'
-          : sampleName(space) + ' 스페이스에 있는 사람들이에요'}
+          : sampleName(space) + ' 부서에 있는 사람들이에요'}
         {removed.length > 0 && (
           <span>
             {' '}
@@ -614,11 +614,11 @@ export function Members({
         open={Boolean(removing)}
         onOpenChange={(open) => !open && !busy && setRemoving(null)}
       >
-        <p>{removing?.name} 님의 스페이스 참여를 비활성화할까요?</p>
+        <p>{removing?.name} 님의 부서 참여를 비활성화할까요?</p>
         <p>
           {product
-            ? '구성원 목록에는 그대로 남고 회사와 스페이스 접근이 중지됩니다. 관리자가 다시 활성화할 수 있어요.'
-            : '구성원 목록에는 그대로 남고 스페이스 접근이 중지됩니다. 30일 이내에 다시 활성화할 수 있어요.'}
+            ? '구성원 목록에는 그대로 남고 회사와 부서 접근이 중지됩니다. 관리자가 다시 활성화할 수 있어요.'
+            : '구성원 목록에는 그대로 남고 부서 접근이 중지됩니다. 30일 이내에 다시 활성화할 수 있어요.'}
         </p>
         {roleError && <p role="alert">{roleError}</p>}
         <div className="actions">

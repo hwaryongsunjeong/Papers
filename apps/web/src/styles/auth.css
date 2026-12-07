@@ -524,6 +524,7 @@
     text-decoration: none;
   }
   .authBrand strong {
+    font-family: var(--pb-font-serif);
     font-size: var(--pb-font-24);
     line-height: 32px;
   }

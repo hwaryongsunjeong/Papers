@@ -164,11 +164,11 @@ export function Account({
     M('');
   };
   return (
-    <Workspace space={space} title={profile ? '마이페이지' : '스페이스 설정'}>
+    <Workspace space={space} title={profile ? '마이페이지' : '부서 설정'}>
       <p className="viewSubtitle">
         {profile
           ? '내 계정과 알림을 관리해요'
-          : name + ' 스페이스의 이름과 보고서 자동화를 관리해요'}
+          : name + ' 부서의 이름과 보고서 자동화를 관리해요'}
       </p>
       <div
         className={
@@ -195,7 +195,7 @@ export function Account({
               <Initial name="라온" color="var(--pb-brand)" small />
               <strong>라온게임즈</strong>
             </p>
-            <b className="accountAsideLabel">소속 스페이스</b>
+            <b className="accountAsideLabel">소속 부서</b>
             {['테트리스RPG', '블록퍼즐 모바일', '몬스터 디펜스'].map((n, i) => (
               <p className="profileSpace" key={n}>
                 <Initial
@@ -347,7 +347,7 @@ export function Account({
                       )
                     }
                     title={
-                      space ? '스페이스 이미지 자르기' : '프로필 이미지 자르기'
+                      space ? '부서 이미지 자르기' : '프로필 이미지 자르기'
                     }
                   />
                 )}
@@ -362,10 +362,10 @@ export function Account({
                 )}
                 {tab === '프로필' || tab === '일반' ? (
                   <>
-                    <Field name={profile ? '이름' : '스페이스 이름'}>
+                    <Field name={profile ? '이름' : '부서 이름'}>
                       <input
                         name="account-name"
-                        aria-label={profile ? '이름' : '스페이스 이름'}
+                        aria-label={profile ? '이름' : '부서 이름'}
                         required
                         value={name}
                         aria-invalid={Boolean(errors.name)}
@@ -617,7 +617,7 @@ export function Account({
                     setDialogOpen(true);
                   }}
                 >
-                  스페이스 삭제
+                  부서 삭제
                 </button>
               )}
             </section>
@@ -654,11 +654,11 @@ export function Account({
         </div>
       </WorkspaceDialog>
       <WorkspaceDialog
-        title="스페이스 삭제"
+        title="부서 삭제"
         open={dialogOpen}
         onOpenChange={setDialogOpen}
       >
-        <p>삭제를 확인하려면 스페이스 이름을 정확히 입력해 주세요.</p>
+        <p>삭제를 확인하려면 부서 이름을 정확히 입력해 주세요.</p>
         <Field name={'확인하려면 ' + name + ' 입력'}>
           <input value={confirm} onChange={(e) => C(e.target.value)} />
         </Field>

@@ -159,6 +159,9 @@
   --pb-size-420: 420px;
   --pb-size-999: 999px;
   --pb-font: 'Plus Jakarta Sans', Pretendard, system-ui, sans-serif;
+  /* 워드마크 Papers용 세리프 (기획서 v7 2장). 웹폰트는 싣지 않고 시스템 폰트로 대체한다. */
+  --pb-font-serif:
+    'Noto Serif KR', 'Noto Serif CJK KR', 'Nanum Myeongjo', Georgia, serif;
 }
 @layer base {
   * {
