@@ -1,0 +1,7 @@
+CREATE TABLE user_preferences (
+  user_id CHAR(36) PRIMARY KEY,
+  preferences_json JSON NOT NULL,
+  version INT NOT NULL DEFAULT 1,
+  updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);

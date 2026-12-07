@@ -1,0 +1,219 @@
+@layer components {
+  .pb-contact-page {
+    display: grid;
+    grid-template-columns: 380px minmax(0, 668px);
+    gap: 72px;
+    max-width: 1120px;
+    margin: 72px auto;
+    align-items: start;
+  }
+  .pb-contact-page h1 {
+    font-size: var(--pb-font-36);
+    line-height: 44px;
+    font-weight: 700;
+    margin: 0 0 22px;
+  }
+  .pb-contact-page > section > p {
+    font-size: var(--pb-font-15);
+    line-height: 30px;
+    color: #52525b;
+    margin: 0 0 20px;
+  }
+  .pb-contact-page aside {
+    background: #f5f5f7;
+    padding: 16px 20px;
+    border-radius: 16px;
+    font-size: var(--pb-font-14);
+    color: #52525b;
+    margin-bottom: 20px;
+  }
+  .pb-contact-page aside p {
+    margin: 4px 0;
+    line-height: 24px;
+  }
+  .contactGuide {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--pb-brand);
+    border: 0;
+    background: none;
+    font-weight: 600;
+    font-size: var(--pb-font-14);
+    padding: 0;
+  }
+  .pb-contact-page > form {
+    border: 1px solid #e4e4e7;
+    border-radius: 18px;
+    padding: 32px;
+    min-width: 0;
+  }
+  .contactFormFields {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    display: grid;
+    gap: 20px;
+  }
+  .contactTypeChoices {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+  }
+  .contactTypeChoices legend,
+  .contactFormFields > label {
+    font-size: var(--pb-font-13);
+    color: #3f3f46;
+    font-weight: 600;
+  }
+  .contactTypeChoices legend {
+    margin-bottom: 8px;
+  }
+  .contactTypeChoices button {
+    min-height: 40px;
+    padding: 0 17px;
+    font-size: var(--pb-font-13);
+    background: white;
+    color: #3f3f46;
+    border: 1px solid #e4e4e7;
+    border-radius: 999px;
+  }
+  .contactTypeChoices button[aria-pressed='true'] {
+    background: #18181b;
+    color: white;
+    border-color: #18181b;
+  }
+  .contactFormFields > label:not(.contactAgreement) {
+    display: grid;
+    gap: 8px;
+  }
+  .contactFormFields label > :is(input:not([type='checkbox']), textarea) {
+    width: 100%;
+    border: 1px solid #e4e4e7;
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: var(--pb-font-14);
+    font-weight: 400;
+    min-height: 48px;
+    background: white;
+    color: #18181b;
+  }
+  .contactFormFields textarea {
+    height: 170px;
+    resize: vertical;
+  }
+  .contactAttachment {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 66px;
+    border: 1px dashed #d4d4d8;
+    border-radius: 12px;
+    color: #71717a;
+  }
+  .contactAttachment[data-dragging='true'] {
+    background: #f8f4f5;
+    border-color: var(--pb-brand);
+  }
+  .contactAttachment button {
+    border: 0;
+    background: none;
+    font-size: var(--pb-font-12);
+    padding: 16px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .contactAttachment button:first-of-type {
+    flex: 1;
+  }
+  .contactFormFields .contactAgreement {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--pb-font-12);
+    font-weight: 400;
+    line-height: 18px;
+  }
+  .contactAgreement input {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    accent-color: #18181b;
+  }
+  .contactAgreement a {
+    text-decoration: underline;
+    font-weight: 600;
+  }
+  .contactDone {
+    display: grid;
+    justify-items: center;
+    gap: 20px;
+    padding: 90px 0;
+    text-align: center;
+  }
+  .contactDone p {
+    color: #71717a;
+  }
+  .contactDone svg {
+    color: var(--pb-brand);
+  }
+  .contactFormFields > [role='alert'] {
+    font-size: var(--pb-font-13);
+    color: #b42318;
+    margin: 0;
+  }
+  @media (max-width: 1200px) {
+    .pb-contact-page {
+      width: calc(100% - 48px);
+      gap: 40px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    }
+  }
+  @media (max-width: 700px) {
+    .pb-contact-page {
+      grid-template-columns: minmax(0, 1fr);
+      margin: 36px auto;
+      gap: 28px;
+    }
+    .pb-contact-page > form {
+      padding: 20px;
+    }
+    .pb-contact-page h1 {
+      font-size: var(--pb-font-30);
+    }
+    .contactTypeChoices {
+      gap: 6px;
+    }
+    .contactTypeChoices button {
+      padding-inline: 12px;
+    }
+  }
+}
+@layer utilities {
+  .contactSubmit {
+    width: 100%;
+    height: 52px;
+    border-radius: 14px;
+    font-size: var(--pb-font-15);
+    font-weight: 600;
+    box-shadow: none;
+  }
+}
+@layer components {
+  .contactTypeChoices legend,
+  .contactFormFields > label:not(.contactAgreement) {
+    font-size: var(--pb-font-12);
+    line-height: 16px;
+  }
+  .contactAgreement a {
+    color: inherit;
+  }
+  .contactAttachment button {
+    color: inherit;
+  }
+}

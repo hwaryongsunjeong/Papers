@@ -1,0 +1,16 @@
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: pvc-data
+  namespace: velero
+spec:
+  # 자동 백업은 끄고 종료 절차가 이 설정을 사용해 백업을 시작한다.
+  paused: true
+  schedule: "0 0 * * *"
+  useOwnerReferencesInBackup: false
+  template:
+    includedNamespaces: ["*"]
+    includedResources: ["persistentvolumeclaims", "persistentvolumes"]
+    includeClusterResources: true
+    ttl: 168h
+    snapshotVolumes: true

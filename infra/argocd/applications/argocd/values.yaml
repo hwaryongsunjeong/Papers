@@ -1,0 +1,21 @@
+configs:
+  cm:
+    resource.customizations.health.velero.io_Restore: |
+      local hs = {}
+      local phase = obj.status and obj.status.phase
+      hs.message = phase or "Waiting for Velero Restore"
+      if phase == "Completed" then
+        hs.status = "Healthy"
+      elseif phase == "Failed" or phase == "PartiallyFailed" or phase == "FailedValidation" then
+        hs.status = "Degraded"
+      else
+        hs.status = "Progressing"
+      end
+      return hs
+    resource.customizations.health.argoproj.io_Application: |
+      local hs = {status = "Progressing", message = "Waiting for child Application"}
+      if obj.status and obj.status.health then
+        hs.status = obj.status.health.status
+        hs.message = obj.status.health.message or ""
+      end
+      return hs

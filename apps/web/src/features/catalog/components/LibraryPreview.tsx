@@ -1,0 +1,132 @@
+import { ShellTooltip } from '@/features/home/components/ShellTools';
+import Link from 'next/link';
+import { useEffect, useRef } from 'react';
+import { Copy, Star, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { LibraryDocumentPreview } from '@/features/catalog/components/LibraryDocumentPreview';
+import type { TemplateContent } from '@/features/catalog/model/customTemplates';
+export function LibraryPreview({
+  name,
+  onUse,
+  description,
+  content,
+  template,
+  starred,
+  toggleStar,
+  onClose,
+  href,
+  onEdit,
+  onDelete,
+  onDuplicate,
+  disabledReason,
+  label,
+  color,
+  background,
+  recommended = false,
+}: {
+  name: string;
+  onUse?: () => void;
+  description: string;
+  content: TemplateContent;
+  template: boolean;
+  starred: boolean;
+  toggleStar: () => void;
+  onClose: () => void;
+  href: string;
+  onEdit?: () => void;
+  onDelete?: () => void;
+  onDuplicate: () => void;
+  disabledReason?: string;
+  label: string;
+  color?: string;
+  background?: string;
+  recommended?: boolean;
+}) {
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!recommended && window.matchMedia('(max-width:1000px)').matches)
+      panel.current?.scrollIntoView({
+        block: 'start',
+        behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      });
+  }, [name, recommended]);
+  return (
+    <aside
+      ref={panel}
+      className="libraryPreview"
+      aria-label={name + ' 미리보기'}
+    >
+      <div className="libraryPreviewNav">
+        <span className="chip" style={{ color, background }}>
+          {label}
+        </span>
+        <div>
+          <ShellTooltip label="복사하기">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={name + ' 복제'}
+              onClick={onDuplicate}
+            >
+              <Copy />
+            </Button>
+          </ShellTooltip>
+          <Button
+            variant="ghost"
+            size="icon"
+            className={starred ? 'isStarred' : ''}
+            aria-label="즐겨찾기"
+            aria-pressed={starred}
+            onClick={toggleStar}
+          >
+            <Star fill={starred ? 'currentColor' : 'none'} />
+          </Button>
+          {!recommended && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="미리보기 닫기"
+              onClick={onClose}
+            >
+              <X />
+            </Button>
+          )}
+        </div>
+      </div>
+      {recommended && (
+        <small className="libraryRecommendation">
+          추천 {template ? '템플릿' : '블록'}
+        </small>
+      )}
+      <h2>{name}</h2>
+      <p>{description}</p>
+      <div className="libraryPreviewActions">
+        {disabledReason ? (
+          <p className="libraryPermissionNotice">{disabledReason}</p>
+        ) : (
+          <Button asChild>
+            <Link href={href} onClick={onUse}>
+              {template ? '템플릿 사용' : '블록 사용'}
+            </Link>
+          </Button>
+        )}
+        {onEdit && (
+          <Button variant="outline" onClick={onEdit}>
+            템플릿 편집
+          </Button>
+        )}
+        {onDelete && (
+          <Button variant="ghost" onClick={onDelete}>
+            양식 삭제
+          </Button>
+        )}
+      </div>
+      <small className="libraryPreviewCaption">미리보기</small>
+      <div className="libraryPreviewBody">
+        <LibraryDocumentPreview name={name} content={content} />
+      </div>
+    </aside>
+  );
+}

@@ -1,0 +1,648 @@
+.companyBoard {
+  padding: 8px 8px 40px;
+  width: 100%;
+  flex-shrink: 0;
+  max-width: 1480px;
+  margin: 0 auto;
+  min-width: 0;
+  color: var(--pb-text-primary, #19191c);
+}
+.companyBoardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+.companyBoardHeader h1 {
+  font-size: 28px;
+  letter-spacing: -1px;
+  margin: 8px 0 10px;
+  font-weight: 750;
+}
+.companyBoardHeader > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.companyBoardHeader p {
+  font-size: 14px;
+  color: #71717d;
+  line-height: 1.6;
+}
+.companyEyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px !important;
+}
+.companyHeaderActions {
+  flex-shrink: 0;
+}
+.companyBoard button,
+.companyDialog button {
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    border-color 0.18s;
+  transform: none !important;
+}
+.companyBoardTabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid #e9e8ed;
+  margin-bottom: 24px;
+}
+.companyBoardTabs a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 2px;
+  text-decoration: none;
+  color: #71717d;
+  font-size: 14px;
+  border-bottom: 2px solid transparent;
+}
+.companyBoardTabs a[aria-current='page'] {
+  color: #7a1f2e;
+  border-color: #7a1f2e;
+  font-weight: 650;
+}
+.companyBoardSummary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: linear-gradient(115deg, #fbf6f7, #fafafa);
+  border: 1px solid #eee5e8;
+  border-radius: 18px;
+  padding: 22px 24px;
+  margin-bottom: 24px;
+}
+.companyRoundIcon {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: #f5e8ed;
+  color: #7a1f2e;
+}
+.companyBoardSummary > div {
+  display: grid;
+  gap: 3px;
+}
+.companyBoardSummary strong {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.companyBoardSummary small {
+  font-size: 13px;
+  font-weight: 500;
+  margin-left: 5px;
+}
+.companyBoardSummary div > span {
+  font-size: 12px;
+  color: #71717d;
+}
+.companyPendingCount {
+  margin-left: 24px;
+  padding-left: 30px;
+  border-left: 1px solid #e7dce0;
+}
+.companyRoster {
+  border: 1px solid #e8e7ed;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--pb-surface, #fff);
+  margin-bottom: 24px;
+}
+.companyRosterToolbar {
+  padding: 20px 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #f0eff3;
+}
+.companyRosterToolbar h2 {
+  font-size: 15px;
+  font-weight: 650;
+  margin-right: auto;
+}
+.companyRosterToolbar h2 span {
+  color: #7a1f2e;
+  margin-left: 8px;
+}
+.companyRosterToolbar p {
+  font-size: 12px;
+  color: #71717d;
+}
+.companySearch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #92919d;
+  max-width: 300px;
+  flex: 1;
+  min-width: 180px;
+}
+.companySearch input {
+  height: 36px;
+}
+.companyRoster select,
+.companyDialog select {
+  border: 1px solid #e3e2e8;
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: var(--pb-surface, #fff);
+  font-size: 13px;
+  color: inherit;
+  max-width: 100%;
+}
+.companyTableScroll {
+  overflow-x: auto;
+}
+.companyRoster table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+}
+.companyRoster th {
+  padding: 12px 22px;
+  background: #faf9fb;
+  color: #777581;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.companyRoster td {
+  padding: 18px 22px;
+  border-top: 1px solid #f0eff3;
+  vertical-align: middle;
+}
+.companyPerson {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 200px;
+}
+.companyAvatar {
+  display: grid;
+  place-items: center;
+  background: #ede8ef;
+  color: #665264;
+  border: 1px solid #e7e0e9;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  font-weight: 650;
+}
+.companyPerson > div {
+  display: grid;
+  gap: 4px;
+}
+.companyPerson strong {
+  font-size: 13px;
+}
+.companyPerson div > span {
+  font-size: 12px;
+  color: #7b7985;
+  overflow-wrap: anywhere;
+}
+.companyPill {
+  display: inline-flex;
+  background: #f2f1f5;
+  color: #666471;
+  font-size: 11px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.companyPill[data-error='true'] {
+  background: #fff0ee;
+  color: #b33428;
+}
+.companySpaceBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 100px;
+}
+.companySpaceBadges span {
+  font-size: 11px;
+  background: #f7f6f9;
+  border: 1px solid #efedf3;
+  padding: 4px 7px;
+  border-radius: 6px;
+  color: #6e6b79;
+}
+.companyRowActions {
+  display: flex;
+  gap: 6px;
+  white-space: nowrap;
+}
+.companyRoster tr[data-disabled='true'] .companyPerson {
+  opacity: 0.48;
+}
+.companyToggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 58px;
+  height: 28px;
+  padding: 4px 7px;
+  border-radius: 16px;
+  border: 0;
+  background: #d7d6de;
+  color: #5e5b69;
+  font-size: 10px;
+  font-weight: 700;
+}
+.companyToggle i {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #0002;
+  transition: left 0.2s;
+}
+.companyToggle[aria-checked='true'] {
+  justify-content: flex-start;
+  background: #7a1f2e;
+  color: white;
+}
+.companyToggle[aria-checked='true'] i {
+  left: 34px;
+}
+.companyToggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.companyRoleLabel {
+  display: block;
+  margin-top: 7px;
+  color: #7d7885;
+  font-size: 11px;
+}
+.companyRoleLabel button {
+  margin-left: 6px;
+  color: #7a1f2e;
+  text-decoration: underline;
+}
+.companyEmpty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 52px 24px;
+  line-height: 1.6;
+}
+.companyEmpty h2,
+.companyEmpty h3 {
+  font-size: 17px;
+  font-weight: 650;
+}
+.companyEmpty p {
+  font-size: 13px;
+  color: #777581;
+  max-width: 360px;
+}
+.companyInviteList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.companyInviteList li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 22px;
+  border-top: 1px solid #f0eff3;
+  flex-wrap: wrap;
+}
+.companyInviteList li > div {
+  flex: 1;
+  min-width: 160px;
+  display: grid;
+  gap: 5px;
+}
+.companyInviteList strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.companyInviteList div > span {
+  font-size: 11px;
+  color: #7d7987;
+}
+.companyInviteList .companyRoundIcon {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 11px;
+}
+.companyError {
+  font-size: 13px;
+  color: #ab3038;
+  background: #fff2f2;
+  border-radius: 10px;
+  padding: 12px 14px;
+  line-height: 1.6;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.companyError button,
+.companyError a {
+  color: inherit;
+  text-decoration: underline;
+}
+.companySuccess {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #276944;
+  background: #edf8f1;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+}
+.companyDialog {
+  width: calc(100% - 32px) !important;
+  max-width: 520px !important;
+  padding: 26px !important;
+  border-radius: 20px !important;
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+.companyDialog form {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.companyDialog fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.companyDialog fieldset > label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.companyDialog fieldset > p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #777581;
+}
+.companyDialog [data-slot='dialog-footer'] {
+  margin-top: 6px;
+}
+.companyInputLabel {
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+.companyEmailChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 12px;
+  border: 1px solid #dcd9e2;
+  border-radius: 12px;
+  min-height: 104px;
+  align-content: flex-start;
+  min-width: 0;
+}
+.companyEmailChips:focus-within {
+  border-color: #a56476;
+  box-shadow: 0 0 0 3px #7a1f2e0a;
+}
+.companyEmailChips > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: #f5e9ee;
+  color: #742b40;
+  border-radius: 7px;
+  font-size: 12px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.companyEmailChips > span[data-invalid='true'] {
+  background: #fff0ee;
+  color: #b33428;
+  outline: 1px solid #e9a8a8;
+}
+.companyEmailChips button {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+}
+.companyEmailChips input {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  min-width: 120px;
+  flex: 1;
+  font-size: 13px;
+  height: 30px;
+  background: transparent;
+}
+.companyFieldHelp {
+  font-size: 12px;
+  color: #7d7885;
+  margin-top: -8px;
+}
+.companySpaceChoices {
+  display: grid;
+  gap: 10px;
+  background: #faf9fb;
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 13px;
+}
+.companySpaceChoices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.companySpaceChoices input,
+.companyAgreement input {
+  accent-color: #7a1f2e;
+}
+.companyCreateForm {
+  display: grid;
+  gap: 24px;
+}
+.companyCreateForm fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.companyCreateForm legend {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.companySizeOptions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.companySizeOptions label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #e4e1e7;
+  border-radius: 12px;
+  padding: 15px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.companySizeOptions label[data-selected='true'] {
+  border-color: #7a1f2e;
+  background: #fbf3f6;
+  color: #7a1f2e;
+}
+.companySizeOptions input {
+  accent-color: #7a1f2e;
+}
+.companyFormActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 12px;
+}
+.companyAccept {
+  display: grid;
+  gap: 22px;
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+}
+.companyAccept h1 {
+  font-size: 28px;
+  line-height: 1.4;
+  letter-spacing: -0.7px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.companyAccept form {
+  display: grid;
+  gap: 20px;
+}
+.companyInviteEmail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #74717e;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.companyAgreement {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #74717e;
+}
+.companyAgreement input {
+  margin-top: 4px;
+}
+.companyAgreement a {
+  color: #7a1f2e;
+  text-decoration: underline;
+}
+@media (max-width: 700px) {
+  .companyBoard {
+    padding: 8px 0 32px;
+  }
+  .companyBoardHeader {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .companyBoardHeader h1 {
+    font-size: 25px;
+  }
+  .companyBoardHeader p {
+    font-size: 13px;
+  }
+  .companyBoardSummary {
+    padding: 16px;
+    gap: 12px;
+  }
+  .companyBoardSummary div > span {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .companyPendingCount {
+    margin-left: auto;
+    padding-left: 12px;
+  }
+  .companyRosterToolbar {
+    padding: 16px;
+  }
+  .companyRosterToolbar h2 {
+    width: 100%;
+  }
+  .companySearch {
+    max-width: none;
+  }
+  .companyRoster th,
+  .companyRoster td {
+    padding: 14px;
+  }
+  .companyRoster table {
+    min-width: 650px;
+  }
+  .companyInviteList li {
+    padding: 16px;
+    gap: 10px;
+  }
+  .companyInviteList li > div {
+    min-width: 130px;
+  }
+  .companyFormActions {
+    flex-wrap: wrap;
+  }
+  .companyDialog {
+    padding: 22px !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .companyBoardSummary,
+  .companyRoster {
+    animation: companyEnter 0.28s ease-out both;
+  }
+  .companyRoster {
+    animation-delay: 0.04s;
+  }
+  @keyframes companyEnter {
+    from {
+      opacity: 0;
+      translate: 0 5px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}

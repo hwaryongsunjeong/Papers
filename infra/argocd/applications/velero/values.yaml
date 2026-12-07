@@ -1,0 +1,15 @@
+credentials:
+  useSecret: false
+snapshotsEnabled: false
+configuration:
+  features: EnableCSI
+initContainers:
+  - name: velero-plugin-for-aws
+    image: velero/velero-plugin-for-aws:v1.14.1
+    volumeMounts:
+      - name: plugins
+        mountPath: /target
+serviceAccount:
+  server:
+    create: true
+    name: velero

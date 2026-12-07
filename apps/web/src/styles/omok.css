@@ -1,0 +1,602 @@
+.pb-workspace-styles-surface[data-view='오목이'] {
+  padding: 0;
+  > h1 {
+    display: none;
+  }
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid #18181b;
+    outline-offset: 2px;
+  }
+  .omokHeader {
+    height: 68px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 24px 12px 20px;
+    border-bottom: 1px solid var(--pb-border-subtle);
+  }
+  .omokBack {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--pb-surface-muted);
+    flex-shrink: 0;
+  }
+  .omokBreadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: var(--pb-font-13);
+    white-space: nowrap;
+  }
+  .omokBreadcrumb span {
+    color: var(--pb-text-muted);
+  }
+  .omokDraftBadge {
+    font-size: 11px;
+    border-radius: 999px;
+    background: var(--pb-surface-muted);
+    padding: 4px 10px;
+    white-space: nowrap;
+  }
+  .omokHeaderActions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .omokHeaderActions small {
+    font-size: var(--pb-font-12);
+    color: var(--pb-text-muted);
+  }
+  .omokLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 440px;
+    min-height: calc(100dvh - 108px);
+    background: var(--pb-surface-muted);
+  }
+  .omokWorkspace {
+    min-width: 0;
+    padding: 28px 28px 48px;
+  }
+  .omokWorkspaceInner {
+    max-width: 820px;
+    margin-inline: auto;
+  }
+  .omokRecommendationTitle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--pb-font-14);
+    font-weight: 700;
+    margin: 0 0 14px;
+  }
+  .omokMascot {
+    display: block;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: white url('/images/login.webp') 44% 47%/340% auto;
+  }
+  .omokRecommendationTitle .omokMascot {
+    width: 24px;
+    height: 24px;
+  }
+  .omokRecommendations {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .omokRecommendation {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+    background: white;
+    border: 2px solid transparent;
+    border-radius: 20px;
+    padding: 16px;
+    min-height: 150px;
+    box-shadow: 0 2px 5px #18181b09;
+  }
+  .omokRecommendation[aria-pressed='true'] {
+    border-color: var(--pb-brand);
+  }
+  .omokRecommendation:hover {
+    background: white;
+  }
+  .omokRecommendation:not([aria-pressed='true']):hover {
+    border-color: #d4d4d8;
+  }
+  .omokRecommendation > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .omokRecommendation > div > b {
+    font-size: var(--pb-font-13);
+    color: #967580;
+    white-space: nowrap;
+  }
+  .omokRecommendation[aria-pressed='true'] > div > b {
+    color: var(--pb-brand);
+  }
+  .omokTemplateTag {
+    display: inline-flex;
+    width: fit-content;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 600;
+    color: #7648ef;
+    background: #f1ebff;
+  }
+  .omokTemplateTag.performance-report {
+    color: #218c53;
+    background: #e7f7ed;
+  }
+  .omokTemplateTag.improvement-report {
+    color: #e94550;
+    background: #ffeded;
+  }
+  .omokRecommendation > strong {
+    font-size: var(--pb-font-15);
+    margin: 12px 0 8px;
+  }
+  .omokRecommendation > p {
+    font-size: var(--pb-font-12);
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--pb-text-muted);
+    margin: 0 0 10px;
+    flex: 1;
+  }
+  .omokMatchTrack {
+    display: block;
+    height: 5px;
+    border-radius: 2px;
+    background: #f1f1f4;
+    overflow: hidden;
+  }
+  .omokMatchTrack i {
+    height: 100%;
+    background: #967580;
+    display: block;
+  }
+  .omokRecommendation[aria-pressed='true'] .omokMatchTrack i {
+    background: var(--pb-brand);
+  }
+  .omokDocumentPreview {
+    padding: 34px 56px 40px;
+    background: white;
+    border-radius: 22px;
+    box-shadow:
+      0 1px 2px #18181b05,
+      0 10px 16px #18181b05;
+  }
+  .omokDocumentMeta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .omokDocumentMeta small {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--pb-text-muted);
+    font-size: 11px;
+  }
+  .omokDocumentMeta small i {
+    width: 15px;
+    height: 9px;
+    border-radius: 2px;
+    background: #f6e7ea;
+    border-bottom: 1px solid #dfb5c0;
+  }
+  .omokDocumentPreview h2 {
+    font-size: var(--pb-font-32);
+    line-height: 1.4;
+    letter-spacing: -0.025em;
+    margin: 16px 0 18px;
+    overflow-wrap: anywhere;
+  }
+  .omokDocumentPreview section h3 {
+    font-size: var(--pb-font-20);
+    line-height: 1.5;
+    margin: 18px 0 10px;
+  }
+  .omokDocumentPreview section p {
+    color: var(--pb-text-secondary);
+    font-weight: 400;
+    font-size: var(--pb-font-15);
+    line-height: 1.8;
+    margin: 10px 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .omokFilled {
+    background: #f6e7ea;
+    border-bottom: 1px solid #dfb5c0;
+    border-radius: 2px;
+    padding: 2px 1px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .omokUnfilled {
+    color: #a1a1aa;
+  }
+  .omokChat {
+    background: white;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--pb-border-subtle);
+  }
+  .omokChatHeader {
+    height: 70px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--pb-border-subtle);
+  }
+  .omokChatHeader h2 {
+    font-size: var(--pb-font-15);
+    margin: 0;
+  }
+  .omokChatHeader p {
+    font-size: 11px;
+    color: var(--pb-text-muted);
+    margin: 2px 0 0;
+  }
+  .omokConversation {
+    padding: 24px;
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .omokUserMessage {
+    font-weight: 400;
+    margin: 0 0 14px;
+    background: var(--pb-brand);
+    color: white;
+    border-radius: 19px 19px 4px 19px;
+    padding: 16px;
+    font-size: var(--pb-font-13);
+    line-height: 1.75;
+    white-space: pre-wrap;
+  }
+  .omokAssistantMessage {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+  .omokAssistantMessage > .omokMascot {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+  }
+  .omokAssistantResponse {
+    min-width: 0;
+    flex: 1;
+    padding: 14px 16px;
+    background: var(--pb-surface-muted);
+    border-radius: 4px 20px 20px 20px;
+    font-size: var(--pb-font-13);
+    line-height: 1.8;
+  }
+  .omokProgressLine {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .omokProgressLine svg {
+    flex-shrink: 0;
+  }
+  .omokProgressLine.done svg {
+    background: var(--pb-brand);
+    color: white;
+    border-radius: 50%;
+    padding: 3px;
+  }
+  .omokAssistantResponse p {
+    font-size: var(--pb-font-13);
+    margin: 12px 0 0;
+    color: var(--pb-text-tertiary);
+  }
+  .omokAssistantResponse hr {
+    margin: 12px 0;
+    border: 0;
+    border-top: 1px solid var(--pb-border);
+  }
+  .omokComposer {
+    padding: 16px 24px 24px;
+    border-top: 1px solid var(--pb-border-subtle);
+    margin-top: auto;
+  }
+  .omokComposerBox {
+    border: 1px solid #e7d1d7;
+    border-radius: 20px;
+    padding: 16px 14px 14px;
+  }
+  .omokComposer textarea {
+    resize: none;
+    padding: 0;
+    min-height: 104px;
+    height: 104px;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: var(--pb-font-13);
+    line-height: 1.7;
+    box-shadow: none;
+    outline: none;
+  }
+  .omokComposerFooter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .omokComposerFooter small {
+    font-size: 11px;
+    color: #a1a1aa;
+  }
+  .omokComposerFooter button {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: 13px;
+  }
+  .omokSuggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .omokSuggestions button {
+    background: white;
+    border: 1px solid var(--pb-border);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 11px;
+    min-height: 28px;
+  }
+  .omokSkeletonCards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 22px 0;
+  }
+  .omokSkeletonCards i {
+    height: 132px;
+    border-radius: 20px;
+    background: white;
+    animation: omokPulse 1.5s ease-in-out infinite;
+  }
+  .omokSkeletonCards i:nth-child(2) {
+    opacity: 0.7;
+  }
+  .omokSkeletonCards i:nth-child(3) {
+    opacity: 0.4;
+  }
+  .omokSkeletonPaper {
+    padding: 40px 56px 48px;
+    background: white;
+    border-radius: 22px;
+  }
+  .omokSkeletonPaper i {
+    display: block;
+    height: 10px;
+    background: #f0f0f3;
+    border-radius: 6px;
+    margin-bottom: 18px;
+  }
+  .omokSkeletonPaper i:first-child {
+    width: 30%;
+    height: 12px;
+  }
+  .omokSkeletonPaper i:nth-child(2) {
+    width: 62%;
+    height: 30px;
+    background: #e4e4e7;
+  }
+  .omokSkeletonPaper i:nth-child(4) {
+    width: 92%;
+  }
+  .omokSkeletonPaper i:nth-child(5) {
+    width: 78%;
+  }
+  .omokSkeletonPaper i:last-child {
+    width: 84%;
+    margin-bottom: 8px;
+  }
+  .omokSaveError {
+    margin: 16px 0;
+    color: var(--pb-brand);
+    font-size: var(--pb-font-13);
+  }
+  .omokGuide {
+    padding: 40px;
+    border-radius: 20px;
+    background: white;
+    text-align: center;
+    color: var(--pb-text-muted);
+  }
+  @media (max-width: 1200px) {
+    .omokLayout {
+      grid-template-columns: minmax(0, 1fr) 360px;
+    }
+    .omokWorkspace {
+      padding: 24px 18px;
+    }
+    .omokDocumentPreview {
+      padding: 28px;
+    }
+    .omokRecommendation {
+      padding: 12px;
+    }
+    .omokRecommendations {
+      gap: 10px;
+    }
+    .omokRecommendation > div {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .omokHeaderActions small {
+      display: none;
+    }
+  }
+  @media (max-width: 900px) {
+    .omokLayout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .omokChat {
+      border-left: 0;
+      border-top: 1px solid var(--pb-border);
+    }
+    .omokChatHeader {
+      height: auto;
+    }
+    .omokConversation {
+      padding: 20px;
+    }
+    .omokComposer {
+      padding: 16px 20px 20px;
+    }
+    .omokHeader {
+      height: auto;
+      flex-wrap: wrap;
+      padding: 12px;
+    }
+    .omokHeaderActions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+    .omokHeaderActions small {
+      display: block;
+      margin-right: auto;
+    }
+    .omokDocumentPreview h2 {
+      font-size: var(--pb-font-28);
+    }
+    .omokDocumentMeta {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .omokRecommendation {
+      min-height: 170px;
+    }
+  }
+  @media (max-width: 480px) {
+    .omokRecommendations {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .omokRecommendation {
+      min-height: 0;
+    }
+    .omokRecommendation > div {
+      align-items: center;
+      flex-direction: row;
+    }
+    .omokRecommendation > strong {
+      margin-top: 8px;
+    }
+    .omokDocumentPreview {
+      padding: 24px 20px;
+    }
+    .omokDocumentPreview h2 {
+      font-size: var(--pb-font-25);
+    }
+    .omokDocumentPreview section h3 {
+      font-size: var(--pb-font-18);
+    }
+    .omokDocumentPreview section p {
+      color: var(--pb-text-secondary);
+      font-weight: 400;
+      font-size: var(--pb-font-14);
+    }
+    .omokSkeletonCards {
+      gap: 8px;
+    }
+    .omokSkeletonCards i {
+      height: 100px;
+    }
+    .omokSkeletonPaper {
+      padding: 32px 24px;
+    }
+    .omokHeaderActions {
+      gap: 10px;
+    }
+    .omokHeaderActions small {
+      font-size: 11px;
+    }
+    .omokBreadcrumb {
+      font-size: var(--pb-font-12);
+    }
+  }
+}
+@keyframes omokPulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .omokSkeletonCards i {
+    animation: none !important;
+  }
+}
+
+@media (min-width: 1001px) {
+  .pb-workspace-styles-surface[data-view='오목이'] {
+    height: calc(100dvh - 104px);
+    display: flex;
+    flex-direction: column;
+  }
+  .pb-workspace-styles-surface[data-view='오목이'] > .omokHeader {
+    flex: none;
+  }
+  .pb-workspace-styles-surface[data-view='오목이'] .omokLayout {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .omokWorkspace {
+    overflow: auto;
+    min-height: 0;
+  }
+  .omokChat {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .omokChatHeader,
+  .omokComposer {
+    flex: none;
+  }
+  .omokConversation {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+}
+
+@media (min-width: 1001px) {
+  .pb-workspace-styles-surface[data-view='오목이'] .omokChatHeader {
+    flex-shrink: 0;
+  }
+  .pb-workspace-styles-surface[data-view='오목이'] .omokComposer {
+    flex-shrink: 0;
+  }
+}

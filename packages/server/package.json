@@ -1,0 +1,33 @@
+{
+  "name": "@papers/server",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "lint": "oxlint --deny-warnings src",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude \"**/dist/**\""
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3",
+    "mysql2": "^3.26.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "@types/node": "^22.20.7",
+    "@types/express": "^5.0.0",
+    "prettier": "^3.10.1",
+    "oxlint": "^1.95.0",
+    "vitest": "^4.1.12"
+  },
+  "type": "module",
+  "prettier": {
+    "singleQuote": true,
+    "trailingComma": "all"
+  }
+}

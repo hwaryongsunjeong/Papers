@@ -1,0 +1,15 @@
+# 웹 이미지는 Git 커밋 SHA 태그로 보관하고, 삭제 정책은 추후 별도로 결정한다.
+resource "aws_ecr_repository" "web" {
+  name                 = "papers/web"
+  image_tag_mutability = "IMMUTABLE"
+  force_delete         = false
+
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+
+  # CI/CD 완료 후 보안 담당자가 이미지 스캔 방식을 검토한다.
+  image_scanning_configuration {
+    scan_on_push = false
+  }
+}

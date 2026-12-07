@@ -1,0 +1,521 @@
+.pricingIntro {
+  text-align: center;
+  padding: 78px 24px 42px;
+}
+.pricingIntro .marketEyebrow {
+  justify-content: center;
+}
+.pricingIntro h1 {
+  font-size: 58px;
+  line-height: 1.25;
+  letter-spacing: -2.8px;
+  margin: 24px 0;
+}
+.pricingIntro h1 em {
+  font-style: normal;
+  color: #7a1f32;
+}
+.pricingIntro > p {
+  font-size: 16px;
+  color: #837077;
+}
+.pricingIntro > small {
+  display: block;
+  font-size: 11px;
+  color: #97848a;
+  margin-top: 24px;
+}
+.billingSwitch {
+  display: inline-flex;
+  gap: 4px;
+  border: 1px solid #e5dad9;
+  border-radius: 30px;
+  padding: 5px;
+  margin-top: 24px;
+  background: #eee9e3;
+}
+.billingSwitch button {
+  border: 0;
+  background: none;
+  padding: 11px 23px;
+  border-radius: 25px;
+  font-size: 13px;
+}
+.billingSwitch button[aria-pressed='true'] {
+  background: #fffefa;
+  box-shadow: 0 2px 6px #4b273215;
+}
+.billingSwitch span {
+  color: #7a1f32;
+  font-size: 10px;
+  margin-left: 6px;
+}
+.pricingCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  max-width: 1250px;
+  margin: 20px auto 0;
+  padding: 0 24px;
+  align-items: stretch;
+}
+.pricingCards > article {
+  background: #fffefa;
+  border: 1px solid #e4d8d5;
+  border-radius: 20px;
+  padding: 35px;
+  position: relative;
+}
+.pricingCards > article[data-featured='true'] {
+  border: 2px solid #7a1f32;
+  box-shadow: 0 18px 40px #7a1f3210;
+}
+.planRecommend {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #7a1f32;
+  color: white;
+  border-radius: 30px;
+  padding: 6px 16px;
+  font-size: 10px;
+}
+.pricingCards h2 {
+  font-size: 29px;
+  letter-spacing: -1px;
+  margin: 15px 0;
+}
+.pricingCards > article > p {
+  font-size: 13px;
+  color: #8a777c;
+  min-height: 36px;
+}
+.planPrice {
+  font-size: 35px;
+  font-weight: 700;
+  letter-spacing: -1.3px;
+  margin-top: 30px;
+}
+.planPrice small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #907d83;
+  min-height: 20px;
+  margin-top: 5px;
+}
+.planBilling {
+  display: block;
+  font-size: 10px;
+  color: #907d83;
+  margin-bottom: 24px;
+}
+.pricingCards .marketButton {
+  width: 100%;
+  gap: 8px;
+  justify-content: space-between;
+}
+.marketingSite .planOutline {
+  background: #f5f0ea;
+  color: #7a1f32;
+  box-shadow: none;
+  border: 1px solid #e8dcd9;
+}
+.pricingCards ul {
+  padding: 25px 0 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 25px 0 0;
+  border-top: 1px solid #eee4df;
+}
+.pricingCards li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.pricingCards li svg {
+  flex-shrink: 0;
+  color: #7a1f32;
+}
+.planComparison {
+  max-width: 1250px;
+}
+.planTableScroll {
+  overflow: auto;
+}
+.planComparison table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+.planComparison th,
+.planComparison td {
+  border-bottom: 1px solid #e2d9d6;
+  padding: 20px 16px;
+  width: 25%;
+}
+.planComparison td {
+  color: #806c74;
+}
+.planComparison td svg {
+  color: #7a1f32;
+}
+.planComparison thead {
+  background: #eee8e2;
+}
+.planNote {
+  font-size: 11px !important;
+}
+.pricingFAQ {
+  max-width: 1250px;
+  display: grid;
+  grid-template-columns: 0.7fr 1.3fr;
+  gap: 80px;
+  padding-top: 0;
+}
+.pricingFAQ details {
+  border-bottom: 1px solid #ded2d1;
+  padding: 22px 0;
+}
+.pricingFAQ summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pricingFAQ details p {
+  font-size: 13px;
+}
+.pricingFAQ details[open] svg {
+  rotate: 180deg;
+}
+.policyHero {
+  padding: 70px 56px 40px;
+  max-width: 1320px;
+  margin: auto;
+}
+.policyHero h1 {
+  font-size: 48px;
+  letter-spacing: -2px;
+  margin: 18px 0;
+}
+.policyHero > p {
+  font-size: 13px;
+  color: #87777c;
+}
+.policyLayout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 70px;
+  max-width: 1320px;
+  margin: auto;
+  padding: 0 56px 100px;
+  align-items: start;
+}
+.policyNav {
+  position: sticky;
+  top: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.policyNav > b {
+  margin: 10px;
+  color: #8e7b82;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.policyNav a {
+  padding: 11px;
+  border-radius: 8px;
+}
+.policyNav a:hover {
+  background: #ede4df;
+  color: #7a1f32;
+}
+.policyBody {
+  background: #fffefa;
+  border: 1px solid #e4d8d5;
+  border-radius: 20px;
+  padding: 40px;
+}
+.policyBody > aside {
+  padding: 16px 20px;
+  background: #f4ede7;
+  border-left: 3px solid #a57967;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: #715e61;
+}
+.policyBody > p {
+  font-size: 14px;
+  line-height: 1.9;
+  color: #786b70;
+  margin: 30px 0;
+}
+.policyBody section {
+  padding: 22px 0;
+  border-top: 1px solid #ece3df;
+  scroll-margin-top: 30px;
+}
+.policyBody h2 {
+  font-size: 19px;
+  margin: 0 0 14px;
+}
+.policyBody section p {
+  font-size: 14px;
+  line-height: 2;
+  color: #75666b;
+}
+.policyEnd {
+  font-size: 12px;
+  color: #7a1f32;
+  display: block;
+  margin-top: 24px;
+}
+.guideHero {
+  padding: 70px 32px 50px;
+  text-align: center;
+  max-width: 950px;
+  margin: auto;
+}
+.guideHero .marketEyebrow {
+  justify-content: center;
+}
+.guideHero h1 {
+  font-size: 48px;
+  letter-spacing: -2px;
+  line-height: 1.3;
+  margin: 22px 0;
+}
+.guideHero > p {
+  color: #847178;
+  line-height: 1.8;
+}
+.guideSearch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #dcd0ce;
+  background: white;
+  border-radius: 13px;
+  padding: 0 18px;
+  max-width: 540px;
+  margin: 28px auto 0;
+}
+.guideSearch input {
+  width: 100%;
+  background: none;
+  border: 0;
+  outline: none;
+  padding: 18px 0;
+  font-size: 14px;
+  color: #282126;
+}
+.guideSearch svg {
+  color: #947e87;
+  width: 18px;
+}
+.guideBody {
+  max-width: 1240px;
+  padding: 0 32px 90px;
+  margin: auto;
+}
+.guideFilters {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 30px;
+}
+.guideFilters button {
+  border: 1px solid #ded2d0;
+  background: transparent;
+  border-radius: 30px;
+  padding: 10px 18px;
+  font-size: 12px;
+}
+.guideFilters button[aria-pressed='true'] {
+  background: #7a1f32;
+  color: white;
+  border-color: #7a1f32;
+}
+.guideGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.guideCard {
+  background: #fffefa;
+  border: 1px solid #e3d7d4;
+  border-radius: 18px;
+  padding: 28px;
+}
+.guideCard > small {
+  font-size: 10px;
+  color: #96727e;
+}
+.guideCard h2 {
+  font-size: 20px;
+  letter-spacing: -0.6px;
+}
+.guideCard p {
+  font-size: 13px;
+  line-height: 1.85;
+  color: #837078;
+}
+.guideCard ol {
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: #7c6a71;
+}
+.guideCard li {
+  margin: 10px 0;
+}
+.guideCard .marketTextLink {
+  margin-top: 15px;
+  font-size: 12px;
+}
+.guideCard details {
+  border-top: 1px solid #eee2dd;
+  margin-top: 18px;
+  padding-top: 16px;
+}
+.guideCard summary {
+  cursor: pointer;
+  color: #7a1f32;
+  font-size: 12px;
+  font-weight: 600;
+}
+.guideEmpty {
+  text-align: center;
+  padding: 70px;
+  color: #8c747f;
+}
+.guideHelp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 18px;
+  background: #eae3dc;
+  padding: 30px;
+  margin-top: 30px;
+}
+.guideHelp h2 {
+  font-size: 20px;
+}
+.guideHelp p {
+  font-size: 13px;
+  color: #837078;
+}
+@media (max-width: 950px) {
+  .pricingCards {
+    gap: 12px;
+  }
+  .pricingCards > article {
+    padding: 25px;
+  }
+  .planPrice {
+    font-size: 28px;
+  }
+  .pricingFAQ {
+    gap: 30px;
+  }
+  .guideGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .policyLayout {
+    gap: 30px;
+    padding-inline: 32px;
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+  .policyBody {
+    padding: 28px;
+  }
+}
+@media (max-width: 650px) {
+  .pricingIntro {
+    padding-top: 48px;
+  }
+  .pricingIntro h1 {
+    font-size: 37px;
+    letter-spacing: -2px;
+  }
+  .pricingCards {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .pricingCards > article {
+    padding: 28px;
+  }
+  .planPrice {
+    font-size: 34px;
+  }
+  .pricingFAQ {
+    grid-template-columns: 1fr;
+  }
+  .policyHero {
+    padding: 50px 24px 26px;
+  }
+  .policyHero h1 {
+    font-size: 36px;
+  }
+  .policyLayout {
+    grid-template-columns: 1fr;
+    gap: 25px;
+    padding: 0 20px 60px;
+  }
+  .policyNav {
+    position: static;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #eee6e1;
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .policyNav > b {
+    grid-column: 1/-1;
+  }
+  .policyNav a {
+    font-size: 11px;
+    padding: 7px;
+  }
+  .policyBody {
+    padding: 24px;
+  }
+  .policyBody section p {
+    font-size: 13px;
+  }
+  .guideHero {
+    padding: 50px 24px 35px;
+  }
+  .guideHero h1 {
+    font-size: 36px;
+  }
+  .guideBody {
+    padding-inline: 20px;
+  }
+  .guideGrid {
+    grid-template-columns: 1fr;
+  }
+  .guideHelp {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 20px;
+    padding: 24px;
+  }
+}

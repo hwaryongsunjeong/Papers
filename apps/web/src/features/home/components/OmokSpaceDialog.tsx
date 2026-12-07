@@ -1,0 +1,90 @@
+import Link from 'next/link';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
+import { Initial } from '@/features/home/components/AppFrame';
+import { Button } from '@/components/ui/button';
+import type { HomeSpace } from '@/features/home/model/useHomeSpaces';
+export function OmokSpaceDialog({
+  open,
+  close,
+  spaces,
+}: {
+  open: boolean;
+  close: () => void;
+  spaces: HomeSpace[];
+}) {
+  const [selected, setSelected] = useState('');
+  const router = useRouter();
+  const choice = spaces.find((s) => s.id === selected)?.id || spaces[0]?.id;
+  return (
+    <WorkspaceDialog
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) close();
+      }}
+      title={
+        spaces.length ? '어떤 스페이스에서 작업할까요?' : '스페이스가 없어요!'
+      }
+      className={
+        spaces.length
+          ? 'omokSpacePicker sm:max-w-[540px]'
+          : 'omokNoSpace sm:max-w-[480px]'
+      }
+    >
+      {spaces.length ? (
+        <>
+          <p>고른 스페이스에 맞춰 오목이가 초안을 만들어 드려요.</p>
+          <div
+            className="omokSpaceOptions"
+            role="radiogroup"
+            aria-label="작업할 스페이스"
+          >
+            {spaces.map((s) => (
+              <label key={s.id} data-selected={choice === s.id}>
+                <Initial name={s.name} color={s.color} avatar={s.avatar} />
+                <span>
+                  <b>{s.name}</b>
+                  <small>문서 {s.docs.length}개</small>
+                </span>
+                <input
+                  type="radio"
+                  name="omok-space"
+                  checked={choice === s.id}
+                  onChange={() => setSelected(s.id)}
+                />
+              </label>
+            ))}
+          </div>
+          <footer>
+            <Button variant="outline" onClick={close}>
+              취소
+            </Button>
+            <Button
+              onClick={() => {
+                close();
+                router.push('/spaces/' + choice + '/omok');
+              }}
+            >
+              오목이와 시작하기
+            </Button>
+          </footer>
+        </>
+      ) : (
+        <>
+          <span className="omokAvatar" />
+          <h3>스페이스를 먼저 생성해봐요!</h3>
+          <p>스페이스를 만들면 오목이와 함께 문서를 쓸 수 있어요.</p>
+          <footer>
+            <Button variant="outline" onClick={close}>
+              닫기
+            </Button>
+            <Button asChild>
+              <Link href="/spaces/new">스페이스 만들기</Link>
+            </Button>
+          </footer>
+        </>
+      )}
+    </WorkspaceDialog>
+  );
+}

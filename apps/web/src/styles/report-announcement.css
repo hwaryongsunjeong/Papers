@@ -1,0 +1,96 @@
+@layer components {
+  .pb-workspace-styles-surface .reportAnnouncement {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 40px;
+    margin: -32px -32px 24px;
+    padding: 8px 24px 8px 40px;
+    color: var(--pb-brand);
+    background: var(--pb-brand-soft);
+    text-decoration: none;
+    font-size: var(--pb-font-12);
+    line-height: 16px;
+    .announcementNew {
+      flex: none;
+      padding: 0 6px;
+      border-radius: 4px;
+      background: var(--pb-brand);
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .announcementTitle {
+      font-weight: 600;
+    }
+    .announcementWeek {
+      flex: none;
+      color: #967c82;
+    }
+    .announcementMetrics {
+      display: flex;
+      align-items: center;
+      margin-left: auto;
+      color: #967c82;
+    }
+    .announcementMetric {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      padding-inline: 18px;
+      border-right: 1px solid #e5c1c9;
+    }
+    .announcementMetric:first-child {
+      padding-left: 0;
+    }
+    .announcementMetric:last-child {
+      border: 0;
+      padding-right: 8px;
+    }
+    .announcementMetric b {
+      font-size: var(--pb-font-13);
+      color: var(--pb-text-primary);
+    }
+    .announcementMetric .announcementDown {
+      color: #c2410c;
+    }
+    .announcementMetric .announcementUp {
+      color: #15803d;
+    }
+    .announcementMeter {
+      display: block;
+      width: 64px;
+      height: 4px;
+      border-radius: 4px;
+      background: #dfc9ce;
+      overflow: hidden;
+    }
+    .announcementMeter i {
+      display: block;
+      height: 100%;
+      background: var(--pb-brand);
+    }
+    .announcementArrow {
+      flex: none;
+    }
+    @media (max-width: 1440px) {
+      margin: 0 0 20px;
+      padding-inline: 16px;
+      .announcementMetrics {
+        display: none;
+      }
+      .announcementArrow {
+        margin-left: auto;
+      }
+    }
+    @media (max-width: 700px) {
+      margin-bottom: 12px;
+      padding: 10px;
+      gap: 8px;
+      .announcementWeek {
+        display: none;
+      }
+    }
+  }
+}

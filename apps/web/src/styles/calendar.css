@@ -1,0 +1,250 @@
+.calendarPage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 20px;
+  min-height: calc(100dvh - 96px);
+  padding: 8px 0;
+}
+.calendarMain,
+.calendarDetails {
+  border: 1px solid #ededf1;
+  border-radius: 22px;
+  padding: 24px;
+  min-width: 0;
+}
+.calendarMain {
+  display: flex;
+  flex-direction: column;
+}
+.calendarMain > header,
+.calendarMain > header > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.calendarMain > header {
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.calendarMain h1 {
+  font-size: 25px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.calendarMain > header > div:first-child > button:first-child,
+.calendarMain > header > div:first-child > button:nth-child(3) {
+  border: 1px solid #e5e5e9;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+}
+.calendarFilter {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid currentColor;
+  padding: 7px 12px;
+  border-radius: 24px;
+  font-size: 12px;
+}
+.calendarFilter i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.calendarWeekdays,
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.calendarWeekdays {
+  background: #fafafa;
+  text-align: center;
+  font-size: 12px;
+}
+.calendarWeekdays span {
+  padding: 8px;
+  border: 1px solid #f1f1f3;
+}
+.calendarGrid {
+  flex: 1;
+  grid-template-rows: repeat(6, minmax(90px, 1fr));
+}
+.calendarGrid > button {
+  min-width: 0;
+  text-align: left;
+  border: 1px solid #f1f1f3;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  font-size: 13px;
+  gap: 3px;
+}
+.calendarGrid > button > span {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+}
+.calendarGrid .today {
+  border-radius: 50%;
+  background: #7a1f2e;
+  color: white;
+}
+.calendarGrid .selected {
+  background: #fcf8f9;
+}
+.calendarGrid .outside {
+  color: #c9c9d0;
+}
+.calendarGrid > button > b {
+  font-size: 10px;
+  font-weight: 500;
+  border-radius: 4px;
+  padding: 2px 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.calendarGrid small {
+  color: #999;
+  font-size: 10px;
+}
+.calendarDetails > small {
+  font-size: 12px;
+  color: #85858f;
+}
+.calendarDetails h2 {
+  font-size: 23px;
+  font-weight: 750;
+  margin: 4px 0 16px;
+}
+.calendarDetails > button {
+  display: grid;
+  position: relative;
+  text-align: left;
+  background: #f5f5f7;
+  border-radius: 16px;
+  padding: 16px 16px 16px 30px;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 10px;
+}
+.calendarDetails i {
+  position: absolute;
+  left: 14px;
+  top: 15px;
+  bottom: 15px;
+  width: 4px;
+  border-radius: 3px;
+}
+.calendarDetails small,
+.calendarDetails span,
+.calendarDetails > p {
+  font-size: 12px;
+  color: #71717a;
+}
+.calendarDetails b {
+  font-size: 13px;
+}
+.calendarForm {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+.calendarForm label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.calendarForm input,
+.calendarForm select {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 10px;
+}
+.calendarForm > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@media (max-width: 1200px) {
+  .calendarPage {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+  .calendarMain {
+    padding: 14px;
+  }
+  .calendarMain h1 {
+    font-size: 20px;
+  }
+  .calendarMain > header > div {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+@media (max-width: 900px) {
+  .calendarPage {
+    grid-template-columns: 1fr;
+  }
+  .calendarGrid {
+    min-height: 540px;
+  }
+  .calendarDetails {
+    min-height: 180px;
+  }
+}
+@media (max-width: 500px) {
+  .calendarMain {
+    padding: 8px;
+  }
+  .calendarGrid > button {
+    padding: 3px;
+  }
+  .calendarGrid > button > b {
+    font-size: 8px;
+    padding: 2px;
+  }
+  .calendarMain h1 {
+    font-size: 18px;
+  }
+  .calendarFilter {
+    font-size: 10px;
+    padding: 5px 8px;
+  }
+}
+
+.calendarPage button {
+  font-family: inherit;
+  cursor: pointer;
+}
+.calendarGrid > button {
+  border: 0;
+  border-right: 1px solid #eeeef2;
+  border-bottom: 1px solid #eeeef2;
+  background: white;
+  text-align: left;
+}
+.calendarGrid > button.selected {
+  background: #fcf7f8;
+}
+.calendarMain > header > div {
+  flex-wrap: wrap;
+}
+.calendarFilter {
+  white-space: nowrap;
+  flex: none;
+}
+.calendarMain > header > div:first-child > button:not([data-slot]) {
+  background: white;
+}
+.calendarDetails > button {
+  border: 0;
+}
+.calendarWeekdays {
+  background: #f9f9fb;
+}

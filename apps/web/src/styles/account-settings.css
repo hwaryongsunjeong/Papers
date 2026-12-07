@@ -1,0 +1,60 @@
+/* Settings use the shell's scroll container; the surface must grow with its form. */
+.pb-home-styles-main:has(> .serverSettings) {
+  display: block;
+  padding: 0;
+}
+.serverSettings {
+  min-height: 100%;
+  padding-bottom: 32px;
+}
+.serverSettingsContent {
+  margin-inline: auto;
+}
+.serverSettings .serverSettingsPanel {
+  min-width: 0;
+}
+.serverSettings .spaceAvatarUpload {
+  padding: 16px;
+  gap: 16px;
+  border-radius: 12px;
+}
+.serverSettings .spaceAvatarThumbnail {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+}
+.serverSettings .spaceAvatarDetails > small {
+  font-size: 11px;
+}
+.serverSettings textarea {
+  min-height: 96px;
+}
+.serverSettings [data-slot='button'] {
+  min-height: 36px;
+  height: auto;
+  padding: 8px 14px;
+  font-size: 12px;
+  line-height: 20px;
+}
+@media (max-width: 680px) {
+  .pb-home-styles-main:has(> .serverSettings) > .menuToggle {
+    margin: 16px 16px 0;
+  }
+  .serverSettingsContent {
+    padding: 20px 16px;
+  }
+  .serverSettingsGrid {
+    gap: 16px;
+  }
+  .serverSettingsSummary,
+  .serverSettingsPanel {
+    padding: 16px;
+  }
+  .serverSettings .spaceAvatarUpload {
+    align-items: flex-start;
+  }
+  .serverSettings .spaceAvatarThumbnail {
+    width: 52px;
+    height: 52px;
+  }
+}

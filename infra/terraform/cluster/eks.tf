@@ -1,0 +1,76 @@
+data "aws_ssm_parameter" "eks_roles" {
+  for_each = toset(["cluster", "node", "vpc-cni", "ebs-csi", "admin", "developer", "lbc"])
+  name     = "/papers/eks/iam/${each.key}-role-arn"
+}
+
+data "aws_subnet" "private" {
+  for_each = toset(local.private_subnet_ids)
+  id       = each.value
+}
+
+data "aws_cloudwatch_log_group" "eks" {
+  name = "/aws/eks/papers/cluster"
+}
+
+resource "aws_eks_cluster" "papers" {
+  name                          = "papers"
+  version                       = "1.36"
+  role_arn                      = data.aws_ssm_parameter.eks_roles["cluster"].value
+  bootstrap_self_managed_addons = false
+  enabled_cluster_log_types     = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
+
+  access_config {
+    authentication_mode                         = "API"
+    bootstrap_cluster_creator_admin_permissions = false
+  }
+
+  vpc_config {
+    subnet_ids              = local.private_subnet_ids
+    endpoint_private_access = true
+    endpoint_public_access  = true
+    public_access_cidrs     = var.eks_public_access_cidrs
+  }
+
+  depends_on = [data.aws_cloudwatch_log_group.eks]
+}
+
+resource "aws_launch_template" "cpu" {
+  name_prefix = "papers-cpu-"
+
+  credit_specification {
+    cpu_credits = "standard"
+  }
+
+  block_device_mappings {
+    device_name = "/dev/xvda"
+    ebs {
+      volume_size           = 40
+      volume_type           = "gp3"
+      encrypted             = true
+      delete_on_termination = true
+    }
+  }
+}
+
+resource "aws_eks_node_group" "cpu" {
+  cluster_name    = aws_eks_cluster.papers.name
+  node_group_name = "papers-cpu"
+  node_role_arn   = data.aws_ssm_parameter.eks_roles["node"].value
+  subnet_ids      = [for subnet in data.aws_subnet.private : subnet.id if subnet.availability_zone == "${var.aws_region}c"]
+  instance_types  = ["t4g.xlarge"]
+  capacity_type   = "ON_DEMAND"
+  ami_type        = "AL2023_ARM_64_STANDARD"
+
+  scaling_config {
+    desired_size = 1
+    min_size     = 1
+    max_size     = 1
+  }
+
+  launch_template {
+    id      = aws_launch_template.cpu.id
+    version = aws_launch_template.cpu.latest_version
+  }
+
+  depends_on = [aws_eks_addon.vpc_cni, aws_eks_addon.pod_identity]
+}

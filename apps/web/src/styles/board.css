@@ -1,0 +1,429 @@
+@layer components {
+  .boardFilters {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: -42px 0 26px 140px;
+  }
+  .boardSearch {
+    width: 280px;
+  }
+  .boardSearch input {
+    border: 0;
+    box-shadow: none;
+    background: none;
+  }
+  .boardLanes {
+    display: grid;
+    min-width: 1060px;
+    gap: 28px;
+    align-items: start;
+  }
+  .boardLane {
+    min-height: 660px;
+    background: #f5f5f7;
+    border-radius: 22px;
+    padding: 14px;
+  }
+  .boardLaneHeading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    min-height: 40px;
+  }
+  .boardLaneHeading h2 {
+    font-size: 13px;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .boardLaneHeading > [data-slot='badge'] {
+    background: white;
+    border: 0;
+    min-width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    justify-content: center;
+    font-size: 11px;
+  }
+  .boardLaneHeading .laneDot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: none;
+  }
+  .boardLaneHeading button {
+    flex: none;
+    background: white;
+    border-radius: 12px;
+    width: 36px;
+    height: 40px;
+  }
+  .boardLaneHeading .laneCollapse {
+    margin-left: auto;
+  }
+  .boardLane.isCollapsed {
+    padding: 12px 8px;
+  }
+  .boardLane.isCollapsed .boardLaneHeading {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .boardLane.isCollapsed h2 {
+    writing-mode: vertical-rl;
+  }
+  .boardLane.isCollapsed .laneCollapse {
+    margin: 0;
+  }
+  .boardCardList {
+    display: grid;
+    gap: 14px;
+  }
+  .boardCreate {
+    height: 52px;
+    background: white;
+    border: 1px solid #ededf1;
+    border-radius: 15px;
+    font-size: 13px;
+  }
+  .boardDocumentCard {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    border: 0;
+    border-radius: 18px;
+    background: white;
+    box-shadow: 0 2px 5px #18181b05;
+    min-width: 0;
+  }
+  .boardDocumentCard:hover {
+    box-shadow: 0 6px 18px #18181b0c;
+  }
+  .boardCardMeta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #676774;
+    font-size: 11px;
+  }
+  .boardCardMeta > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .boardCardMeta i {
+    width: 8px;
+    height: 8px;
+    transform: rotate(45deg);
+    background: #f5bd36;
+  }
+  .boardCardMeta i[data-priority='높음'] {
+    background: #ed4358;
+  }
+  .boardCardMeta i[data-priority='낮음'] {
+    background: #2faa74;
+  }
+  .boardType {
+    align-self: flex-start;
+    font-size: 11px;
+    border-radius: 9px;
+    padding: 5px 10px;
+    font-weight: 600;
+  }
+  .boardCardTitle {
+    display: flex;
+    align-items: start;
+    gap: 8px;
+  }
+  .boardCardTitle > a {
+    font-size: 15px;
+    line-height: 22px;
+    color: #18181b;
+    font-weight: 700;
+    min-height: 24px;
+  }
+  .boardCardTitle > button {
+    position: absolute;
+    right: 8px;
+    top: 43px;
+    opacity: 0;
+    background: white;
+  }
+  .boardDocumentCard:hover .boardCardTitle > button,
+  .boardDocumentCard:focus-within .boardCardTitle > button {
+    opacity: 1;
+  }
+  .boardSummary {
+    color: #777783;
+    font-size: 11px;
+    line-height: 18px;
+    margin-top: -5px;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .boardCardFooter {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #f3f3f5;
+    padding-top: 14px;
+    margin-top: 4px;
+    gap: 8px;
+  }
+  .boardCardFooter > div {
+    display: flex;
+    padding-left: 4px;
+  }
+  .boardCardFooter > div > * {
+    border: 2px solid white;
+    margin-left: -4px;
+  }
+  .boardCardFooter > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #676774;
+    font-size: 11px;
+  }
+  [data-lane='확정'] .boardCardFooter > span {
+    color: #8c1d33;
+  }
+  [data-lane='반려'] .boardCardFooter > span {
+    color: #b45317;
+  }
+  .boardRejection {
+    padding: 12px;
+    background: #fdf1ea;
+    color: #994016;
+    border-radius: 12px;
+    font-size: 11px;
+    line-height: 20px;
+  }
+  .boardRejection p {
+    margin-top: 4px;
+  }
+  @media (max-width: 1500px) {
+    .boardFilters {
+      margin: 16px 0;
+    }
+    .boardLanes {
+      gap: 18px;
+    }
+  }
+  @media (hover: none) {
+    .boardCardTitle > button {
+      opacity: 1;
+    }
+  }
+}
+
+@layer components {
+  .pb-workspace-styles-surface[data-view='보드'] {
+    padding-inline: 8px;
+  }
+  .pb-workspace-styles-surface[data-view='보드'] > h1 {
+    margin-top: 16px;
+  }
+  .pb-workspace-styles-surface[data-view='보드'] .boardFilters {
+    margin-top: -60px;
+  }
+  .pb-workspace-styles-surface .boardCardTitle > button,
+  .pb-workspace-styles-surface .boardLaneHeading button {
+    padding: 0;
+    min-width: 36px;
+  }
+  .boardCardFooter [data-slot='avatar'],
+  .homeAvatars [data-slot='avatar'] {
+    width: 34px;
+    height: 34px;
+  }
+  .pb-workspace-styles-surface .boardSearch input {
+    border: 0;
+    box-shadow: none;
+    padding-left: 0;
+  }
+  @media (max-width: 1500px) {
+    .pb-workspace-styles-surface[data-view='보드'] .boardFilters {
+      margin: 16px 0 24px;
+    }
+  }
+}
+
+.pb-workspace-styles-surface[data-view='보드'] {
+  height: calc(100dvh - 108px);
+  min-height: 440px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.boardScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 8px;
+}
+.boardLanes {
+  height: 100%;
+  align-items: stretch;
+}
+.boardLane {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+.boardLaneHeading {
+  position: sticky;
+  top: 0;
+  flex: none;
+  z-index: 2;
+  background: #f5f5f7;
+  margin-bottom: 10px;
+}
+.boardLaneHeading button {
+  background: transparent !important;
+  border: 0;
+  box-shadow: none;
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px;
+}
+.boardCardList {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 3px;
+}
+.boardCardList > * {
+  flex-shrink: 0;
+}
+.boardDocumentCard {
+  padding: 15px;
+  gap: 10px;
+}
+.boardCardTitle > a {
+  font-size: 14px;
+  line-height: 21px;
+}
+.boardCardMeta .boardType {
+  display: inline-flex;
+  padding: 4px 8px;
+}
+.boardCardFooter {
+  padding-top: 10px;
+  margin-top: 0;
+}
+@media (max-width: 700px) {
+  .pb-workspace-styles-surface[data-view='보드'] {
+    height: calc(100dvh - 112px);
+  }
+  .boardFilters {
+    gap: 5px;
+  }
+  .boardSearch {
+    width: 100%;
+  }
+}
+
+.pb-workspace-styles-surface[data-view='보드'] > :not(.boardScroll) {
+  flex-shrink: 0;
+}
+
+.pb-workspace-styles-surface[data-view='보드'] {
+  overflow: visible;
+}
+
+/* A stretched link keeps native link behavior across the card. */
+.boardCardTitle > a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 18px;
+}
+.boardCardTitle > button {
+  z-index: 3;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0;
+  transition:
+    opacity 120ms ease,
+    background-color 120ms ease;
+}
+.boardDocumentCard:hover .boardCardTitle > button,
+.boardDocumentCard:focus-within .boardCardTitle > button,
+.boardCardTitle > button:hover,
+.boardCardTitle > button[data-state='open'] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.boardDocumentCard[data-dragging='true'] {
+  opacity: 0.55;
+}
+body[data-board-dragging='true'],
+body[data-board-dragging='true'] * {
+  cursor: grabbing !important;
+}
+.boardActionMenu {
+  min-width: 172px;
+  padding: 6px;
+  border: 1px solid #e6e4ea;
+  border-radius: 12px;
+  background: white;
+  color: #29272f;
+  box-shadow: 0 8px 28px #18181b1a;
+}
+.boardActionMenu [role='menuitem'] {
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.boardActionMenu [role='menuitem'][data-highlighted] {
+  background: #f5eff1;
+  color: #7a1f2e;
+}
+
+.boardCardTitle > button {
+  min-height: 30px;
+}
+
+.boardDocumentCard {
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1.45, 0.36, 1),
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+.boardDocumentCard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 9px 24px #21182112;
+}
+.boardDocumentCard a,
+.boardDocumentCard a:hover {
+  text-decoration: none !important;
+}
+.boardDocumentCard[data-dragging='true'] {
+  transform: rotate(1.5deg) scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .boardDocumentCard,
+  .boardDocumentCard:hover {
+    transition: none;
+    transform: none;
+  }
+}

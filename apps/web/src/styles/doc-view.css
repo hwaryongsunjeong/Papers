@@ -1,0 +1,938 @@
+.pb-workspace-styles-surface[data-view='문서 열람'] {
+  margin: -32px;
+}
+.docViewHeader {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 12px 24px 12px 20px;
+  border-bottom: 1px solid var(--pb-border-subtle);
+}
+.docViewBack {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--pb-surface-muted);
+}
+.docViewBack:hover {
+  background: var(--pb-border);
+}
+.docViewBreadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: var(--pb-font-13);
+}
+.docViewBreadcrumb a,
+.docViewBreadcrumb > span {
+  color: var(--pb-text-muted);
+  flex: none;
+}
+.docViewBreadcrumb strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.docViewStatus {
+  font-size: 11px;
+  line-height: 16px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--pb-draft-bg);
+  color: var(--pb-draft-fg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.docViewStatus[data-status='검토대기'] {
+  background: var(--pb-review-bg);
+  color: var(--pb-review-fg);
+}
+.docViewStatus[data-status='반려'] {
+  background: var(--pb-rejected-bg);
+  color: var(--pb-rejected-fg);
+}
+.docViewStatus[data-status='확정'] {
+  background: var(--pb-approved-bg);
+  color: var(--pb-approved-fg);
+}
+.docViewMetadata {
+  font-size: var(--pb-font-12);
+  color: var(--pb-text-muted);
+  white-space: nowrap;
+}
+.docViewHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex: none;
+}
+.docViewHeaderActions > button {
+  height: 40px;
+  min-width: 56px;
+  padding: 0 16px;
+  border-radius: 11px;
+  box-shadow: none;
+  font-size: var(--pb-font-13);
+}
+.docViewHeaderActions .docRejectButton {
+  color: var(--pb-rejected-fg);
+  border-color: #f5b995;
+  background: white;
+}
+.docViewHeaderActions .docRejectButton:hover {
+  background: var(--pb-rejected-bg);
+}
+.docViewStateNote {
+  font-size: var(--pb-font-12);
+  color: var(--pb-text-muted);
+}
+.docViewLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  min-height: calc(100dvh - 108px);
+}
+.pb-workspace-styles-surface .docViewStage {
+  padding: 28px 24px;
+  min-height: calc(100dvh - 108px);
+  background: var(--pb-surface-muted);
+}
+.pb-workspace-styles-surface .docViewStage article.docViewPaper {
+  width: min(780px, 100%);
+  padding: 40px 56px 52px;
+  min-height: 544px;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+.docViewType {
+  display: inline-flex;
+  border-radius: 8px;
+  font-size: var(--pb-font-12);
+  line-height: 18px;
+  padding: 3px 9px;
+  background: var(--pb-surface-muted);
+  color: var(--pb-text-muted);
+}
+.docViewType[data-type='개선 보고'] {
+  background: var(--pb-improvement-bg);
+  color: var(--pb-improvement-fg);
+}
+.pb-workspace-styles-surface .docViewPaper > h2 {
+  font-size: var(--pb-font-28);
+  line-height: 38px;
+  margin: 20px 0 16px;
+  font-weight: 750;
+  color: #09090b;
+}
+.docViewPaper .papers-editor .bn-editor {
+  padding: 0;
+  font-size: var(--pb-font-14);
+  line-height: 24px;
+  color: var(--pb-text-secondary);
+}
+.docViewPaper .bn-block-content {
+  padding: 0;
+}
+.docViewPaper .bn-block-content[data-content-type='heading'] {
+  padding: 0;
+  margin: 0 0 12px;
+}
+.pb-workspace-styles-surface .docViewPaper .bn-block-content h2 {
+  font-size: var(--pb-font-18);
+  line-height: 26px;
+  margin: 0;
+  font-weight: 700;
+  color: var(--pb-text-primary);
+}
+.docViewPaper .bn-block-outer {
+  margin: 0;
+}
+.docViewPaper .bn-block-content[data-content-type='paragraph'] {
+  padding: 0;
+  margin: 0 0 20px;
+  line-height: 24px;
+}
+.docViewPaper .bn-block-content[data-content-type='table'] {
+  padding: 0;
+  margin: -12px 0 20px;
+}
+.docViewPaper .tableWrapper,
+.docViewPaper .tableWrapper-inner {
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+  overflow-x: auto;
+}
+.docViewPaper .papers-editor table {
+  width: 100%;
+  min-width: 360px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--pb-border);
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: var(--pb-font-14);
+}
+.docViewPaper .papers-editor table th,
+.docViewPaper .papers-editor table td {
+  height: 39px;
+  padding: 7px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--pb-border-subtle);
+  background: white;
+  line-height: 24px;
+}
+.docViewPaper .papers-editor table p {
+  font-size: var(--pb-font-14);
+  line-height: 24px;
+  margin: 0;
+  padding: 0;
+}
+.docViewPaper .papers-editor table tr:first-child td {
+  background: #f9f9fb;
+  font-weight: 600;
+  color: var(--pb-text-tertiary);
+}
+.docViewPaper .papers-editor table tr:last-child td {
+  border-bottom: 0;
+}
+.docViewPaper[data-sample='true'] .papers-editor table col:first-child {
+  width: 40% !important;
+}
+.docViewPaper[data-sample='true'] .papers-editor table col:nth-child(2) {
+  width: 28% !important;
+}
+.docViewPaper[data-sample='true'] .papers-editor table col:nth-child(3) {
+  width: 32% !important;
+}
+.docViewPaper[data-sample='true']
+  .papers-editor
+  table
+  tr:not(:first-child)
+  td:last-child {
+  font-weight: 700;
+  color: #09090b;
+}
+.docViewPaper [data-background-color='yellow'] {
+  background: #fff0ba;
+}
+.docCurrentReason,
+.docRejectionHistory {
+  margin-top: 28px;
+  padding: 16px;
+  background: var(--pb-rejected-bg);
+  border-radius: 10px;
+  color: var(--pb-rejected-fg);
+  font-size: var(--pb-font-13);
+}
+.docCurrentReason h3 {
+  margin: 0 0 8px;
+  font-size: var(--pb-font-14);
+}
+.docCurrentReason p,
+.docRejectionHistory p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 8px 0 0;
+}
+.docRejectionHistory {
+  background: var(--pb-surface-muted);
+  color: var(--pb-text-secondary);
+}
+.docRejectionHistory summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.docViewLayout > .docComments {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: calc(100dvh - 108px);
+  padding: 0;
+  border-left: 1px solid var(--pb-border-subtle);
+  background: var(--pb-surface);
+}
+.docComments > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px;
+  height: 57px;
+  border-bottom: 1px solid var(--pb-border-subtle);
+}
+.docComments > header h2 {
+  font-size: var(--pb-font-14);
+  line-height: 20px;
+  font-weight: 700;
+  margin: 0;
+  white-space: nowrap;
+}
+.docComments > header > span {
+  font-size: 11px;
+  color: var(--pb-text-disabled);
+}
+.docCommentList {
+  padding: 20px 22px;
+  flex: 1;
+  min-height: 220px;
+  overflow: auto;
+}
+.docThreadEntry {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.docThreadEntry > [data-slot='avatar'] {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.docThreadEntry > div {
+  min-width: 0;
+  flex: 1;
+}
+.docThreadEntry[data-reply='true'] {
+  margin-left: 42px;
+}
+.docCommentMeta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 22px;
+  flex-wrap: wrap;
+  font-size: var(--pb-font-12);
+}
+.docCommentMeta b {
+  font-weight: 650;
+}
+.docCommentMeta > span {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--pb-surface-muted);
+  color: var(--pb-text-tertiary);
+  font-size: 11px;
+  line-height: 16px;
+}
+.docCommentMeta > span[data-role='리뷰어'] {
+  background: var(--pb-review-bg);
+  color: var(--pb-review-fg);
+}
+.docCommentMeta > span[data-role='참조자'] {
+  background: var(--pb-weekly-bg);
+  color: var(--pb-weekly-fg);
+}
+.docCommentMeta time {
+  font-size: 11px;
+  color: var(--pb-text-disabled);
+}
+.docThreadEntry p {
+  font-size: var(--pb-font-13);
+  line-height: 23px;
+  margin: 5px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.docThreadEntry sup {
+  font-size: var(--pb-font-12);
+  color: #c18a12;
+  vertical-align: baseline;
+  margin-right: 2px;
+}
+.pb-workspace-styles-surface .docReplyAction {
+  height: 22px;
+  min-height: 22px;
+  line-height: 18px;
+  font-size: 11px;
+  padding: 0 4px;
+  border: 0;
+  color: var(--pb-text-muted);
+  background: none;
+  opacity: 0;
+  position: absolute;
+}
+.docThreadEntry:hover .docReplyAction,
+.docReplyAction:focus-visible {
+  opacity: 1;
+  position: static;
+}
+.docNoComments {
+  font-size: var(--pb-font-13);
+  color: var(--pb-text-muted);
+}
+.docCommentComposer {
+  padding: 14px 22px 20px;
+  border-top: 1px solid var(--pb-border-subtle);
+}
+.docCommentInput {
+  border: 1px solid var(--pb-border);
+  border-radius: 12px;
+  padding: 12px;
+}
+.docCommentInput:focus-within {
+  border-color: var(--pb-brand);
+  box-shadow: 0 0 0 2px var(--pb-brand-soft);
+}
+.pb-workspace-styles-surface .docCommentInput textarea {
+  font-size: var(--pb-font-12);
+  line-height: 20px;
+  min-height: 48px;
+  height: 48px;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  padding: 0;
+  resize: vertical;
+  border-radius: 0;
+  font-weight: 400;
+}
+.docCommentInput textarea::placeholder {
+  color: var(--pb-text-disabled);
+}
+.docCommentInput footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.docCommentInput footer small {
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--pb-text-disabled);
+}
+.docCommentInput footer button {
+  font-size: var(--pb-font-12);
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.docReplyingTo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--pb-font-12);
+  color: var(--pb-text-muted);
+  margin-bottom: 8px;
+}
+.docReplyingTo button {
+  font-size: var(--pb-font-12);
+}
+.docViewError {
+  font-size: var(--pb-font-13);
+  line-height: 20px;
+  color: var(--pb-brand);
+  margin: 12px 0 0;
+}
+.docViewToast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: var(--pb-text-primary);
+  color: white;
+  font-size: var(--pb-font-14);
+  z-index: 60;
+}
+.docReviewDialog {
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 28px;
+  border: 0;
+  border-radius: 18px;
+  gap: 0;
+}
+.docReviewDialog [data-slot='dialog-title'] {
+  font-size: var(--pb-font-20);
+  line-height: 28px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.docReviewDialog [data-slot='dialog-description'] {
+  font-size: var(--pb-font-13);
+  line-height: 23px;
+  color: var(--pb-text-muted);
+  margin: 8px 0 18px;
+  overflow-wrap: anywhere;
+}
+.docReasonLabel {
+  display: block;
+  font-size: var(--pb-font-13);
+  line-height: 18px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.docReasonLabel > span {
+  color: var(--pb-improvement-fg);
+}
+.docReasonChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.docReasonChips button {
+  font-size: var(--pb-font-12);
+  line-height: 18px;
+  border-radius: 100px;
+  height: 32px;
+  padding: 0 12px;
+  box-shadow: none;
+}
+.docReasonChips button[aria-pressed='true'] {
+  border-color: var(--pb-rejected-fg);
+  color: var(--pb-rejected-fg);
+  background: var(--pb-rejected-bg);
+}
+.docReviewDialog textarea {
+  width: 100%;
+  min-height: 142px;
+  padding: 12px 14px;
+  border: 1px solid var(--pb-border);
+  border-radius: 12px;
+  resize: vertical;
+  font-size: var(--pb-font-13);
+  line-height: 24px;
+}
+.docReviewDialog textarea:focus-visible {
+  outline: 2px solid var(--pb-brand);
+  outline-offset: 2px;
+}
+.docReasonCount {
+  font-size: var(--pb-font-12);
+  color: var(--pb-text-disabled);
+  text-align: right;
+  margin: 6px 0 18px;
+  line-height: 18px;
+}
+.docReviewActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.docReviewActions button,
+.docReviewActions a {
+  height: 40px;
+  border-radius: 10px;
+  box-shadow: none;
+  font-size: var(--pb-font-13);
+  padding: 0 16px;
+}
+.docReviewActions .docRejectSubmit {
+  background: var(--pb-rejected-fg);
+  color: white;
+}
+.docReviewActions .docRejectSubmit:hover {
+  background: #974415;
+}
+.docReviewDone {
+  padding: 32px;
+  text-align: center;
+  border-radius: 18px;
+}
+.docReviewDoneMark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  margin: 0 auto 16px;
+  background: var(--pb-rejected-bg);
+  color: var(--pb-rejected-fg);
+}
+.docReviewDone [data-slot='dialog-description'] {
+  margin: 16px 0 18px;
+}
+.docDeliveredReason {
+  padding: 14px 16px;
+  background: var(--pb-surface-muted);
+  border-radius: 12px;
+  text-align: left;
+  margin-bottom: 16px;
+}
+.docDeliveredReason b {
+  display: block;
+  font-size: var(--pb-font-12);
+  line-height: 16px;
+  color: var(--pb-text-muted);
+}
+.docDeliveredReason p {
+  font-size: var(--pb-font-13);
+  line-height: 24px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 4px 0 0;
+}
+.docReviewDone .docReviewActions > * {
+  flex: 1;
+}
+.docReviewDone .docReviewActions > :last-child {
+  background: var(--pb-text-primary);
+  color: white;
+}
+@media (max-width: 1440px) {
+  .pb-workspace-styles-surface[data-view='문서 열람'] {
+    margin: 0;
+  }
+  .docViewHeader {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 16px;
+  }
+  .docViewMetadata {
+    order: 5;
+    width: 100%;
+    white-space: normal;
+  }
+  .docViewLayout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+  .docViewBreadcrumb {
+    flex: 1;
+  }
+  .pb-workspace-styles-surface .docViewStage {
+    padding: 24px 20px;
+  }
+  .pb-workspace-styles-surface .docViewStage article.docViewPaper {
+    padding: 32px;
+  }
+}
+@media (max-width: 900px) {
+  .docViewLayout {
+    grid-template-columns: 1fr;
+  }
+  .pb-workspace-styles-surface .docViewStage {
+    min-height: 0;
+  }
+  .docViewLayout > .docComments {
+    min-height: 480px;
+    border-left: 0;
+    border-top: 1px solid var(--pb-border-subtle);
+  }
+  .docViewMetadata {
+    font-size: 11px;
+  }
+}
+@media (max-width: 680px) {
+  .docViewHeader {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    padding: 12px 0;
+  }
+  .docViewBack {
+    width: 36px;
+    height: 36px;
+  }
+  .docViewBreadcrumb {
+    grid-column: 2 / -1;
+    font-size: var(--pb-font-12);
+    gap: 6px;
+  }
+  .docViewBreadcrumb strong {
+    white-space: nowrap;
+  }
+  .docViewHeaderActions {
+    grid-column: 3;
+    grid-row: 2;
+    margin-left: auto;
+  }
+  .docViewStatus {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    justify-self: start;
+    font-size: 10px;
+  }
+  .docViewMetadata {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    order: initial;
+  }
+  .docViewStateNote {
+    font-size: 11px;
+  }
+  .pb-workspace-styles-surface .docViewStage {
+    padding: 20px 10px;
+  }
+  .pb-workspace-styles-surface .docViewStage article.docViewPaper {
+    padding: 24px 16px;
+    min-height: 0;
+  }
+  .pb-workspace-styles-surface .docViewPaper > h2 {
+    font-size: var(--pb-font-24);
+    line-height: 34px;
+  }
+  .docViewPaper .papers-editor .bn-editor {
+    font-size: var(--pb-font-13);
+  }
+  .docComments > header,
+  .docCommentList {
+    padding: 18px 16px;
+  }
+  .docComments > header > span {
+    font-size: 10px;
+  }
+  .docCommentComposer {
+    padding: 14px 16px 18px;
+  }
+  .docThreadEntry[data-reply='true'] {
+    margin-left: 24px;
+  }
+  .docCommentInput footer {
+    flex-wrap: wrap;
+  }
+  .docCommentInput footer button {
+    margin-left: auto;
+  }
+  .docReplyAction {
+    opacity: 1 !important;
+    position: static !important;
+  }
+  .docReviewDialog {
+    padding: 24px 20px;
+  }
+  .docReasonChips {
+    gap: 6px;
+  }
+  .docReasonChips button {
+    padding: 0 10px;
+  }
+  .docReviewDone .docReviewActions {
+    flex-wrap: wrap;
+  }
+}
+/* Match the read-only sheet without changing BlockNote's writing styles. */
+.pb-workspace-styles-surface .docViewStage {
+  padding-top: 29px;
+}
+.pb-workspace-styles-surface .docViewPaper > h2 {
+  margin: 18px 0 18px;
+}
+.docViewPaper .papers-editor .bn-inline-content {
+  font-size: var(--pb-font-14);
+  line-height: 24px;
+}
+.docViewPaper
+  .papers-editor
+  .bn-block-content[data-content-type='table']
+  .tableWrapper,
+.docViewPaper
+  .papers-editor
+  .bn-block-content[data-content-type='table']
+  .tableWrapper-inner {
+  padding: 0 !important;
+  margin: 0;
+  width: 100%;
+}
+.docViewPaper
+  .papers-editor
+  .bn-block-content[data-content-type='table']
+  table {
+  width: 100% !important;
+}
+.docViewPaper
+  .bn-block-outer:last-child
+  .bn-block-content[data-content-type='paragraph'] {
+  margin-bottom: 0;
+}
+.docComments > header {
+  height: 58px;
+}
+.docCommentList {
+  padding-left: 21px;
+}
+.docCommentMeta {
+  min-height: 20px;
+}
+.docThreadEntry {
+  margin-bottom: 19px;
+}
+.docCommentInput textarea {
+  display: block;
+}
+.docReviewDialog textarea {
+  display: block;
+}
+.docReviewDialog:not(.docReviewDone) [data-slot='dialog-description'] {
+  margin-bottom: 14px;
+}
+.docReasonCount {
+  margin-bottom: 16px;
+}
+@media (max-width: 680px) {
+  .pb-workspace-styles-surface .docViewStage {
+    padding-top: 20px;
+  }
+  .docCommentList {
+    padding-left: 16px;
+  }
+}
+.docThreadEntry p {
+  font-size: var(--pb-font-14);
+}
+.docViewPaper [data-style-type='backgroundColor'][data-value='yellow'] {
+  background: #fff0ba;
+}
+.docViewLayout > .docComments {
+  height: calc(100dvh - 108px);
+  min-height: 360px;
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+.docCommentList {
+  min-height: 0;
+}
+@media (max-width: 900px) {
+  .docViewLayout > .docComments {
+    position: static;
+    height: 520px;
+    min-height: 400px;
+  }
+}
+.docViewPaper[data-annotations='true']
+  [data-style-type='backgroundColor'][data-value='yellow']::after {
+  content: '1';
+  font-size: 11px;
+  line-height: 0;
+  vertical-align: super;
+  color: #c18a12;
+  background: white;
+  margin-left: 2px;
+}
+.docViewPaper[data-annotations='true']
+  .bn-block-outer:last-child
+  [data-style-type='backgroundColor'][data-value='yellow']::after {
+  content: '2';
+}
+
+.docCommentThread {
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #eeecf0;
+}
+.docCommentThread:last-child {
+  border-bottom: 0;
+}
+.docCommentThread .docThreadEntry {
+  margin-bottom: 0;
+}
+.docCommentThread .docThreadEntry[data-reply='true'] {
+  margin-top: 14px;
+  padding: 12px;
+  margin-left: 26px;
+  border-left: 2px solid #e6d3da;
+  border-radius: 0 10px 10px 0;
+  background: #faf7f8;
+}
+.docReplyFooter {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 26px;
+  margin-top: 6px;
+}
+.docReplyFooter > small {
+  color: #96909b;
+  font-size: 10px;
+}
+.pb-workspace-styles-surface .docReplyAction {
+  opacity: 1;
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 6px;
+  color: #7a1f2e;
+}
+.pb-workspace-styles-surface .docReplyAction:disabled {
+  color: #a9a4ad;
+  cursor: default;
+}
+.docViewerSelect {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 10px;
+  color: #8c8592;
+}
+.docViewerSelect select {
+  min-height: 30px;
+  padding: 4px 20px 4px 8px;
+  border: 1px solid #e9e5ec;
+  border-radius: 7px;
+  background: white;
+  color: #56505d;
+  font-size: 11px;
+}
+.docRejectionLabel {
+  display: inline-block;
+  margin-top: 8px;
+  color: #b15827;
+  font-size: 11px;
+}
+.docCommentHelp {
+  font-size: 12px;
+  color: #807785;
+  line-height: 1.8;
+}
+.docComments > header,
+.docComments > .docCommentComposer {
+  flex: none;
+}
+.docCommentList {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (min-width: 1101px) {
+  .pb-home-styles-main:has(> [data-view='문서 열람']) {
+    padding: 0;
+    gap: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .pb-workspace-styles-surface[data-view='문서 열람'] {
+    margin: 0;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .docViewHeader {
+    flex: none;
+  }
+  .pb-workspace-styles-surface .docViewLayout {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .pb-workspace-styles-surface .docViewStage {
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .docViewLayout > .docComments {
+    position: static;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    align-self: stretch;
+  }
+}

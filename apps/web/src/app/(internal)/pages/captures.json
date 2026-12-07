@@ -1,0 +1,407 @@
+{
+  "01-home": {
+    "desktop": "/design-review/01-home-desktop.webp",
+    "mobile": "/design-review/01-home-mobile.webp",
+    "url": "/preview/home",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:22.505431+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "02-templates": {
+    "desktop": "/design-review/02-templates-desktop.webp",
+    "mobile": "/design-review/02-templates-mobile.webp",
+    "url": "/spaces/demo/templates",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:22.638801+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "03-blocks": {
+    "desktop": "/design-review/03-blocks-desktop.webp",
+    "mobile": "/design-review/03-blocks-mobile.webp",
+    "url": "/spaces/demo/blocks",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:22.757264+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "04-write": {
+    "desktop": "/design-review/04-write-desktop.webp",
+    "mobile": "/design-review/04-write-mobile.webp",
+    "url": "/spaces/demo/docs/demo/edit",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T11:26:52.902631+00:00",
+    "note": "2026-12-02 문서 높이·댓글 중첩·보드 조작·구성원 계층·스페이스 설정·보고서 그리드 후속 수정 화면. 최신 채팅 지시는 기존 시안보다 우선합니다. PC 1920px/MO 390px 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "05-members": {
+    "desktop": "/design-review/05-members-desktop.webp",
+    "mobile": "/design-review/05-members-mobile.webp",
+    "url": "/spaces/demo/members",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T11:26:52.988143+00:00",
+    "note": "2026-12-02 문서 높이·댓글 중첩·보드 조작·구성원 계층·스페이스 설정·보고서 그리드 후속 수정 화면. 최신 채팅 지시는 기존 시안보다 우선합니다. PC 1920px/MO 390px 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "06-omok": {
+    "desktop": "/design-review/06-omok-desktop.webp",
+    "mobile": "/design-review/06-omok-mobile.webp",
+    "url": "/spaces/demo/omok",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:23.116411+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "07-login": {
+    "desktop": "/design-review/07-login-desktop.webp",
+    "mobile": "/design-review/07-login-mobile.webp",
+    "url": "/login",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:23.245370+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "08-signup": {
+    "desktop": "/design-review/08-signup-desktop.webp",
+    "mobile": "/design-review/08-signup-mobile.webp",
+    "url": "/signup",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:23.388679+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "09-verify-email": {
+    "desktop": "/design-review/09-verify-email-desktop.webp",
+    "mobile": "/design-review/09-verify-email-mobile.webp",
+    "url": "/verify-email",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:23.527012+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "10-create-company": {
+    "desktop": "/design-review/10-create-company-desktop.webp",
+    "mobile": "/design-review/10-create-company-mobile.webp",
+    "url": "/onboarding/company",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:23.667760+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "11-first-space": {
+    "desktop": "/design-review/11-first-space-desktop.webp",
+    "mobile": "/design-review/11-first-space-mobile.webp",
+    "url": "/onboarding/space",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:23.807501+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "12-forgot-password": {
+    "desktop": "/design-review/12-forgot-password-desktop.webp",
+    "mobile": "/design-review/12-forgot-password-mobile.webp",
+    "url": "/forgot-password",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:23.934236+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "12-reset-password": {
+    "desktop": "/design-review/12-reset-password-desktop.webp",
+    "mobile": "/design-review/12-reset-password-mobile.webp",
+    "url": "/reset-password?token=demo",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:24.062682+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "13-invite-accept": {
+    "desktop": "/design-review/13-invite-accept-desktop.webp",
+    "mobile": "/design-review/13-invite-accept-mobile.webp",
+    "url": "/invite/demo",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:24.195708+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "13-invite-expired": {
+    "desktop": "/design-review/13-invite-expired-desktop.webp",
+    "mobile": "/design-review/13-invite-expired-mobile.webp",
+    "url": "/invite/expired",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:24.325686+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "14-mypage": {
+    "desktop": "/design-review/14-mypage-desktop.webp",
+    "mobile": "/design-review/14-mypage-mobile.webp",
+    "url": "/me",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:24.423232+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "15-space-settings": {
+    "desktop": "/design-review/15-space-settings-desktop.webp",
+    "mobile": "/design-review/15-space-settings-mobile.webp",
+    "url": "/spaces/demo/settings",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T11:26:53.069349+00:00",
+    "note": "2026-12-02 문서 높이·댓글 중첩·보드 조작·구성원 계층·스페이스 설정·보고서 그리드 후속 수정 화면. 최신 채팅 지시는 기존 시안보다 우선합니다. PC 1920px/MO 390px 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "16-reports-list": {
+    "desktop": "/design-review/16-reports-list-desktop.webp",
+    "mobile": "/design-review/16-reports-list-mobile.webp",
+    "url": "/spaces/demo/reports",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:24.628232+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "17-reaction-report": {
+    "desktop": "/design-review/17-reaction-report-desktop.webp",
+    "mobile": "/design-review/17-reaction-report-mobile.webp",
+    "url": "/spaces/demo/reports/week4",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T11:26:53.156966+00:00",
+    "note": "2026-12-02 문서 높이·댓글 중첩·보드 조작·구성원 계층·스페이스 설정·보고서 그리드 후속 수정 화면. 최신 채팅 지시는 기존 시안보다 우선합니다. PC 1920px/MO 390px 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "18-report-compare": {
+    "desktop": "/design-review/18-report-compare-desktop.webp",
+    "mobile": "/design-review/18-report-compare-mobile.webp",
+    "url": "/spaces/demo/reports/compare?a=4&b=2",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T11:26:53.241039+00:00",
+    "note": "2026-12-02 문서 높이·댓글 중첩·보드 조작·구성원 계층·스페이스 설정·보고서 그리드 후속 수정 화면. 최신 채팅 지시는 기존 시안보다 우선합니다. PC 1920px/MO 390px 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "19-report-export": {
+    "desktop": "/design-review/19-report-export-desktop.webp",
+    "mobile": "/design-review/19-report-export-mobile.webp",
+    "url": "/spaces/demo/reports/week4?export=1",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:24.966212+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "21-notifications": {
+    "desktop": "/design-review/21-notifications-desktop.webp",
+    "mobile": "/design-review/21-notifications-mobile.webp",
+    "url": "/notifications",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:25.075136+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "22-search": {
+    "desktop": "/design-review/22-search-desktop.webp",
+    "mobile": "/design-review/22-search-mobile.webp",
+    "url": "/search?q=로딩%20시간",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:25.186621+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "04-write-blocks": {
+    "desktop": "/design-review/04-write-blocks-desktop.webp",
+    "mobile": "/design-review/04-write-blocks-mobile.webp",
+    "url": "/spaces/demo/docs/demo/edit?tab=블록",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T11:26:53.337081+00:00",
+    "note": "2026-12-02 문서 높이·댓글 중첩·보드 조작·구성원 계층·스페이스 설정·보고서 그리드 후속 수정 화면. 최신 채팅 지시는 기존 시안보다 우선합니다. PC 1920px/MO 390px 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "04-write-templates": {
+    "desktop": "/design-review/04-write-templates-desktop.webp",
+    "mobile": "/design-review/04-write-templates-mobile.webp",
+    "url": "/spaces/demo/docs/demo/edit?tab=템플릿",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T11:26:53.431524+00:00",
+    "note": "2026-12-02 문서 높이·댓글 중첩·보드 조작·구성원 계층·스페이스 설정·보고서 그리드 후속 수정 화면. 최신 채팅 지시는 기존 시안보다 우선합니다. PC 1920px/MO 390px 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "04-write-confirm": {
+    "desktop": "/design-review/04-write-confirm-desktop.webp",
+    "mobile": "/design-review/04-write-confirm-mobile.webp",
+    "url": "/spaces/demo/docs/demo/edit?tab=템플릿&confirm=성과보고",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T11:26:53.523764+00:00",
+    "note": "2026-12-02 문서 높이·댓글 중첩·보드 조작·구성원 계층·스페이스 설정·보고서 그리드 후속 수정 화면. 최신 채팅 지시는 기존 시안보다 우선합니다. PC 1920px/MO 390px 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "04-write-from-block": {
+    "desktop": "/design-review/04-write-from-block-desktop.webp",
+    "mobile": "/design-review/04-write-from-block-mobile.webp",
+    "url": "/spaces/demo/docs/from-block/edit?block=정보 패널",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T11:26:53.610359+00:00",
+    "note": "2026-12-02 문서 높이·댓글 중첩·보드 조작·구성원 계층·스페이스 설정·보고서 그리드 후속 수정 화면. 최신 채팅 지시는 기존 시안보다 우선합니다. PC 1920px/MO 390px 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "05-members-invite": {
+    "desktop": "/design-review/05-members-invite-desktop.webp",
+    "mobile": "/design-review/05-members-invite-mobile.webp",
+    "url": "/spaces/demo/members?invite=1",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T11:26:53.697253+00:00",
+    "note": "2026-12-02 문서 높이·댓글 중첩·보드 조작·구성원 계층·스페이스 설정·보고서 그리드 후속 수정 화면. 최신 채팅 지시는 기존 시안보다 우선합니다. PC 1920px/MO 390px 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "06-omok-loading": {
+    "desktop": "/design-review/06-omok-loading-desktop.webp",
+    "mobile": "/design-review/06-omok-loading-mobile.webp",
+    "url": "/spaces/demo/omok?state=loading",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:25.874510+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "23-terms": {
+    "desktop": "/design-review/23-terms-desktop.webp",
+    "mobile": "/design-review/23-terms-mobile.webp",
+    "url": "/terms",
+    "height": 1444,
+    "referenceHeight": 1441,
+    "capturedAt": "2026-12-01T09:46:38.294Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 법무 본문은 검토용 예시로 표시하며 실제 확정 정책을 대신하지 않습니다."
+  },
+  "23-privacy": {
+    "desktop": "/design-review/23-privacy-desktop.webp",
+    "mobile": "/design-review/23-privacy-mobile.webp",
+    "url": "/privacy",
+    "height": 1388,
+    "referenceHeight": 1384,
+    "capturedAt": "2026-12-01T09:46:40.618Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 법무 본문은 검토용 예시로 표시하며 실제 확정 정책을 대신하지 않습니다."
+  },
+  "23-contact": {
+    "desktop": "/design-review/23-contact-desktop.webp",
+    "mobile": "/design-review/23-contact-mobile.webp",
+    "url": "/contact",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:46:42.801Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 문의 폼은 프런트 동작 확인용이며 실제 문의를 전송하지 않습니다. 사용 가이드는 안내 대화상자로 제공합니다."
+  },
+  "24-notfound": {
+    "desktop": "/design-review/24-notfound-desktop.webp",
+    "mobile": "/design-review/24-notfound-mobile.webp",
+    "url": "/missing-page",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:25.971021+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "25-pricing": {
+    "desktop": "/design-review/25-pricing-desktop.webp",
+    "mobile": "/design-review/25-pricing-mobile.webp",
+    "url": "/pricing",
+    "height": 3933,
+    "referenceHeight": 3919,
+    "capturedAt": "2026-12-01T09:49:48.330Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "20-doc-view": {
+    "desktop": "/design-review/20-doc-view-desktop.webp",
+    "mobile": "/design-review/20-doc-view-mobile.webp",
+    "url": "/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T11:26:53.781440+00:00",
+    "note": "2026-12-02 문서 높이·댓글 중첩·보드 조작·구성원 계층·스페이스 설정·보고서 그리드 후속 수정 화면. 최신 채팅 지시는 기존 시안보다 우선합니다. PC 1920px/MO 390px 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "20-doc-reject": {
+    "desktop": "/design-review/20-doc-reject-desktop.webp",
+    "mobile": "/design-review/20-doc-reject-mobile.webp",
+    "url": "/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?reject=1",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T11:26:53.868499+00:00",
+    "note": "2026-12-02 문서 높이·댓글 중첩·보드 조작·구성원 계층·스페이스 설정·보고서 그리드 후속 수정 화면. 최신 채팅 지시는 기존 시안보다 우선합니다. PC 1920px/MO 390px 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "20-doc-reject-done": {
+    "desktop": "/design-review/20-doc-reject-done-desktop.webp",
+    "mobile": "/design-review/20-doc-reject-done-mobile.webp",
+    "url": "/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?done=1&preview=rejected",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T11:26:53.957268+00:00",
+    "note": "2026-12-02 문서 높이·댓글 중첩·보드 조작·구성원 계층·스페이스 설정·보고서 그리드 후속 수정 화면. 최신 채팅 지시는 기존 시안보다 우선합니다. PC 1920px/MO 390px 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "current-home.png": {
+    "desktop": "/design-review/current-home.png",
+    "mobile": "/design-review/current-home-mobile.png",
+    "url": "/preview/home",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:26.489690+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "current-empty.png": {
+    "desktop": "/design-review/current-empty.png",
+    "mobile": "/design-review/current-empty-mobile.png",
+    "url": "/preview/home?state=empty",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:26.654343+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "current-no-report.png": {
+    "desktop": "/design-review/current-no-report.png",
+    "mobile": "/design-review/current-no-report-mobile.png",
+    "url": "/preview/home?state=no-report",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:26.837420+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "current-templates.png": {
+    "desktop": "/design-review/current-templates.png",
+    "mobile": "/design-review/current-templates-mobile.png",
+    "url": "/spaces/demo/templates",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:27.073460+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "current-board.png": {
+    "desktop": "/design-review/v3-board.png",
+    "mobile": "/design-review/v3-board-mobile.png",
+    "url": "/spaces/demo/board",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T11:26:54.096313+00:00",
+    "note": "2026-12-02 문서 높이·댓글 중첩·보드 조작·구성원 계층·스페이스 설정·보고서 그리드 후속 수정 화면. 최신 채팅 지시는 기존 시안보다 우선합니다. PC 1920px/MO 390px 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "home-v3.png": {
+    "desktop": "/design-review/v3-home.png",
+    "mobile": "/design-review/v3-home-mobile.png",
+    "url": "/preview/home",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:27.385836+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "home-v3-empty.png": {
+    "desktop": "/design-review/v3-empty.png",
+    "mobile": "/design-review/v3-empty-mobile.png",
+    "url": "/preview/home?state=empty",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:27.553255+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  },
+  "calendar-v3.png": {
+    "desktop": "/design-review/v3-calendar.png",
+    "mobile": "/design-review/v3-calendar-mobile.png",
+    "url": "/calendar?preview=1",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02T10:39:27.650651+00:00",
+    "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "papers",
+  "private": true,
+  "description": "Papers TypeScript 앱·실행 단위와 공유 패키지의 pnpm 워크스페이스",
+  "packageManager": "pnpm@10.33.2",
+  "scripts": {
+    "format": "pnpm -r --if-present run format",
+    "format:fix": "pnpm -r --if-present run format:fix",
+    "lint": "pnpm -r --if-present run lint",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "pnpm -r --if-present run test",
+    "build": "pnpm -r --if-present run build"
+  }
+}

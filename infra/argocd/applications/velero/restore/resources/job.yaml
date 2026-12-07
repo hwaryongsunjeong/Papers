@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: papers-restore-check
+  namespace: velero
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1800
+  template:
+    spec:
+      serviceAccountName: papers-restore-check
+      restartPolicy: Never
+      containers:
+        - name: restore-check
+          image: public.ecr.aws/aws-cli/aws-cli:2.37.12
+          command: ["/bin/bash", "/scripts/restore-check.sh"]
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: scripts
+          configMap:
+            name: papers-restore-check

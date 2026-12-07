@@ -1,0 +1,107 @@
+/* Server-only additions on top of the designed editor (editor.css). */
+.serverStart {
+  flex: 1;
+  display: grid;
+  place-items: start center;
+  padding: 40px 16px;
+  overflow: auto;
+}
+.pb-workspace-styles-surface .serverStart article.paper {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(560px, 100%);
+  padding: 40px 28px;
+  border-radius: 22px;
+  text-align: center;
+}
+.serverStart p {
+  color: var(--pb-text-muted);
+  word-break: keep-all;
+}
+.serverRestored {
+  margin: 12px 20px 0;
+  color: var(--pb-text-muted);
+}
+.serverHistory,
+.serverThreadCard {
+  width: min(820px, calc(100% - 32px));
+  margin: 16px auto 0;
+}
+.serverHistory p {
+  margin: 8px 0;
+}
+.serverThreadCard {
+  margin-bottom: 32px;
+  padding: 20px 24px;
+  border-radius: 18px;
+  background: white;
+}
+.serverThreadCard > section,
+.serverViewComments > section {
+  border-top: 0;
+  padding-top: 0;
+}
+.serverViewComments {
+  overflow-y: auto;
+}
+.serverDeleteDraft {
+  justify-self: start;
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  color: var(--pb-text-muted);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.pb-workspace-styles-surface button.writeBack {
+  cursor: pointer;
+}
+.serverStart h2,
+.serverStart p {
+  margin: 0;
+}
+.serverStart .actions {
+  margin-top: 10px;
+}
+.pb-workspace-styles-surface .serverThreadCard article,
+.pb-workspace-styles-surface .serverViewComments article {
+  border: 1px solid var(--pb-border);
+}
+.pb-workspace-styles-surface .serverThreadCard textarea,
+.pb-workspace-styles-surface .serverViewComments textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 12px;
+  border: 1px solid var(--pb-border);
+  border-radius: 12px;
+}
+/* A long title shrinks and truncates; the header actions stay on screen. */
+.pb-workspace-styles-surface .editorActions .writeBreadcrumb {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.pb-workspace-styles-surface .writeBreadcrumb > span {
+  flex: none;
+}
+.pb-workspace-styles-surface .writeBreadcrumb > strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pb-workspace-styles-surface .editorActions .writeStatus,
+.pb-workspace-styles-surface .editorActions .writeHeaderActions {
+  flex-shrink: 0;
+}
+.pb-workspace-styles-surface .docViewHeader .docViewBreadcrumb {
+  flex: 1 1 0;
+}
+.pb-workspace-styles-surface .docViewHeader .docViewStatus,
+.pb-workspace-styles-surface .docViewHeader .docViewHeaderActions {
+  flex-shrink: 0;
+}
+.pb-workspace-styles-surface .docViewPaper h2 {
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,8 @@
+# Papers pnpm 워크스페이스
+# package.json이 있는 앱·실행 단위와 공유 패키지를 묶는다.
+# README만 있는 디렉토리는 패키지 검사의 대상이 아니다.
+packages:
+  - "apps/*"
+  - "apps/rag/*"
+  - "apps/absa/*"
+  - "packages/*"
