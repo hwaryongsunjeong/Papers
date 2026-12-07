@@ -1,5 +1,7 @@
 # Papers 웹
 
+> **기획서 v7 전환 예정**: v7은 우체국 모자 로고, 부서 카드 홈, 읽기 전용 뷰어와 수정 모드, `/dashboard/learning`·`/ai-lab`·`/admin/users` 화면 신설, `/signup` 제거로 바꾼다. `/workspace`와 스페이스 중심 라우트는 대체 대상이다. 아래 설명은 현재 구현 기준이며, 전환 전까지의 동작이다. 기준은 [기획서 v7](../../docs/product/Papers_기획서_v7.md), 차이는 [v7 전환 현황](../../docs/product/v7-transition.md).
+
 `pnpm --filter @papers/web dev`로 웹을 시작한다. Next.js App Router, Tailwind CSS, shadcn/ui, BlockNote, TanStack Query를 사용한다.
 
 - `/workspace`: Identity·Document 서버에 연결한 계정·스페이스·문서·양식·구성원 화면.

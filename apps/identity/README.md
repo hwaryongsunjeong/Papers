@@ -1,5 +1,7 @@
 # Identity API
 
+> **기획서 v7 전환 예정**: v7은 회원가입 없는 아이디·비밀번호 로그인, 임시 비밀번호(`must_change_password`), 부서 2개와 `CEO`/`LEAD`/`STAFF` 3역할, 대표의 계정 생성·초기화로 바꾼다. 회사·스페이스·이메일 인증 가입·다중 관리자 초대(정책 v1.3·v2)는 대체 대상이다. 아래 설명은 현재 구현 기준이며, 전환 전까지의 동작이다. 기준은 [기획서 v7](../../docs/product/Papers_기획서_v7.md), 차이는 [v7 전환 현황](../../docs/product/v7-transition.md).
+
 NestJS / MySQL `identity`. 회사·팀·멤버십·초대·세션만 소유한다. Document DB에 접근하지 않는다.
 
 ## 로컬 실행
