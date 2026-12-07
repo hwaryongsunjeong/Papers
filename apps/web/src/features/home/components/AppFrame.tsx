@@ -58,6 +58,7 @@ import {
   type NavIcon,
 } from '@/features/department/model/identity';
 import { usePreviewIdentity } from '@/features/department/model/usePreviewIdentity';
+import { AccessToast } from '@/features/department/components/AccessToast';
 
 const compactQuery = '(max-width: 1440px)';
 function subscribeCompact(change: () => void) {
@@ -417,6 +418,7 @@ function AppFrameShell({
           </Dialog>
           {logoutError && <p role="alert">{logoutError}</p>}
           {children}
+          <AccessToast />
         </Main>
         <ShellTools
           base={base}

@@ -1493,3 +1493,20 @@ a[href],
     animation: none;
   }
 }
+
+/* 셸 하단 토스트 (접근 권한 안내 등) */
+.shellToast {
+  position: fixed;
+  z-index: 60;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: #18181b;
+  color: #fff;
+  font-size: var(--pb-font-13);
+}
