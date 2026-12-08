@@ -1,6 +1,4 @@
 'use client';
-import { readSession } from "@/features/auth/api/session";
-import { registerUser } from "@/features/auth/api/auth";
 
 import { companyClassNames } from "@/features/company/components/companyStyles";
 import { authClassNames } from "@/features/auth/components/authStyles";
@@ -10,7 +8,7 @@ import { AccountSteps } from '@/features/auth/components/AccountSteps';
 
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
 import { AuthBrand } from '@/features/auth/components/AuthControls';
-import { rememberSignupPreview, clearSignupPreview } from '@/features/auth/utils/authPreview';
+import { rememberSignupPreview } from '@/features/auth/utils/authPreview';
 import { Input, Button } from '@/components/ui';
 import { FormField } from '@/components/common/FormField';
 import { TextLink } from '@/components/common/TextLink';
@@ -21,7 +19,7 @@ import { useSignupState } from '../hooks/useSignupState';
 
 export function Signup() {
  const model = useSignupState();
- const { ready, router, signup, session, edited, setValues, token, invitation, invite, usable, values, verification, verified, seen, setSeen, setAgreements, agreements, busy, setBusy, saveError, setSaveError, sendCooldown, errors } = model;
+ const { ready, router, signup, edited, setValues, token, invitation, invite, usable, values, verification, verified, seen, setSeen, setAgreements, agreements, busy, saveError, setSaveError, sendCooldown, errors } = model;
  return (
     <Layout>
       <Panel className={authClassNames("signupPageArt")}>
@@ -37,73 +35,7 @@ export function Signup() {
           className={authClassNames("signupPageForm")}
           method="post"
           noValidate
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (busy || !ready || !verified || !agreements[0] || !agreements[1])
-              return;
-            const invalid = fields.find(([id]) => errors[id]);
-            setSeen({ name: true, email: true, password: true, confirm: true });
-            if (invalid) {
-              (
-                e.currentTarget.elements.namedItem(
-                  invalid[0],
-                ) as HTMLInputElement
-              )?.focus();
-              return;
-            }
-            setSaveError('');
-            try {
-              rememberSignupPreview({
-                name: values.name.trim(),
-                email: values.email.trim(),
-                agreements,
-              });
-            } catch {
-              setSaveError(
-                '가입 정보를 이어서 표시하지 못했어요. 입력값을 유지했으니 다시 시도해 주세요.',
-              );
-              return;
-            }
-            setBusy(true);
-            try {
-              const current = await readSession();
-              await registerUser({
-                  name: values.name.trim(),
-                  email: values.email.trim(),
-                  password: values.password,
-                  ...(token
-                    ? { adminInvitationToken: token }
-                    : {
-                        emailVerificationId: verification.proof!.challengeId!,
-                      }),
-                  agreements: { terms: '2026-12-03', privacy: '2026-12-03' },
-                }, current.csrfToken);
-              signup.setDraft(null);
-              signup.setForm(null);
-              clearSignupPreview();
-              setValues((v) => ({ ...v, password: '', confirm: '' }));
-              await session.refresh().catch(() => undefined);
-              router.push('/onboarding/company');
-            } catch (error) {
-              const restored = await readSession().catch(
-                () => null,
-              );
-              if (restored?.user?.email === values.email.trim().toLowerCase()) {
-                signup.setDraft(null);
-                signup.setForm(null);
-                clearSignupPreview();
-                await session.refresh().catch(() => undefined);
-                router.push('/onboarding/company');
-              } else
-                setSaveError(
-                  error instanceof Error
-                    ? error.message + ' 가입이 완료됐다면 로그인해 주세요.'
-                    : '가입하지 못했어요.',
-                );
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onSubmit={model.submit}
         >
           <header>
             <AuthBrand />
