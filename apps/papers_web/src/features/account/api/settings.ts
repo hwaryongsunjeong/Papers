@@ -1,3 +1,8 @@
+import {
+  preferencePatchSchema,
+  passwordInputSchema,
+  deleteSpaceInputSchema,
+} from '../schemas/settings';
 import { queryOptions } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import { apiKey } from '@/lib/api/query-client';
@@ -52,7 +57,12 @@ export const saveSpaceSettings = (
 export const changePassword = (
   body: { currentPassword: string; newPassword: string },
   csrf: string,
-) => api('identity', '/account/password', { method: 'POST', csrf, body });
+) =>
+  api('identity', '/account/password', {
+    method: 'POST',
+    csrf,
+    body: passwordInputSchema.parse(body),
+  });
 export const deleteSpace = (
   spaceId: string,
   confirmName: string,
@@ -61,7 +71,7 @@ export const deleteSpace = (
   api('identity', `/spaces/${encodeURIComponent(spaceId)}`, {
     method: 'DELETE',
     csrf,
-    body: { confirmName },
+    body: deleteSpaceInputSchema.parse({ confirmName }),
   });
 export const readPreferences = () =>
   api('identity', '/account/preferences', { schema: preferencesSchema });
@@ -72,6 +82,6 @@ export const savePreferences = (
   api('identity', '/account/preferences', {
     method: 'PATCH',
     csrf,
-    body,
+    body: preferencePatchSchema.parse(body),
     schema: preferencesSchema,
   });

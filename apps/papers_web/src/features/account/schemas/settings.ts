@@ -69,3 +69,12 @@ export const passwordChangeFormSchema = z
     (value) => value.next === value.confirm,
     '새 비밀번호가 일치하지 않습니다.',
   );
+
+export const preferencePatchSchema = preferencesSchema
+  .partial()
+  .required({ version: true });
+export const passwordInputSchema = z.object({
+  currentPassword: z.string(),
+  newPassword: z.string(),
+});
+export const deleteSpaceInputSchema = z.object({ confirmName: z.string() });

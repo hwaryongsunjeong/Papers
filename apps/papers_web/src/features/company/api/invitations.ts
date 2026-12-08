@@ -1,3 +1,7 @@
+import {
+  legacyInvitationInputSchema,
+  claimInvitationInputSchema,
+} from '../schemas/invitations';
 import { queryOptions } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import { apiKey } from '@/lib/api/query-client';
@@ -67,6 +71,6 @@ export const createLegacyInvitation = (
   api('identity', `/companies/${encodeURIComponent(companyId)}/invites`, {
     method: 'POST',
     csrf,
-    body,
+    body: claimInvitationInputSchema.parse(body),
     schema: tokenSchema,
   });

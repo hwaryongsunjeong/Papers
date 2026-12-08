@@ -33,6 +33,8 @@ export function workspaceContextOptions(
       'workspace-context',
       space?.id ?? '',
       cursor ?? '',
+      space?.role ?? '',
+      space?.version ?? 0,
     ] as const,
     enabled: !!userId && !!space,
     staleTime: fresh ? 0 : 15000,

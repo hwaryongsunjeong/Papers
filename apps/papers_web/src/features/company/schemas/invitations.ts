@@ -23,3 +23,12 @@ export const setupSchema = z.object({
 });
 export const tokenSchema = z.object({ token: z.string() });
 export const companyCreatedSchema = z.object({ companyId: z.string() });
+
+export const legacyInvitationInputSchema = z.object({
+  email: z.string(),
+  role: z.string(),
+  spaceIds: z.array(z.string()).optional(),
+  teamName: z.string().optional(),
+  replacePending: z.boolean().optional(),
+});
+export const claimInvitationInputSchema = z.object({});
