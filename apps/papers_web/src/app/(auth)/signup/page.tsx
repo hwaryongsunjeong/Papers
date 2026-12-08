@@ -362,6 +362,7 @@ export default function Signup() {
                   {term}
                 </label>
                 <TextLink
+                  className="flex-none text-caption font-medium text-muted-foreground underline underline-offset-3"
                   href={i === 0 ? '/terms' : '/privacy'}
                   target="_blank"
                   rel="noopener noreferrer"

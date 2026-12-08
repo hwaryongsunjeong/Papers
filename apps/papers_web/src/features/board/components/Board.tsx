@@ -240,6 +240,7 @@ export function Board({ space, base }: { space: string; base: string }) {
       <div className="boardFilters">
         {!product && (
           <OptionSelect
+            surface="workspace"
             label="우선순위"
             value={priority}
             onChange={setPriority}
@@ -250,6 +251,7 @@ export function Board({ space, base }: { space: string; base: string }) {
           />
         )}
         <OptionSelect
+          surface="workspace"
           label="유형"
           value={type}
           onChange={setType}
@@ -261,6 +263,7 @@ export function Board({ space, base }: { space: string; base: string }) {
           ].map((value) => ({ value, label: '유형  ' + value }))}
         />
         <OptionSelect
+          surface="workspace"
           label="작성자"
           value={author}
           onChange={setAuthor}
@@ -277,6 +280,7 @@ export function Board({ space, base }: { space: string; base: string }) {
           }))}
         />
         <OptionSelect
+          surface="workspace"
           label="수정일"
           value={date}
           onChange={setDate}

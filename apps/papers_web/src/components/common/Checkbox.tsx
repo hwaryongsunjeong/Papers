@@ -7,7 +7,7 @@ export function Checkbox({
   defaultChecked?: boolean;
 }) {
   return (
-    <label className="pb-components-checkbox-label">
+    <label className="inline-flex items-center gap-2">
       <Check defaultChecked={defaultChecked} className="size-5 border-solid" />
       {label}
     </label>

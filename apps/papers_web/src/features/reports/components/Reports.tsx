@@ -309,6 +309,7 @@ function PreviewReports({
                   주차 비교
                 </Link>
                 <OptionSelect
+                  surface="shell"
                   label="부서 필터"
                   value={spaceFilter}
                   onChange={(value) => {

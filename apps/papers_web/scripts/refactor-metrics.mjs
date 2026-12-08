@@ -20,6 +20,12 @@ function walk(dir, out = []) {
 const files = walk(root);
 const rel = (path) => relative(root, path);
 const read = (path) => readFileSync(path, 'utf8');
+// 주석 줄은 빼고 센다(설명 문장 속 'as T' 같은 단어 제외).
+const withoutComments = (path) =>
+  read(path)
+    .split('\n')
+    .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
+    .join('\n');
 const lines = (text) => text.split('\n').length;
 const isTest = (path) => /\.test\.tsx?$/.test(path);
 const code = files.filter((p) => /\.(ts|tsx)$/.test(p) && !isTest(p));
@@ -30,7 +36,28 @@ const count = (pattern, list = code) => {
   let total = 0;
   let inFiles = 0;
   for (const path of list) {
-    const found = read(path).match(pattern)?.length ?? 0;
+    const found = withoutComments(path).match(pattern)?.length ?? 0;
+    total += found;
+    if (found) inFiles += 1;
+  }
+  return { total, inFiles };
+};
+
+// className·cn()·cva() 안의 pb- 클래스만 센다(저장소 키 'pb-ui-' 같은 문자열은 제외).
+const classCount = (list) => {
+  let total = 0;
+  let inFiles = 0;
+  for (const path of list) {
+    const text = read(path);
+    const spots = [
+      ...text.matchAll(/className=(?:"[^"]*"|\{[^}]*\})/g),
+      ...text.matchAll(/\b(?:cn|cva)\(([^)]*)\)/g),
+    ];
+    const found = spots.reduce(
+      (sum, [spot]) =>
+        sum + (spot.match(/(?<![\w-])pb-[a-z0-9-]+/g)?.length ?? 0),
+      0,
+    );
     total += found;
     if (found) inFiles += 1;
   }
@@ -45,7 +72,7 @@ const bigComponents = tsx
 
 const metrics = [
   ['CSS 파일', `${css.length}개 / ${cssLines}줄`],
-  ['JSX의 pb- 클래스 문자열', count(/['"`\s]pb-[a-z0-9-]+/g, tsx)],
+  ['JSX의 pb- 클래스 문자열', classCount(tsx)],
   ['300줄 초과 컴포넌트(.tsx)', `${bigComponents.length}개`],
   ['useState', count(/\buseState\b(?=[<(])/g)],
   ['useReducer', count(/\buseReducer\b(?=[<(])/g)],

@@ -139,18 +139,6 @@
     @apply min-w-0;
   }
 
-  .pb-components-checkbox-label {
-    display: inline-flex;
-    @apply items-center;
-    gap: var(--pb-size-8);
-    input {
-      @apply m-0;
-      width: var(--pb-size-20);
-      height: var(--pb-size-20);
-      accent-color: var(--pb-brand);
-    }
-  }
-
   .pb-components-form-field-field {
     @apply grid;
     gap: var(--pb-size-4);
@@ -164,15 +152,6 @@
     }
     small[role='alert'] {
       color: var(--pb-warning);
-    }
-  }
-
-  .pb-components-text-link-textlink {
-    color: var(--pb-brand);
-    @apply font-semibold;
-    text-decoration: none;
-    &:hover {
-      text-decoration: underline;
     }
   }
 
@@ -817,14 +796,6 @@
     flex: 1;
     min-width: 0;
     margin: 0;
-  }
-  .pb-signup-page-agreements .agreementRow > a {
-    flex: none;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--pb-text-muted);
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
 }
 

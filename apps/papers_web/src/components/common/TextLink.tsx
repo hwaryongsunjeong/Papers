@@ -6,7 +6,10 @@ export function TextLink({ className, ...props }: ComponentProps<typeof Link>) {
   return (
     <Link
       {...props}
-      className={cn('pb-components-text-link-textlink', className)}
+      className={cn(
+        'font-semibold text-primary no-underline hover:underline',
+        className,
+      )}
     />
   );
 }
