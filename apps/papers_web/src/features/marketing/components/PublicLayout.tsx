@@ -1,4 +1,6 @@
 'use client';
+import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+
 import { WorkspacePrimary } from '@/features/workspace/components/WorkspacePrimitives';
 
 import type { ComponentProps } from 'react';
@@ -12,7 +14,7 @@ export function Site({ className, ...props }: ComponentProps<'main'>) {
   return (
     <main
       {...props}
-      className={cn('pb-public-public-layout-site', className)}
+      className={marketingClassNames(cn('pb-public-public-layout-site', className))}
     />
   );
 }
@@ -41,13 +43,13 @@ export function Public({
               {n}
             </Link>
           ))}
-          <WorkspacePrimary><Link className="btn primary" href="/signup">
+          <WorkspacePrimary><Link className={marketingClassNames("btn primary")} href="/signup">
             시작하기
           </Link></WorkspacePrimary>
         </nav>
       </header>
-      <div className={wide ? undefined : 'wrap'}>{children}</div>
-      <footer className={lightFooter ? 'lightFooter' : undefined}>
+      <div className={marketingClassNames(wide ? undefined : 'wrap')}>{children}</div>
+      <footer className={marketingClassNames(lightFooter ? 'lightFooter' : undefined)}>
         © 2026 Papers
         <nav>
           <Link href="/terms">이용약관</Link>

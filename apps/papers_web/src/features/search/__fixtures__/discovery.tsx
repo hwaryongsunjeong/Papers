@@ -2,7 +2,7 @@
 
 import { BarChart3, Check, MessageCircle, Undo2, UserRound, Users } from 'lucide-react';
 
-import { blocks, people, templateCatalog } from '@/features/workspace/model/fixtures';
+import { blocks, people, templateCatalog } from '@/features/workspace/__fixtures__/fixtures';
 
 export const emptyCustomLibrary = '{"localName":null,"templates":[]}';
 export const entries = [

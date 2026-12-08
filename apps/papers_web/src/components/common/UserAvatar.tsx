@@ -1,4 +1,6 @@
 
+import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+
 import { homeClassNames } from "@/features/home/components/homeStyles";
 
 import { WorkspaceStack } from '@/features/workspace/components/WorkspacePrimitives';
@@ -24,7 +26,7 @@ export function UserAvatar({
   return (
     <WorkspaceStack><Avatar
       aria-hidden="true"
-      className={homeClassNames(cn(
+      className={marketingClassNames(homeClassNames(cn(
         'inline-flex aspect-square flex-none overflow-visible align-middle',
         size === 'portrait'
           ? 'size-[88px]'
@@ -37,22 +39,22 @@ export function UserAvatar({
                 : size === 'group'
                   ? 'size-6'
                   : 'size-7',
-      ))}
+      )))}
     >
       {photo && (
-        <AvatarImage src={photo} alt="" className="rounded-full object-cover" />
+        <AvatarImage src={photo} alt="" className={marketingClassNames("rounded-full object-cover")} />
       )}
       <AvatarFallback
         style={{ backgroundColor: 'var(--pb-avatar-' + color + ')' }}
-        className={cn(
+        className={marketingClassNames(cn(
           'font-semibold text-white',
           size === 'portrait' || size === 'editor' ? 'text-2xl' : 'text-xs',
-        )}
+        ))}
       >
         {initial}
       </AvatarFallback>
       {online && (
-        <span className="absolute right-0 bottom-0 size-2.5 rounded-full border-2 border-solid border-[var(--pb-surface-rail)] bg-[var(--pb-success)]" />
+        <span className={marketingClassNames("absolute right-0 bottom-0 size-2.5 rounded-full border-2 border-solid border-[var(--pb-surface-rail)] bg-[var(--pb-success)]")} />
       )}
     </Avatar></WorkspaceStack>
   );

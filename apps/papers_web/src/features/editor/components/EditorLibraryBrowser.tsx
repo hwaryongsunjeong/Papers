@@ -5,7 +5,7 @@ import { EditorItemSearch, EditorTemplateFilters, EditorPanelHint, EditorTemplat
 import Link from 'next/link';
 import { Search, Star, File, FileText } from 'lucide-react';
 
-import { blocks, blockSamples } from '@/features/workspace/model/fixtures';
+import { blocks, blockSamples } from '@/features/workspace/__fixtures__/fixtures';
 
 import { blockIcons } from '@/features/editor/utils/EditorSidebarSupport';
 import type { EditorSidebarState } from '../hooks/useEditorSidebarState';

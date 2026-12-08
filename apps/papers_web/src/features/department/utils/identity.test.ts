@@ -4,7 +4,7 @@ import {
   navItems,
   normalizeIdentity,
   roleName,
-} from './identity';
+} from '@/features/department/utils/identity';
 
 const labels = (identity: Parameters<typeof navItems>[0]) =>
   navItems(identity).map((item) => item.label);

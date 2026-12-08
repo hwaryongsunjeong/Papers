@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from 'react';
-import { ProductProvider } from '@/features/workspace/model/ProductProvider';
+import { ProductProvider } from '@/providers/ProductProvider';
 import { ProductFrame } from '@/features/home/components/AppFrame';
 export default function Layout({ children }: { children: ReactNode }) {
   return (

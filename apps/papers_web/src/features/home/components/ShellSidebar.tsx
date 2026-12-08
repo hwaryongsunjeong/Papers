@@ -11,7 +11,7 @@ import Link from 'next/link';
 
 import { Side } from '@/components/common/AppLayout';
 import { IdentitySwitcher } from '@/features/department/components/IdentitySwitcher';
-import { type NavIcon } from '@/features/department/model/identity';
+import { type NavIcon } from '@/features/department/utils/identity';
 
 function Mark() {
   return <Image {...logoMark} alt="" />;

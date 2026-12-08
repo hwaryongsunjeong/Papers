@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
-import { save } from '@/features/workspace/model/fixtures';
+import { save } from '@/features/workspace/__fixtures__/fixtures';
 import { createDocument } from '@/features/documents/__fixtures__/createDocument';
 
 import { documentContent, legacyBlocks } from '@/features/editor/utils/editorContent';

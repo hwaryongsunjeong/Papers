@@ -29,7 +29,7 @@ export function monthDays(month: Date) {
 }
 
 export function calendarEvents(
-  events: import('@/features/workspace/model/ProductProvider').ServerEvent[],
+  events: import('@/providers/ProductProvider').ServerEvent[],
   spaces: { id: string; name: string }[],
 ): CalendarEvent[] {
   return events.map((e) => {

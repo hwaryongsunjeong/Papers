@@ -14,7 +14,7 @@ import { Field } from '@/features/workspace/components/UI';
 
 import { validEmail } from '@/features/members/utils/InviteMembersSupport';
 import type { InviteMembersState } from '../hooks/useInviteMembersState';
-export function InviteMembersSection1(model: InviteMembersState) {
+export function InviteMembersForm(model: InviteMembersState) {
  const { space, product, emails, setEmails, draft, setDraft, spaces, setSpaces, setError, sending, add } = model;
  return (
 <fieldset disabled={sending}>

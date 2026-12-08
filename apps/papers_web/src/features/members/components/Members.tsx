@@ -1,4 +1,6 @@
 'use client';
+import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+
 import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
 
 import { managementClassNames } from "@/components/common/ManagementStyles";
@@ -25,7 +27,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
  const { base, space, product, busy, companyPolicy, admin, managedCompany, members, removed, changeServer, view, setView, changeMembership, roleFilter, setRoleFilter, q, Q, msg, M, roleError, dialogOpen, setDialogOpen, removing, setRemoving, roster } = model;
  return (
     <Workspace title="구성원" space={space}>
-      <p className={catalogClassNames(managementClassNames("memberSubtitle"))}>
+      <p className={marketingClassNames(catalogClassNames(managementClassNames("memberSubtitle")))}>
         {product
           ? (product.account.companies?.find(
               (c) => c.id === product.space?.companyId,
@@ -38,8 +40,8 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
           </span>
         )}
       </p>
-      <div className={catalogClassNames(managementClassNames("memberToolbar"))}>
-        <label className={catalogClassNames(managementClassNames("memberSearch"))}>
+      <div className={marketingClassNames(catalogClassNames(managementClassNames("memberToolbar")))}>
+        <label className={marketingClassNames(catalogClassNames(managementClassNames("memberSearch")))}>
           <Search size={17} />
           <input
             aria-label="구성원 검색"
@@ -71,7 +73,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
           초대하기
         </Button>
       </div>
-      <div className={catalogClassNames(managementClassNames("memberFilterBar"))}>
+      <div className={marketingClassNames(catalogClassNames(managementClassNames("memberFilterBar")))}>
         <Tabs
           items={roles}
           value={roleFilter}
@@ -79,7 +81,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
           label={(role) => (
             <>
               {role}
-              <span className={catalogClassNames(managementClassNames("memberFilterCount"))}>
+              <span className={marketingClassNames(catalogClassNames(managementClassNames("memberFilterCount")))}>
                 {role === '전체'
                   ? roster.length
                   : roster.filter((m) => m.role === role).length}
@@ -88,7 +90,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
           )}
         />
         <div
-          className={catalogClassNames(managementClassNames("memberViewSwitch"))}
+          className={marketingClassNames(catalogClassNames(managementClassNames("memberViewSwitch")))}
           role="group"
           aria-label="구성원 보기 방식"
         >
@@ -117,7 +119,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
       )}
       <MemberRosterTable {...model} />
       {msg && (
-        <p role="status" className={catalogClassNames(managementClassNames("managementToast"))}>
+        <p role="status" className={marketingClassNames(catalogClassNames(managementClassNames("managementToast")))}>
           {msg}
         </p>
       )}
@@ -145,7 +147,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
             : '구성원 목록에는 그대로 남고 부서 접근이 중지됩니다. 30일 이내에 다시 활성화할 수 있어요.'}
         </p>
         {roleError && <p role="alert">{roleError}</p>}
-        <WorkspaceActions><div className={catalogClassNames(managementClassNames("actions"))}>
+        <WorkspaceActions><div className={marketingClassNames(catalogClassNames(managementClassNames("actions")))}>
           <Button
             disabled={busy}
             variant="outline"

@@ -2,7 +2,7 @@
 import { homeClassNames } from "@/features/home/components/homeStyles";
 
 import { ActionTooltip as ShellTooltip } from '@/components/common/ActionTooltip';
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 import { notificationLabels } from '@/features/search/components/ServerDiscovery';
 
 import { useEffect, useRef, useState } from 'react';
@@ -12,9 +12,9 @@ import { Popover } from 'radix-ui';
 import { ArrowUpToLine, BarChart3, Bell, CircleHelp, Moon, Undo2, UserRound } from 'lucide-react';
 import { OmokChat } from '@/features/assistant/components/OmokChat';
 import { Rail } from '@/components/common/AppLayout';
-import { useStored } from '@/features/workspace/model/useStored';
+import { useStored } from '@/features/workspace/hooks/useStored';
 import { usePageGuide } from '@/features/home/hooks/usePageGuide';
-import { notificationCatalog, initialReadNotifications } from '@/features/workspace/model/notificationCatalog';
+import { notificationCatalog, initialReadNotifications } from '@/features/workspace/utils/notificationCatalog';
 
 const notices = [0, 1, 3].map((id, index) => {
   const item = notificationCatalog.find((notice) => notice.id === id)!;

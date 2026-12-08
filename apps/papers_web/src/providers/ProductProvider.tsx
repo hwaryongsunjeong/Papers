@@ -1,24 +1,11 @@
 'use client';
-import {
-  createContext,
-  useContext,
-  useState,
-  useRef,
-  type ReactNode,
-} from 'react';
+import { createContext, useContext, useState, useRef, type ReactNode } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
-import { useProductResources } from './useProductResources';
+import { useProductResources } from '@/features/workspace/hooks/useProductResources';
 import { useSession } from '@/features/auth/api/session';
-import {
-  api,
-  type Account,
-  type Space,
-  type ServerDocument,
-  type Member,
-  type CatalogItem,
-} from '@/lib/api/client';
+import { api, type Account, type Space, type ServerDocument, type Member, type CatalogItem } from '@/lib/api/client';
 import { sessionKey } from '@/lib/api/query-client';
 import type { Profile } from '@/features/account/utils/settingsModel';
 import { Button } from '@/components/ui';

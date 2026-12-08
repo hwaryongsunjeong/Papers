@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 
-import { Onboarding } from '@/app/(onboarding)/onboarding/Onboarding';
+import { Onboarding } from '@/components/common/Onboarding';
 
 import { Button } from '@/components/ui';
 

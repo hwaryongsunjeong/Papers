@@ -1,7 +1,7 @@
 'use client';
 import { assistantClassNames } from "@/features/assistant/components/assistantStyles";
 
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 import { ServicePending } from '@/features/workspace/components/ServicePending';
 import { Button } from '@/components/ui';
 
@@ -12,8 +12,8 @@ import { ArrowRight, ChevronLeft } from 'lucide-react';
 import { Workspace } from '@/features/workspace/components/UI';
 
 import { usePreviewOmokState } from '../hooks/usePreviewOmokState';
-import { PreviewOmokOmokWorkspace } from './PreviewOmokOmokWorkspace';
-import { PreviewOmokOmokChat } from './PreviewOmokOmokChat';
+import { OmokDraftWorkspace } from './OmokDraftWorkspace';
+import { OmokChatPanel } from './OmokChatPanel';
 export function PreviewOmok(props: Parameters<typeof usePreviewOmokState>[0]) {
  const model = usePreviewOmokState(props);
  const { base, space, saved, last, busy, persist, startDocument } = model;
@@ -55,8 +55,8 @@ export function PreviewOmok(props: Parameters<typeof usePreviewOmokState>[0]) {
         </div>
       </div>
       <div className={assistantClassNames("omokLayout")}>
-        <PreviewOmokOmokWorkspace {...model} />
-        <PreviewOmokOmokChat {...model} />
+        <OmokDraftWorkspace {...model} />
+        <OmokChatPanel {...model} />
       </div>
     </Workspace>
   );

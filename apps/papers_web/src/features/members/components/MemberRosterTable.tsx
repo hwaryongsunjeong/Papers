@@ -1,4 +1,6 @@
 'use client';
+import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+
 import { managementClassNames } from "@/components/common/ManagementStyles";
 
 import { WorkspaceScroll } from '@/features/workspace/components/WorkspacePrimitives';
@@ -11,7 +13,7 @@ import type { MembersState } from '../hooks/useMembersState';
 export function MemberRosterTable(model: MembersState) {
  const { product, view, inactive, memberActions, filtered } = model;
  return (
-<WorkspaceScroll><div className={managementClassNames("scroll memberTable")} hidden={view !== 'list'}>
+<WorkspaceScroll><div className={marketingClassNames(managementClassNames("scroll memberTable"))} hidden={view !== 'list'}>
         <table>
           <colgroup>
             {['29%', '9%', '18%', '10%', '24%', '10%'].map((width) => (
@@ -44,37 +46,37 @@ export function MemberRosterTable(model: MembersState) {
                   data-inactive={!!inactive(m.email)}
                 >
                   <td>
-                    <WorkspacePerson><div className={managementClassNames("person")}>
-                      <span className={managementClassNames("memberAvatar")}>
+                    <WorkspacePerson><div className={marketingClassNames(managementClassNames("person"))}>
+                      <span className={marketingClassNames(managementClassNames("memberAvatar"))}>
                         <UserAvatar name={m.name} />
-                        <i className={managementClassNames("presenceDot")} data-presence={status} />
+                        <i className={marketingClassNames(managementClassNames("presenceDot"))} data-presence={status} />
                       </span>
                       <span>
                         <b>{m.name}</b>
-                        {self && <span className={managementClassNames("memberSelf")}>나</span>}
+                        {self && <span className={marketingClassNames(managementClassNames("memberSelf"))}>나</span>}
                         <small>{m.email}</small>
                       </span>
                     </div></WorkspacePerson>
                   </td>
                   <td>
-                    <span className={managementClassNames("memberRoleBadge")} data-role={m.role}>
+                    <span className={marketingClassNames(managementClassNames("memberRoleBadge"))} data-role={m.role}>
                       {m.role}
                     </span>
                   </td>
                   <td>{product ? '—' : jobs[index] || '—'}</td>
                   <td>
-                    <span className={managementClassNames("memberPresence")} data-presence={status}>
+                    <span className={marketingClassNames(managementClassNames("memberPresence"))} data-presence={status}>
                       <i />
                       {status}
                     </span>
                   </td>
                   <td>
-                    <span className={managementClassNames("memberActivity")}>
+                    <span className={marketingClassNames(managementClassNames("memberActivity"))}>
                       {product ? '—' : activity[index] || '최근 활동 없음'}
                     </span>
                   </td>
                   <td>
-                    <div className={managementClassNames("memberRowEnd")}>
+                    <div className={marketingClassNames(managementClassNames("memberRowEnd"))}>
                       <span>
                         {product
                           ? '—'
@@ -88,7 +90,7 @@ export function MemberRosterTable(model: MembersState) {
             })}
             {!filtered.length && (
               <tr>
-                <td colSpan={6} className={managementClassNames("memberEmpty")}>
+                <td colSpan={6} className={marketingClassNames(managementClassNames("memberEmpty"))}>
                   검색 조건에 맞는 구성원이 없어요.
                 </td>
               </tr>

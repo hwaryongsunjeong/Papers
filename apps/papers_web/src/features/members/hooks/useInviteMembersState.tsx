@@ -1,10 +1,10 @@
 'use client';
 
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 import { api } from '@/lib/api/client';
 import { useEffect, useRef, useState } from 'react';
 
-import { save } from '@/features/workspace/model/fixtures';
+import { save } from '@/features/workspace/__fixtures__/fixtures';
 import { validEmail } from '@/features/members/utils/InviteMembersSupport';
 export function useInviteMembersState({
   base,

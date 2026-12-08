@@ -1,6 +1,6 @@
 'use client';
 
-import { subscribe, useStored } from '@/features/workspace/model/useStored';
+import { subscribe, useStored } from '@/features/workspace/hooks/useStored';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { useRouter } from 'next/navigation';

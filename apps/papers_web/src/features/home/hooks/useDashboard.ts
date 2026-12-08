@@ -1,9 +1,9 @@
 'use client';
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 
 import { useState } from 'react';
 
-import { useStored } from '@/features/workspace/model/useStored';
+import { useStored } from '@/features/workspace/hooks/useStored';
 
 import { useHomeSpaces } from '@/features/home/hooks/useHomeSpaces';
 

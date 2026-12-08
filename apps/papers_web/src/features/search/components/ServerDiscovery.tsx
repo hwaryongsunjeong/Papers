@@ -5,7 +5,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bell, Search as SearchIcon } from 'lucide-react';
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 import { Workspace } from '@/features/workspace/components/UI';
 import { Button } from '@/components/ui';
 import { api } from '@/lib/api/client';

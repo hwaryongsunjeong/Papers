@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui';
 
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import { inputClass } from '@/features/workspace/model/fields';
+import { inputClass } from '@/features/workspace/utils/fields';
 import { SettingsField } from '@/features/account/components/SettingsFields';
 
 import type { ServerSettingsState } from '../hooks/useServerSettingsState';

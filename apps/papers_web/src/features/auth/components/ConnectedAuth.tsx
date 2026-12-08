@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui';
 import { api } from '@/lib/api/client';
 import { InviteAccept } from '@/features/auth/components/InviteAccept';
-import { inputClass } from '@/features/workspace/model/fields';
+import { inputClass } from '@/features/workspace/utils/fields';
 export function ConnectedAuth({
   signup,
   setSignup,

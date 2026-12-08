@@ -1,3 +1,5 @@
+
+import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui';
 import { cn } from '@/lib/utils';
@@ -34,46 +36,46 @@ export function RosterRow({
   const statusLabel = inactive ? '다시 활성화' : '비활성화';
   return (
     <tr data-disabled={inactive}>
-      <td className={rosterCell}>
+      <td className={marketingClassNames(rosterCell)}>
         <div
-          className={cn(
+          className={marketingClassNames(cn(
             'flex min-w-[200px] items-center gap-3',
             inactive && 'opacity-48',
-          )}
+          ))}
         >
-          <span className="grid size-[38px] min-w-[38px] place-items-center rounded-xl border border-[#e7e0e9] bg-[#ede8ef] font-[650] text-[#665264]">
+          <span className={marketingClassNames("grid size-[38px] min-w-[38px] place-items-center rounded-xl border border-[#e7e0e9] bg-[#ede8ef] font-[650] text-[#665264]")}>
             {person.name.slice(0, 1)}
           </span>
-          <div className="grid gap-1">
-            <strong className="text-[13px]">{person.name}</strong>
-            <span className="text-[12px] text-[#7b7985] [overflow-wrap:anywhere]">
+          <div className={marketingClassNames("grid gap-1")}>
+            <strong className={marketingClassNames("text-[13px]")}>{person.name}</strong>
+            <span className={marketingClassNames("text-[12px] text-[#7b7985] [overflow-wrap:anywhere]")}>
               {person.email}
             </span>
           </div>
           {inactive && <Pill>비활성</Pill>}
         </div>
       </td>
-      <td className={rosterCell}>
+      <td className={marketingClassNames(rosterCell)}>
         {mode === 'administrators' ? (
           <button
-            className="group relative flex h-7 w-[58px] items-center justify-end gap-1.5 rounded-2xl border-0 bg-[#d7d6de] px-[7px] py-1 text-[10px] font-bold text-[#5e5b69] disabled:cursor-not-allowed disabled:opacity-45 aria-checked:justify-start aria-checked:bg-primary aria-checked:text-white"
+            className={marketingClassNames("group relative flex h-7 w-[58px] items-center justify-end gap-1.5 rounded-2xl border-0 bg-[#d7d6de] px-[7px] py-1 text-[10px] font-bold text-[#5e5b69] disabled:cursor-not-allowed disabled:opacity-45 aria-checked:justify-start aria-checked:bg-primary aria-checked:text-white")}
             role="switch"
             aria-label={`${person.email} 사원 권한`}
             aria-checked={person.employeeEnabled}
             disabled={busy || inactive}
             onClick={() => onEdit('access')}
           >
-            <i className="absolute top-1 left-1 size-5 rounded-full bg-white shadow-[0_1px_3px_#0002] [transition:left_0.2s] group-aria-checked:left-[34px]" />
+            <i className={marketingClassNames("absolute top-1 left-1 size-5 rounded-full bg-white shadow-[0_1px_3px_#0002] [transition:left_0.2s] group-aria-checked:left-[34px]")} />
             <span>{person.employeeEnabled ? 'ON' : 'OFF'}</span>
           </button>
         ) : (
           <Pill>{person.role === 'leader' ? '팀장' : '팀원'}</Pill>
         )}
         {mode === 'administrators' && person.employeeEnabled && (
-          <small className="mt-[7px] block text-[11px] text-[#7d7885]">
+          <small className={marketingClassNames("mt-[7px] block text-[11px] text-[#7d7885]")}>
             {person.employeeRole === 'leader' ? '팀장' : '팀원'}{' '}
             <button
-              className="ml-1.5 text-primary underline"
+              className={marketingClassNames("ml-1.5 text-primary underline")}
               onClick={() => onEdit('role')}
             >
               설정
@@ -81,8 +83,8 @@ export function RosterRow({
           </small>
         )}
       </td>
-      <td className={rosterCell}>
-        <div className="flex min-w-[100px] flex-wrap gap-[5px]">
+      <td className={marketingClassNames(rosterCell)}>
+        <div className={marketingClassNames("flex min-w-[100px] flex-wrap gap-[5px]")}>
           {mode !== 'administrators' || person.employeeEnabled ? (
             person.spaceIds?.length ? (
               person.spaceIds.map((id) => (
@@ -98,8 +100,8 @@ export function RosterRow({
           )}
         </div>
       </td>
-      <td className={rosterCell}>
-        <div className="flex gap-1.5 whitespace-nowrap">
+      <td className={marketingClassNames(rosterCell)}>
+        <div className={marketingClassNames("flex gap-1.5 whitespace-nowrap")}>
           {mode === 'employees' && (
             <>
               <Button
@@ -136,7 +138,7 @@ export function RosterRow({
 
 function SpaceBadge({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded-md border border-[#efedf3] bg-[#f7f6f9] px-[7px] py-1 text-[11px] text-[#6e6b79]">
+    <span className={marketingClassNames("rounded-md border border-[#efedf3] bg-[#f7f6f9] px-[7px] py-1 text-[11px] text-[#6e6b79]")}>
       {children}
     </span>
   );

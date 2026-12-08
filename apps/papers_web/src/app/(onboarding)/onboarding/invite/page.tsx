@@ -3,10 +3,10 @@ import { useState, useSyncExternalStore } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Onboarding } from '../Onboarding';
 import { Button, OptionSelect } from '@/components/ui';
-import { save } from '@/features/workspace/model/fixtures';
+import { save } from '@/features/workspace/__fixtures__/fixtures';
 import { readSpace } from '@/features/spaces/utils/spacePreview';
 import { useSession } from '@/features/auth/api/session';
-import { subscribe } from '@/features/workspace/model/useStored';
+import { subscribe } from '@/features/workspace/hooks/useStored';
 import { api } from '@/lib/api/client';
 type Invitation = { email: string; url: string };
 export default function InvitePage() {

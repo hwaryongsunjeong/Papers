@@ -15,8 +15,8 @@ import {
   departmentName,
   roleName,
   type Role,
-} from '../model/identity';
-import { usePreviewIdentity } from '../model/usePreviewIdentity';
+} from '@/features/department/utils/identity';
+import { usePreviewIdentity } from '@/features/department/hooks/usePreviewIdentity';
 
 const roles: readonly Role[] = ['STAFF', 'LEAD', 'CEO'];
 

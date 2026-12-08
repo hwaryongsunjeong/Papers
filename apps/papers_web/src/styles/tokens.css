@@ -5,7 +5,6 @@
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import 'tw-animate-css';
 @source '../../node_modules/@blocknote/shadcn';
-@import './public.css';
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -719,7 +718,7 @@ a[href] {
   cursor: pointer;
 }
 
-/* catalog: external/document boundary selectors. */
+/* Shared input focus baseline. */
 label:has(> svg):has(> input:focus-visible) {
   outline: 2px solid #bda0a7;
   outline-offset: 2px;
@@ -740,24 +739,5 @@ label:has(> svg) > input:focus {
 }
 
 /* search: external/document boundary selectors. */
-[data-app-main]:has( > [data-workspace]:is([data-view='통합 검색'], [data-view='알림']) ) {
-  padding: 0;
-}
-[data-workspace]:is([data-view='통합 검색'], [data-view='알림']) {
-  padding: 24px 36px 40px;
-}
-[data-workspace]:is([data-view='통합 검색'], [data-view='알림']) > h1 {
-  display: none;
-}
-[data-workspace]:is([data-view='통합 검색'], [data-view='알림']) button:focus-visible {
-  outline: 2px solid #18181b;
-  outline-offset: 2px;
-}
-[data-workspace]:is([data-view='통합 검색'], [data-view='알림']) a:focus-visible {
-  outline: 2px solid #18181b;
-  outline-offset: 2px;
-}
 
 /* assistant: external/document boundary selectors. */
-@media (min-width: 1001px) {
-}

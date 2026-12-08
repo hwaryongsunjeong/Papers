@@ -2,8 +2,8 @@
 import { Button } from '@/components/ui';
 import { readDocumentComments } from '../api/documents';
 import { useServerComments } from '../hooks/useServerComments';
-import { inputClass } from '@/features/workspace/model/fields';
-import type { ConnectedState } from '@/features/workspace/model/useConnectedWorkspace';
+import { inputClass } from '@/features/workspace/utils/fields';
+import type { ConnectedState } from '@/features/workspace/hooks/useConnectedWorkspace';
 
 /** Server comment thread shared by the document editor, reader and workspace. */
 export function ServerComments({ state }: { state: ConnectedState }) {

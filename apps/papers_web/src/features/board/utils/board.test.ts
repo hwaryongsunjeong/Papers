@@ -5,7 +5,7 @@ import {
   nextDestinations,
   type BoardFiltersValue,
 } from './board';
-import type { ProductData } from '@/features/workspace/model/ProductProvider';
+import type { ProductData } from '@/providers/ProductProvider';
 import type { ServerDocument } from '@/lib/api/client';
 const filters: BoardFiltersValue = {
   query: '',

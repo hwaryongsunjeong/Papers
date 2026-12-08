@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 import { useApiMutation } from '@/lib/api/use-api-mutation';
 import { toast } from '@/store/toast-store';
 import { BoardMoveError, moveDocument } from '../api/move';

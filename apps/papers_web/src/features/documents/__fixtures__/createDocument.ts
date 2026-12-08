@@ -2,7 +2,7 @@ import { findTemplate } from '@/features/catalog/utils/templateCatalog';
 import { blockContent, documentContent, legacyBlocks } from '@/features/editor/utils/editorContent';
 import { customTemplate, libraryContent, type CustomTemplate } from '@/features/catalog/utils/customTemplates';
 import { seedDocuments } from '@/features/documents/utils/documentCatalog';
-import { deliveredDocs, defaultBody, documentBodies, improvementComments, load } from '@/features/workspace/model/fixtures';
+import { deliveredDocs, defaultBody, documentBodies, improvementComments, load } from '@/features/workspace/__fixtures__/fixtures';
 import type { Doc } from '../utils/document';
 export function createDocument(
   space: string,

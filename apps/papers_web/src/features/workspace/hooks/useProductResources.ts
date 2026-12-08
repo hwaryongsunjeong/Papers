@@ -1,30 +1,10 @@
 'use client';
-import {
-  useQueries,
-  useQuery,
-  type UseQueryResult,
-} from '@tanstack/react-query';
-import {
-  api,
-  ApiError,
-  type Account,
-  type CatalogItem,
-  type Member,
-  type ServerDocument,
-  type Service,
-} from '@/lib/api/client';
+import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { api, ApiError, type Account, type CatalogItem, type Member, type ServerDocument, type Service } from '@/lib/api/client';
 import { apiKey } from '@/lib/api/query-client';
 import { readAllPages } from '@/lib/api/pagination';
-import type {
-  Profile,
-  SpaceSettings,
-} from '@/features/account/utils/settingsModel';
-import type {
-  Preferences,
-  ProductSpace,
-  ServerEvent,
-  ServerNotification,
-} from './ProductProvider';
+import type { Profile, SpaceSettings } from '@/features/account/utils/settingsModel';
+import type { Preferences, ProductSpace, ServerEvent, ServerNotification } from '@/providers/ProductProvider';
 
 // Retain last successful data only on transport/server failures, never after
 // access revocation. A denied secondary resource must not unmount the editor.

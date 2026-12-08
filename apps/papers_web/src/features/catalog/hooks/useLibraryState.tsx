@@ -2,16 +2,16 @@
 import { useApiMutation } from '@/lib/api/use-api-mutation';
 import { saveCatalogItem, deleteCatalogItem } from '../api/catalog';
 
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 
 import { findIndustryTemplate } from '@/features/catalog/utils/industryTemplates';
 
-import { useStored } from '@/features/workspace/model/useStored';
+import { useStored } from '@/features/workspace/hooks/useStored';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { findTemplate, templateId, templateSearchText } from '@/features/catalog/utils/templateCatalog';
-import { blockGroups, blockSamples, blocks, templateCatalog } from '@/features/workspace/model/fixtures';
+import { blockGroups, blockSamples, blocks, templateCatalog } from '@/features/workspace/__fixtures__/fixtures';
 import { useCustomTemplates } from '@/features/catalog/hooks/useCustomTemplates';
 import { customTemplate, libraryContent, type CustomTemplate } from '@/features/catalog/utils/customTemplates';
 

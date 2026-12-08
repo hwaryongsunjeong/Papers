@@ -1,6 +1,6 @@
 'use client';
 
-import type { ConnectedState } from '@/features/workspace/model/useConnectedWorkspace';
+import type { ConnectedState } from '@/features/workspace/hooks/useConnectedWorkspace';
 import type { DocumentSession } from '../utils/documentSession';
 import { useServerDocumentEditor } from '../hooks/useServerDocumentEditor';
 import { ServerDocumentRead } from './ServerDocumentRead';

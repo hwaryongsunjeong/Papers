@@ -6,13 +6,13 @@ import { BarChart3, FileText, LayoutTemplate, Search as SearchIcon, UserRound, X
 import Link from 'next/link';
 
 import { Workspace } from '@/features/workspace/components/UI';
-import { templateCatalog } from '@/features/workspace/model/fixtures';
+import { templateCatalog } from '@/features/workspace/__fixtures__/fixtures';
 
 import { moveGroupFocus } from '@/features/search/utils/discoveryKeyboard';
 import { highlight } from "@/features/search/components/SearchHighlight";
 import { kinds } from "@/features/search/__fixtures__/discovery";
 import type { PreviewSearchState } from '../hooks/usePreviewSearchState';
-export function PreviewSearchSection1(model: PreviewSearchState) {
+export function SearchResults(model: PreviewSearchState) {
  const { initial, router, input, q, setQ, selection, showRecent, setShowRecent, visibleSpaces, nameOfSpace, query, matches, found, recentMatches, changeFilter, submit } = model;
  return (
 <Workspace title="통합 검색">

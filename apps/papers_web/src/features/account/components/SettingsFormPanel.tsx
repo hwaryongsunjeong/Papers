@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui';
 import { AccountTabs } from '@/features/account/components/AccountTabs';
 
-import { inputClass } from '@/features/workspace/model/fields';
+import { inputClass } from '@/features/workspace/utils/fields';
 import { SettingsField, SettingSwitch, ProfileFields, SpaceFields, PasswordFields } from '@/features/account/components/SettingsFields';
 import { type SpaceSettings } from '@/features/account/utils/settingsModel';
 import type { ServerSettingsState } from '../hooks/useServerSettingsState';

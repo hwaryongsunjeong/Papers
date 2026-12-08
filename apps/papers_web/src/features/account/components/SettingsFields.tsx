@@ -5,7 +5,7 @@ import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode 
 import { SpaceColorPicker } from '@/features/spaces/components/SpaceColorPicker';
 import { SpaceAvatarPicker } from '@/components/common/SpaceAvatarPicker';
 import { Switch } from '@/components/ui';
-import { inputClass } from '@/features/workspace/model/fields';
+import { inputClass } from '@/features/workspace/utils/fields';
 import { spaceColors, type Profile, type SpaceSettings, type emptyPasswords } from '@/features/account/utils/settingsModel';
 
 export function SettingsField({

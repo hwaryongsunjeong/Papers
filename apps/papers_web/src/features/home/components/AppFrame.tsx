@@ -1,7 +1,7 @@
 'use client';
 import { LoadingState } from '@/components/common/LoadingState';
 
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 
 import { createContext, useContext, type ComponentProps, type ReactNode } from 'react';
 

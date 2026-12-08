@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { ServerDocumentEditor } from './ServerDocumentEditor';
-import type { ConnectedState } from '@/features/workspace/model/useConnectedWorkspace';
+import type { ConnectedState } from '@/features/workspace/hooks/useConnectedWorkspace';
 import type { ServerDocument } from '@/lib/api/client';
 
 vi.mock('next/dynamic', () => ({ default: () => () => null }));

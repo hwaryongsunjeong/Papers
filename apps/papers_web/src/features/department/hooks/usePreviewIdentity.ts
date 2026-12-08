@@ -1,6 +1,6 @@
 'use client';
-import { useStored } from '@/features/workspace/model/useStored';
-import { normalizeIdentity, type DepartmentKey, type Role } from './identity';
+import { useStored } from '@/features/workspace/hooks/useStored';
+import { normalizeIdentity, type DepartmentKey, type Role } from '@/features/department/utils/identity';
 
 /**
  * 부서·역할 프리뷰 신원. 서버가 없는 화면 단계에서만 쓰며 권한을 대신하지 않는다.

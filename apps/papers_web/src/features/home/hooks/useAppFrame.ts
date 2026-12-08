@@ -2,18 +2,18 @@
 import { useApiMutation } from '@/lib/api/use-api-mutation';
 import { logout as requestLogout } from '@/features/auth/api/logout';
 
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 
 import { useSession } from '@/features/auth/api/session';
 import { usePathname, useRouter } from 'next/navigation';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { useStored } from '@/features/workspace/model/useStored';
+import { useStored } from '@/features/workspace/hooks/useStored';
 
-import { navItems, roleName } from '@/features/department/model/identity';
+import { navItems, roleName } from '@/features/department/utils/identity';
 import { useMediaQuery } from '@/features/home/hooks/use-media-query';
-import { usePreviewIdentity } from '@/features/department/model/usePreviewIdentity';
+import { usePreviewIdentity } from '@/features/department/hooks/usePreviewIdentity';
 
 const compactQuery = '(max-width: 1440px)';
 const previewEmail = { CEO: 'ceo', LEAD: 'lead', STAFF: 'staff' } as const;

@@ -4,7 +4,7 @@ import { homeClassNames } from "@/features/home/components/homeStyles";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Building2, ShieldCheck, Users } from 'lucide-react';
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 export function CompanyNavigation() {
   const product = useProduct(),
     path = usePathname();

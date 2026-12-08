@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { improvementComments } from '@/features/workspace/model/fixtures';
+import { improvementComments } from '@/features/workspace/__fixtures__/fixtures';
 import type { Doc, DocComment } from '@/features/documents/utils/document';
 import type { FormEvent } from 'react';
 export function useDocumentComments({

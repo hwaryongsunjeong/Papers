@@ -1,29 +1,13 @@
 import { useDocumentMutations } from '@/features/documents/hooks/useDocumentMutations';
 import { documentQuery, readDocumentComments, readDocumentHistory } from '@/features/documents/api/documents';
-import {
-  useWorkspaceDrafts,
-  type UncertainComment,
-} from '@/providers/DraftProvider';
+import { useWorkspaceDrafts, type UncertainComment } from '@/providers/DraftProvider';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSession, refreshSession } from '@/features/auth/api/session';
 import { readAllPages } from '@/lib/api/pagination';
 import { readApi, clearPrivateQueries } from '@/lib/api/query-client';
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type SetStateAction,
-} from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type SetStateAction } from 'react';
 import type { EditorActions } from '@/features/editor/components/RichEditor';
-import {
-  ApiError,
-  type Space,
-  type ServerDocument,
-  type CatalogItem,
-  type Member,
-} from '@/lib/api/client';
+import { ApiError, type Space, type ServerDocument, type CatalogItem, type Member } from '@/lib/api/client';
 export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
   const session = useSession();
   const account = session.account;

@@ -1,17 +1,17 @@
 'use client';
 import { searchClassNames } from "@/features/search/components/searchStyles";
 
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 import { ServerNotifications } from '@/features/search/components/ServerDiscovery';
 import { Button } from '@/components/ui';
 import { Bell } from 'lucide-react';
-import { useStored } from '@/features/workspace/model/useStored';
+import { useStored } from '@/features/workspace/hooks/useStored';
 import { Fragment, useState } from 'react';
 import Link from 'next/link';
 
 import { Workspace } from '@/features/workspace/components/UI';
 
-import { initialReadNotifications, notificationCatalog } from '@/features/workspace/model/notificationCatalog';
+import { initialReadNotifications, notificationCatalog } from '@/features/workspace/utils/notificationCatalog';
 import { moveGroupFocus } from '@/features/search/utils/discoveryKeyboard';
 
 import { notificationIcons } from "@/features/search/__fixtures__/discovery";

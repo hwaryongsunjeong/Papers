@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useDocument } from '@/features/documents/hooks/useDocument';
 import { transition } from '@/features/documents/utils/document';
-import { useStored } from '@/features/workspace/model/useStored';
+import { useStored } from '@/features/workspace/hooks/useStored';
 import {
   initialReviewMembers,
   type ReviewMember,

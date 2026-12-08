@@ -3,7 +3,7 @@ import { reusableBlockContent } from '@/features/catalog/utils/reusableBlocks';
 import { industryContent } from '@/features/catalog/utils/industryContent';
 import { findTemplate } from '@/features/catalog/utils/templateCatalog';
 import type { EditorBlock as PartialBlock } from '@/features/editor/components/editorSchema';
-import { blocks, blockSamples, defaultBody } from '@/features/workspace/model/fixtures';
+import { blocks, blockSamples, defaultBody } from '@/features/workspace/__fixtures__/fixtures';
 
 export function blockContent(name: string): PartialBlock[] {
   const reusable = reusableBlockContent(name);

@@ -6,21 +6,12 @@ import { managementClassNames } from "@/components/common/ManagementStyles";
 import { WorkspaceTabs, WorkspaceField } from '@/features/workspace/components/WorkspacePrimitives';
 
 import { useSaveFailed } from '@/store/preview-store';
-import { useProduct } from '@/features/workspace/model/ProductProvider';
-import {
-  Tabs as TabRoot,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from '@/components/ui';
+import { useProduct } from '@/providers/ProductProvider';
+import { Tabs as TabRoot, TabsList, TabsTrigger, TabsContent } from '@/components/ui';
 import { Surface } from '@/features/workspace/components/styles';
 import { ReportAnnouncement } from '@/features/reports/components/ReportAnnouncement';
 import { AppFrame } from '@/features/home/components/AppFrame';
-import {
-  reactions,
-  sampleIds,
-  sampleSpaces,
-} from '@/features/home/__fixtures__/sample';
+import { reactions, sampleIds, sampleSpaces } from '@/features/home/__fixtures__/sample';
 
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';

@@ -1,4 +1,6 @@
 'use client';
+import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+
 import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
 
 import { WorkspaceLibraryHead, WorkspacePanel, WorkspacePrimary, WorkspaceButton, WorkspaceToolbar } from '@/features/workspace/components/WorkspacePrimitives';
@@ -22,19 +24,19 @@ import type { LibraryState } from '../hooks/useLibraryState';
 export function LibraryCollection(model: LibraryState) {
  const { base, template, product, remoteItems, custom, saveItem, draft, setDraft, q, setQ, search, setSearch, tab, setTab, chosen, select, setInitialSelection, starIds, items, nameOf, inTab, filtered, gallery, filters, searchInput, setPageWindow, pageKey, visibleCount, sentinel, toggleStar, choose, newTemplate, tabs } = model;
  return (
-<div className={catalogClassNames("libraryCollection")}>
-          <WorkspaceLibraryHead><div className={catalogClassNames("libraryHead")}>
+<div className={marketingClassNames(catalogClassNames("libraryCollection"))}>
+          <WorkspaceLibraryHead><div className={marketingClassNames(catalogClassNames("libraryHead"))}>
             <p>
               {template
                 ? '양식을 고르면 오른쪽에서 미리 볼 수 있어요'
                 : '블록을 고르면 오른쪽에서 미리 볼 수 있어요'}
             </p>
             <div>
-              <label className={catalogClassNames("librarySearch")}>
+              <label className={marketingClassNames(catalogClassNames("librarySearch"))}>
                 <Search size={16} aria-hidden />
                 <input
                   ref={searchInput}
-                  className={catalogClassNames("border-0 bg-transparent")}
+                  className={marketingClassNames(catalogClassNames("border-0 bg-transparent"))}
                   aria-label="검색"
                   placeholder={template ? '템플릿 이름 검색' : '블록 이름 검색'}
                   value={search}
@@ -75,16 +77,16 @@ export function LibraryCollection(model: LibraryState) {
           )}
           {template && (
             <WorkspacePanel><WorkspaceTemplateBanner><Link
-              className={catalogClassNames("panel templateBanner libraryBanner")}
+              className={marketingClassNames(catalogClassNames("panel templateBanner libraryBanner"))}
               href={base + '/omok'}
             >
               <h2>오목이에게 어떤 글이 필요한지 말해 보세요</h2>
-              <WorkspacePrimary><WorkspaceButton><span className={catalogClassNames("primary button")}>
+              <WorkspacePrimary><WorkspaceButton><span className={marketingClassNames(catalogClassNames("primary button"))}>
                 요청하기 <ArrowRight size={16} />
               </span></WorkspaceButton></WorkspacePrimary>
             </Link></WorkspaceTemplateBanner></WorkspacePanel>
           )}
-          <WorkspaceToolbar><div ref={filters} className={catalogClassNames("toolbar libraryFilters")}>
+          <WorkspaceToolbar><div ref={filters} className={marketingClassNames(catalogClassNames("toolbar libraryFilters"))}>
             <Tabs
               items={tabs}
               value={tab}
@@ -95,17 +97,17 @@ export function LibraryCollection(model: LibraryState) {
               label={(value) => (
                 <>
                   {value === '즐겨찾기' ? '즐겨찾기' : value}{' '}
-                  <span className={catalogClassNames("libraryFilterCount")}>
+                  <span className={marketingClassNames(catalogClassNames("libraryFilterCount"))}>
                     {items.filter((id) => inTab(id, value)).length}
                   </span>
                 </>
               )}
             />
           </div></WorkspaceToolbar>
-          <div className={catalogClassNames("libraryLayout")}>
+          <div className={marketingClassNames(catalogClassNames("libraryLayout"))}>
             <WorkspaceGallery><WorkspaceTemplates><WorkspaceBlocks><div
               ref={gallery}
-              className={catalogClassNames(template ? 'gallery templates' : 'gallery blocks')}
+              className={marketingClassNames(catalogClassNames(template ? 'gallery templates' : 'gallery blocks'))}
             >
               {filtered.slice(0, visibleCount).map((id) => (
                 <GalleryCard
@@ -150,17 +152,17 @@ export function LibraryCollection(model: LibraryState) {
                 visibleCount >= filtered.length && (
                   <WorkspaceNewTemplate><Button
                     variant="outline"
-                    className={catalogClassNames("newTemplate h-full border-dashed shadow-none")}
+                    className={marketingClassNames(catalogClassNames("newTemplate h-full border-dashed shadow-none"))}
                     onClick={newTemplate}
                   >
-                    <span className={catalogClassNames("newTemplateIcon")}>
+                    <span className={marketingClassNames(catalogClassNames("newTemplateIcon"))}>
                       <Plus size={20} />
                     </span>
                     <span>새 템플릿 만들기</span>
                   </Button></WorkspaceNewTemplate>
                 )}
               {!filtered.length && (
-                <div className={catalogClassNames("libraryEmpty")}>
+                <div className={marketingClassNames(catalogClassNames("libraryEmpty"))}>
                   <p>
                     {template ? '맞는 템플릿이 없어요' : '맞는 블록이 없어요'}
                   </p>
@@ -186,7 +188,7 @@ export function LibraryCollection(model: LibraryState) {
             </div></WorkspaceBlocks></WorkspaceTemplates></WorkspaceGallery>
           </div>
           {visibleCount < filtered.length && (
-            <div ref={sentinel} className={catalogClassNames("libraryLoadMore")}>
+            <div ref={sentinel} className={marketingClassNames(catalogClassNames("libraryLoadMore"))}>
               <Button
                 variant="ghost"
                 onClick={() =>

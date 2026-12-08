@@ -4,10 +4,10 @@ import { assistantClassNames } from "@/features/assistant/components/assistantSt
 import { homeClassNames } from "@/features/home/components/homeStyles";
 
 import Link from 'next/link';
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, ArrowUpRight, Search, X } from 'lucide-react';
-import { useStored } from '@/features/workspace/model/useStored';
+import { useStored } from '@/features/workspace/hooks/useStored';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui';
 import { OmokProfileSheet } from '@/features/assistant/components/OmokProfileSheet';
 import { OmokThinking } from '@/features/assistant/components/OmokThinking';

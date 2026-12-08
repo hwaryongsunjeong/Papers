@@ -1,6 +1,6 @@
 'use client';
 
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 import { ServerDocumentPage } from './ServerDocumentPage';
 import { DocumentView } from './DocumentView';
 import { PreviewDocumentEditor } from './PreviewDocumentEditor';

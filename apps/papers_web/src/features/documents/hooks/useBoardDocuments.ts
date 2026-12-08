@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { subscribe } from '@/features/workspace/model/useStored';
+import { subscribe } from '@/features/workspace/hooks/useStored';
 import { seedDocuments, storedDocuments } from '../utils/documentCatalog';
 export function useBoardDocuments(space: string) {
   const rows = new Map(seedDocuments(space).map((doc) => [doc.id, doc]));

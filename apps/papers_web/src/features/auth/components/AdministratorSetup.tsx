@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
 import { ArrowRight, Check } from 'lucide-react';
-import { Onboarding } from '@/app/(onboarding)/onboarding/Onboarding';
+import { Onboarding } from '@/components/common/Onboarding';
 import { useSession } from '@/features/auth/api/session';
 
 import { Button } from '@/components/ui';

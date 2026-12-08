@@ -1,4 +1,4 @@
-import type { ProductData } from '@/features/workspace/model/ProductProvider';
+import type { ProductData } from '@/providers/ProductProvider';
 import type { BoardDocument } from '@/features/documents/utils/documentCatalog';
 import { documents } from '@/features/home/__fixtures__/sample';
 import { boardReference } from '../__fixtures__/boardReference';

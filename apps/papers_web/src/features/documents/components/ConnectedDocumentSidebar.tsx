@@ -3,8 +3,8 @@ import { Tabs } from '@/features/workspace/components/UI';
 import { TemplateThumbnail } from '@/features/catalog/components/TemplateThumbnail';
 import { Button } from '@/components/ui';
 import { documentContent } from '@/features/editor/utils/editorContent';
-import { inputClass } from '@/features/workspace/model/fields';
-import type { ConnectedState } from '@/features/workspace/model/useConnectedWorkspace';
+import { inputClass } from '@/features/workspace/utils/fields';
+import type { ConnectedState } from '@/features/workspace/hooks/useConnectedWorkspace';
 export function ConnectedDocumentSidebar({ state }: { state: ConnectedState }) {
  const { account, members, doc, busy, canEdit, update, editorActions } = state;
  const [sidebar, setSidebar] = useState('문서 정보');

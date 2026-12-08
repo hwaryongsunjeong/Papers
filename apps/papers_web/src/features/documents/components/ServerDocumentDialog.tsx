@@ -1,4 +1,6 @@
 'use client';
+import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+
 import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
 
 import { managementClassNames } from "@/components/common/ManagementStyles";
@@ -14,7 +16,7 @@ export function ServerDocumentDialog(model: ServerEditorState) {
   return (
 
     <WorkspaceDialog
-      className={catalogClassNames(managementClassNames("sm:max-w-[480px]"))}
+      className={marketingClassNames(catalogClassNames(managementClassNames("sm:max-w-[480px]")))}
       title={
         dialog === 'request'
           ? '검토를 요청할까요?'
@@ -32,7 +34,7 @@ export function ServerDocumentDialog(model: ServerEditorState) {
         <p>‘{doc.title || '제목 없음'}’ 문서를 확정 상태로 변경해요.</p>
       )}
       {dialog === 'reject' && (
-        <WorkspaceField><label className={catalogClassNames(managementClassNames("field"))}>
+        <WorkspaceField><label className={marketingClassNames(catalogClassNames(managementClassNames("field")))}>
           반려 사유
           <textarea
             required
@@ -42,7 +44,7 @@ export function ServerDocumentDialog(model: ServerEditorState) {
           />
         </label></WorkspaceField>
       )}
-      <WorkspaceActions><div className={catalogClassNames(managementClassNames("actions"))}>
+      <WorkspaceActions><div className={marketingClassNames(catalogClassNames(managementClassNames("actions")))}>
         <Button
           variant="outline"
           onClick={() => {

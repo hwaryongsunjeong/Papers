@@ -1,9 +1,10 @@
 'use client';
+import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+
 import { useState } from 'react';
 import Link from 'next/link';
 import { Search, ArrowRight } from 'lucide-react';
 import { MarketingShell } from '@/features/marketing/components/MarketingShell';
-import '@/styles/marketing-pages.css';
 const articles = [
   {
     category: '시작하기',
@@ -124,8 +125,8 @@ export function Guide() {
   );
   return (
     <MarketingShell>
-      <section className="guideHero" data-reveal>
-        <span className="marketEyebrow">THE PAPERS FIELD GUIDE</span>
+      <section className={marketingClassNames("guideHero")} data-reveal>
+        <span className={marketingClassNames("marketEyebrow")}>THE PAPERS FIELD GUIDE</span>
         <h1>
           처음의 한 장부터,
           <br />
@@ -135,7 +136,7 @@ export function Guide() {
           지금 필요한 기능부터 알아보세요.
           <br />각 업무 화면의 오른쪽 물음표에서도 사용법을 확인할 수 있어요.
         </p>
-        <label className="guideSearch">
+        <label className={marketingClassNames("guideSearch")}>
           <Search />
           <input
             type="search"
@@ -146,8 +147,8 @@ export function Guide() {
           />
         </label>
       </section>
-      <section className="guideBody">
-        <div className="guideFilters" aria-label="가이드 분류">
+      <section className={marketingClassNames("guideBody")}>
+        <div className={marketingClassNames("guideFilters")} aria-label="가이드 분류">
           {['전체', '시작하기', '문서 작성', '검토·협업', '보고서·검색'].map(
             (c) => (
               <button
@@ -160,9 +161,9 @@ export function Guide() {
             ),
           )}
         </div>
-        <div className="guideGrid">
+        <div className={marketingClassNames("guideGrid")}>
           {visible.map((a) => (
-            <article className="guideCard" key={a.title}>
+            <article className={marketingClassNames("guideCard")} key={a.title}>
               <small>{a.category}</small>
               <h2>{a.title}</h2>
               <p>{a.body}</p>
@@ -174,7 +175,7 @@ export function Guide() {
                   ))}
                 </ol>
               </details>
-              <Link className="marketTextLink" href={a.href}>
+              <Link className={marketingClassNames("marketTextLink")} href={a.href}>
                 {a.cta}
                 <ArrowRight size={15} />
               </Link>
@@ -182,16 +183,16 @@ export function Guide() {
           ))}
         </div>
         {!visible.length && (
-          <p className="guideEmpty">
+          <p className={marketingClassNames("guideEmpty")}>
             검색 결과가 없어요. 다른 단어로 찾아보세요.
           </p>
         )}
-        <div className="guideHelp">
+        <div className={marketingClassNames("guideHelp")}>
           <div>
             <h2>아직 궁금한 점이 있나요?</h2>
             <p>사용 중 어려운 점이나 필요한 기능을 알려주세요.</p>
           </div>
-          <Link href="/contact" className="marketButton">
+          <Link href="/contact" className={marketingClassNames("marketButton")}>
             문의하기 <ArrowRight size={17} />
           </Link>
         </div>

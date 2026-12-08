@@ -5,7 +5,7 @@ import { canWorkInSpace } from '@/features/company/utils/permissions';
 import { api } from '@/lib/api/client';
 import { TemplateEditorDialog } from '@/features/catalog/components/TemplateEditorDialog';
 import type { CustomTemplate } from '@/features/catalog/utils/customTemplates';
-import type { ConnectedState } from '@/features/workspace/model/useConnectedWorkspace';
+import type { ConnectedState } from '@/features/workspace/hooks/useConnectedWorkspace';
 import { LayoutTemplate, Layers, X } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';

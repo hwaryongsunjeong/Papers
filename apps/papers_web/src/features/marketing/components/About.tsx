@@ -1,10 +1,10 @@
+
+import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+
+
 import Link from 'next/link';
 import { ArrowRight, FileText, Users, CheckCheck, Search } from 'lucide-react';
-import {
-  MarketingShell,
-  ProductCapture,
-  PublicCTA,
-} from '@/features/marketing/components/MarketingShell';
+import { MarketingShell, ProductCapture, PublicCTA } from '@/features/marketing/components/MarketingShell';
 const stories: [
   string,
   string,
@@ -59,8 +59,8 @@ const stories: [
 export function About() {
   return (
     <MarketingShell>
-      <section className="aboutHero" data-reveal>
-        <span className="marketEyebrow">MEET PAPERS</span>
+      <section className={marketingClassNames("aboutHero")} data-reveal>
+        <span className={marketingClassNames("marketEyebrow")}>MEET PAPERS</span>
         <h1>
           보고서를 넘어,
           <br />
@@ -71,7 +71,7 @@ export function About() {
           <br />잘 정리된 문서가 팀의 지식이 되고, 다음 결정의 근거가 되도록
           돕습니다.
         </p>
-        <div className="aboutSteps">
+        <div className={marketingClassNames("aboutSteps")}>
           {[
             [FileText, '작성'],
             [CheckCheck, '검토'],
@@ -88,7 +88,7 @@ export function About() {
           })}
         </div>
       </section>
-      <nav className="aboutAnchorNav" aria-label="소개 목차">
+      <nav className={marketingClassNames("aboutAnchorNav")} aria-label="소개 목차">
         {stories.map(([id, n, , label]) => (
           <a href={'#' + id} key={id}>
             {n} {label}
@@ -97,13 +97,13 @@ export function About() {
       </nav>
       {stories.map(([id, n, title, label, body, src, caption, items]) => (
         <section
-          className="aboutStory marketSection"
+          className={marketingClassNames("aboutStory marketSection")}
           id={String(id)}
           key={String(id)}
           data-reveal
         >
           <div>
-            <span className="marketEyebrow">
+            <span className={marketingClassNames("marketEyebrow")}>
               {n} / {label}
             </span>
             <h2>{title}</h2>
@@ -116,15 +116,15 @@ export function About() {
                 </li>
               ))}
             </ul>
-            <Link href="/preview/home" className="marketTextLink">
+            <Link href="/preview/home" className={marketingClassNames("marketTextLink")}>
               제품 화면 둘러보기 <ArrowRight size={16} />
             </Link>
           </div>
           <ProductCapture src={String(src)} label={String(caption)} />
         </section>
       ))}
-      <section className="aboutPrinciples marketSection" data-reveal>
-        <span className="marketEyebrow">OUR PRINCIPLES</span>
+      <section className={marketingClassNames("aboutPrinciples marketSection")} data-reveal>
+        <span className={marketingClassNames("marketEyebrow")}>OUR PRINCIPLES</span>
         <h2>
           작업은 명확하게.
           <br />

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ProductProvider } from './ProductProvider';
+import { ProductProvider } from '@/providers/ProductProvider';
 import { Dashboard } from '@/features/home/components/Dashboard';
 import type { Account } from '@/lib/api/client';
 
@@ -23,7 +23,7 @@ vi.mock('@/features/auth/api/session', () => ({
     refresh: vi.fn(),
   }),
 }));
-vi.mock('./useProductResources', () => ({
+vi.mock('@/features/workspace/hooks/useProductResources', () => ({
   useProductResources: () => ({
     loading: false,
     error: null,

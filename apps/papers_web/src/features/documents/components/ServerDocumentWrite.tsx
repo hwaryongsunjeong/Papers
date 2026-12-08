@@ -1,4 +1,6 @@
 'use client';
+import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+
 import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
 
 import { managementClassNames } from "@/components/common/ManagementStyles";
@@ -36,7 +38,7 @@ export function ServerDocumentWrite(model: ServerEditorState) {
   const back = (className: string) => (
     <button
       type="button"
-      className={catalogClassNames(managementClassNames(className))}
+      className={marketingClassNames(catalogClassNames(managementClassNames(className)))}
      aria-label="목록"
       disabled={busy}
       onClick={leave}
@@ -47,19 +49,19 @@ export function ServerDocumentWrite(model: ServerEditorState) {
   return (
 
     <>
-      <WorkspaceActions><WorkspaceEditorActions><div className={catalogClassNames(managementClassNames("actions editorActions"))}>
+      <WorkspaceActions><WorkspaceEditorActions><div className={marketingClassNames(catalogClassNames(managementClassNames("actions editorActions")))}>
         {back("writeBack cursor-pointer [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:grid [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:place-items-center [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:w-10 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:h-10 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:[flex:0_0_40px] [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:pt-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:pr-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:pb-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:pl-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:mt-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:mr-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:mb-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:ml-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:[border:0] [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:rounded-[12px] [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:bg-muted")}
-        <EditorBreadcrumb><div className={catalogClassNames(managementClassNames("writeBreadcrumb flex-1 min-w-0 [&>span]:shrink-0 [&>strong]:min-w-0 [&>strong]:truncate"))}>
+        <EditorBreadcrumb><div className={marketingClassNames(catalogClassNames(managementClassNames("writeBreadcrumb flex-1 min-w-0 [&>span]:shrink-0 [&>strong]:min-w-0 [&>strong]:truncate")))}>
           <span>보드</span>
           <span>/</span>
           <strong>{doc.title || '새 보고서'}</strong>
         </div></EditorBreadcrumb>
-        <EditorStatus><span className={catalogClassNames(managementClassNames("writeStatus shrink-0"))}>{statusLabel[doc.status]}</span></EditorStatus>
-        <EditorHeaderActions><div className={catalogClassNames(managementClassNames("writeHeaderActions shrink-0"))}>
-          <EditorSaveStatus><span className={catalogClassNames(managementClassNames("writeSaveStatus"))} role="status">
+        <EditorStatus><span className={marketingClassNames(catalogClassNames(managementClassNames("writeStatus shrink-0")))}>{statusLabel[doc.status]}</span></EditorStatus>
+        <EditorHeaderActions><div className={marketingClassNames(catalogClassNames(managementClassNames("writeHeaderActions shrink-0")))}>
+          <EditorSaveStatus><span className={marketingClassNames(catalogClassNames(managementClassNames("writeSaveStatus")))} role="status">
             {busy ? (
               <>
-                <LoaderCircle size={13} className={catalogClassNames(managementClassNames("animate-spin"))} />
+                <LoaderCircle size={13} className={marketingClassNames(catalogClassNames(managementClassNames("animate-spin")))} />
                 처리 중…
               </>
             ) : dirty ? (
@@ -91,16 +93,16 @@ export function ServerDocumentWrite(model: ServerEditorState) {
         </div></EditorHeaderActions>
       </div></WorkspaceEditorActions></WorkspaceActions>
       <ServerDocumentConflict {...model} />
-      <WorkspaceSplit><WorkspaceEditorSplit><div className={catalogClassNames(managementClassNames("split editorSplit"))}>
-        <WorkspaceDocumentStage><div className={catalogClassNames(managementClassNames("documentStage"))}>
+      <WorkspaceSplit><WorkspaceEditorSplit><div className={marketingClassNames(catalogClassNames(managementClassNames("split editorSplit")))}>
+        <WorkspaceDocumentStage><div className={marketingClassNames(catalogClassNames(managementClassNames("documentStage")))}>
           <WorkspaceDocumentToolbar><div id="document-toolbar" /></WorkspaceDocumentToolbar>
-          <WorkspacePaper><article className={catalogClassNames(managementClassNames("paper"))}>
-            <WorkspacePaperMeta><small className={catalogClassNames(managementClassNames("paperMeta"))}>
+          <WorkspacePaper><article className={marketingClassNames(catalogClassNames(managementClassNames("paper")))}>
+            <WorkspacePaperMeta><small className={marketingClassNames(catalogClassNames(managementClassNames("paperMeta")))}>
               <span>{templateName}</span>
               {startedAt(doc.createdAt)}
             </small></WorkspacePaperMeta>
-            <WorkspaceField><label className={catalogClassNames(managementClassNames("field"))}>
-              <span className={catalogClassNames(managementClassNames("sr-only"))}>문서 제목</span>
+            <WorkspaceField><label className={marketingClassNames(catalogClassNames(managementClassNames("field")))}>
+              <span className={marketingClassNames(catalogClassNames(managementClassNames("sr-only")))}>문서 제목</span>
               <input
                aria-label="문서 제목"
                 placeholder="제목 없음"
@@ -130,7 +132,7 @@ export function ServerDocumentWrite(model: ServerEditorState) {
           </article></WorkspacePaper>
           <ServerDocumentHistory {...model} />
           {showThread && (
-            <div data-document-comments className={catalogClassNames(managementClassNames("w-[min(820px,calc(100%_-_32px))] mt-4 mx-auto mb-8 py-5 px-6 rounded-[18px] bg-white [&>section]:border-t-0 [&>section]:pt-0 [&_article]:border [&_article]:border-border [&_textarea]:w-full [&_textarea]:min-h-24 [&_textarea]:p-3 [&_textarea]:border [&_textarea]:border-border [&_textarea]:rounded-xl"))}>
+            <div data-document-comments className={marketingClassNames(catalogClassNames(managementClassNames("w-[min(820px,calc(100%_-_32px))] mt-4 mx-auto mb-8 py-5 px-6 rounded-[18px] bg-white [&>section]:border-t-0 [&>section]:pt-0 [&_article]:border [&_article]:border-border [&_textarea]:w-full [&_textarea]:min-h-24 [&_textarea]:p-3 [&_textarea]:border [&_textarea]:border-border [&_textarea]:rounded-xl")))}>
               <ServerComments state={state} />
             </div>
           )}

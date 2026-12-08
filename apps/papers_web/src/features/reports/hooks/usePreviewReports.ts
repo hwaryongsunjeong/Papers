@@ -8,7 +8,7 @@ import { useReadReports } from '@/features/reports/hooks/useReadReports';
 
 import { sampleName, sampleIds, sampleSpaces, reactions } from '@/features/home/__fixtures__/sample';
 
-import { deliveredDocs, save } from '@/features/workspace/model/fixtures';
+import { deliveredDocs, save } from '@/features/workspace/__fixtures__/fixtures';
 import { createDocument } from '@/features/documents/__fixtures__/createDocument';
 import { documentContent, legacyBlocks } from '@/features/editor/utils/editorContent';
 

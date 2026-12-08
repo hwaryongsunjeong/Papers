@@ -1,4 +1,6 @@
 
+import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+
 import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
 import { FavoriteStar } from '@/components/common/FavoriteStar';
 
@@ -6,7 +8,7 @@ import { WorkspaceGalleryCardTile, WorkspacePreview, WorkspaceBlockLabels, Works
 import { WorkspaceCard, WorkspaceChip } from '@/features/workspace/components/WorkspacePrimitives';
 import { TemplateThumbnail } from '@/features/catalog/components/TemplateThumbnail';
 import type { TemplateContent } from '@/features/catalog/utils/customTemplates';
-import { blockSamples, templateCatalog } from '@/features/workspace/model/fixtures';
+import { blockSamples, templateCatalog } from '@/features/workspace/__fixtures__/fixtures';
 import { Button } from '@/components/ui';
 import { Info, FileText, CircleCheck, Quote, TriangleAlert, Check, ChevronRight } from 'lucide-react';
 
@@ -50,18 +52,18 @@ export function GalleryCard({
       : ['#3976a3', '#7354a3', '#38885a', '#b96836'][index] || '#52525b',
     Icon = [Info, FileText, CircleCheck, TriangleAlert][index % 4];
   return (
-    <div className={catalogClassNames("galleryCardWrap")}>
+    <div className={marketingClassNames(catalogClassNames("galleryCardWrap"))}>
       <WorkspaceGalleryCardTile><WorkspaceCard><button
         data-library-id={id ?? name}
-        className={catalogClassNames("card")}
+        className={marketingClassNames(catalogClassNames("card"))}
         onClick={choose}
         aria-pressed={selected}
       >
-        <WorkspacePreview><div className={catalogClassNames("preview")} aria-hidden>
+        <WorkspacePreview><div className={marketingClassNames(catalogClassNames("preview"))} aria-hidden>
           {content ? (
             <TemplateThumbnail content={content} name={name} tone={tone} />
           ) : index === 4 ? (
-            <WorkspaceBlockLabels><div className={catalogClassNames("blockLabels")}>
+            <WorkspaceBlockLabels><div className={marketingClassNames(catalogClassNames("blockLabels"))}>
               {['진행 중', '검토대기', '완료', '반려'].map((label, i) => (
                 <span
                   key={label}
@@ -75,15 +77,15 @@ export function GalleryCard({
               ))}
             </div></WorkspaceBlockLabels>
           ) : index === 5 ? (
-            <WorkspaceBlockTasks><div className={catalogClassNames("blockTasks")}>
+            <WorkspaceBlockTasks><div className={marketingClassNames(catalogClassNames("blockTasks"))}>
               {['점검 공지 초안', 'QA 2차 확인', '리뷰어에게 제출'].map(
                 (name, i) => (
                   <div key={name}>
-                    <span className={catalogClassNames(i === 0 ? 'checked' : '')}>
+                    <span className={marketingClassNames(catalogClassNames(i === 0 ? 'checked' : ''))}>
                       {i === 0 && <Check size={12} />}
                     </span>
                     <span
-                      className={catalogClassNames(i === 0 ? 'line-through text-muted-foreground' : '')}
+                      className={marketingClassNames(catalogClassNames(i === 0 ? 'line-through text-muted-foreground' : ''))}
                     >
                       {name}
                     </span>
@@ -92,11 +94,11 @@ export function GalleryCard({
               )}
             </div></WorkspaceBlockTasks>
           ) : index === 6 ? (
-            <div className={catalogClassNames("miniDecision")}>
+            <div className={marketingClassNames(catalogClassNames("miniDecision"))}>
               <span>결정</span>시즌 패스 가격은 현행 유지
             </div>
           ) : index === 7 ? (
-            <WorkspaceMiniTable><table className={catalogClassNames("miniTable")}>
+            <WorkspaceMiniTable><table className={marketingClassNames(catalogClassNames("miniTable"))}>
               <thead>
                 <tr>
                   <th>항목</th>
@@ -118,7 +120,7 @@ export function GalleryCard({
               </tbody>
             </table></WorkspaceMiniTable>
           ) : index === 8 ? (
-            <WorkspaceMiniColumns><div className={catalogClassNames("miniColumns")}>
+            <WorkspaceMiniColumns><div className={marketingClassNames(catalogClassNames("miniColumns"))}>
               {[0, 1].map((n) => (
                 <div key={n}>
                   <i />
@@ -128,24 +130,24 @@ export function GalleryCard({
               ))}
             </div></WorkspaceMiniColumns>
           ) : index === 9 ? (
-            <div className={catalogClassNames("miniToggle")}>
+            <div className={marketingClassNames(catalogClassNames("miniToggle"))}>
               <ChevronRight size={14} />
               상세 로그 보기
             </div>
           ) : index === 10 ? (
-            <div className={catalogClassNames("miniQuote")}>
+            <div className={marketingClassNames(catalogClassNames("miniQuote"))}>
               <Quote size={14} />
               {blockSamples[index]}
             </div>
           ) : index === 11 ? (
-            <WorkspaceMiniCode><pre className={catalogClassNames("miniCode")}>
+            <WorkspaceMiniCode><pre className={marketingClassNames(catalogClassNames("miniCode"))}>
               {'// 서버 점검 로그'}
               <br />
               status: ok
             </pre></WorkspaceMiniCode>
           ) : (
             <WorkspaceSnippet><div
-              className={catalogClassNames("snippet")}
+              className={marketingClassNames(catalogClassNames("snippet"))}
               style={{
                 color:
                   ['#2b5378', '#6e44e0', '#1f8a45', '#b45317'][index] ?? tone,
@@ -162,7 +164,7 @@ export function GalleryCard({
         <footer>
           {template && (
             <WorkspaceChip><small
-              className={catalogClassNames("chip")}
+              className={marketingClassNames(catalogClassNames("chip"))}
               style={{
                 background: item?.background ?? tone + '14',
                 color: tone,
@@ -192,7 +194,7 @@ export function GalleryCard({
           type="button"
           variant="ghost"
           size="icon"
-          className={catalogClassNames('galleryStar ' + (starred ? 'isStarred' : ''))}
+          className={marketingClassNames(catalogClassNames('galleryStar ' + (starred ? 'isStarred' : '')))}
           aria-label={name + ' 별표'}
           aria-pressed={starred}
           onClick={toggleStar}

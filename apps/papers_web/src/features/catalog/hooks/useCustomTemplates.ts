@@ -1,4 +1,4 @@
-import { useStored } from '@/features/workspace/model/useStored';
+import { useStored } from '@/features/workspace/hooks/useStored';
 import { normalizeTemplates, type CustomTemplate } from '@/features/catalog/utils/customTemplates';
 export function useCustomTemplates(
   space: string,

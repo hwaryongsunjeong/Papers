@@ -1,4 +1,6 @@
 
+import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+
 import { WorkspaceProse, WorkspaceScroll } from '@/features/workspace/components/WorkspacePrimitives';
 import { Fragment } from 'react';
 
@@ -18,7 +20,7 @@ function bodyText(text: string) {
 
 export function DocumentBody({ body }: { body: string }) {
   return (
-    <WorkspaceProse><div className="prose">
+    <WorkspaceProse><div className={marketingClassNames("prose")}>
       {body.split(/\n\s*\n/).map((block, index) => {
         const [heading, ...lines] = block.split('\n');
         if (lines.length && lines.every((line) => line.includes('|'))) {
@@ -28,7 +30,7 @@ export function DocumentBody({ body }: { body: string }) {
           return (
             <section key={index}>
               <h3>{heading}</h3>
-              <WorkspaceScroll><div className="scroll">
+              <WorkspaceScroll><div className={marketingClassNames("scroll")}>
                 <table>
                   <thead>
                     <tr>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   useProduct,
   statusLabel,
-} from '@/features/workspace/model/ProductProvider';
+} from '@/providers/ProductProvider';
 import { useBoardDocuments } from '@/features/documents/hooks/useBoardDocuments';
 import {
   canManageCompany,

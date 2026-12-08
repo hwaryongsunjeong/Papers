@@ -8,7 +8,7 @@ import { ChevronRight } from 'lucide-react';
 import { Switch } from '@/components/ui';
 
 import type { AccountState } from '../hooks/useAccountState';
-export function AccountAccountReportSettings(model: AccountState) {
+export function AccountReportPreferences(model: AccountState) {
  const { space, S, L, notices, language } = model;
  return (
 <div className={managementClassNames("accountReportSettings")}>

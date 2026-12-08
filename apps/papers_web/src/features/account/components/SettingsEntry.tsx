@@ -1,6 +1,6 @@
 'use client';
 import { AppFrame } from '@/features/home/components/AppFrame';
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/features/auth/api/session';
 import { apiKey } from '@/lib/api/query-client';

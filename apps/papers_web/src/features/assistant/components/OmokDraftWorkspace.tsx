@@ -9,7 +9,7 @@ import { omokTemplates } from '@/features/assistant/utils/omokDrafts';
 import { moveGroupFocus } from '@/features/search/utils/discoveryKeyboard';
 
 import type { PreviewOmokState } from '../hooks/usePreviewOmokState';
-export function PreviewOmokOmokWorkspace(model: PreviewOmokState) {
+export function OmokDraftWorkspace(model: PreviewOmokState) {
  const { choice, setChoice, saveError, setSaved, last, busy, draft, selected } = model;
  return (
 <section className={assistantClassNames("omokWorkspace")}>

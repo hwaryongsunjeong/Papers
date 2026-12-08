@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { submitComment } from '@/features/documents/api/submitComment';
 import { ApiError } from '@/lib/api/client';
-import type { ConnectedState } from '@/features/workspace/model/useConnectedWorkspace';
+import type { ConnectedState } from '@/features/workspace/hooks/useConnectedWorkspace';
 import type { FormEvent } from 'react';
 import { useApiMutation } from '@/lib/api/use-api-mutation';
 import type { Comment } from '../schemas/document';

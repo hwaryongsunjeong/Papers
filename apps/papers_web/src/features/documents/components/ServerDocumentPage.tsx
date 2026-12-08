@@ -1,4 +1,6 @@
 'use client';
+import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+
 import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
 
 import { managementClassNames } from "@/components/common/ManagementStyles";
@@ -20,12 +22,12 @@ export function ServerDocumentPage(props: Parameters<typeof useServerDocumentPag
       space={space}
     >
       {state.error && (
-        <EditorSaveError><p className={catalogClassNames(managementClassNames("writeSaveError"))} role="alert">
+        <EditorSaveError><p className={marketingClassNames(catalogClassNames(managementClassNames("writeSaveError")))} role="alert">
           {state.error}
         </p></EditorSaveError>
       )}
       {state.restored && (
-        <p className={catalogClassNames(managementClassNames("mt-3 mx-5 mb-0 text-muted-foreground"))} role="status">
+        <p className={marketingClassNames(catalogClassNames(managementClassNames("mt-3 mx-5 mb-0 text-muted-foreground")))} role="status">
           미저장 문서 초안을 복원했어요.
         </p>
       )}
@@ -33,24 +35,24 @@ export function ServerDocumentPage(props: Parameters<typeof useServerDocumentPag
         <ServerDocumentEditor key={state.doc.id} state={state} onBack={back} />
       ) : (
         <>
-          <WorkspaceActions><WorkspaceEditorActions><div className={catalogClassNames(managementClassNames("actions editorActions"))}>
+          <WorkspaceActions><WorkspaceEditorActions><div className={marketingClassNames(catalogClassNames(managementClassNames("actions editorActions")))}>
             <EditorBack><button
               type="button"
-              className={catalogClassNames(managementClassNames("writeBack"))}
+              className={marketingClassNames(catalogClassNames(managementClassNames("writeBack")))}
              aria-label="보드로 돌아가기"
               onClick={back}
             >
               <ChevronLeft size={18} />
             </button></EditorBack>
-            <EditorBreadcrumb><div className={catalogClassNames(managementClassNames("writeBreadcrumb flex-1 min-w-0 [&>span]:shrink-0 [&>strong]:min-w-0 [&>strong]:truncate"))}>
+            <EditorBreadcrumb><div className={marketingClassNames(catalogClassNames(managementClassNames("writeBreadcrumb flex-1 min-w-0 [&>span]:shrink-0 [&>strong]:min-w-0 [&>strong]:truncate")))}>
               <span>보드</span>
               <span>/</span>
               <strong>{id === 'new' ? '새 보고서' : '문서'}</strong>
             </div></EditorBreadcrumb>
-            <EditorHeaderActions><div className={catalogClassNames(managementClassNames("writeHeaderActions shrink-0"))} /></EditorHeaderActions>
+            <EditorHeaderActions><div className={marketingClassNames(catalogClassNames(managementClassNames("writeHeaderActions shrink-0")))} /></EditorHeaderActions>
           </div></WorkspaceEditorActions></WorkspaceActions>
-          <div className={catalogClassNames(managementClassNames("flex-1 grid place-items-start justify-items-center py-10 px-4 overflow-auto [&>article]:grid [&>article]:justify-items-center [&>article]:gap-3.5 [&>article]:w-[min(560px,100%)] [&>article]:py-10 [&>article]:px-7 [&>article]:rounded-[22px] [&>article]:text-center [&_p]:text-muted-foreground [&_p]:break-keep [&_p]:m-0 [&_h2]:m-0 [&_.actions]:mt-2.5"))}>
-            <WorkspacePaper><article className={catalogClassNames(managementClassNames("paper"))}>
+          <div className={marketingClassNames(catalogClassNames(managementClassNames("flex-1 grid place-items-start justify-items-center py-10 px-4 overflow-auto [&>article]:grid [&>article]:justify-items-center [&>article]:gap-3.5 [&>article]:w-[min(560px,100%)] [&>article]:py-10 [&>article]:px-7 [&>article]:rounded-[22px] [&>article]:text-center [&_p]:text-muted-foreground [&_p]:break-keep [&_p]:m-0 [&_h2]:m-0 [&_.actions]:mt-2.5")))}>
+            <WorkspacePaper><article className={marketingClassNames(catalogClassNames(managementClassNames("paper")))}>
               <h2>
                 {id === 'new' ? '새 보고서를 시작할까요?' : '문서를 여는 중'}
               </h2>
@@ -67,7 +69,7 @@ export function ServerDocumentPage(props: Parameters<typeof useServerDocumentPag
                   문서를 먼저 확인해 주세요.
                 </p>
               )}
-              <WorkspaceActions><div className={catalogClassNames(managementClassNames("actions"))}>
+              <WorkspaceActions><div className={marketingClassNames(catalogClassNames(managementClassNames("actions")))}>
                 <Button variant="outline" onClick={back}>
                   보드로 돌아가기
                 </Button>
@@ -85,7 +87,7 @@ export function ServerDocumentPage(props: Parameters<typeof useServerDocumentPag
         </>
       )}
       {state.notice && (
-        <EditorToast><p className={catalogClassNames(managementClassNames("writeToast"))} role="status">
+        <EditorToast><p className={marketingClassNames(catalogClassNames(managementClassNames("writeToast")))} role="status">
           {state.notice}
         </p></EditorToast>
       )}

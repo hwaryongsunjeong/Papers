@@ -9,7 +9,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useEditorDraft } from '@/features/editor/hooks/useEditorDraft';
 import { useReadReports } from '@/features/reports/hooks/useReadReports';
-import { useStored } from '@/features/workspace/model/useStored';
+import { useStored } from '@/features/workspace/hooks/useStored';
 import { initialReviewMembers, type ReviewMember } from '@/features/documents/__fixtures__/reviewMembers';
 export function usePreviewDocument({
   base,

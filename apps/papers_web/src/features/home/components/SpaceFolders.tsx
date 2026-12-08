@@ -3,12 +3,12 @@ import { homeClassNames } from "@/features/home/components/homeStyles";
 import { SpaceFolderCard } from './SpaceFolderCard';
 
 import { canManageCompany } from '@/features/company/utils/permissions';
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 import Link from 'next/link';
 
 import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { useStored } from '@/features/workspace/model/useStored';
+import { useStored } from '@/features/workspace/hooks/useStored';
 import type { HomeSpace } from '@/features/home/hooks/useHomeSpaces';
 export function SpaceFolders({
   spaces,

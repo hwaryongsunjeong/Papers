@@ -7,7 +7,7 @@ import { FileText, Blocks } from 'lucide-react';
 
 import { Workspace } from '@/features/workspace/components/UI';
 import { findTemplate } from '@/features/catalog/utils/templateCatalog';
-import { blockGroups, blocks } from '@/features/workspace/model/fixtures';
+import { blockGroups, blocks } from '@/features/workspace/__fixtures__/fixtures';
 
 import { customTemplate, libraryContent } from '@/features/catalog/utils/customTemplates';
 

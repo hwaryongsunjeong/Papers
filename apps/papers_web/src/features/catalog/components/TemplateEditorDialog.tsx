@@ -1,4 +1,6 @@
 
+import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+
 import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
 
 import { managementClassNames } from "@/components/common/ManagementStyles";
@@ -85,17 +87,17 @@ export function TemplateEditorDialog({
             ? '새 블록 만들기'
             : '새 템플릿 만들기'
       }
-      className={catalogClassNames(managementClassNames("templateComposerDialog sm:max-w-[calc(100vw-80px)]"))}
+      className={marketingClassNames(catalogClassNames(managementClassNames("templateComposerDialog sm:max-w-[calc(100vw-80px)]")))}
       wide
       onEscapeKeyDown={deferEscapeToEditor}
     >
-      <div className={catalogClassNames(managementClassNames("templateComposer"))}>
-        <section className={catalogClassNames(managementClassNames("templateComposerEditor"))}>
-          <p className={catalogClassNames(managementClassNames("mb-3 text-sm text-muted-foreground"))}>
+      <div className={marketingClassNames(catalogClassNames(managementClassNames("templateComposer")))}>
+        <section className={marketingClassNames(catalogClassNames(managementClassNames("templateComposerEditor")))}>
+          <p className={marketingClassNames(catalogClassNames(managementClassNames("mb-3 text-sm text-muted-foreground")))}>
             문서에 반복해서 사용할 본문을 작성하세요. / 를 누르면 블록을 추가할
             수 있어요.
           </p>
-          <div ref={editorRoot} className={catalogClassNames(managementClassNames("min-h-56 rounded-xl border-0"))}>
+          <div ref={editorRoot} className={marketingClassNames(catalogClassNames(managementClassNames("min-h-56 rounded-xl border-0")))}>
             <DynamicEditor
               body={draft.body}
               sections={draft.sections}
@@ -108,7 +110,7 @@ export function TemplateEditorDialog({
             />
           </div>
         </section>
-        <aside className={catalogClassNames(managementClassNames("templateComposerMeta"))}>
+        <aside className={marketingClassNames(catalogClassNames(managementClassNames("templateComposerMeta")))}>
           <form
             id={formId}
             onSubmit={async (e) => {
@@ -141,7 +143,7 @@ export function TemplateEditorDialog({
               }
             }}
           >
-            <WorkspaceField><label className={catalogClassNames(managementClassNames("field"))}>
+            <WorkspaceField><label className={marketingClassNames(catalogClassNames(managementClassNames("field")))}>
               양식 이름 *
               <input
                 required
@@ -151,7 +153,7 @@ export function TemplateEditorDialog({
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               />
             </label></WorkspaceField>
-            <WorkspaceField><label className={catalogClassNames(managementClassNames("field"))}>
+            <WorkspaceField><label className={marketingClassNames(catalogClassNames(managementClassNames("field")))}>
               설명
               <textarea
                 rows={2}
@@ -168,7 +170,7 @@ export function TemplateEditorDialog({
             <p role="alert">같은 이름의 템플릿이 있어요.</p>
           )}
           {error && <p role="alert">{error}</p>}
-          <WorkspaceActions><div className={catalogClassNames(managementClassNames("actions mt-auto"))}>
+          <WorkspaceActions><div className={marketingClassNames(catalogClassNames(managementClassNames("actions mt-auto")))}>
             <Button
               type="button"
               variant="outline"

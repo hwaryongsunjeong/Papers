@@ -12,7 +12,7 @@ import { customTemplate } from '@/features/catalog/utils/customTemplates';
 import { findTemplate } from '@/features/catalog/utils/templateCatalog';
 import { EditorSidebar } from '@/features/editor/components/EditorSidebar';
 import { Field } from '@/features/workspace/components/UI';
-import { improvementComments } from '@/features/workspace/model/fixtures';
+import { improvementComments } from '@/features/workspace/__fixtures__/fixtures';
 import type { PreviewDocumentState } from '../hooks/usePreviewDocument';
 export function PreviewDocumentBody(state: PreviewDocumentState) {
   const {

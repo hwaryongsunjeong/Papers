@@ -1,7 +1,7 @@
 'use client';
 
-import { useProduct } from '@/features/workspace/model/ProductProvider';
-import { useStored } from '@/features/workspace/model/useStored';
+import { useProduct } from '@/providers/ProductProvider';
+import { useStored } from '@/features/workspace/hooks/useStored';
 import { calendarSeed } from '../__fixtures__/calendarSeed';
 import { calendarEvents, type CalendarEvent } from '../utils/calendarData';
 

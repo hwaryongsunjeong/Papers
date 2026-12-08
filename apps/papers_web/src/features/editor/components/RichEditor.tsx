@@ -6,7 +6,7 @@ import { filterSuggestionItems, insertOrUpdateBlockForSlashMenu } from '@blockno
 import { BlockNoteView } from '@blocknote/shadcn';
 import { ko } from '@blocknote/core/locales';
 import { editorSchema, type EditorBlock as PartialBlock } from '@/features/editor/components/editorSchema';
-import { blocks, blockGroups } from '@/features/workspace/model/fixtures';
+import { blocks, blockGroups } from '@/features/workspace/__fixtures__/fixtures';
 import { Blocks } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import '@blocknote/shadcn/style.css';

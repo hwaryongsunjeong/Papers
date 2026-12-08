@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useStored } from '@/features/workspace/model/useStored';
+import { useStored } from '@/features/workspace/hooks/useStored';
 
 export function useReadReports(space: string, openedId?: string) {
   const [read, persist] = useStored<string[]>(space + '/read-reports', []);

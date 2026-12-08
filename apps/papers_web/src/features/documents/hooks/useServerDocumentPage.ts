@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useProduct } from '@/features/workspace/model/ProductProvider';
-import { useConnectedWorkspace } from '@/features/workspace/model/useConnectedWorkspace';
+import { useProduct } from '@/providers/ProductProvider';
+import { useConnectedWorkspace } from '@/features/workspace/hooks/useConnectedWorkspace';
 
 export function useServerDocumentPage({
   space,

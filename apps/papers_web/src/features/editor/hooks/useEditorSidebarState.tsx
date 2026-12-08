@@ -2,7 +2,7 @@
 
 import { useState, type SyntheticEvent } from 'react';
 
-import { useStored } from '@/features/workspace/model/useStored';
+import { useStored } from '@/features/workspace/hooks/useStored';
 import { templateCatalog, templateId } from '@/features/catalog/utils/templateCatalog';
 
 import { type CustomTemplate } from '@/features/catalog/utils/customTemplates';

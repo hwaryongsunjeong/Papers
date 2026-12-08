@@ -1,7 +1,7 @@
 'use client';
 import { reportsClassNames } from "@/features/reports/components/reportsStyles";
 
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 import { ServicePending } from '@/features/workspace/components/ServicePending';
 
 import Link from 'next/link';

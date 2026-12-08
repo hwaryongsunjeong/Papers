@@ -4,7 +4,7 @@ import { sessionKey } from '@/lib/api/query-client';
 import { managementClassNames } from "@/components/common/ManagementStyles";
 
 import { writeRawMany } from '@/store/preview-store';
-import { useProduct, roleLabel } from '@/features/workspace/model/ProductProvider';
+import { useProduct, roleLabel } from '@/providers/ProductProvider';
 
 import { api } from '@/lib/api/client';
 import { useSession } from '@/features/auth/api/session';
@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui';
 
-import { useStored } from '@/features/workspace/model/useStored';
+import { useStored } from '@/features/workspace/hooks/useStored';
 
 import { seed } from '@/features/members/__fixtures__/members';
 export function useMembersState({
@@ -27,7 +27,7 @@ export function useMembersState({
   const product = useProduct();
   const session = useSession(false);
   const mutation = useApiMutation({
-    mutationFn: (action: () => Promise<void>) => action(),
+    mutationFn: (action: () => Promise<unknown>) => action(),
     invalidate: () => [sessionKey, ...(product?.account.user ? [['private', product.account.user.id]] : [])],
     errorToast: false,
   });

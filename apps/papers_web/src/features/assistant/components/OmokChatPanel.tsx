@@ -8,7 +8,7 @@ import { ArrowUp, Check, LoaderCircle } from 'lucide-react';
 import { exampleRequest } from '@/features/assistant/utils/omokDrafts';
 
 import type { PreviewOmokState } from '../hooks/usePreviewOmokState';
-export function PreviewOmokOmokChat(model: PreviewOmokState) {
+export function OmokChatPanel(model: PreviewOmokState) {
  const { text, setText, turns, setTurns, step, setStep, input, last, busy, send } = model;
  return (
 <aside className={assistantClassNames("omokChat")}>

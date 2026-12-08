@@ -162,3 +162,24 @@ Papers 웹 기반 공사 이어받기. 먼저 tracks/fullstack/docs/design/2026-
   - 사용자의 지시로 typecheck/lint/test/format/build/브라우저 비교는 실행하지 않았다. CSS 우선순위·반응형·포털·GSAP 정리·일정 저장/삭제·로그아웃 및 기존 테스트의 이전 import/선택자는 추후 검증 대상이다. 커밋·push하지 않았다.
 
 현재 작업 트리가 최신 상태다. §9의 다음 작업 및 CSS 개수는 당시 기록이며 이 절과 §10–11로 갱신된다. 기존 사용자 변경과 미추적 AGENTS/apps/web 파일은 계속 보존한다.
+
+
+## 13. 나머지 도메인 전환·작업별 커밋 (검증 보류)
+
+사용자가 남은 도메인 전환과 작업 단위 커밋을 요청했다. 검증 보류 지시는 유지한다.
+
+- `f675951`: documents/editor/workspace/home의 누적 변경 기준점. 공유 import와 스타일 이동이 연결되어 함께 기록했다.
+- `5896e77`: reports 목록·비교·상세·프리뷰 상태와 reports.css 전환.
+- `b416ca2`: members/account 관리 화면과 management/directory CSS 전환, 연결된 catalog/editor/spaces 화면 분해.
+- `61f94fb`: library CSS, catalog API/Zod/mutation, 공용 FavoriteStar, catalog/editor/spaces 폴더 이동.
+- `e2a9ff1`: 검색·알림·하이라이트·프리뷰 데이터 분리와 discovery CSS 전환.
+- `1589e08`: 오목이 대화·추천 작업 영역·상태 분리와 omok/omok-chat CSS 전환.
+- `e3b329d`: 인증·관리자 등록 분해, auth/administrator-setup CSS 및 GSAP 전환.
+- `35c807a`: 초대장 CSS와 초대 알람 GSAP 전환.
+- 이후 커밋: marketing/public/contact CSS 전환, 공개 셸/소개/요금제/문의 분리, ConnectedWorkspace/Account 추가 분해, workspace/department model 제거 및 ProductProvider를 src/providers로 이동. 로그인·가입·이메일 인증 본문은 auth feature에, 공용 Onboarding은 components/common에 둔다.
+
+src/styles에는 tokens.css만 남긴다. 그 파일에는 디자인 토큰·기본 입력/포커스 규칙·BlockNote와 Driver.js 연동 규칙이 남는다. CSS의 상태/문맥 선택자를 유지하기 위한 의미 클래스와 pb-* 마커, 정적 Tailwind 레시피는 아직 존재한다. 이는 CSS 파일 전환 완료와 별개인 후속 정리 대상이다. 일부 공용 부품은 실제 동작을 공유하고(FavoriteStar/Disclosure/Motion 등), 일부는 레이아웃/스타일만 공유한다. 도메인 사이에서 실제 책임이 같아지는 부품은 계속 common으로 승격한다.
+
+API/Zod/mutation 표준화는 company·documents·catalog 등 일부에 적용했다. 기존 인증/설정/공용 workspace API 전체를 표준화했다고 보지 않는다. 프리뷰/목 데이터와 미연결 서비스 안내는 유지한다.
+
+**검증은 실행하지 않았다.** 이전 단계 통과 기록은 이번 커밋들의 결과가 아니다. 원본 CSS의 layer/important/selector 우선순위, 경계 폭, Portal, 목록/폼 키보드 동작, 저장·삭제·로그아웃, Zod 응답 계약, GSAP 시작·반복·해제와 reduced-motion, 옮긴 테스트 import는 후속 검증 대상이다. 원격 push/PR은 하지 않는다. 루트 claude_message.md 삭제와 미추적 AGENTS/apps/web 파일은 계속 제외한다.
