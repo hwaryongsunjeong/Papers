@@ -54,9 +54,12 @@
      같아지도록 1px 크게 둔다. 임의 폭도 같은 이유로 max-[681px]처럼 +1px로 쓴다. */
   --breakpoint-compact: 1441px;
   --breakpoint-narrow: 701px;
+  --ease-spring: var(--pb-spring);
 }
 
 :root {
+  /* 살짝 튕기는 등장 곡선. Tailwind ease-spring, GSAP springEase(lib/motion)와 같다 */
+  --pb-spring: cubic-bezier(0.22, 1.35, 0.36, 1);
   --pb-font-12: 12px;
   --pb-font-13: 13px;
   --pb-font-14: 14px;
@@ -213,6 +216,9 @@
     animation-duration: 0s !important;
     transition-duration: 0s !important;
   }
+  html:focus-within {
+    scroll-behavior: auto;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes pb-enter {
@@ -241,6 +247,21 @@
       background-color 140ms ease,
       color 140ms ease,
       border-color 140ms ease;
+  }
+  /* button·a가 아닌 버튼 역할 요소(role=button, Button asChild 등)의 전환 */
+  :where(button, [role='button'], a.btn, [data-slot='button']) {
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease,
+      box-shadow 0.25s ease;
+  }
+  /* BlockNote(외부 라이브러리) 팝오버는 클래스를 넣을 수 없어 전역으로 둔다.
+     tw-animate의 enter 키프레임을 쓰고, 값은 DropdownMenuContent와 같다. */
+  [data-slot='popover-content'][data-state='open'] {
+    --tw-enter-opacity: 0;
+    --tw-enter-scale: 0.97;
+    --tw-enter-translate-y: 5px;
+    animation: enter 0.25s var(--pb-spring);
   }
 }
 

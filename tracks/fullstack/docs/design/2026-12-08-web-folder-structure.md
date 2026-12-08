@@ -24,7 +24,7 @@ src/
     motion/             GSAP 공통 애니메이션 훅 (useEnter 등)   ← 팀장 결정
     utils.ts            cn() 등
   providers/            QueryProvider 등
-  styles/               tokens.css만 (motion.css는 GSAP·tw-animate로 옮겨 없앤다)
+  styles/               tokens.css만 (애니메이션은 lib/motion의 GSAP 훅과 tw-animate 유틸리티)
 ```
 
 ## 무엇을 어디에 두는가

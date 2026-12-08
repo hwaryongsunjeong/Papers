@@ -1,6 +1,7 @@
 'use client';
 import Image from 'next/image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { springEase, useEnter } from '@/lib/motion/use-enter';
 import { ImagePlus, ZoomIn, ZoomOut } from 'lucide-react';
 import { cva } from 'class-variance-authority';
 import { Button } from '@/components/ui/button';
@@ -107,19 +108,12 @@ export function SpaceAvatarPicker({
     draw(img, z, { x, y });
   }
   return (
-    // spaceAvatarPicker: management.css·motion.css·페이지 안내(usePageGuide)가 찾는 이름
+    // spaceAvatarPicker: management.css·페이지 안내(usePageGuide)가 찾는 이름
     <div className="spaceAvatarPicker">
       <div className={upload({ density })}>
         <div className={thumbnail({ density })}>
           {value ? (
-            <Image
-              unoptimized
-              width={320}
-              height={320}
-              src={value}
-              alt={label}
-              className="size-full object-cover"
-            />
+            <AvatarImage src={value} alt={label} />
           ) : (
             fallback || <ImagePlus className="text-muted-foreground" />
           )}
@@ -285,5 +279,22 @@ export function SpaceAvatarPicker({
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/** 고른 이미지가 살짝 튕기며 나타난다. */
+function AvatarImage({ src, alt }: { src: string; alt: string }) {
+  const image = useRef<HTMLImageElement>(null);
+  useEnter(image, { scale: 0.97, duration: 0.35, ease: springEase });
+  return (
+    <Image
+      ref={image}
+      unoptimized
+      width={320}
+      height={320}
+      src={src}
+      alt={alt}
+      className="size-full object-cover"
+    />
   );
 }

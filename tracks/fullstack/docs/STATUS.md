@@ -22,7 +22,12 @@
     - 성공 안내가 화면 안 문단에서 토스트로 바뀌었다.
     - 대화상자 뒤 페이지 경고에 쓰기 오류가 함께 뜨던 것을 없앴다.
     - 409는 대화상자를 닫고 토스트로 알린다.
-- 다음: motion.css 해체, 그다음 4단계 Board. push·PR은 아직 하지 않았다. company 도메인의 InvitationInbox·InvitationLetter(invitation.css)는 아직 옮기지 않았다.
+- **motion.css 삭제**
+  - 등장 효과는 GSAP(`lib/motion/use-enter.ts`, `springEase`)로 옮겼다.
+  - Dialog·DropdownMenu 열림 효과는 tw-animate 유틸리티로 옮기고, 원래 값(배율·이동·0.35s/0.25s·스프링)을 그대로 썼다.
+  - 전역 전환, BlockNote 팝오버, reduced-motion 스크롤 규칙은 tokens.css로, `.pageHelpButton`은 PageHelp 컴포넌트로 옮겼다.
+  - 정적 계산 스타일 비교는 차이 0이고, 움직임 허용 상태의 열림 애니메이션 값도 같다.
+- 다음: 4단계 Board. push·PR은 아직 하지 않았다. company 도메인의 InvitationInbox·InvitationLetter(invitation.css)는 아직 옮기지 않았다.
 
 ## 2026-12-07 v7 화면 A묶음: 공통 기반 (`/seq`)
 

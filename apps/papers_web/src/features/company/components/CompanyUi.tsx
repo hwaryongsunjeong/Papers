@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 
 // 회사 관리·회사 만들기·관리자 초대 수락이 같이 쓰는 조각 (company-management.css에서 옮김)
 
-/** 버튼 전환 효과. motion.css(레이어 없음)의 전역 전환보다 앞서야 해서 important로 둔다. */
+/** 버튼 전환 효과. tokens.css(레이어 없음)의 전역 버튼 전환보다 앞서야 해서 important로 둔다. */
 export const buttonTransition =
   '[&_button]:[transition:background-color_0.18s,color_0.18s,border-color_0.18s]!';
 

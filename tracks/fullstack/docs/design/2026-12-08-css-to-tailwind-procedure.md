@@ -8,7 +8,7 @@
 2. **전역 요소 선택자**: `.pb-home-styles-shell button {color: inherit}`, `.pb-workspace-styles-surface button {…}`처럼 셸 안의 모든 요소를 건드리는 components 레이어 규칙이 있다. 예전에는 이 규칙들이 컴포넌트 클래스(0,1,0)를 이겼지만, 유틸리티로 바꾸면 유틸리티가 이긴다. 그래서 놓이는 화면마다 모양이 달라진다. 예전 결과를 cva 변형(예: `OptionSelect`의 `surface`)이나 호출하는 곳의 `className`으로 드러낸다.
 3. **다른 파일의 덮어쓰기**: 한 컴포넌트의 클래스를 다른 화면의 CSS가 후손 선택자로 덮어쓰는 경우가 많다(account-settings → SpaceAvatarPicker, auth.css → 가입 약관 링크). 옮기는 컴포넌트의 클래스 이름을 `src/styles` 전체에서 검색해 모두 찾는다.
 
-4. **motion.css**: 레이어가 없어서, 그 안의 전역 버튼 전환(`:where(button…)`)은 어떤 유틸리티도 이긴다. 예전 CSS(레이어 없음, 명시도 높음)가 덮던 전환은 `!`(important)로 옮긴다(예: `CompanyUi`의 `buttonTransition`).
+4. **전역 전환 규칙**(tokens.css, 레이어 없음): 전역 버튼 전환(`:where(button…)`, `button {transition}`)은 어떤 유틸리티도 이긴다. 예전 CSS(레이어 없음, 명시도 높음)가 덮던 전환은 `!`(important)로 옮긴다(예: `CompanyUi`의 `buttonTransition`).
 
 또 `import`한 전역 CSS는 그 라우트에서 항상 로드된다. 예를 들어 Documents 라우트는 ServerDocumentEditor를 통해 server-document.css를 로드하므로, 이 파일의 규칙이 프리뷰 화면 DocumentView에도 적용된다.
 
@@ -34,6 +34,12 @@
    - 차이가 있으면 계산 스타일을 기준·현재로 비교해 원인 속성을 찾는다.
    - 대화상자·빈 목록·오류 상태처럼 처음 화면에 없는 상태도 직접 열어 비교한다.
 5. **검사와 커밋**: typecheck·lint·test·format을 실행하고(이 공사 한정 예외), 통과하면 CSS 삭제와 함께 커밋한다.
+
+## 모션
+
+- 등장·연출 애니메이션은 GSAP로 하고 `src/lib/motion/`의 공통 훅(`useEnter`)을 쓴다. 움직임 줄이기 설정은 훅이 `gsap.matchMedia`로 처리한다. 클라이언트에서 마운트되는 요소에만 쓴다.
+- Radix 대화상자·메뉴의 열림·닫힘은 tw-animate 유틸리티(`data-[state=open]:zoom-in-94` 등)로 한다. 클래스를 넣을 수 없는 외부 라이브러리(BlockNote 팝오버)만 tokens.css에 전역 규칙으로 둔다.
+- 새 `@keyframes`나 CSS 파일을 만들지 않는다. 곡선은 `ease-spring`(Tailwind)과 `springEase`(GSAP)를 쓴다.
 
 ## 주의
 
