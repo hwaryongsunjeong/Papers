@@ -1,9 +1,9 @@
 'use client';
-import { useLayoutEffect, useRef } from 'react';
-import { gsap } from 'gsap';
-import { LockKeyhole, ArrowUpRight, Cpu } from 'lucide-react';
+import { useModelCardMotion } from '../hooks/useModelCardMotion';
+import { LockKeyhole, ArrowUpRight, Check, FileText } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { demoModels } from '../utils/models';
+
 export function ModelCard({
   index,
   model,
@@ -23,184 +23,173 @@ export function ModelCard({
   completed: boolean;
   onDetails: () => void;
 }) {
-  const card = useRef<HTMLElement>(null);
-  const visual = useRef<HTMLDivElement>(null);
-  const ring = useRef<SVGCircleElement>(null);
-  const number = useRef<SVGTextElement>(null);
-  useLayoutEffect(() => {
-    const media = gsap.matchMedia();
-    media.add('(prefers-reduced-motion: no-preference)', () => {
-      const timeline = gsap.timeline();
-      timeline
-        .fromTo(
-          visual.current,
-          { rotateY: -25, scale: 0.86, opacity: 0.25 },
-          {
-            rotateY: 0,
-            scale: 1,
-            opacity: 1,
-            duration: 0.65,
-            ease: 'back.out(1.6)',
-          },
-        )
-        .fromTo(
-          card.current,
-          { borderColor: '#a9bfc9' },
-          { borderColor: '#e4e6eb', duration: 0.7 },
-          0,
-        );
-    });
-    return () => media.revert();
-  }, [model]);
-  useLayoutEffect(() => {
-    const media = gsap.matchMedia();
-    media.add('(prefers-reduced-motion: no-preference)', () => {
-      if (active)
-        gsap.to(visual.current, {
-          y: -6,
-          duration: 0.7,
-          yoyo: true,
-          repeat: -1,
-          ease: 'sine.inOut',
-        });
-      if (running)
-        gsap.fromTo(
-          card.current,
-          { scale: 1 },
-          { scale: 0.985, duration: 0.3, ease: 'power2.out' },
-        );
-      else gsap.to(card.current, { scale: 1, duration: 0.3 });
-    });
-    return () => media.revert();
-  }, [active, running]);
-  useLayoutEffect(() => {
-    if (score === null || !ring.current || !number.current) return;
-    const value = { score: 0 };
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const tween = gsap.to(value, {
-      score,
-      duration: reduce ? 0 : 1.4,
-      ease: 'power2.out',
-      onUpdate: () => {
-        const n = value.score;
-        ring.current!.style.strokeDashoffset = String(427.26 * (1 - n / 100));
-        ring.current!.style.stroke = `hsl(${n * 1.25} 55% 42%)`;
-        number.current!.textContent = String(Math.round(n));
-      },
-    });
-    return () => {
-      tween.kill();
-    };
-  }, [score]);
+  const { paper, scan, seal, ring, number } = useModelCardMotion({
+    model,
+    index,
+    running,
+    active,
+    score,
+  });
+  const letter = String.fromCharCode(65 + index);
   return (
     <article
-      ref={card}
       data-model-card
-      className={`relative flex min-h-[390px] flex-col items-center overflow-hidden rounded-2xl border bg-white p-6 text-center ${active ? 'border-teal-300 shadow-[0_12px_60px_-30px_#0f766e66]' : 'border-border'}`}
+      className={`flex min-w-0 flex-col overflow-hidden rounded-xl border bg-background transition-colors duration-300 ${active ? 'border-primary/45' : 'border-border'}`}
     >
-      <div className="flex w-full items-center justify-between">
-        <span className="text-xs font-semibold tracking-[.2em] text-muted-foreground">
-          MODEL {String.fromCharCode(65 + index)}
-        </span>
+      <header className="flex items-center justify-between px-5 pb-4 pt-5">
+        <div className="flex items-center gap-2">
+          <span className="grid size-6 place-items-center rounded-md bg-muted text-xs font-semibold">
+            {letter}
+          </span>
+          <span className="text-sm font-semibold">후보 모델</span>
+        </div>
         <span
-          className={`rounded-full px-2 py-1 text-[10px] ${active ? 'bg-teal-50 text-teal-700' : 'bg-muted text-muted-foreground'}`}
+          className={`flex items-center gap-1.5 text-xs ${active ? 'text-primary' : 'text-muted-foreground'}`}
         >
+          {score !== null ? (
+            <Check size={13} />
+          ) : (
+            <span
+              className={`size-1.5 rounded-full ${active ? 'bg-primary' : 'bg-border'}`}
+            />
+          )}{' '}
           {score !== null
             ? '평가 완료'
             : active
               ? '평가 중'
               : running
                 ? '순서 대기'
-                : '준비'}
+                : '선택 완료'}
         </span>
-      </div>
-      <div
-        ref={visual}
-        className="relative my-6 grid size-48 place-items-center"
-        style={{ perspective: 700 }}
-      >
-        {score === null ? (
-          <>
-            <div className="absolute inset-3 rounded-full border border-slate-100" />
-            <div className="absolute inset-7 rotate-45 rounded-[28px] border border-slate-200 bg-gradient-to-br from-slate-50 to-white shadow-[12px_12px_30px_#e9edf2]" />
-            <Cpu
-              size={44}
-              strokeWidth={1}
-              className={
-                active ? 'relative text-teal-600' : 'relative text-slate-400'
-              }
-            />
-          </>
-        ) : (
-          <svg
-            viewBox="0 0 180 180"
-            className="size-48"
-            role="img"
-            aria-label={`모의 점수 ${score}점`}
-          >
-            <circle
-              cx="90"
-              cy="90"
-              r="68"
-              fill="none"
-              stroke="#f0f2f5"
-              strokeWidth="8"
-            />
-            <circle
-              ref={ring}
-              cx="90"
-              cy="90"
-              r="68"
-              fill="none"
-              stroke="#b44"
-              strokeWidth="8"
-              strokeLinecap="round"
-              strokeDasharray="427.26"
-              strokeDashoffset="427.26"
-              transform="rotate(-90 90 90)"
-            />
-            <text
-              ref={number}
-              x="90"
-              y="96"
-              textAnchor="middle"
-              fontSize="43"
-              fontWeight="500"
-              fill="#252935"
+      </header>
+      <div className="relative mx-4 flex h-[196px] items-end justify-center overflow-hidden rounded-lg bg-[#f5f4f2] px-6 pt-6">
+        <div
+          aria-hidden
+          className="absolute bottom-[-8px] h-[172px] w-[82%] max-w-[224px] rotate-[-4deg] rounded-t-md border border-[#e6e3df] bg-[#eeece8]"
+        />
+        <div
+          ref={paper}
+          className="relative flex h-[176px] w-full max-w-[224px] flex-col overflow-hidden rounded-t-md border border-[#e7e3dd] bg-[#fffefa] px-5 pt-5 shadow-[0_4px_14px_#29221a08]"
+        >
+          <div className="flex items-center justify-between border-b border-[#eeebe5] pb-3">
+            <span className="flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-[#8a8176]">
+              <FileText size={12} /> PAPERS LAB
+            </span>
+            <span className="text-[10px] text-[#a29a90]">{letter} / 03</span>
+          </div>
+          {score === null ? (
+            <div className="relative flex-1 pt-5">
+              <span className="block font-serif text-[32px] leading-none text-[#34302b]">
+                {model.split(' · ')[0]}
+              </span>
+              <p className="pt-2 text-xs text-[#9b938a]">
+                {model.split(' · ')[1]}
+              </p>
+              <div className="mt-5 space-y-2" aria-hidden>
+                {[100, 78, 90].map((n) => (
+                  <div
+                    data-paper-line
+                    key={n}
+                    className="h-1 rounded-full bg-[#ebe7e0]"
+                    style={{ width: `${n}%` }}
+                  />
+                ))}
+              </div>
+              <div
+                ref={seal}
+                className={`absolute bottom-4 right-0 grid size-12 -rotate-[10deg] place-items-center rounded-full border border-dashed border-primary/45 bg-[#fffefa] text-primary ${running ? '' : 'invisible'}`}
+              >
+                <LockKeyhole size={17} />
+              </div>
+            </div>
+          ) : (
+            <svg
+              viewBox="0 0 180 156"
+              className="mx-auto h-[123px] w-[144px] max-w-full"
+              role="img"
+              aria-label={`모의 점수 ${score}점`}
             >
-              0
-            </text>
-            <text
-              x="90"
-              y="120"
-              textAnchor="middle"
-              fontSize="10"
-              fill="#8b9099"
-            >
-              DEMO SCORE / 100
-            </text>
-          </svg>
-        )}
+              <circle
+                cx="90"
+                cy="77"
+                r="56"
+                fill="none"
+                stroke="#eeebe5"
+                strokeWidth="5"
+              />
+              <circle
+                ref={ring}
+                cx="90"
+                cy="77"
+                r="56"
+                fill="none"
+                strokeWidth="5"
+                strokeLinecap="round"
+                strokeDasharray="351.86"
+                strokeDashoffset="351.86"
+                transform="rotate(-90 90 77)"
+              />
+              <text
+                ref={number}
+                x="90"
+                y="86"
+                textAnchor="middle"
+                fontSize="38"
+                fontWeight="500"
+                fill="#34302b"
+              >
+                0
+              </text>
+              <text
+                x="90"
+                y="105"
+                textAnchor="middle"
+                fontSize="10"
+                fill="#9b938a"
+              >
+                100점 기준 · 모의 평가
+              </text>
+            </svg>
+          )}
+          {active && score === null && (
+            <div
+              ref={scan}
+              aria-hidden
+              className="pointer-events-none absolute left-0 right-0 top-10 h-8 border-b border-primary/25 bg-gradient-to-b from-transparent to-primary/5"
+            />
+          )}
+        </div>
       </div>
-      <h2 className="text-lg font-semibold">{model.split(' · ')[0]}</h2>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {model.split(' · ')[1]} · 모의 모델
-      </p>
-      <div className="mt-6 w-full">
+      <div className="px-5 pb-5 pt-4">
+        <div className="mb-3 flex items-center justify-between">
+          <span className="text-sm font-semibold">{model.split(' · ')[0]}</span>
+          <span className="text-xs text-muted-foreground">
+            {model.split(' · ')[1]}
+          </span>
+        </div>
         {completed ? (
-          <Button variant="outline" className="w-full" onClick={onDetails}>
+          <Button
+            variant="outline"
+            className="h-10 w-full font-medium shadow-none"
+            onClick={onDetails}
+          >
             자세히 보기 <ArrowUpRight size={15} />
           </Button>
         ) : running ? (
-          <Button variant="outline" disabled className="w-full">
-            <LockKeyhole size={15} /> 모델 잠김
+          <Button
+            variant="outline"
+            disabled
+            className="h-10 w-full bg-muted/50 font-medium shadow-none"
+          >
+            <LockKeyhole size={14} />
+            모델 잠김
           </Button>
         ) : (
           <select
-            aria-label={`모델 ${String.fromCharCode(65 + index)} 선택`}
+            aria-label={`모델 ${letter} 선택`}
             value={model}
             onChange={(e) => onChange(e.target.value)}
-            className="h-11 w-full rounded-xl border border-border bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-slate-200"
+            className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {demoModels.map((m) => (
               <option key={m}>{m}</option>

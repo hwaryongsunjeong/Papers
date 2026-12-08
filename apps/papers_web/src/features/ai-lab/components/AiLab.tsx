@@ -7,7 +7,6 @@ import {
   LockKeyhole,
   RotateCcw,
   ArrowRight,
-  FlaskConical,
 } from 'lucide-react';
 import {
   Button,
@@ -62,51 +61,66 @@ export function AiLab() {
   return (
     <div
       ref={root}
-      className="mx-auto w-full max-w-[1320px] space-y-7 py-5"
+      className="mx-auto flex w-full max-w-[1440px] flex-col gap-5"
       data-workspace
       data-view="AI LAB"
       data-ai-lab
     >
-      <header className="text-center">
-        <span className="mb-4 inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-[10px] font-semibold tracking-[.18em] text-slate-500">
-          <FlaskConical size={13} /> MODEL PLAYGROUND
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="mb-1 text-xs text-muted-foreground">
+            LAB팀 · 모델 비교
+          </p>
+          <h1 className="m-0 pt-1 text-[28px] font-bold tracking-tight leading-tight">
+            AI LAB
+          </h1>
+          <p className="pt-2 text-sm text-muted-foreground">
+            같은 질문으로 비교하고, 바둑이의 다음 모델을 한 장의 보고서로
+            남겨보세요.
+          </p>
+        </div>
+        <span className="mt-1 rounded-md bg-muted px-2.5 py-1 text-xs text-muted-foreground">
+          모의 실험
         </span>
-        <h1 className="text-4xl font-semibold tracking-tight">AI LAB</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          같은 질문, 세 가지 가능성. 바둑이에게 가장 잘 맞는 모델을 찾아보세요.
-        </p>
-        <p className="mt-2 text-xs text-muted-foreground">
-          프리뷰 · 모델과 점수는 시연용이며 파일은 서버로 전송되지 않습니다.
-        </p>
       </header>
-      <div className="grid gap-5 md:grid-cols-3">
-        {lab.models.map((model, i) => (
-          <ModelCard
-            key={i}
-            index={i}
-            model={model}
-            onChange={(value) =>
-              lab.setModels((current) =>
-                current.map((m, j) => (j === i ? value : m)),
-              )
-            }
-            running={running}
-            active={lab.active === i}
-            score={lab.scores[i]}
-            completed={done}
-            onDetails={() => setDetail(i)}
-          />
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-slate-50 px-5 py-4">
-        <p role="status" className="text-sm text-slate-600">
+      <section className="rounded-xl border border-border bg-[#f8f8fa] p-5 max-sm:p-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">
+            비교할 모델 <span className="ml-1 text-muted-foreground">3</span>
+          </h2>
+          <span className="text-xs text-muted-foreground">
+            A → B → C 순서로 평가해요
+          </span>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {lab.models.map((model, i) => (
+            <ModelCard
+              key={i}
+              index={i}
+              model={model}
+              onChange={(value) =>
+                lab.setModels((current) =>
+                  current.map((m, j) => (j === i ? value : m)),
+                )
+              }
+              running={running}
+              active={lab.active === i}
+              score={lab.scores[i]}
+              completed={done}
+              onDetails={() => setDetail(i)}
+            />
+          ))}
+        </div>
+      </section>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+        <p role="status" className="text-sm text-muted-foreground">
           {running
             ? `모델 ${String.fromCharCode(65 + lab.active)} 평가 중 · A → B → C 순서로 진행해요`
             : done
               ? '세 모델의 비교가 끝났어요. 결과를 살펴보고 보고서로 남겨보세요.'
               : '세 모델에 같은 CSV와 평가 옵션을 적용해요.'}
         </p>
-        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
           <label className="flex items-center gap-2">
             초당 요청{' '}
             <select
@@ -114,7 +128,7 @@ export function AiLab() {
               disabled={lab.phase !== 'ready'}
               value={lab.requests}
               onChange={(e) => lab.setRequests(Number(e.target.value))}
-              className="rounded border border-border bg-white px-2 py-1"
+              className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
             >
               {[1, 2, 3, 5].map((n) => (
                 <option key={n}>{n}</option>
@@ -124,6 +138,7 @@ export function AiLab() {
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
+              className="size-3.5 accent-primary"
               disabled={lab.phase !== 'ready'}
               checked={lab.context}
               onChange={(e) => lab.setContext(e.target.checked)}
@@ -132,12 +147,12 @@ export function AiLab() {
           </label>
         </div>
       </div>
-      <div className="flex flex-col gap-4 sm:flex-row">
+      <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center">
         <div className="flex-1">
           {done ? (
             <Button
               variant="outline"
-              className="h-24 w-full rounded-xl border-dashed"
+              className="h-[76px] w-full rounded-xl border-dashed font-medium shadow-none"
               onClick={() => {
                 lab.reset();
                 setReportId(null);
@@ -162,9 +177,9 @@ export function AiLab() {
                 setDrag(false);
                 lab.accept(Array.from(e.dataTransfer.files));
               }}
-              className={`flex min-h-24 w-full items-center justify-center gap-4 rounded-xl border border-dashed px-6 py-5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${drag ? 'border-teal-500 bg-teal-50' : 'border-slate-300 bg-slate-50/50 hover:bg-slate-100'}`}
+              className={`flex min-h-[76px] w-full items-center justify-start gap-3 rounded-xl border border-dashed px-4 py-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${drag ? 'border-primary bg-primary/5' : 'border-border bg-muted/30 hover:bg-muted/60'}`}
             >
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-slate-500">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-background text-muted-foreground">
                 {running ? (
                   <LockKeyhole size={20} />
                 ) : lab.file ? (
@@ -198,7 +213,7 @@ export function AiLab() {
         <Button
           disabled={running || (!done && !lab.file)}
           onClick={done ? report : lab.start}
-          className="h-24 min-w-44 rounded-xl px-7"
+          className="h-11 min-w-36 rounded-xl px-5 text-sm"
         >
           {running ? (
             <>
@@ -216,6 +231,10 @@ export function AiLab() {
           )}
         </Button>
       </div>
+      <p className="text-xs leading-5 text-muted-foreground">
+        프리뷰에서는 시연용 모델과 점수를 사용하며, 첨부 파일은 서버로 전송되지
+        않아요.
+      </p>
       {lab.error && (
         <p role="alert" className="text-sm text-red-600">
           {lab.error}
