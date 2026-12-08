@@ -33,7 +33,7 @@ export function VerifyEmailPage() {
   }, [verification.verified, router]);
   return (
     <Layout>
-      <Panel className={authClassNames("pb-verify-email-page-art")}>
+      <Panel className={authClassNames("verifyEmailPageArt")}>
         <h2>
           반가운 시작,
           <br />
@@ -42,32 +42,32 @@ export function VerifyEmailPage() {
         <p>함께 쓰고, 나누고, 더 나은 일을 만들어요.</p>
       </Panel>
       <Right>
-        <Motion preset="otpEnter"><div className={authClassNames("pb-otp-page")}>
-          <Link href="/signup" className={authClassNames("pb-otp-back")}>
+        <Motion preset="otpEnter"><div className={authClassNames("otpPage")}>
+          <Link href="/signup" className={authClassNames("otpBack")}>
             <ArrowLeft size={17} aria-hidden /> 회원가입
           </Link>
-          <div className={authClassNames("pb-otp-symbol")} aria-hidden="true">
+          <div className={authClassNames("otpSymbol")} aria-hidden="true">
             <span
-              className={authClassNames("pb-otp-envelope")}
+              className={authClassNames("otpEnvelope")}
               data-hidden={verification.verified}
             >
               <Mail size={28} strokeWidth={1.5} />
             </span>
             <Motion preset="otpBounce" enabled={verification.verified}><svg
-              className={authClassNames("pb-otp-success")}
+              className={authClassNames("otpSuccess")}
               data-complete={verification.verified}
               viewBox="0 0 64 64"
               fill="none"
             >
               <Motion preset="otpCircle" enabled={verification.verified}><circle
-                className={authClassNames("pb-otp-circle")}
+                className={authClassNames("otpCircle")}
                 cx="32"
                 cy="32"
                 r="27"
                 pathLength="1"
               /></Motion>
               <Motion preset="otpCheck" enabled={verification.verified}><path
-                className={authClassNames("pb-otp-check")}
+                className={"pb-otp-check"}
                 d="m20 32 8 8 16-17"
                 pathLength="1"
               /></Motion>

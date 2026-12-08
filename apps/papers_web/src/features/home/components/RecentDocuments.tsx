@@ -15,7 +15,7 @@ import type { DashboardState } from '../hooks/useDashboard';
 export function RecentDocuments(model: DashboardState) {
   const { product, setPicker, recent, noCompany, managementOnly, awaitingSpace } = model;
   return (
-          <section className={assistantClassNames(homeClassNames("homeV3Recent"))}>
+          <section className={homeClassNames("homeV3Recent")}>
             <h2>최근 문서</h2>
             {recent.length ? (
               <div>
@@ -54,7 +54,7 @@ export function RecentDocuments(model: DashboardState) {
                 })}
               </div>
             ) : (
-              <div className={assistantClassNames(homeClassNames("homeV3Empty"))}>
+              <div className={homeClassNames("homeV3Empty")}>
                 <span className={assistantClassNames(homeClassNames("omokAvatar"))} />
                 <h3>
                   {managementOnly

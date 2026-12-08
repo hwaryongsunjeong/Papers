@@ -64,7 +64,7 @@ export function LibraryPreview({
       aria-label={name + ' 미리보기'}
     >
       <div className={catalogClassNames("libraryPreviewNav")}>
-        <WorkspaceChip><span className={catalogClassNames("chip")} style={{ color, background }}>
+        <WorkspaceChip><span className={"chip"} style={{ color, background }}>
           {label}
         </span></WorkspaceChip>
         <div>

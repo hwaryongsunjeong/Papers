@@ -84,7 +84,7 @@ export function Tabs({
             {...(!children ? { 'aria-controls': undefined } : {})}
             key={t}
             value={t}
-            className={catalogClassNames(managementClassNames("rounded-full px-4 text-sm data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold"))}
+            className={"rounded-full px-4 text-sm data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold"}
           >
             {label?.(t) ?? t}
           </TabsTrigger>
@@ -110,7 +110,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <WorkspaceField><label className={catalogClassNames(managementClassNames("field"))}>
+    <WorkspaceField><label className={managementClassNames("field")}>
       {name}
       {children}
     </label></WorkspaceField>

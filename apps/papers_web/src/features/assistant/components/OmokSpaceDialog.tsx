@@ -28,15 +28,15 @@ export function OmokSpaceDialog({
         if (!v) close();
       }}
       title={spaces.length ? '어떤 부서에서 작업할까요?' : '부서가 없어요!'}
-      className={assistantClassNames(homeClassNames(spaces.length
+      className={homeClassNames(spaces.length
           ? 'omokSpacePicker sm:max-w-[540px]'
-          : 'omokNoSpace sm:max-w-[480px]'))}
+          : 'omokNoSpace sm:max-w-[480px]')}
     >
       {spaces.length ? (
         <>
           <p>고른 부서에 맞춰 오목이가 초안을 만들어 드려요.</p>
           <div
-            className={assistantClassNames(homeClassNames("omokSpaceOptions"))}
+            className={homeClassNames("omokSpaceOptions")}
             role="radiogroup"
             aria-label="작업할 부서"
           >

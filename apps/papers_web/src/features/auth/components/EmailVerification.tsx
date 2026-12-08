@@ -53,7 +53,7 @@ function CodeDigits({
   }
   return (
     <Motion preset="shake" enabled={failed && !v.verified}><div
-      className={authClassNames("pb-otp-digits")}
+      className={authClassNames("otpDigits")}
       data-invalid={failed && !v.verified}
       data-verified={v.verified}
       role="group"
@@ -118,23 +118,23 @@ export function EmailVerification({
   const pending = v.proof?.state === 'pending';
   return (
     <section
-      className={authClassNames("pb-otp-form")}
+      className={authClassNames("otpForm")}
       aria-label="이메일 인증"
       aria-busy={v.busy}
     >
       {(pending || v.verified) && (
         <CodeDigits key={v.proof?.challengeId} verification={v} />
       )}
-      <div id="otp-feedback" className={authClassNames("pb-otp-feedback")} aria-live="polite">
+      <div id="otp-feedback" className={authClassNames("otpFeedback")} aria-live="polite">
         {v.verified ? (
-          <span className={authClassNames("pb-otp-confirmed")}>이메일 인증 완료</span>
+          <span className={authClassNames("otpConfirmed")}>이메일 인증 완료</span>
         ) : v.error ? (
           <span role="alert">
             {v.duplicate ? '이미 가입한 이메일이에요.' : v.error}
           </span>
         ) : v.busy ? (
-          <span className={authClassNames("pb-otp-checking")}>
-            <LoaderCircle size={14} className={authClassNames("animate-spin")} aria-hidden /> 확인
+          <span className={authClassNames("otpChecking")}>
+            <LoaderCircle size={14} className={"animate-spin"} aria-hidden /> 확인
             중
           </span>
         ) : pending && v.seconds <= 0 ? (
@@ -147,7 +147,7 @@ export function EmailVerification({
         ) : null}
       </div>
       {!v.verified && (
-        <div className={authClassNames("pb-otp-actions")}>
+        <div className={authClassNames("otpActions")}>
           <button
             type="button"
             disabled={
@@ -174,7 +174,7 @@ export function EmailVerification({
       )}
       {!v.verified && v.proof?.delivery === 'local' && (
         <a
-          className={authClassNames("pb-otp-local")}
+          className={authClassNames("otpLocal")}
           href="http://127.0.0.1:4030"
           target="_blank"
           rel="noreferrer"

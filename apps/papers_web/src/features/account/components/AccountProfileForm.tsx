@@ -74,7 +74,7 @@ export function AccountProfileForm(model: AccountState) {
                         }}
                       />
                       {errors.name && (
-                        <small className={marketingClassNames(catalogClassNames(managementClassNames("managementError")))}>{errors.name}</small>
+                        <small className={managementClassNames("managementError")}>{errors.name}</small>
                       )}
                     </Field>
                     {profile ? (
@@ -85,9 +85,9 @@ export function AccountProfileForm(model: AccountState) {
                             onChange={(e) => setJob(e.target.value)}
                           />
                         </Field>
-                        <div className={marketingClassNames(catalogClassNames(managementClassNames("accountEmail")))}>
+                        <div className={managementClassNames("accountEmail")}>
                           <Field name="이메일">
-                            <span className={marketingClassNames(catalogClassNames(managementClassNames("accountLockedInput")))}>
+                            <span className={managementClassNames("accountLockedInput")}>
                               <LockKeyhole size={14} />
                               <input readOnly value="seungyeol@raongames.io" />
                             </span>
@@ -111,7 +111,7 @@ export function AccountProfileForm(model: AccountState) {
                   </>
                 ) : tab === '보안' ? (
                   <>
-                    <p className={marketingClassNames(catalogClassNames(managementClassNames("accountHelp")))}>
+                    <p className={managementClassNames("accountHelp")}>
                       미리보기에서는 입력 규칙만 확인하며 실제 계정 비밀번호는
                       바뀌지 않아요.
                     </p>
@@ -155,7 +155,7 @@ export function AccountProfileForm(model: AccountState) {
                           {errors[field] && (
                             <small
                               id={'security-' + field + '-error'}
-                              className={marketingClassNames(catalogClassNames(managementClassNames("managementError")))}
+                              className={managementClassNames("managementError")}
                             >
                               {errors[field]}
                             </small>
@@ -165,7 +165,7 @@ export function AccountProfileForm(model: AccountState) {
                     )}
                   </>
                 ) : tab === '알림' ? (
-                  <div className={marketingClassNames(catalogClassNames(managementClassNames("accountSwitches")))}>
+                  <div className={managementClassNames("accountSwitches")}>
                     {['문서 상태 변경', '보고서 도착', '코멘트'].map(
                       (label, i) => (
                         <label key={label}>
@@ -208,7 +208,7 @@ export function AccountProfileForm(model: AccountState) {
                   <AccountReportPreferences {...model} />
                 )}
                 {saveError && (
-                  <p className={marketingClassNames(catalogClassNames(managementClassNames("managementError")))} role="alert">
+                  <p className={managementClassNames("managementError")} role="alert">
                     {saveError}
                   </p>
                 )}

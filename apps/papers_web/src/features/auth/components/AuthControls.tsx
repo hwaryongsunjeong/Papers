@@ -81,7 +81,7 @@ export function AuthLeaveDialog({
         <DialogDescription>
           저장하지 않은 회사 정보는 사라져요.
         </DialogDescription>
-        <div className={authClassNames("flex justify-end gap-2")}>
+        <div className={"flex justify-end gap-2"}>
           <Button
             type="button"
             variant="outline"

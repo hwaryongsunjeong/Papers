@@ -22,12 +22,12 @@ export function ServerDocumentPage(props: Parameters<typeof useServerDocumentPag
       space={space}
     >
       {state.error && (
-        <EditorSaveError><p className={marketingClassNames(catalogClassNames(managementClassNames("writeSaveError")))} role="alert">
+        <EditorSaveError><p className={"writeSaveError"} role="alert">
           {state.error}
         </p></EditorSaveError>
       )}
       {state.restored && (
-        <p className={marketingClassNames(catalogClassNames(managementClassNames("mt-3 mx-5 mb-0 text-muted-foreground")))} role="status">
+        <p className={"mt-3 mx-5 mb-0 text-muted-foreground"} role="status">
           미저장 문서 초안을 복원했어요.
         </p>
       )}
@@ -38,21 +38,21 @@ export function ServerDocumentPage(props: Parameters<typeof useServerDocumentPag
           <WorkspaceActions><WorkspaceEditorActions><div className={marketingClassNames(catalogClassNames(managementClassNames("actions editorActions")))}>
             <EditorBack><button
               type="button"
-              className={marketingClassNames(catalogClassNames(managementClassNames("writeBack")))}
+              className={"writeBack"}
              aria-label="보드로 돌아가기"
               onClick={back}
             >
               <ChevronLeft size={18} />
             </button></EditorBack>
-            <EditorBreadcrumb><div className={marketingClassNames(catalogClassNames(managementClassNames("writeBreadcrumb flex-1 min-w-0 [&>span]:shrink-0 [&>strong]:min-w-0 [&>strong]:truncate")))}>
+            <EditorBreadcrumb><div className={"writeBreadcrumb flex-1 min-w-0 [&>span]:shrink-0 [&>strong]:min-w-0 [&>strong]:truncate"}>
               <span>보드</span>
               <span>/</span>
               <strong>{id === 'new' ? '새 보고서' : '문서'}</strong>
             </div></EditorBreadcrumb>
-            <EditorHeaderActions><div className={marketingClassNames(catalogClassNames(managementClassNames("writeHeaderActions shrink-0")))} /></EditorHeaderActions>
+            <EditorHeaderActions><div className={"writeHeaderActions shrink-0"} /></EditorHeaderActions>
           </div></WorkspaceEditorActions></WorkspaceActions>
-          <div className={marketingClassNames(catalogClassNames(managementClassNames("flex-1 grid place-items-start justify-items-center py-10 px-4 overflow-auto [&>article]:grid [&>article]:justify-items-center [&>article]:gap-3.5 [&>article]:w-[min(560px,100%)] [&>article]:py-10 [&>article]:px-7 [&>article]:rounded-[22px] [&>article]:text-center [&_p]:text-muted-foreground [&_p]:break-keep [&_p]:m-0 [&_h2]:m-0 [&_.actions]:mt-2.5")))}>
-            <WorkspacePaper><article className={marketingClassNames(catalogClassNames(managementClassNames("paper")))}>
+          <div className={"flex-1 grid place-items-start justify-items-center py-10 px-4 overflow-auto [&>article]:grid [&>article]:justify-items-center [&>article]:gap-3.5 [&>article]:w-[min(560px,100%)] [&>article]:py-10 [&>article]:px-7 [&>article]:rounded-[22px] [&>article]:text-center [&_p]:text-muted-foreground [&_p]:break-keep [&_p]:m-0 [&_h2]:m-0 [&_.actions]:mt-2.5"}>
+            <WorkspacePaper><article className={"paper"}>
               <h2>
                 {id === 'new' ? '새 보고서를 시작할까요?' : '문서를 여는 중'}
               </h2>
@@ -87,7 +87,7 @@ export function ServerDocumentPage(props: Parameters<typeof useServerDocumentPag
         </>
       )}
       {state.notice && (
-        <EditorToast><p className={marketingClassNames(catalogClassNames(managementClassNames("writeToast")))} role="status">
+        <EditorToast><p className={"writeToast"} role="status">
           {state.notice}
         </p></EditorToast>
       )}

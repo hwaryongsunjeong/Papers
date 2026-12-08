@@ -36,7 +36,7 @@ export function ShellProfileMenu(model: AppFrameState) {
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
-              className={homeClassNames("pb-shell-menu profileMenu min-w-[220px] rounded-xl border-[#454149] bg-[#2b282f] p-1.5 text-[#f4f1f4]")}
+              className={homeClassNames("shellMenu profileMenu min-w-[220px] rounded-xl border-[#454149] bg-[#2b282f] p-1.5 text-[#f4f1f4]")}
               side="top"
               align="start"
               sideOffset={12}

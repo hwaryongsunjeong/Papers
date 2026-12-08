@@ -20,7 +20,7 @@ function bodyText(text: string) {
 
 export function DocumentBody({ body }: { body: string }) {
   return (
-    <WorkspaceProse><div className={marketingClassNames("prose")}>
+    <WorkspaceProse><div className={"prose"}>
       {body.split(/\n\s*\n/).map((block, index) => {
         const [heading, ...lines] = block.split('\n');
         if (lines.length && lines.every((line) => line.includes('|'))) {

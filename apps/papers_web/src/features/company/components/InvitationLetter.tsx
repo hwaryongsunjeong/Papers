@@ -194,8 +194,8 @@ export function InvitationLetter({
               <span className={companyClassNames("inviteLine inviteBadge")}>
                 <ShieldCheck size={14} aria-hidden /> 관리자 초대장
               </span>
-              <h2 className={companyClassNames("inviteLine")}>{company}</h2>
-              <p className={companyClassNames("inviteLine")} role="status">
+              <h2 className={"inviteLine"}>{company}</h2>
+              <p className={"inviteLine"} role="status">
                 {accepted
                   ? '이제 함께예요! 팀을 만나러 가볼까요?'
                   : '회사를 함께 운영할 당신을 기다리고 있어요.'}

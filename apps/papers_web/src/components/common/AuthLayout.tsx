@@ -14,7 +14,7 @@ export function Layout({
   return (
     <main
       {...props}
-      className={authClassNames(cn('pb-components-auth-layout-layout', className))}
+      className={authClassNames(cn('authLayout', className))}
     >
       {children}
       <PageHelp />
@@ -25,7 +25,7 @@ export function Panel({ className, ...props }: ComponentProps<'aside'>) {
   return (
     <aside
       {...props}
-      className={authClassNames(cn('pb-components-auth-layout-panel', className))}
+      className={authClassNames(cn('authArt', className))}
     />
   );
 }
@@ -33,7 +33,7 @@ export function Right({ className, ...props }: ComponentProps<'section'>) {
   return (
     <section
       {...props}
-      className={authClassNames(cn('pb-components-auth-layout-right', className))}
+      className={authClassNames(cn('authContent', className))}
     />
   );
 }

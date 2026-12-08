@@ -11,7 +11,7 @@ import type { AccountState } from '../hooks/useAccountState';
 export function AccountReportPreferences(model: AccountState) {
  const { space, S, L, notices, language } = model;
  return (
-<div className={managementClassNames("accountReportSettings")}>
+<div className={"accountReportSettings"}>
                     <div className={managementClassNames("accountSwitches")}>
                       <label>
                         <span>
@@ -33,7 +33,7 @@ export function AccountReportPreferences(model: AccountState) {
                       disabled={!notices[0]}
                       className={managementClassNames("accountReportChildren")}
                     >
-                      <legend className={managementClassNames("sr-only")}>
+                      <legend className={"sr-only"}>
                         보고서 자동화 세부 설정
                       </legend>
                       <b>리뷰 언어</b>

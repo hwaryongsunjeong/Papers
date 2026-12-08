@@ -4,6 +4,8 @@
 
 ## 2026-12-08 papers_web 기반 공사 (`refactor/fullstack/web-foundation`, 진행 중)
 
+- **마커/중복 레시피 정리:** pb-* 스타일 레시피 키를 역할 이름으로 정리하고 문맥 의존성이 없는 마커는 DOM 클래스에서 제거했다. 공통 resolveStyles로 유틸리티 중복을 제거하고, 해당 도메인 레시피를 사용하지 않는 정적 className의 불필요한 래퍼 호출을 없앴다. 저장소 키·디자인 토큰 및 Driver.js 외부 클래스는 호환성을 위해 유지한다. 색상 피커의 오래된 래퍼 선택자를 실제 data-space-color-picker 경계로 연결했다. 검증 보류.
+
 - **marketing/company/shared 구현:** 공개 셸·소개 섹션·요금제·문의 폼을 분해했다. marketing.css/marketing-pages.css/contact.css/public.css와 invitation.css를 삭제했다. FAQ 펼침은 공용 Disclosure, 장식 부유·404 등장·초대 알람은 공용 Motion/GSAP로 이동했다. ConnectedWorkspace는 사이드바/본문, Account는 별도 폼으로 추가 분리했다. workspace/department model을 hooks/utils/__fixtures__로 정리하고 앱 의존성 공급자인 ProductProvider를 providers로 이동했다.
 - **현재 CSS 상태:** src/styles에는 tokens.css만 남는다. 앱 전용 전역 규칙은 Tailwind로 이전했으며 tokens에는 토큰·기본 규칙·BlockNote/Driver.js 연동 규칙을 유지한다. 의미 클래스와 일부 pb-* 선택자, Tailwind 레시피의 중복 정리는 후속 과제이며 CSS 파일 삭제를 그 과제까지 완료한 것으로 보지 않는다.
 - **검증 상태:** 이번 도메인 전환 전체에 대해 typecheck/lint/test/format/build/브라우저 비교는 사용자 지시로 보류했다. 커밋은 구현 체크포인트이며 검증 통과 표시가 아니다. 기존 API 요청을 보존한 영역의 API/Zod/mutation 통일, 전역 CSS에서 유틸리티로 옮기며 달라질 수 있는 우선순위, 반응형·GSAP·접근성은 후속 확인 대상이다.

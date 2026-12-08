@@ -51,7 +51,7 @@ export function IdentitySwitcher({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        className={homeClassNames("pb-shell-menu spaceMenu")}
+        className={homeClassNames("shellMenu spaceMenu")}
         side={compact ? 'right' : 'bottom'}
         align="start"
         sideOffset={16}

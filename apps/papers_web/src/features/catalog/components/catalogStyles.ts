@@ -1,3 +1,5 @@
+import { utilityOnly } from '@/lib/styles/recipe-markers';
+import { resolveStyles } from '@/lib/styles/resolve-styles';
 // Static Tailwind utilities for the domain’s component and state markers.
 const styles: Record<string, string> = {
   "librarySearch": "[[data-workspace]_&.librarySearch]:flex [[data-workspace]_&.librarySearch]:items-center [[data-workspace]_&.librarySearch]:gap-2.5 [[data-workspace]_&.librarySearch]:[border:1px_solid_var(--pb-border)] [[data-workspace]_&.librarySearch]:rounded-[12px] [[data-workspace]_&.librarySearch]:pl-3.5 [[data-workspace]_&.librarySearch]:text-muted-foreground max-[541px]:[[data-workspace]_&.librarySearch]:w-full [[data-workspace]_&.librarySearch_input]:[border:0] [[data-workspace]_&.librarySearch_input]:bg-transparent [[data-workspace]_&.librarySearch_input]:min-w-0 [[data-workspace]_&.librarySearch_input]:w-57.5 max-[541px]:[[data-workspace]_&.librarySearch_input]:w-full [[data-workspace]:is([data-view='템플릿'],_[data-view='블록'])_&.librarySearch]:min-h-11 [[data-workspace]:is([data-view='템플릿'],_[data-view='블록'])_&.librarySearch]:w-70 [[data-workspace]:is([data-view='템플릿'],_[data-view='블록'])_.libraryHead_&.librarySearch_input]:[border:0] [[data-workspace]:is([data-view='템플릿'],_[data-view='블록'])_.libraryHead_&.librarySearch_input]:w-full",
@@ -72,6 +74,5 @@ const styles: Record<string, string> = {
   "menuToggle": "max-[681px]:[[data-app-main]:has(.libraryCanvas)_>_&.menuToggle]:mt-4",
 };
 
-export function catalogClassNames(value: string | undefined) {
- return (value ?? "").split(/\s+/).flatMap(name => [name, styles[name] ?? ""]).join(" ");
-}
+export function catalogClassNames(value: string | undefined) { return resolveStyles(value, styles, utilityOnly); }
+

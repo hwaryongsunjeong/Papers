@@ -27,7 +27,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
  const { base, space, product, busy, companyPolicy, admin, managedCompany, members, removed, changeServer, view, setView, changeMembership, roleFilter, setRoleFilter, q, Q, msg, M, roleError, dialogOpen, setDialogOpen, removing, setRemoving, roster } = model;
  return (
     <Workspace title="구성원" space={space}>
-      <p className={marketingClassNames(catalogClassNames(managementClassNames("memberSubtitle")))}>
+      <p className={managementClassNames("memberSubtitle")}>
         {product
           ? (product.account.companies?.find(
               (c) => c.id === product.space?.companyId,
@@ -40,8 +40,8 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
           </span>
         )}
       </p>
-      <div className={marketingClassNames(catalogClassNames(managementClassNames("memberToolbar")))}>
-        <label className={marketingClassNames(catalogClassNames(managementClassNames("memberSearch")))}>
+      <div className={managementClassNames("memberToolbar")}>
+        <label className={managementClassNames("memberSearch")}>
           <Search size={17} />
           <input
             aria-label="구성원 검색"
@@ -73,7 +73,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
           초대하기
         </Button>
       </div>
-      <div className={marketingClassNames(catalogClassNames(managementClassNames("memberFilterBar")))}>
+      <div className={managementClassNames("memberFilterBar")}>
         <Tabs
           items={roles}
           value={roleFilter}
@@ -81,7 +81,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
           label={(role) => (
             <>
               {role}
-              <span className={marketingClassNames(catalogClassNames(managementClassNames("memberFilterCount")))}>
+              <span className={managementClassNames("memberFilterCount")}>
                 {role === '전체'
                   ? roster.length
                   : roster.filter((m) => m.role === role).length}
@@ -90,7 +90,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
           )}
         />
         <div
-          className={marketingClassNames(catalogClassNames(managementClassNames("memberViewSwitch")))}
+          className={managementClassNames("memberViewSwitch")}
           role="group"
           aria-label="구성원 보기 방식"
         >
@@ -119,7 +119,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
       )}
       <MemberRosterTable {...model} />
       {msg && (
-        <p role="status" className={marketingClassNames(catalogClassNames(managementClassNames("managementToast")))}>
+        <p role="status" className={managementClassNames("managementToast")}>
           {msg}
         </p>
       )}

@@ -19,7 +19,7 @@ export function PreviewDocumentEditor(props: Parameters<typeof usePreviewDocumen
   if (edit && findTemplate(params.template ?? '')?.usable === false)
     return (
       <Workspace space={space} title="문서 작성">
-        <div className={catalogClassNames("writeUnavailable")} role="status">
+        <div className={"writeUnavailable"} role="status">
           <h2>자동으로 만들어지는 보고서예요</h2>
           <p>유저 반응 보고서는 매주 금요일에 자동으로 만들어져요.</p>
           <WorkspaceButton><Link className={catalogClassNames("button")} href={base + '/templates'}>
@@ -32,7 +32,7 @@ export function PreviewDocumentEditor(props: Parameters<typeof usePreviewDocumen
     <Workspace space={space} title={edit ? '문서 작성' : '문서 열람'}>
       <PreviewDocumentHeader {...state} />
       {edit && draft.state === 'error' && (
-        <EditorSaveError><div className={catalogClassNames("writeSaveError")} role="alert">
+        <EditorSaveError><div className={"writeSaveError"} role="alert">
           변경사항을 저장하지 못했어요. 입력한 내용은 유지돼요.
           <Button
             variant="outline"
@@ -46,7 +46,7 @@ export function PreviewDocumentEditor(props: Parameters<typeof usePreviewDocumen
       )}
       <PreviewDocumentBody {...state} />
       {message && (
-        <EditorToast><p className={catalogClassNames("writeToast")} role="status">
+        <EditorToast><p className={"writeToast"} role="status">
           {message}
         </p></EditorToast>
       )}

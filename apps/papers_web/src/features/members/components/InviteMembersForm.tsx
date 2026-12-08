@@ -18,7 +18,7 @@ export function InviteMembersForm(model: InviteMembersState) {
  const { space, product, emails, setEmails, draft, setDraft, spaces, setSpaces, setError, sending, add } = model;
  return (
 <fieldset disabled={sending}>
-          <WorkspaceField><label className={catalogClassNames(managementClassNames("field"))} htmlFor="invite-email">
+          <WorkspaceField><label className={managementClassNames("field")} htmlFor="invite-email">
             이메일
           </label></WorkspaceField>
           <div
@@ -30,7 +30,7 @@ export function InviteMembersForm(model: InviteMembersState) {
           >
             {emails.map((email) => (
               <span
-                className={catalogClassNames(managementClassNames("inviteEmailChip"))}
+                className={managementClassNames("inviteEmailChip")}
                 data-invalid={!validEmail(email)}
                 key={email}
               >
@@ -78,7 +78,7 @@ export function InviteMembersForm(model: InviteMembersState) {
           <small id="invite-email-help">
             여러 명을 한 번에 초대할 수 있어요.
           </small>
-          <WorkspaceRoleChoices><fieldset className={catalogClassNames(managementClassNames("roleChoices"))}>
+          <WorkspaceRoleChoices><fieldset className={managementClassNames("roleChoices")}>
             <legend>역할</legend>
             {['직원', '팀장'].map((role, i) => (
               <label key={role}>
@@ -93,7 +93,7 @@ export function InviteMembersForm(model: InviteMembersState) {
             ))}
           </fieldset></WorkspaceRoleChoices>
           <small>임원과 관리자 역할은 초대로 지정할 수 없어요.</small>
-          <WorkspaceSpaceChoices><fieldset className={catalogClassNames(managementClassNames("spaceChoices"))}>
+          <WorkspaceSpaceChoices><fieldset className={managementClassNames("spaceChoices")}>
             <legend>참여할 부서</legend>
             {(product
               ? product.spaces
@@ -141,7 +141,7 @@ export function InviteMembersForm(model: InviteMembersState) {
               />
             </Field>
           )}
-          <p className={catalogClassNames(managementClassNames("inviteExpiry"))}>
+          <p className={managementClassNames("inviteExpiry")}>
             <Info size={16} />
             초대 링크는 7일 동안 유효해요. 만료되면 다시 보낼 수 있어요.
           </p>

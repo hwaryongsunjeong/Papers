@@ -31,11 +31,11 @@ const panel = createReactBlockSpec(
           {editor.isEditable && (
             <div
               contentEditable={false}
-              className={marketingClassNames("absolute right-0 -top-9 z-20 invisible group-hover:visible group-focus-within:visible")}
+              className={"absolute right-0 -top-9 z-20 invisible group-hover:visible group-focus-within:visible"}
             >
               <select
                 aria-label="패널 종류"
-                className={marketingClassNames("rounded-lg border border-[#E7E7EA] bg-white px-2 py-1 text-xs text-[#18181B] shadow-sm")}
+                className={"rounded-lg border border-[#E7E7EA] bg-white px-2 py-1 text-xs text-[#18181B] shadow-sm"}
                 value={block.props.tone}
                 onChange={(event) =>
                   editor.updateBlock(block, {
@@ -72,7 +72,7 @@ const column = createReactBlockSpec(
   },
   {
     renderFrame: ({ slotRef }) => (
-      <EditorColumn><div className={marketingClassNames("")} ref={slotRef} /></EditorColumn>
+      <EditorColumn><div className={""} ref={slotRef} /></EditorColumn>
     ),
   },
 );
@@ -92,12 +92,12 @@ const columns = createReactBlockSpec(
         {editor.isEditable && (
           <div
             contentEditable={false}
-            className={marketingClassNames("absolute right-0 -top-9 z-20 invisible group-hover:visible group-focus-within:visible")}
+            className={"absolute right-0 -top-9 z-20 invisible group-hover:visible group-focus-within:visible"}
           >
             <select
               aria-label="2단 너비"
               value={block.props.ratio}
-              className={marketingClassNames("rounded-lg border border-[#E7E7EA] bg-white px-2 py-1 text-xs text-[#18181B] shadow-sm")}
+              className={"rounded-lg border border-[#E7E7EA] bg-white px-2 py-1 text-xs text-[#18181B] shadow-sm"}
               onChange={(event) =>
                 editor.updateBlock(block, {
                   props: {
@@ -113,7 +113,7 @@ const columns = createReactBlockSpec(
           </div>
         )}
         <EditorColumns><div
-          data-ratio={block.props.ratio} className={marketingClassNames("")}
+          data-ratio={block.props.ratio} className={""}
           ref={slotRef}
         /></EditorColumns>
       </div>
@@ -124,7 +124,7 @@ const decision = createReactBlockSpec(
   { type: 'pbDecision', content: 'inline', propSchema: {} },
   {
     render: ({ contentRef }) => (
-      <EditorDecision><div className={marketingClassNames("")}>
+      <EditorDecision><div className={""}>
         <span contentEditable={false}>결정</span>
         <div ref={contentRef} />
       </div></EditorDecision>
@@ -145,7 +145,7 @@ const status = createReactBlockSpec(
   {
     render: ({ block, editor }) => (
       <EditorStatus><span
-        className={marketingClassNames("")}
+        className={""}
         data-status={block.props.value}
         contentEditable={false}
       >

@@ -19,7 +19,7 @@ export default function Directory() {
   const [selected, setSelected] = useState<string | null>(null);
   const selectedPage = pages.find(([, , url]) => url === selected);
   return (
-    <main className={managementClassNames("pb-pages-page-page")}>
+    <main className={managementClassNames("pageDirectory")}>
       <header>
         <h1>페이지 현황</h1>
         <p>

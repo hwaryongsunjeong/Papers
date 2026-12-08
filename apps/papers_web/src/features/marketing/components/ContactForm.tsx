@@ -12,7 +12,7 @@ export function ContactForm(model: ContactState) {
  const { kind, setKind, state, setState, file, setFile, fileError, setFileError, drag, setDrag, guide, setGuide, input, timer, chooseFile } = model;
  return (
 <MarketingShell>
-      <div className={marketingClassNames("pb-contact-page")}>
+      <div className={marketingClassNames("contactPage")}>
         <section>
           <h1>문의하기</h1>
           <p>
@@ -136,7 +136,7 @@ export function ContactForm(model: ContactState) {
                   ref={input}
                   type="file"
                   accept="image/png,image/jpeg"
-                  className={marketingClassNames("sr-only")}
+                  className={"sr-only"}
                   tabIndex={-1}
                   aria-label="스크린샷 첨부"
                   onChange={(event) => {
@@ -187,7 +187,7 @@ export function ContactForm(model: ContactState) {
               <Button type="submit" className={marketingClassNames("contactSubmit")}>
                 {state === 'sending' && (
                   <LoaderCircle
-                    className={marketingClassNames("animate-spin motion-reduce:animate-none")}
+                    className={"animate-spin motion-reduce:animate-none"}
                     size={18}
                   />
                 )}
@@ -199,7 +199,7 @@ export function ContactForm(model: ContactState) {
       </div>
       <WorkspaceDialog open={guide} onOpenChange={setGuide} title="사용 가이드">
         <p>화면에서 기능을 직접 확인해 보세요.</p>
-        <div className={marketingClassNames("grid gap-3 mt-5")}>
+        <div className={"grid gap-3 mt-5"}>
           <Link href="/onboarding/space">스페이스 만들기</Link>
           <Link href="/spaces/demo/templates">템플릿으로 문서 시작하기</Link>
           <Link href="/spaces/demo/board">문서 검토 흐름 보기</Link>

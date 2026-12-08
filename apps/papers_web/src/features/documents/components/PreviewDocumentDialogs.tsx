@@ -41,12 +41,12 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
   } = state;
   return <>
       <WorkspaceDialog
-        className={marketingClassNames(catalogClassNames(managementClassNames("text-center sm:max-w-[480px]")))}
+        className={"text-center sm:max-w-[480px]"}
         title="반려했어요"
         open={dialog === 'finished'}
         onOpenChange={() => setDialog('closed')}
       >
-        <WorkspaceSuccessMark><div className={marketingClassNames(catalogClassNames(managementClassNames("successMark")))}>✓</div></WorkspaceSuccessMark>
+        <WorkspaceSuccessMark><div className={"successMark"}>✓</div></WorkspaceSuccessMark>
         <p>작성자가 사유를 확인하고 문서를 수정할 수 있어요.</p>
         {doc.reason && <blockquote>{doc.reason}</blockquote>}
         <WorkspaceActions><div className={marketingClassNames(catalogClassNames(managementClassNames("actions")))}>
@@ -59,7 +59,7 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
         </div></WorkspaceActions>
       </WorkspaceDialog>
       <WorkspaceDialog
-        className={marketingClassNames(catalogClassNames(managementClassNames(edit ? 'sm:max-w-[460px]' : 'sm:max-w-[560px]')))}
+        className={edit ? 'sm:max-w-[460px]' : 'sm:max-w-[560px]'}
         title={edit ? '이 템플릿을 선택하시겠습니까?' : '문서를 반려할까요?'}
         open={dialog === 'action'}
         onOpenChange={() => {
@@ -73,8 +73,8 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
             없어요.
           </p>
         ) : edit ? (
-          <EditorReplaceCopy><div className={marketingClassNames(catalogClassNames(managementClassNames("writeReplaceCopy")))}>
-            <EditorTemplateLabel><span className={marketingClassNames(catalogClassNames(managementClassNames("writeTemplateLabel")))}>
+          <EditorReplaceCopy><div className={"writeReplaceCopy"}>
+            <EditorTemplateLabel><span className={"writeTemplateLabel"}>
               {findTemplate(candidate)?.label ?? '내 템플릿'}
             </span></EditorTemplateLabel>
             <p>기존 콘텐츠가 제거되고 선택된 템플릿으로 대체됩니다.</p>
@@ -104,7 +104,7 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
               작성자가 수정할 수 있도록 사유를 남겨 주세요. 반려 사유는 문서와
               함께 전달돼요.
             </p>
-            <WorkspaceReasonChoices><div className={marketingClassNames(catalogClassNames(managementClassNames("reasonChoices")))}>
+            <WorkspaceReasonChoices><div className={"reasonChoices"}>
               {[
                 '근거 보완 필요',
                 '수치 확인 필요',

@@ -31,7 +31,7 @@ export function LoginForm(model: LoginState) {
       </Panel>
       <Right>
         <form
-          className={authClassNames("pb-login-login-form")}
+          className={authClassNames("loginForm")}
           method="post"
           noValidate
           onSubmit={submit}
@@ -42,12 +42,12 @@ export function LoginForm(model: LoginState) {
             <p>회사 이메일로 로그인해 주세요.</p>
           </header>
           {serverError && (
-            <p className={authClassNames("pb-login-login-errortext")} role="alert">
+            <p className={authClassNames("loginError")} role="alert">
               {serverError}
             </p>
           )}
           {failed && (
-            <p className={authClassNames("pb-login-login-errortext")} role="alert">
+            <p className={authClassNames("loginError")} role="alert">
               이메일 또는 비밀번호가 맞지 않아요
             </p>
           )}
@@ -95,14 +95,14 @@ export function LoginForm(model: LoginState) {
               </FormField>
             );
           })}
-          <div className={authClassNames("pb-login-login-options")}>
+          <div className={authClassNames("loginOptions")}>
             <Checkbox label="로그인 상태 유지" defaultChecked />
             <TextLink href="/forgot-password">비밀번호를 잊으셨나요?</TextLink>
           </div>
           <Button type="submit" disabled={!ready || busy} aria-busy={busy}>
             {busy ? (
               <>
-                <Motion preset="spin"><span className={authClassNames("pb-login-login-spinner")} /></Motion> 로그인 중
+                <Motion preset="spin"><span className={authClassNames("loginSpinner")} /></Motion> 로그인 중
               </>
             ) : (
               '로그인'

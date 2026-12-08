@@ -70,7 +70,7 @@ export function OmokChatPanel(model: PreviewOmokState) {
                             ) : (
                               <LoaderCircle
                                 size={20}
-                                className={assistantClassNames("animate-spin")}
+                                className={"animate-spin"}
                               />
                             )}
                             요청 내용을 읽었어요
@@ -84,7 +84,7 @@ export function OmokChatPanel(model: PreviewOmokState) {
                               ) : (
                                 <LoaderCircle
                                   size={20}
-                                  className={assistantClassNames("animate-spin")}
+                                  className={"animate-spin"}
                                 />
                               )}
                               {stage > 1
@@ -101,7 +101,7 @@ export function OmokChatPanel(model: PreviewOmokState) {
                               ) : (
                                 <LoaderCircle
                                   size={20}
-                                  className={assistantClassNames("animate-spin")}
+                                  className={"animate-spin"}
                                 />
                               )}
                               {stage > 2

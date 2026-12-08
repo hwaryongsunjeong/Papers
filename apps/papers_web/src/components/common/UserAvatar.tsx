@@ -42,7 +42,7 @@ export function UserAvatar({
       )))}
     >
       {photo && (
-        <AvatarImage src={photo} alt="" className={marketingClassNames("rounded-full object-cover")} />
+        <AvatarImage src={photo} alt="" className={"rounded-full object-cover"} />
       )}
       <AvatarFallback
         style={{ backgroundColor: 'var(--pb-avatar-' + color + ')' }}
@@ -54,7 +54,7 @@ export function UserAvatar({
         {initial}
       </AvatarFallback>
       {online && (
-        <span className={marketingClassNames("absolute right-0 bottom-0 size-2.5 rounded-full border-2 border-solid border-[var(--pb-surface-rail)] bg-[var(--pb-success)]")} />
+        <span className={"absolute right-0 bottom-0 size-2.5 rounded-full border-2 border-solid border-[var(--pb-surface-rail)] bg-[var(--pb-success)]"} />
       )}
     </Avatar></WorkspaceStack>
   );

@@ -1,3 +1,5 @@
+import { utilityOnly } from '@/lib/styles/recipe-markers';
+import { resolveStyles } from '@/lib/styles/resolve-styles';
 // Static Tailwind utilities for the domain’s component and state markers.
 const styles: Record<string, string> = {
   "omokHeader": "[[data-workspace][data-view='오목이']_&.omokHeader]:h-17 [[data-workspace][data-view='오목이']_&.omokHeader]:flex [[data-workspace][data-view='오목이']_&.omokHeader]:items-center [[data-workspace][data-view='오목이']_&.omokHeader]:gap-4 [[data-workspace][data-view='오목이']_&.omokHeader]:pt-3 [[data-workspace][data-view='오목이']_&.omokHeader]:pr-6 [[data-workspace][data-view='오목이']_&.omokHeader]:pb-3 [[data-workspace][data-view='오목이']_&.omokHeader]:pl-5 [[data-workspace][data-view='오목이']_&.omokHeader]:[border-bottom:1px_solid_var(--pb-border-subtle)] max-[901px]:[[data-workspace][data-view='오목이']_&.omokHeader]:h-auto max-[901px]:[[data-workspace][data-view='오목이']_&.omokHeader]:pr-3 max-[901px]:[[data-workspace][data-view='오목이']_&.omokHeader]:pl-3 max-[901px]:[[data-workspace][data-view='오목이']_&.omokHeader]:flex-wrap min-[1001px]:[[data-workspace][data-view='오목이']_>_&.omokHeader]:[flex:none]",
@@ -74,8 +76,7 @@ const styles: Record<string, string> = {
   "omokProfileChatButton": "[.floatingOmokChat_&.omokProfileChatButton]:flex [.floatingOmokChat_&.omokProfileChatButton]:items-center [.floatingOmokChat_&.omokProfileChatButton]:justify-center [.floatingOmokChat_&.omokProfileChatButton]:gap-2 [.floatingOmokChat_&.omokProfileChatButton]:w-full [.floatingOmokChat_&.omokProfileChatButton]:mt-5 [.floatingOmokChat_&.omokProfileChatButton]:pt-3 [.floatingOmokChat_&.omokProfileChatButton]:pr-3 [.floatingOmokChat_&.omokProfileChatButton]:pb-3 [.floatingOmokChat_&.omokProfileChatButton]:pl-3 [.floatingOmokChat_&.omokProfileChatButton]:rounded-[12px] [.floatingOmokChat_&.omokProfileChatButton]:[background:#7a1f2e] [.floatingOmokChat_&.omokProfileChatButton]:text-white [.floatingOmokChat_&.omokProfileChatButton]:text-[12px] [.floatingOmokChat_&.omokProfileChatButton]:font-[650]",
 };
 
-export function assistantClassNames(value: string | undefined) {
- return (value ?? "").split(/\s+/).flatMap(name => [name, styles[name] ?? ""]).join(" ");
-}
+export function assistantClassNames(value: string | undefined) { return resolveStyles(value, styles, utilityOnly); }
 
 export const assistantSurfaceClassName = "[&[data-view='오목이']]:pt-0 [&[data-view='오목이']]:pr-0 [&[data-view='오목이']]:pb-0 [&[data-view='오목이']]:pl-0 min-[1001px]:[&[data-view='오목이']]:h-[calc(100dvh_-_104px)] min-[1001px]:[&[data-view='오목이']]:flex min-[1001px]:[&[data-view='오목이']]:flex-col [&[data-view='오목이']_>_h1]:hidden [&[data-view='오목이']_button:focus-visible]:[outline:2px_solid_#18181b] [&[data-view='오목이']_button:focus-visible]:[outline-offset:2px] [&[data-view='오목이']_a:focus-visible]:[outline:2px_solid_#18181b] [&[data-view='오목이']_a:focus-visible]:[outline-offset:2px]";
+

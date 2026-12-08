@@ -39,7 +39,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
   );
   const toolbar = (
     <EditorFormattingToolbar><div
-      className={marketingClassNames(catalogClassNames(managementClassNames("writeFormattingToolbar")))}
+      className={catalogClassNames("writeFormattingToolbar")}
       role="toolbar"
       aria-label="문서 서식"
     >
@@ -65,7 +65,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
         <option value="2">제목 2</option>
         <option value="3">제목 3</option>
       </select>
-      <EditorToolbarDivider><span className={marketingClassNames(catalogClassNames(managementClassNames("writeToolbarDivider")))} /></EditorToolbarDivider>
+      <EditorToolbarDivider><span className={"writeToolbarDivider"} /></EditorToolbarDivider>
       {(
         [
           ['bold', '굵게', Bold],
@@ -89,7 +89,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
           <Icon size={15} />
         </button>
       ))}
-      <EditorToolbarDivider><span className={marketingClassNames(catalogClassNames(managementClassNames("writeToolbarDivider")))} /></EditorToolbarDivider>
+      <EditorToolbarDivider><span className={"writeToolbarDivider"} /></EditorToolbarDivider>
       <button
         type="button"
         aria-label="글머리 목록"
@@ -225,14 +225,14 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
               setLink(null);
             }}
           >
-            <WorkspaceField><label className={marketingClassNames(catalogClassNames(managementClassNames("field")))}>
+            <WorkspaceField><label className={managementClassNames("field")}>
               표시할 텍스트
               <input
                 value={link.text}
                 onChange={(e) => setLink({ ...link, text: e.target.value })}
               />
             </label></WorkspaceField>
-            <WorkspaceField><label className={marketingClassNames(catalogClassNames(managementClassNames("field")))}>
+            <WorkspaceField><label className={managementClassNames("field")}>
               링크 주소
               <input
                 required

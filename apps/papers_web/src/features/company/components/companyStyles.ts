@@ -1,6 +1,8 @@
+import { utilityOnly } from '@/lib/styles/recipe-markers';
+import { resolveStyles } from '@/lib/styles/resolve-styles';
 // Static Tailwind utilities for the domain’s component and state markers.
 const styles: Record<string, string> = {
-  "pb-signup-invite-note": "[&.pb-signup-invite-note]:mt-2 [&.pb-signup-invite-note]:text-[#74717e] [&.pb-signup-invite-note]:text-[13px] [&.pb-signup-invite-note]:[word-break:keep-all]",
+  "signupInviteNote": "[&]:mt-2 [&]:text-[#74717e] [&]:text-[13px] [&]:[word-break:keep-all]",
   "inviteAlarm": "[&.inviteAlarm]:flex [&.inviteAlarm]:items-center [&.inviteAlarm]:gap-3.5 [&.inviteAlarm]:mb-4 [&.inviteAlarm]:pt-3.5 [&.inviteAlarm]:pr-4.5 [&.inviteAlarm]:pb-3.5 [&.inviteAlarm]:pl-4.5 [&.inviteAlarm]:[border:1px_solid_#ecd3d9] [&.inviteAlarm]:rounded-[18px] [&.inviteAlarm]:[background:#fdf5f6] [&.inviteAlarm_p]:grid [&.inviteAlarm_p]:gap-0.5 [&.inviteAlarm_p]:mt-0 [&.inviteAlarm_p]:mr-0 [&.inviteAlarm_p]:mb-0 [&.inviteAlarm_p]:ml-0 [&.inviteAlarm_p]:min-w-0 [&.inviteAlarm_p]:[flex:1] [&.inviteAlarm_small]:text-[#74717e] [&.inviteAlarm_small]:[overflow-wrap:anywhere] [&.inviteAlarm_>_span:first-child:not(.inviteAlarmIcon)]:[flex:1]",
   "inviteAlarmIcon": "[&.inviteAlarmIcon]:grid [&.inviteAlarmIcon]:place-items-center [&.inviteAlarmIcon]:[flex:none] [&.inviteAlarmIcon]:w-10.5 [&.inviteAlarmIcon]:h-10.5 [&.inviteAlarmIcon]:rounded-[14px] [&.inviteAlarmIcon]:[background:#7a1f32] [&.inviteAlarmIcon]:text-white",
   "inviteDialog": "[[data-slot='dialog-content']&.inviteDialog]:w-[min(400px,_calc(100vw_-_24px))] [[data-slot='dialog-content']&.inviteDialog]:max-w-[none] [[data-slot='dialog-content']&.inviteDialog]:max-h-[100dvh] [[data-slot='dialog-content']&.inviteDialog]:pt-0 [[data-slot='dialog-content']&.inviteDialog]:pr-0 [[data-slot='dialog-content']&.inviteDialog]:pb-0 [[data-slot='dialog-content']&.inviteDialog]:pl-0 [[data-slot='dialog-content']&.inviteDialog]:[border:0] [[data-slot='dialog-content']&.inviteDialog]:bg-transparent [[data-slot='dialog-content']&.inviteDialog]:shadow-none",
@@ -23,6 +25,5 @@ const styles: Record<string, string> = {
   "inviteSkip": "[&.inviteSkip]:absolute [&.inviteSkip]:top-0 [&.inviteSkip]:right-0 [&.inviteSkip]:pt-[7px] [&.inviteSkip]:pr-3.5 [&.inviteSkip]:pb-[7px] [&.inviteSkip]:pl-3.5 [&.inviteSkip]:[border:1px_solid_rgb(255_255_255_/_55%)] [&.inviteSkip]:rounded-[999px] [&.inviteSkip]:[background:rgb(0_0_0_/_35%)] [&.inviteSkip]:text-white [&.inviteSkip]:text-[12px] [&.inviteSkip]:cursor-pointer",
 };
 
-export function companyClassNames(value: string | undefined) {
- return (value ?? "").split(/\s+/).flatMap(name => [name, styles[name] ?? ""]).join(" ");
-}
+export function companyClassNames(value: string | undefined) { return resolveStyles(value, styles, utilityOnly); }
+

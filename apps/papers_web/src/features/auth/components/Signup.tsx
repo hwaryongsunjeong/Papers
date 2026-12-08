@@ -23,7 +23,7 @@ export function Signup() {
  const { ready, router, signup, session, edited, setValues, token, invitation, invite, usable, values, verification, verified, seen, setSeen, setAgreements, agreements, busy, setBusy, saveError, setSaveError, sendCooldown, errors } = model;
  return (
     <Layout>
-      <Panel className={companyClassNames(authClassNames("pb-signup-page-art"))}>
+      <Panel className={authClassNames("signupPageArt")}>
         <h2>
           플랫폼 가입 한 번이면
           <br />
@@ -33,7 +33,7 @@ export function Signup() {
       </Panel>
       <Right>
         <form
-          className={companyClassNames(authClassNames("pb-signup-page-form"))}
+          className={authClassNames("signupPageForm")}
           method="post"
           noValidate
           onSubmit={async (e) => {
@@ -113,14 +113,14 @@ export function Signup() {
             <AccountSteps current={1} />
             <h1>회원가입</h1>
             {token && invite && (
-              <p className={companyClassNames(authClassNames("pb-signup-invite-note"))}>
+              <p className={companyClassNames("signupInviteNote")}>
                 <b>{invite.company}</b> 초대로 가입해요. 가입 후 홈에서 초대를
                 수락할 수 있어요.
               </p>
             )}
             {token &&
               (invitation.error || (invite && !usable) ? (
-                <p className={companyClassNames(authClassNames("authFormError"))} role="alert">
+                <p className={authClassNames("authFormError")} role="alert">
                   {invite?.existingAccount ? (
                     <>
                       이미 계정이 있어요.{' '}
@@ -163,7 +163,7 @@ export function Signup() {
                 }
               >
                 <div
-                  className={companyClassNames(authClassNames(id === 'email' ? 'pb-signup-email-row' : undefined))}
+                  className={companyClassNames(authClassNames(id === 'email' ? 'signupEmailRow' : undefined))}
                 >
                   <Input
                     id={id}
@@ -189,7 +189,7 @@ export function Signup() {
                   {id === 'email' && (
                     <button
                       type="button"
-                      className={companyClassNames(authClassNames("pb-signup-verify-button"))}
+                      className={authClassNames("signupVerifyButton")}
                       data-verified={verified}
                       disabled={
                         !!token ||
@@ -228,7 +228,7 @@ export function Signup() {
                       {verification.busy ? (
                         <LoaderCircle
                           size={14}
-                          className={companyClassNames(authClassNames("animate-spin"))}
+                          className={"animate-spin"}
                           aria-hidden
                         />
                       ) : verified ? (
@@ -248,7 +248,7 @@ export function Signup() {
             );
           })}
           <fieldset
-            className={companyClassNames(authClassNames("pb-signup-page-agreements"))}
+            className={authClassNames("signupPageAgreements")}
             aria-label="약관 동의"
           >
             <label>
@@ -263,7 +263,7 @@ export function Signup() {
               전체 동의
             </label>
             {terms.map((term, i) => (
-              <div className={companyClassNames(authClassNames("agreementRow"))} key={term}>
+              <div className={authClassNames("agreementRow")} key={term}>
                 <label>
                   <input
                     type="checkbox"
@@ -281,7 +281,7 @@ export function Signup() {
                   {term}
                 </label>
                 <TextLink
-                  className={companyClassNames(authClassNames("flex-none text-caption font-medium text-muted-foreground underline underline-offset-3"))}
+                  className={"flex-none text-caption font-medium text-muted-foreground underline underline-offset-3"}
                   href={i === 0 ? '/terms' : '/privacy'}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -293,7 +293,7 @@ export function Signup() {
             ))}
           </fieldset>
           {saveError && (
-            <p className={companyClassNames(authClassNames("authFormError"))} role="alert">
+            <p className={authClassNames("authFormError")} role="alert">
               {saveError}
             </p>
           )}
@@ -309,7 +309,7 @@ export function Signup() {
             }
             aria-busy={busy}
           >
-            {busy && <Motion preset="spin"><span className={companyClassNames(authClassNames("pb-login-login-spinner"))} aria-hidden /></Motion>}
+            {busy && <Motion preset="spin"><span className={authClassNames("loginSpinner")} aria-hidden /></Motion>}
             다음
           </Button>
           <footer>

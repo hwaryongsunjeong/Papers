@@ -8,7 +8,7 @@ import { Brand } from '@/components/common/AuthLayout';
 export function PolicyHeader() {
   const path = usePathname();
   return (
-    <header className={marketingClassNames("pb-components-policy-page-header")}>
+    <header className={marketingClassNames("policyHeader")}>
       <Link href="/" aria-label="Papers 홈">
         <Brand />
       </Link>

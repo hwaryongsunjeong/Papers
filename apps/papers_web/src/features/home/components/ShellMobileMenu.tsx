@@ -25,7 +25,7 @@ export function ShellMobileMenu(model: AppFrameState) {
             <DialogContent
               aria-describedby={undefined}
               onPointerDownOutside={(event) => event.preventDefault()}
-              className={searchClassNames(catalogClassNames("max-h-[85dvh] overflow-y-auto rounded-2xl p-6 [&_nav]:grid [&_nav]:gap-2 [&_nav_a]:p-2"))}
+              className={"max-h-[85dvh] overflow-y-auto rounded-2xl p-6 [&_nav]:grid [&_nav]:gap-2 [&_nav_a]:p-2"}
             >
               <DialogTitle>전체 메뉴</DialogTitle>
               <div
@@ -46,7 +46,7 @@ export function ShellMobileMenu(model: AppFrameState) {
                   ].map((item) => (
                     <Link
                       key={item.id}
-                      className={searchClassNames(catalogClassNames("rounded-lg px-3 py-2.5 text-sm text-foreground no-underline hover:bg-muted focus-visible:outline-primary"))}
+                      className={"rounded-lg px-3 py-2.5 text-sm text-foreground no-underline hover:bg-muted focus-visible:outline-primary"}
                       href={item.href}
                     >
                       {item.label}

@@ -24,7 +24,7 @@ export function FormField({
         isValidElement<{ required?: boolean }>(child) && child.props.required,
     );
   return (
-    <div className={authClassNames("pb-components-form-field-field")}>
+    <div className={authClassNames("formField")}>
       <label htmlFor={id}>
         {label}
         {required && (

@@ -42,11 +42,11 @@ export function ServerPeopleField({
   const [query, setQuery] = useState('');
   const matches = choices.filter((m) => m.name.includes(query.trim()));
   return (
-    <EditorPeopleField><section className={marketingClassNames(catalogClassNames(managementClassNames("writePeopleField")))}>
+    <EditorPeopleField><section className={"writePeopleField"}>
       <h3>{reviewer ? '리뷰어 · 팀장 1명' : '참조자 · 댓글 가능'}</h3>
-      <EditorPeopleChips><div className={marketingClassNames(catalogClassNames(managementClassNames("writePeopleChips")))}>
+      <EditorPeopleChips><div className={"writePeopleChips"}>
         {selected.map((id) => (
-          <EditorPersonChip key={id}><span className={marketingClassNames(catalogClassNames(managementClassNames("writePersonChip")))} key={id}>
+          <EditorPersonChip key={id}><span className={"writePersonChip"} key={id}>
             <UserAvatar name={names(id)} size="group" />
             {names(id)}
             {!disabled && (
@@ -63,7 +63,7 @@ export function ServerPeopleField({
         {!disabled && (
           <EditorAddPerson><button
             type="button"
-            className={marketingClassNames(catalogClassNames(managementClassNames("writeAddPerson")))}
+            className={"writeAddPerson"}
            aria-label={label + ' 추가'}
             onClick={() => {
               setDraft(selected);
@@ -82,13 +82,13 @@ export function ServerPeopleField({
         onOpenChange={setOpen}
         title={label + ' 선택'}
       >
-        <EditorPersonPicker><div className={marketingClassNames(catalogClassNames(managementClassNames("writePersonPicker")))}>
+        <EditorPersonPicker><div className={"writePersonPicker"}>
           <p>
             {reviewer
               ? '검토를 맡을 팀장 1명을 선택해 주세요.'
               : '이 문서를 함께 확인할 사람을 선택해 주세요.'}
           </p>
-          <EditorItemSearch><label className={marketingClassNames(catalogClassNames(managementClassNames("writeItemSearch")))}>
+          <EditorItemSearch><label className={"writeItemSearch"}>
             <Search size={15} />
             <input
              aria-label="사람 이름 검색"
@@ -100,7 +100,7 @@ export function ServerPeopleField({
           {!reviewer && (
             <EditorSelectAll><button
               type="button"
-              className={marketingClassNames(catalogClassNames(managementClassNames("writeSelectAll")))}
+              className={"writeSelectAll"}
               onClick={() =>
                 setDraft(
                   selectAll(
@@ -115,7 +115,7 @@ export function ServerPeopleField({
             </button></EditorSelectAll>
           )}
           <EditorPersonOptions><div
-            className={marketingClassNames(catalogClassNames(managementClassNames("writePersonOptions")))}
+            className={"writePersonOptions"}
            role={reviewer ? 'radiogroup' : 'group'}
            aria-label={label}
           >

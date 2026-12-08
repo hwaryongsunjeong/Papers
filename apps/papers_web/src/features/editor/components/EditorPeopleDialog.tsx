@@ -26,13 +26,13 @@ export function EditorPeopleDialog(model: EditorSidebarState) {
         }}
         title={personPicker === 'reviewer' ? '리뷰어 선택' : '참조자 선택'}
       >
-        <EditorPersonPicker><div className={marketingClassNames(catalogClassNames(managementClassNames("writePersonPicker")))}>
+        <EditorPersonPicker><div className={"writePersonPicker"}>
           <p>
             {personPicker === 'reviewer'
               ? '검토를 맡을 팀장 1명을 선택해 주세요.'
               : '이 문서를 함께 확인할 사람을 선택해 주세요.'}
           </p>
-          <EditorItemSearch><label className={marketingClassNames(catalogClassNames(managementClassNames("writeItemSearch")))}>
+          <EditorItemSearch><label className={"writeItemSearch"}>
             <Search size={15} />
             <input
               aria-label="사람 이름 검색"
@@ -44,14 +44,14 @@ export function EditorPeopleDialog(model: EditorSidebarState) {
           {personPicker === 'cc' && (
             <EditorSelectAll><button
               type="button"
-              className={marketingClassNames(catalogClassNames(managementClassNames("writeSelectAll")))}
+              className={"writeSelectAll"}
               onClick={() => setPersonDraft(choices.map((m) => m.name))}
             >
               전체 추가
             </button></EditorSelectAll>
           )}
           <EditorPersonOptions><div
-            className={marketingClassNames(catalogClassNames(managementClassNames("writePersonOptions")))}
+            className={"writePersonOptions"}
             role={personPicker === 'reviewer' ? 'radiogroup' : 'group'}
             aria-label={personPicker === 'reviewer' ? '리뷰어' : '참조자'}
           >

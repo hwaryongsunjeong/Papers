@@ -105,7 +105,7 @@ export function ServerNotifications() {
                 </span>
                 <div className={searchClassNames("notificationCopy")}>
                   <div>
-                    <span className={searchClassNames("notificationKind")}>
+                    <span className={"notificationKind"}>
                       {notificationLabels[n.kind]}
                     </span>
                     <time>{new Date(n.createdAt).toLocaleString('ko-KR')}</time>
@@ -185,17 +185,17 @@ export function ServerSearch({ initial }: { initial: string }) {
   return (
     <Workspace title="통합 검색">
       <form
-        className={searchClassNames("flex gap-3 mb-6")}
+        className={"flex gap-3 mb-6"}
         onSubmit={(e) => {
           e.preventDefault();
           submit(query);
           router.replace('/search?q=' + encodeURIComponent(query));
         }}
       >
-        <label className={searchClassNames("flex flex-1 items-center gap-2 rounded-xl border p-3")}>
+        <label className={"flex flex-1 items-center gap-2 rounded-xl border p-3"}>
           <SearchIcon size={18} />
           <input
-            className={searchClassNames("w-full outline-none")}
+            className={"w-full outline-none"}
             aria-label="검색어"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -223,21 +223,21 @@ export function ServerSearch({ initial }: { initial: string }) {
           ))}
         </select>
       </div>
-      <p className={searchClassNames("my-4 text-sm text-muted-foreground")}>
+      <p className={"my-4 text-sm text-muted-foreground"}>
         접근 가능한 부서의 문서와 양식 {results.length}건
       </p>
-      <div className={searchClassNames("grid gap-3")}>
+      <div className={"grid gap-3"}>
         {results.map((e) => (
           <Link
             key={e.space + e.kind + e.id}
             href={e.href}
-            className={searchClassNames("block rounded-xl border p-5 hover:bg-muted")}
+            className={"block rounded-xl border p-5 hover:bg-muted"}
           >
-            <small className={searchClassNames("text-muted-foreground")}>
+            <small className={"text-muted-foreground"}>
               {e.spaceName} · {e.kind}
             </small>
-            <h2 className={searchClassNames("mt-2 font-semibold")}>{e.title}</h2>
-            <p className={searchClassNames("mt-2 line-clamp-2 text-sm text-muted-foreground")}>
+            <h2 className={"mt-2 font-semibold"}>{e.title}</h2>
+            <p className={"mt-2 line-clamp-2 text-sm text-muted-foreground"}>
               {e.body}
             </p>
           </Link>

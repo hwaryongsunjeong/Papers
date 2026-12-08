@@ -16,7 +16,7 @@ export function OmokDraftWorkspace(model: PreviewOmokState) {
           <div className={assistantClassNames("omokWorkspaceInner")}>
             <h2 className={assistantClassNames("omokRecommendationTitle")}>
               {busy ? (
-                <LoaderCircle size={20} className={assistantClassNames("animate-spin")} />
+                <LoaderCircle size={20} className={"animate-spin"} />
               ) : (
                 <span className={assistantClassNames("omokMascot")} aria-hidden />
               )}

@@ -17,7 +17,7 @@ export function SettingsField({
 }) {
   const id = useId();
   return (
-    <div className={managementClassNames("grid min-w-0 gap-2 text-sm font-medium")}>
+    <div className={"grid min-w-0 gap-2 text-sm font-medium"}>
       <label htmlFor={id}>{label}</label>
       {isValidElement(children)
         ? cloneElement(children as ReactElement<{ id?: string }>, { id })
@@ -40,10 +40,10 @@ export function SettingSwitch({
   return (
     <div className={managementClassNames("accountSwitches flex items-center justify-between gap-5 border-b border-border py-5 last:border-0")}>
       <div>
-        <label htmlFor={id} className={managementClassNames("text-sm font-semibold")}>
+        <label htmlFor={id} className={"text-sm font-semibold"}>
           {title}
         </label>
-        <p id={id + '-help'} className={managementClassNames("mt-1 text-sm text-muted-foreground")}>
+        <p id={id + '-help'} className={"mt-1 text-sm text-muted-foreground"}>
           {description}
         </p>
       </div>
@@ -66,7 +66,7 @@ export function ProfileFields({
   email: string;
 }) {
   return (
-    <div className={managementClassNames("flex flex-col gap-7")}>
+    <div className={"flex flex-col gap-7"}>
       <SpaceAvatarPicker
         density="compact"
         value={p.avatar}
@@ -75,10 +75,10 @@ export function ProfileFields({
         label="프로필 이미지"
         description="동료들이 나를 알아볼 수 있는 사진을 골라보세요."
         fallback={
-          <span className={managementClassNames("text-xl font-bold")}>{p.name.slice(0, 1)}</span>
+          <span className={"text-xl font-bold"}>{p.name.slice(0, 1)}</span>
         }
       />
-      <div className={managementClassNames("grid gap-6 sm:grid-cols-2")}>
+      <div className={"grid gap-6 sm:grid-cols-2"}>
         <SettingsField label="이름">
           <input
             className={managementClassNames(inputClass)}
@@ -163,14 +163,14 @@ export function SpaceFields({
   onChange: (s: SpaceSettings) => void;
 }) {
   return (
-    <div className={managementClassNames("flex flex-col gap-7")}>
+    <div className={"flex flex-col gap-7"}>
       <SpaceAvatarPicker
         density="compact"
         value={s.avatar}
         onChange={(avatar) => change({ ...s, avatar })}
         fallback={
           <span
-            className={managementClassNames("grid size-full place-items-center font-bold text-[#303036]")}
+            className={"grid size-full place-items-center font-bold text-[#303036]"}
             style={{ background: s.color, color: spaceTextColor(s.color) }}
           >
             {s.name.slice(0, 2)}
@@ -221,8 +221,8 @@ export function PasswordFields({
   onChange: (p: typeof emptyPasswords) => void;
 }) {
   return (
-    <div className={managementClassNames("max-w-xl space-y-5")}>
-      <p className={managementClassNames("text-sm text-muted-foreground")}>
+    <div className={"max-w-xl space-y-5"}>
+      <p className={"text-sm text-muted-foreground"}>
         비밀번호를 변경하면 다른 기기에서 로그아웃됩니다. 현재 기기의 로그인은
         유지돼요.
       </p>
@@ -246,7 +246,7 @@ export function PasswordFields({
           />
         </SettingsField>
       ))}
-      <p className={managementClassNames("text-xs text-muted-foreground")}>
+      <p className={"text-xs text-muted-foreground"}>
         새 비밀번호는 12~128자로 입력해 주세요.
       </p>
     </div>

@@ -13,7 +13,7 @@ export function AdministratorSetupStage(model: AdministratorSetupFormState) {
  const { query, email, setEmail, setEditingInvite, busy, setError, link, notice, setNotice, setConfirm, linkInput, submitButton, copyButton, emailInput, pendingButton, stageContainer, focusRequested, dialogCancelled, existingAdmin, finished, pending, stage, showError, expiry, editInvitation, createInvitation } = model;
  return (
 <Motion preset="stage" key={stage}><div
-        className={authClassNames("administratorStage")}
+        className={"administratorStage"}
         
         data-stage={stage}
         ref={stageContainer}
@@ -40,7 +40,7 @@ export function AdministratorSetupStage(model: AdministratorSetupFormState) {
             <p>이제 관리자와 함께 회사 업무를 시작할 수 있어요.</p>
           </section>
         ) : query.data && !query.data.canInvite ? (
-          <p role="status" className={authClassNames("text-sm leading-7")}>
+          <p role="status" className={"text-sm leading-7"}>
             최초 관리자 지정은 회사를 만든 임원이 진행해요. 관리자 추가는 기존
             관리자에게 요청해 주세요.
           </p>

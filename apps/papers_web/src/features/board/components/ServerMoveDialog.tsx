@@ -46,9 +46,9 @@ export function ServerMoveDialog({
         if (!open && !busy) close();
       }}
     >
-      <p className={managementClassNames("break-words")}>{doc.title || '제목 없음'}</p>
+      <p className={"break-words"}>{doc.title || '제목 없음'}</p>
       <form
-        className={managementClassNames("grid gap-4")}
+        className={"grid gap-4"}
         onSubmit={(event) => {
           event.preventDefault();
           submit();
@@ -85,7 +85,7 @@ export function ServerMoveDialog({
           </label></WorkspaceField>
         )}
         {error && <p role="alert">{error}</p>}
-        <div className={managementClassNames("flex justify-end gap-2")}>
+        <div className={"flex justify-end gap-2"}>
           <Button
             type="button"
             variant="outline"

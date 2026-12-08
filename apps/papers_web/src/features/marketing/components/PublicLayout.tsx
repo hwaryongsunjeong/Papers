@@ -14,7 +14,7 @@ export function Site({ className, ...props }: ComponentProps<'main'>) {
   return (
     <main
       {...props}
-      className={marketingClassNames(cn('pb-public-public-layout-site', className))}
+      className={marketingClassNames(cn('publicSite', className))}
     />
   );
 }

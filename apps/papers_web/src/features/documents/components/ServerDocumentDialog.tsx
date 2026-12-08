@@ -16,7 +16,7 @@ export function ServerDocumentDialog(model: ServerEditorState) {
   return (
 
     <WorkspaceDialog
-      className={marketingClassNames(catalogClassNames(managementClassNames("sm:max-w-[480px]")))}
+      className={"sm:max-w-[480px]"}
       title={
         dialog === 'request'
           ? '검토를 요청할까요?'
@@ -34,7 +34,7 @@ export function ServerDocumentDialog(model: ServerEditorState) {
         <p>‘{doc.title || '제목 없음'}’ 문서를 확정 상태로 변경해요.</p>
       )}
       {dialog === 'reject' && (
-        <WorkspaceField><label className={marketingClassNames(catalogClassNames(managementClassNames("field")))}>
+        <WorkspaceField><label className={managementClassNames("field")}>
           반려 사유
           <textarea
             required

@@ -148,7 +148,7 @@ export function ReportExportDialog({
               )
               .map((section) => (
                 <div className={reportsClassNames("previewSection")} key={section}>
-                  <span className={reportsClassNames("sr-only")}>{section}</span>
+                  <span className={"sr-only"}>{section}</span>
                 </div>
               ))}
           </div>
@@ -174,7 +174,7 @@ export function ReportExportDialog({
             try {
               const sections = Array.from(
                 document.querySelectorAll<HTMLElement>(
-                  '.pb-reports [data-print]',
+                  '.reportsPage [data-print]',
                 ),
               ).filter((section) =>
                 include.includes(section.dataset.print || ''),
@@ -197,7 +197,7 @@ export function ReportExportDialog({
         >
           {exportState === 'busy' ? (
             <>
-              <LoaderCircle className={reportsClassNames("animate-spin")} size={15} />
+              <LoaderCircle className={"animate-spin"} size={15} />
               생성 중…
             </>
           ) : exportState === 'error' ? (

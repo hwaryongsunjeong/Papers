@@ -75,7 +75,7 @@ export function ShellTools({
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Content
-              className={homeClassNames("pb-shell-notifications")}
+              className={homeClassNames("shellNotifications")}
               side="left"
               align="start"
               sideOffset={18}
@@ -189,7 +189,7 @@ export function ShellTools({
         space={base}
       />
       {toast && (
-        <div className={homeClassNames("pb-shell-toast")} role="status">
+        <div className={homeClassNames("shellToast")} role="status">
           준비 중이에요
         </div>
       )}

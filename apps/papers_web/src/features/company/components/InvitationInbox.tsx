@@ -149,10 +149,10 @@ export function InvitationInbox({
             onPointerDownOutside={(event) => event.preventDefault()}
             className={companyClassNames("inviteDialog")}
           >
-            <DialogTitle className={companyClassNames("sr-only")}>
+            <DialogTitle className={"sr-only"}>
               {open.company} 관리자 초대장
             </DialogTitle>
-            <DialogDescription className={companyClassNames("sr-only")}>
+            <DialogDescription className={"sr-only"}>
               초대를 수락하면 회사의 관리자로 합류합니다.
             </DialogDescription>
             <InvitationLetter

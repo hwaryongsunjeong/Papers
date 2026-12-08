@@ -28,7 +28,7 @@ function PreviewReports(props: Parameters<typeof usePreviewReports>[0]) {
       base={base}
       sample={!!selected}
     >
-      <div className={reportsClassNames('pb-reports' + (!id ? ' reportListPage' : ''))}>
+      <div className={reportsClassNames('reportsPage' + (!id ? ' reportListPage' : ''))}>
         <nav className={reportsClassNames("reportBreadcrumb")} aria-label="현재 경로">
           {id ? (
             <>

@@ -30,18 +30,18 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
  const { space, profile, key, tabs, saved, tab, pendingTab, setPendingTab, photo, confirm, C, msg, dialogOpen, setDialogOpen, router, name, dirty, switchTab } = model;
  return (
     <Workspace space={space} title={profile ? '마이페이지' : '부서 설정'}>
-      <WorkspaceViewSubtitle><p className={marketingClassNames(catalogClassNames(managementClassNames("viewSubtitle")))}>
+      <WorkspaceViewSubtitle><p className={managementClassNames("viewSubtitle")}>
         {profile
           ? '내 계정과 알림을 관리해요'
           : name + ' 부서의 이름과 보고서 자동화를 관리해요'}
       </p></WorkspaceViewSubtitle>
       <WorkspaceProfileLayout><div
-        className={marketingClassNames(catalogClassNames(managementClassNames(profile
+        className={managementClassNames(profile
             ? 'profileLayout accountLayout'
-            : 'accountLayout spaceSettingsLayout')))}
+            : 'accountLayout spaceSettingsLayout')}
       >
         {profile && (
-          <WorkspaceProfileCard><aside className={marketingClassNames(catalogClassNames(managementClassNames("profileCard accountProfileCard")))}>
+          <WorkspaceProfileCard><aside className={managementClassNames("profileCard accountProfileCard")}>
             <UserAvatar
               name={name}
               size="portrait"
@@ -49,18 +49,18 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
             />
             <h2>{name}</h2>
             <small>seungyeol@raongames.io</small>
-            <span className={marketingClassNames(catalogClassNames(managementClassNames("memberRoleBadge")))} data-role="임원">
+            <span className={managementClassNames("memberRoleBadge")} data-role="임원">
               임원
             </span>
             <hr />
-            <b className={marketingClassNames(catalogClassNames(managementClassNames("accountAsideLabel")))}>회사</b>
-            <p className={marketingClassNames(catalogClassNames(managementClassNames("profileCompany")))}>
+            <b className={managementClassNames("accountAsideLabel")}>회사</b>
+            <p className={managementClassNames("profileCompany")}>
               <Initial name="라온" color="var(--pb-brand)" small />
               <strong>라온게임즈</strong>
             </p>
-            <b className={marketingClassNames(catalogClassNames(managementClassNames("accountAsideLabel")))}>소속 부서</b>
+            <b className={managementClassNames("accountAsideLabel")}>소속 부서</b>
             {['테트리스RPG', '블록퍼즐 모바일', '몬스터 디펜스'].map((n, i) => (
-              <WorkspaceProfileSpace key={n}><p className={marketingClassNames(catalogClassNames(managementClassNames("profileSpace")))} key={n}>
+              <WorkspaceProfileSpace key={n}><p className={managementClassNames("profileSpace")} key={n}>
                 <Initial
                   name={n}
                   color={
@@ -78,7 +78,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
             ))}
           </aside></WorkspaceProfileCard>
         )}
-        <div className={marketingClassNames(catalogClassNames(managementClassNames("accountContent")))}>
+        <div className={managementClassNames("accountContent")}>
           <AccountTabs
             items={tabs}
             value={tab}
@@ -89,7 +89,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
             }}
           >
             <WorkspacePanel><section
-              className={marketingClassNames(catalogClassNames(managementClassNames("panel accountPanel")))}
+              className={managementClassNames("panel accountPanel")}
               style={{ maxWidth: profile ? undefined : 880 }}
             >
               <h2>{tab}</h2>
@@ -97,7 +97,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
               {tab === '일반' && (
                 <button
                   type="button"
-                  className={marketingClassNames(catalogClassNames(managementClassNames("accountDeleteLink")))}
+                  className={managementClassNames("accountDeleteLink")}
                   onClick={() => {
                     C('');
                     setDialogOpen(true);
@@ -112,7 +112,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
       </div></WorkspaceProfileLayout>
       {profile && <ProfileDetails />}
       {msg && (
-        <p role="status" className={marketingClassNames(catalogClassNames(managementClassNames("managementToast")))}>
+        <p role="status" className={managementClassNames("managementToast")}>
           {msg}
         </p>
       )}

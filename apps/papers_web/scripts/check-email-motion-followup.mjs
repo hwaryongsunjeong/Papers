@@ -169,7 +169,7 @@ try {
         await page.keyboard.press('Escape');
         await digit(1).fill('12345');
         await page.keyboard.type('6');
-        await page.locator('.pb-otp-digits[data-verified=true]').waitFor();
+        await page.locator('.otpDigits[data-verified=true]').waitFor();
         const selection = await digit(6).evaluate((el) => ({
           start: el.selectionStart,
           end: el.selectionEnd,

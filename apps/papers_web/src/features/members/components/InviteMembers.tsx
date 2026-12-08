@@ -19,17 +19,17 @@ export function InviteMembers(props: Parameters<typeof useInviteMembersState>[0]
  const { onClose, product, links, emails, spaces, error, sending, inviteMembersOnSubmit } = model;
  return (
     <WorkspaceDialog
-      className={marketingClassNames(catalogClassNames(managementClassNames("memberInviteDialog sm:max-w-[560px]")))}
+      className={managementClassNames("memberInviteDialog sm:max-w-[560px]")}
       title="구성원 초대"
       open
       onOpenChange={(open) => !open && !sending && onClose()}
     >
       <WorkspaceInviteForm><form
-        className={marketingClassNames(catalogClassNames(managementClassNames("inviteForm memberInviteForm")))}
+        className={managementClassNames("inviteForm memberInviteForm")}
         noValidate
         onSubmit={inviteMembersOnSubmit}
       >
-        <WorkspaceMuted><p className={marketingClassNames(catalogClassNames(managementClassNames("muted")))}>
+        <WorkspaceMuted><p className={managementClassNames("muted")}>
           초대할 팀원의 이메일과 역할, 참여할 부서를 정해 주세요.
         </p></WorkspaceMuted>
         <InviteMembersForm {...model} />
@@ -40,7 +40,7 @@ export function InviteMembers(props: Parameters<typeof useInviteMembersState>[0]
           </p>
         )}
         {links.map((link, i) => (
-          <WorkspaceField key={link.email + i}><label className={marketingClassNames(catalogClassNames(managementClassNames("field")))} key={link.email + i}>
+          <WorkspaceField key={link.email + i}><label className={managementClassNames("field")} key={link.email + i}>
             {link.email}
             <input
               readOnly
@@ -51,7 +51,7 @@ export function InviteMembers(props: Parameters<typeof useInviteMembersState>[0]
           </label></WorkspaceField>
         ))}
         {error && (
-          <p className={marketingClassNames(catalogClassNames(managementClassNames("managementError")))} role="alert">
+          <p className={managementClassNames("managementError")} role="alert">
             {error}
           </p>
         )}
@@ -69,7 +69,7 @@ export function InviteMembers(props: Parameters<typeof useInviteMembersState>[0]
             disabled={sending || !emails.length || !spaces.length}
           >
             {sending ? (
-              <LoaderCircle className={marketingClassNames(catalogClassNames(managementClassNames("animate-spin")))} size={16} />
+              <LoaderCircle className={"animate-spin"} size={16} />
             ) : null}
             {product ? '초대 링크 만들기' : '초대 메일 보내기'}
             {emails.length ? ` (${emails.length}명)` : ''}

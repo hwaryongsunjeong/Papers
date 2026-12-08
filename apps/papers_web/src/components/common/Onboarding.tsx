@@ -28,12 +28,12 @@ export function Onboarding({
 }) {
   return (
     <Layout>
-      <Panel className={authClassNames("pb-onboarding-onboarding-art")}>
+      <Panel className={authClassNames("onboardingArt")}>
         <h2>{caption}</h2>
         <p>{detail}</p>
       </Panel>
       <Right>
-        <div className={authClassNames('pb-onboarding-onboarding-content ' + className)}>
+        <div className={authClassNames('onboardingContent ' + className)}>
           <header>
             <AuthBrand onClick={onBrandClick} />
             {company && <AccountSteps current={2} />}

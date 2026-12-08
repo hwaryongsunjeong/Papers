@@ -65,7 +65,7 @@ export function SearchResults(model: PreviewSearchState) {
           <span>Esc로 닫기</span>
           <X size={16} />
         </button>
-        <button className={searchClassNames("sr-only")} type="submit">
+        <button className={"sr-only"} type="submit">
           검색
         </button>
         {showRecent && recentMatches.length > 0 && (

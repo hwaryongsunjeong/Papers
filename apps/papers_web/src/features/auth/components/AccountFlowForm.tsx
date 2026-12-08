@@ -40,7 +40,7 @@ export function AccountFlowForm(model: AccountFlowState) {
       </Panel>
       <Right>
         <div
-          className={authClassNames('pb-components-account-flow-content' + (invite ? ' authInvite' : ''))}
+          className={authClassNames('accountFlow' + (invite ? ' authInvite' : ''))}
         >
           <AuthBrand />
           {expired && <Clock3 className={authClassNames("expired-icon")} size={24} aria-hidden />}
@@ -214,7 +214,7 @@ export function AccountFlowForm(model: AccountFlowState) {
                   aria-busy={busy}
                 >
                   {busy && (
-                    <Motion preset="spin"><span className={authClassNames("pb-login-login-spinner")} aria-hidden /></Motion>
+                    <Motion preset="spin"><span className={authClassNames("loginSpinner")} aria-hidden /></Motion>
                   )}
                   {invite
                     ? '참여하기'
