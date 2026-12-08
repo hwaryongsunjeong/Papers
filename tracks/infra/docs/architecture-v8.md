@@ -40,10 +40,10 @@ CloudFront는 VPC origin으로 사설 NLB에 연결한다. NLB에 보안 그룹�
 
 ### 적용 기반과 소유권
 
-- v8의 배포 소스는 `main`으로 통일한다. GHA 이미지 게시, CodeBuild 소스·SHA 확인, Argo CD root·자식 Application, GitHub OIDC 신뢰 조건을 같은 기준으로 전환한다. 현재 저장소 설정에는 `develop`이 남아 있으며 전환은 별도 적용 작업이다.
-- CodeBuild 실행 기반과 실행 IAM 역할, 원격 state 및 저장 plan 버킷은 인프라 담당이 수동 준비한다. 별도 Terraform bootstrap root는 두지 않는다. state와 plan을 분리하고 plan·apply 실행 역할도 나눈다. 일반 변경은 담당자가 검토한 저장 plan을 같은 소스 SHA와 대상에서 수동 적용한다. 비민감 root 간 출력 전달은 SSM Parameter Store를 사용한다.
+- v8의 배포 소스는 `main`으로 통일한다 `[확정]`. GitHub Actions 웹 이미지 게시(`papers_web.yaml`), CodeBuild 소스·SHA 확인, Argo CD root·자식 Application, GitHub OIDC 신뢰 조건을 모두 `main` 기준으로 운영한다.
+- Terraform 실행기로 **AWS CodeBuild**를 채택한다 `[확정]`. 채택 근거는 ① `vpc_config`를 통한 **Private EKS API 직접 접속**(별도 Self-hosted Runner 불필요)과 ② 클러스터 종료·복구 **Step Functions와의 AWS 네이티브 연동**이다. 실행 기반(`bootstrap-storage`, `bootstrap-identity`, `bootstrap-cicd`)은 별도 bootstrap Terraform root와 S3 원격 state로 유지한다. state와 plan 버킷, `plan`·`apply`·`destroy` 프로젝트·역할·buildspec을 각각 분리하며 일반 변경은 검토한 저장 plan을 같은 소스 SHA에서 수동 적용한다. 비민감 root 간 출력 전달은 **SSM Parameter Store**(`/papers/prod/<root>/<key>`)를 사용한다. [ADR-20261208](adr/ADR-20261208-codebuild-and-eks-api-access.md)
 - `foundation`은 영구 네트워크·IAM·ECR·Velero 백업 버킷·Step Functions를 관리한다. `cluster`는 EKS와 관리형 애드온·Access Entry·Pod Identity 연결을, `platform`은 LBC·Argo CD·Velero Helm 릴리스와 root Application의 생성·제거를 관리한다. root 선언의 후속 동기화 및 나머지 Kubernetes 선언은 Argo CD가 맡는다. LBC가 생성하는 NLB와 TargetGroup은 Terraform의 직접 관리 대상으로 중복 등록하지 않는다.
-- 현재 코드 기준은 EKS 1.36과 도쿄 1c의 `t4g.xlarge` ARM64 온디맨드 노드 1대, CPU 크레딧 Standard, gp3 40 GiB다. AWS 접근은 Pod Identity를 우선하고, 관리 API는 private endpoint 및 CIDR 제한 public endpoint를 사용한다. 관리자와 개발자 역할을 분리하며 개발자는 원칙적으로 읽기·로그를 조회한다. Terraform plan 실행기의 승인된 Helm 메타데이터 조회 권한은 별도다.
+- 현재 코드 기준은 EKS 1.36과 도쿄 1c의 `t4g.xlarge` ARM64 온디맨드 노드 1대, CPU 크레딧 Standard, gp3 40 GiB다. AWS 접근은 Pod Identity를 우선한다. EKS API 엔드포인트는 **VPC 내부(노드·Pod·CodeBuild)의 Private EKS API 직접 접속(`endpoint_private_access = true`)**과 **운영자 `kubectl`용 IP 제한 Public 접속(`endpoint_public_access = true`, `public_access_cidrs`에 승인 IP `/32`만 허용, `0.0.0.0/0` 금지)**을 병행한다 `[확정]`. 관리자와 개발자 역할을 분리하며 개발자는 원칙적으로 읽기·로그를 조회한다. Terraform plan 실행기의 승인된 Helm 메타데이터 조회 권한은 별도다. [ADR-20261208](adr/ADR-20261208-codebuild-and-eks-api-access.md)
 - 비밀값 원본은 클러스터 밖의 SSM Parameter Store SecureString에 두고 ESO가 필요한 Secret을 재생성한다. EKS 제어 평면 로그의 기존 CloudWatch 28일 설정은 앱 로그·메트릭·트레이스의 보존 결정과 구분한다.
 
 ### 관리 화면 공개
