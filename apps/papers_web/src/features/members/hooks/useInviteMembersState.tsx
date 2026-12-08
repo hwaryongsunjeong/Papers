@@ -1,5 +1,6 @@
 'use client';
-import { createLegacyInvitation } from '@/features/company/api/invitations';
+import { useInvitationBatch } from '@/features/company/hooks/useInvitationBatch';
+import { useMutation } from '@tanstack/react-query';
 
 import { useProduct } from '@/providers/ProductProvider';
 
@@ -30,8 +31,20 @@ export function useInviteMembersState({
   const [emails, setEmails] = useState<string[]>([]),
     [draft, setDraft] = useState(''),
     [spaces, setSpaces] = useState([space]);
-  const [error, setError] = useState(''),
-    [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const submitting = useRef(false);
+  const batch = useInvitationBatch();
+  const previewMutation = useMutation({
+    retry: false,
+    mutationFn: async (input: { emails: string[]; spaceIds: string[]; role: FormDataEntryValue | null; message: FormDataEntryValue | null }) => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      if (!active.current) return;
+      if (!save(base + '/invite', { ...input, email: input.emails.join(',') }))
+        throw new Error('초대 미리보기를 저장하지 못했어요. 다시 시도해 주세요.');
+      onSuccess();
+    },
+  });
+  const sending = batch.isPending || previewMutation.isPending;
   const add = (value: string) => {
     const added = value.split(/[,\s]+/).filter(Boolean);
     setEmails((current) => [...new Set([...current, ...added])]);
@@ -42,7 +55,7 @@ export function useInviteMembersState({
   
  const inviteMembersOnSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
           e.preventDefault();
-          if (sending) return;
+          if (submitting.current || sending) return;
           const form = e.currentTarget;
           const all = draft.trim() ? add(draft) : emails;
           if (!all.length || all.some((email) => !validEmail(email))) {
@@ -55,48 +68,28 @@ export function useInviteMembersState({
             return;
           }
           const data = new FormData(form);
-          setSending(true);
-          if (product?.space) {
-            setError('');
-            try {
-              for (const email of all) {
-                const result = await createLegacyInvitation(product.space.companyId, {
-                      email,
-                      role: data.get('role') === '팀장' ? 'leader' : 'member',
-                      spaceIds: spaces,
-                    }, product.account.csrfToken);
-                setLinks((current) => [
-                  ...current,
-                  { email, url: location.origin + '/invite/' + result.token },
-                ]);
-                setEmails((current) => current.filter((v) => v !== email));
-              }
-            } catch (e) {
-              setError(
-                e instanceof Error ? e.message : '초대 링크를 만들지 못했어요.',
-              );
-            } finally {
-              setSending(false);
+          submitting.current = true;
+          setError('');
+          try {
+            if (product?.space) {
+              await batch.send({
+                companyId: product.space.companyId, csrf: product.account.csrfToken,
+                emails: all, role: data.get('role') === '팀장' ? 'leader' : 'member',
+                spaceIds: [...spaces], completed: links.map((link) => link.email),
+                onCreated: (email, token) => {
+                  setLinks((current) => [...current, { email, url: location.origin + '/invite/' + token }]);
+                  setEmails((current) => current.filter((value) => value !== email));
+                },
+              });
+            } else {
+              await previewMutation.mutateAsync({ emails: all, spaceIds: [...spaces], role: data.get('role'), message: data.get('message') });
             }
-            return;
+          } catch (error) {
+            setError(error instanceof Error ? error.message : '초대 링크를 만들지 못했어요.');
+          } finally {
+            submitting.current = false;
           }
-          await new Promise((resolve) => setTimeout(resolve, 250));
-          if (!active.current) return;
-          if (
-            !save(base + '/invite', {
-              spaceIds: spaces,
-              email: all.join(','),
-              emails: all,
-              role: data.get('role'),
-              message: data.get('message'),
-            })
-          ) {
-            setSending(false);
-            setError('초대 미리보기를 저장하지 못했어요. 다시 시도해 주세요.');
-            return;
-          }
-          onSuccess();
         };
- return { base, space, onClose, onSuccess, product, links, setLinks, active, emails, setEmails, draft, setDraft, spaces, setSpaces, error, setError, sending, setSending, add, inviteMembersOnSubmit };
+ return { base, space, onClose, onSuccess, product, links, setLinks, active, emails, setEmails, draft, setDraft, spaces, setSpaces, error, setError, sending, add, inviteMembersOnSubmit };
 }
 export type InviteMembersState = ReturnType<typeof useInviteMembersState>;

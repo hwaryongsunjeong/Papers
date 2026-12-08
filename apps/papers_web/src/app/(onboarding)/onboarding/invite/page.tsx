@@ -7,7 +7,7 @@ import { save } from '@/features/workspace/__fixtures__/fixtures';
 import { readSpace } from '@/features/spaces/utils/spacePreview';
 import { useSession } from '@/features/auth/api/session';
 import { subscribe } from '@/features/workspace/hooks/useStored';
-import { createLegacyInvitation } from '@/features/company/api/invitations';
+import { useInvitationBatch } from '@/features/company/hooks/useInvitationBatch';
 type Invitation = { email: string; url: string };
 export default function InvitePage() {
   const router = useRouter();
@@ -17,7 +17,8 @@ export default function InvitePage() {
   const [role, setRole] = useState('직원');
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const batch = useInvitationBatch();
+  const busy = batch.isPending;
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const session = useSession();
   const account = session.account;
@@ -104,28 +105,18 @@ export default function InvitePage() {
               setError('초대할 이메일 주소를 확인해 주세요.');
               return;
             }
-            setBusy(true);
             setError('');
             try {
               if (server) {
-                const completed = [...invitations];
-                for (const email of list) {
-                  if (completed.some((invite) => invite.email === email))
-                    continue;
-                  const result = await createLegacyInvitation(space!.companyId!, {
-                        email,
-                        role: role === '팀장' ? 'leader' : 'member',
-                        spaceIds: [space!.id],
-                    }, account!.csrfToken);
-                  completed.push({
-                    email,
-                    url:
-                      location.origin +
-                      '/invite/' +
-                      encodeURIComponent(result.token),
-                  });
-                  setInvitations([...completed]);
-                }
+                const sent = await batch.send({
+                  companyId: space!.companyId!, csrf: account!.csrfToken,
+                  emails: list, role: role === '팀장' ? 'leader' : 'member',
+                  spaceIds: [space!.id], completed: invitations.map((invite) => invite.email),
+                  onCreated: (email, token) => setInvitations((current) => [
+                    ...current, { email, url: location.origin + '/invite/' + encodeURIComponent(token) },
+                  ]),
+                });
+                if (!sent) return;
               } else if (
                 !save('/spaces/' + (space?.id || 'local') + '/invite', {
                   emails: list,
@@ -141,8 +132,7 @@ export default function InvitePage() {
                 (e instanceof Error ? e.message : '초대를 만들지 못했어요.') +
                   ' 완료된 초대는 유지되며 다시 시도하면 남은 대상만 처리해요.',
               );
-            } finally {
-              setBusy(false);
+
             }
           }}
         >
