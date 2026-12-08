@@ -2,9 +2,8 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { z } from 'zod';
 import { useSession } from '@/features/auth/api/session';
-import { api } from '@/lib/api/client';
+import { createCompany } from '@/features/company/api/companies';
 import { useApiMutation } from '@/lib/api/use-api-mutation';
 import {
   CompanyEmpty,
@@ -24,12 +23,7 @@ export default function Page() {
       // 같은 입력으로 다시 보내면 같은 requestId를 써서 회사가 두 번 생기지 않게 한다.
       if (request.current?.body !== body)
         request.current = { body, id: crypto.randomUUID() };
-      return api('identity', '/companies', {
-        method: 'POST',
-        csrf,
-        body: { ...JSON.parse(body), requestId: request.current.id },
-        schema: z.object({ companyId: z.string() }),
-      });
+      return createCompany({ ...JSON.parse(body), requestId: request.current.id }, csrf);
     },
     errorToast: false,
     onSuccess: async (result) => {

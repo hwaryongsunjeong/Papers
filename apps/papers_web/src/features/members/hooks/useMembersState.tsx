@@ -1,4 +1,5 @@
 'use client';
+import { updateMember } from "@/features/members/api/members";
 import { useApiMutation } from '@/lib/api/use-api-mutation';
 import { sessionKey } from '@/lib/api/query-client';
 import { managementClassNames } from "@/components/common/ManagementStyles";
@@ -6,7 +7,6 @@ import { managementClassNames } from "@/components/common/ManagementStyles";
 import { writeRawMany } from '@/store/preview-store';
 import { useProduct, roleLabel } from '@/providers/ProductProvider';
 
-import { api } from '@/lib/api/client';
 import { useSession } from '@/features/auth/api/session';
 import { useEffect, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
@@ -74,11 +74,7 @@ export function useMembersState({
     if (!target) return false;
     setRoleError('');
     try {
-      await mutation.mutateAsync(() => api(
-        'identity',
-        `/companies/${product.space.companyId}/members/${target.id}`,
-        { method: 'PATCH', csrf: product.account.csrfToken, body },
-      ));
+      await mutation.mutateAsync(() => updateMember(product.space.companyId, target.id, body, product.account.csrfToken));
       return true;
     } catch (e) {
       setRoleError(e instanceof Error ? e.message : '변경하지 못했어요.');

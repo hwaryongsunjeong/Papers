@@ -1,10 +1,11 @@
 'use client';
+import { readSession } from "@/features/auth/api/session";
+import { acceptInvitation } from "@/features/auth/api/auth";
 
 import { writeRawMany } from '@/store/preview-store';
 import { useState, useSyncExternalStore, type FormEvent, type ChangeEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from '@/features/auth/api/session';
-import { api, type Account } from '@/lib/api/client';
 
 import { emailError, passwordError } from '@/features/auth/components/AuthControls';
 
@@ -119,22 +120,14 @@ export function useAccountFlowState({
           throw new Error(
             '이메일을 통한 비밀번호 재설정은 아직 준비 중이에요. 로그인한 계정의 보안 설정에서는 비밀번호를 변경할 수 있어요.',
           );
-        const current = await api<Account>('identity', '/auth/me');
-        await api(
-          'identity',
-          '/invites/' + encodeURIComponent(token ?? '') + '/accept',
-          {
-            method: 'POST',
-            csrf: current.csrfToken,
-            body: current.user
+        const current = await readSession();
+        await acceptInvitation(token ?? "", current.user
               ? { email: current.user.email }
               : {
                   email: values.email,
                   name: values.name,
                   password: values.password,
-                },
-          },
-        );
+                }, current.csrfToken);
         setValues((old) => ({ ...old, password: '', confirm: '' }));
         await session.refresh();
         router.push('/');

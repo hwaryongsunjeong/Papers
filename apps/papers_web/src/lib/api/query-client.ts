@@ -1,3 +1,4 @@
+import type { ZodType } from 'zod';
 import { QueryClient } from '@tanstack/react-query';
 import { ApiError, api, type Service } from './client';
 export const sessionKey = ['session'] as const;
@@ -31,10 +32,11 @@ export function readApi<T>(
   service: Service,
   path: string,
   fresh = false,
+  schema?: ZodType<T>,
 ) {
   return client.fetchQuery({
     queryKey: apiKey(userId, service, path),
-    queryFn: ({ signal }) => api<T>(service, path, { signal }),
+    queryFn: ({ signal }) => api<T>(service, path, { signal, schema }),
     staleTime: fresh ? 0 : 15000,
   });
 }

@@ -1,6 +1,7 @@
 'use client';
+import { readSession } from "@/features/auth/api/session";
+import { login } from "@/features/auth/api/auth";
 
-import { api, type Account } from '@/lib/api/client';
 import { useSession } from '@/features/auth/api/session';
 
 import { emailError } from '@/features/auth/components/AuthControls';
@@ -52,12 +53,8 @@ export function useLoginState({
         if (preview === 'server' || preview === 'invalid') setFailed(true);
         return;
       }
-      const current = await api<Account>('identity', '/auth/me');
-      await api('identity', '/auth/login', {
-        method: 'POST',
-        csrf: current.csrfToken,
-        body: { email: email.value.trim(), password: password.value },
-      });
+      const current = await readSession();
+      await login({ email: email.value.trim(), password: password.value }, current.csrfToken);
       await session.refresh();
       password.value = '';
       router.push(

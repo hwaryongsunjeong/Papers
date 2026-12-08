@@ -1,9 +1,10 @@
 'use client';
+import { readSession } from "@/features/auth/api/session";
+import { registerUser } from "@/features/auth/api/auth";
+
 import { companyClassNames } from "@/features/company/components/companyStyles";
 import { authClassNames } from "@/features/auth/components/authStyles";
 import { Motion } from '@/components/common/Motion';
-
-import { api, type Account } from '@/lib/api/client';
 
 import { AccountSteps } from '@/features/auth/components/AccountSteps';
 
@@ -65,11 +66,8 @@ export function Signup() {
             }
             setBusy(true);
             try {
-              const current = await api<Account>('identity', '/auth/me');
-              await api('identity', '/auth/register', {
-                method: 'POST',
-                csrf: current.csrfToken,
-                body: {
+              const current = await readSession();
+              await registerUser({
                   name: values.name.trim(),
                   email: values.email.trim(),
                   password: values.password,
@@ -79,8 +77,7 @@ export function Signup() {
                         emailVerificationId: verification.proof!.challengeId!,
                       }),
                   agreements: { terms: '2026-12-03', privacy: '2026-12-03' },
-                },
-              });
+                }, current.csrfToken);
               signup.setDraft(null);
               signup.setForm(null);
               clearSignupPreview();
@@ -88,7 +85,7 @@ export function Signup() {
               await session.refresh().catch(() => undefined);
               router.push('/onboarding/company');
             } catch (error) {
-              const restored = await api<Account>('identity', '/auth/me').catch(
+              const restored = await readSession().catch(
                 () => null,
               );
               if (restored?.user?.email === values.email.trim().toLowerCase()) {

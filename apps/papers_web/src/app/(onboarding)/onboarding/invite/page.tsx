@@ -7,7 +7,7 @@ import { save } from '@/features/workspace/__fixtures__/fixtures';
 import { readSpace } from '@/features/spaces/utils/spacePreview';
 import { useSession } from '@/features/auth/api/session';
 import { subscribe } from '@/features/workspace/hooks/useStored';
-import { api } from '@/lib/api/client';
+import { createLegacyInvitation } from '@/features/company/api/invitations';
 type Invitation = { email: string; url: string };
 export default function InvitePage() {
   const router = useRouter();
@@ -112,19 +112,11 @@ export default function InvitePage() {
                 for (const email of list) {
                   if (completed.some((invite) => invite.email === email))
                     continue;
-                  const result = await api<{ token: string }>(
-                    'identity',
-                    '/companies/' + space!.companyId + '/invites',
-                    {
-                      method: 'POST',
-                      csrf: account!.csrfToken,
-                      body: {
+                  const result = await createLegacyInvitation(space!.companyId!, {
                         email,
                         role: role === '팀장' ? 'leader' : 'member',
                         spaceIds: [space!.id],
-                      },
-                    },
-                  );
+                    }, account!.csrfToken);
                   completed.push({
                     email,
                     url:

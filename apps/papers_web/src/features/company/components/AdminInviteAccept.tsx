@@ -1,16 +1,18 @@
 'use client';
+import { logout as requestLogout } from "@/features/auth/api/logout";
+
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Mail } from 'lucide-react';
 import { useSession } from '@/features/auth/api/session';
-import { api } from '@/lib/api/client';
+
 import { useApiMutation } from '@/lib/api/use-api-mutation';
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
 import { AuthBrand } from '@/features/auth/components/AuthControls';
 import { Button } from '@/components/ui';
-import { inviteOptions } from '../api/invitations';
+import { inviteOptions, claimAdministratorInvitation } from '../api/invitations';
 import { CompanyEmpty, CompanyError, roundIcon } from './CompanyUi';
 
 export function AdminInviteAccept() {
@@ -26,17 +28,13 @@ export function AdminInviteAccept() {
   // A matching signed-in account moves on to the invitation on its home.
   const claim = useApiMutation({
     mutationFn: (_: void, csrf) =>
-      api('identity', `/admin-invitations/${token}/claim`, {
-        method: 'POST',
-        csrf,
-        body: {},
-      }),
+      claimAdministratorInvitation(token, {}, csrf),
     errorToast: false,
     onSuccess: () => router.replace('/'),
   });
   const logout = useApiMutation({
     mutationFn: async (_: void, csrf) => {
-      await api('identity', '/auth/logout', { method: 'POST', csrf });
+      await requestLogout(csrf);
       await session.refresh();
     },
     errorToast: false,

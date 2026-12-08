@@ -1,4 +1,6 @@
 'use client';
+import { useApiMutation } from '@/lib/api/use-api-mutation';
+import { markNotifications } from '../api/notifications';
 import { searchClassNames } from "@/features/search/components/searchStyles";
 
 import { useState } from 'react';
@@ -8,7 +10,7 @@ import { Bell, Search as SearchIcon } from 'lucide-react';
 import { useProduct } from '@/providers/ProductProvider';
 import { Workspace } from '@/features/workspace/components/UI';
 import { Button } from '@/components/ui';
-import { api } from '@/lib/api/client';
+
 export const notificationLabels = {
   'review-request': '검토 요청',
   approve: '확정',
@@ -18,8 +20,9 @@ export const notificationLabels = {
 export function ServerNotifications() {
   const product = useProduct()!;
   const [tab, setTab] = useState('전체'),
-    [error, setError] = useState(''),
-    [busy, setBusy] = useState(false);
+    [error, setError] = useState('');
+  const mutation = useApiMutation({ mutationFn: markNotifications, invalidate: () => [['private', product.account.user!.id]], errorToast: false });
+  const busy = mutation.isPending;
   const router = useRouter();
   const unread = product.notifications.filter((n) => !n.readAt);
   const shown = product.notifications
@@ -30,21 +33,13 @@ export function ServerNotifications() {
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   async function mark(ids: string[]) {
-    setBusy(true);
     setError('');
     try {
-      for (const id of ids)
-        await api('document', `/notifications/${id}/read`, {
-          method: 'PATCH',
-          csrf: product.account.csrfToken,
-        });
-      await product.refresh();
+      await mutation.mutateAsync(ids);
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : '알림을 갱신하지 못했어요.');
       return false;
-    } finally {
-      setBusy(false);
     }
   }
   return (

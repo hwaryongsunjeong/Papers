@@ -1,3 +1,7 @@
+import { z } from 'zod';
+import { catalogItemSchema } from '@/features/catalog/schemas/catalog';
+import { documentSchema } from '@/features/documents/schemas/document';
+import { memberSchema } from '@/features/auth/schemas/session';
 import { useDocumentMutations } from '@/features/documents/hooks/useDocumentMutations';
 import { documentQuery, readDocumentComments, readDocumentHistory } from '@/features/documents/api/documents';
 import { useWorkspaceDrafts, type UncertainComment } from '@/providers/DraftProvider';
@@ -212,24 +216,25 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
         cursor === undefined && selected.id === spaceId
           ? pageCursor
           : (cursor ?? undefined);
-      const read = <T>(service: 'identity' | 'document', path: string) =>
+      const read = <T>(service: 'identity' | 'document', path: string, schema: z.ZodType<T>) =>
         readApi<T>(
           queryClient,
           account!.user!.id,
           service,
           path,
           fresh || path.includes('/documents?'),
+          schema,
         );
       const [catalog, reusable, people, documents] = await Promise.all([
         readAllPages<CatalogItem>(base + '/templates?limit=100', (path) =>
-          read('document', path),
+          read('document', path, z.object({ items: z.array(catalogItemSchema), nextCursor: z.string().nullable() })),
         ),
         readAllPages<CatalogItem>(base + '/blocks?limit=100', (path) =>
-          read('document', path),
+          read('document', path, z.object({ items: z.array(catalogItemSchema), nextCursor: z.string().nullable() })),
         ),
         readAllPages<Member>(
           `/companies/${selected.companyId}/members?limit=100&spaceId=${selected.id}`,
-          (path) => read('identity', path),
+          (path) => read('identity', path, z.object({ items: z.array(memberSchema), nextCursor: z.string().nullable() })),
         ),
         selected.role === 'admin'
           ? Promise.resolve({ items: [] as ServerDocument[], nextCursor: null })
@@ -240,6 +245,7 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
                 (requestedCursor
                   ? '&cursor=' + encodeURIComponent(requestedCursor)
                   : ''),
+              z.object({ items: z.array(documentSchema), nextCursor: z.string().nullable() }),
             ),
       ]);
       if (requestedCursor && !documents.items.length) {

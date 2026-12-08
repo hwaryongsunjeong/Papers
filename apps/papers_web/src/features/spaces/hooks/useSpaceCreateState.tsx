@@ -1,5 +1,7 @@
 'use client';
-import { api } from "@/lib/api/client";
+import { createSpace } from "@/features/spaces/api/spaces";
+import { saveSpaceSettings } from "@/features/account/api/settings";
+
 import { spaceColors } from "@/features/account/utils/settingsModel";
 
 import { saveSpace, readSpaces } from "@/features/spaces/utils/spacePreview";
@@ -85,36 +87,20 @@ export function useSpaceCreateState({ first = false }: { first?: boolean }) {
           setBusy(true);
           try {
             if (company && !savedId.current) {
-              const created = await api<{ id: string }>(
-                'identity',
-                '/companies/' + company.id + '/spaces',
-                {
-                  method: 'POST',
-                  csrf: account?.csrfToken,
-                  body: {
+              const created = await createSpace(company.id, {
                     name: name.trim(),
                     gameId: id,
                     color: spaceColors[color],
-                  },
-                },
-              );
+                  }, account.csrfToken);
               savedId.current = created.id;
             }
             if (company && savedId.current) {
-              await api(
-                'identity',
-                '/spaces/' + savedId.current + '/settings',
-                {
-                  method: 'PATCH',
-                  csrf: account.csrfToken,
-                  body: {
+              await saveSpaceSettings(savedId.current!, {
                     name: name.trim(),
                     gameId: id,
                     avatar,
                     color: spaceColors[color],
-                  },
-                },
-              );
+                  }, account.csrfToken);
             }
             const spaceId =
               savedId.current ||

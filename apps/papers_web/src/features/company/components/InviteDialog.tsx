@@ -2,18 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { QueryKey } from '@tanstack/react-query';
 import { MailPlus, X } from 'lucide-react';
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from '@/components/ui';
-import {
-  InviteFormError,
-  useInviteBatch,
-} from '@/features/company/hooks/use-roster-mutations';
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui';
+import { InviteFormError, useInviteBatch } from '@/features/company/hooks/use-roster-mutations';
 import { isValidEmail } from '@/features/company/schemas/roster';
 import { mergeEmails } from '@/features/company/utils/roster';
 import { CompanyError, companyDialog } from './CompanyUi';

@@ -1,20 +1,18 @@
 'use client';
+import type { z } from 'zod';
+import type { setupSchema } from '@/features/company/schemas/invitations';
+import { readAdministratorSetup } from '@/features/company/api/invitations';
 import { authClassNames } from "@/features/auth/components/authStyles";
 
 import Link from 'next/link';
 
 import { useQuery } from '@tanstack/react-query';
 
-import { api, type Account } from '@/lib/api/client';
+import { type Account } from '@/lib/api/client';
 import { apiKey } from '@/lib/api/query-client';
 import { Button } from '@/components/ui';
 
-export type Setup = {
-  state: 'required' | 'invited' | 'complete';
-  canInvite: boolean;
-  pendingEmail?: string;
-  expiresAt?: string;
-};
+export type Setup = z.infer<typeof setupSchema>;
 export function useSetup(
   account: Account | undefined,
   companyId: string | undefined,
@@ -23,7 +21,7 @@ export function useSetup(
   const path = '/companies/' + companyId + '/administrator-setup';
   return useQuery({
     queryKey: apiKey(account?.user?.id ?? '', 'identity', path),
-    queryFn: ({ signal }) => api<Setup>('identity', path, { signal }),
+    queryFn: ({ signal }) => readAdministratorSetup(companyId!, signal),
     enabled: !!account?.user && !!companyId,
     staleTime: 0,
     refetchOnWindowFocus: true,

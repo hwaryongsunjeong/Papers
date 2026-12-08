@@ -1,4 +1,5 @@
 'use client';
+import { createLegacyInvitation } from '@/features/company/api/invitations';
 import { canManageCompany } from '@/features/company/utils/permissions';
 
 import { FileText, Plus, RefreshCw, Send } from 'lucide-react';
@@ -6,7 +7,7 @@ import { Button } from '@/components/ui';
 
 import { ConnectedMembers } from '@/features/members/components/ConnectedMembers';
 import { ConnectedCatalog } from '@/features/catalog/components/ConnectedCatalog';
-import { api } from '@/lib/api/client';
+
 import { inputClass, statusNames } from '@/features/workspace/utils/fields';
 import { useConnectedWorkspace } from '@/features/workspace/hooks/useConnectedWorkspace';
 import { ConnectedDocument } from '@/features/documents/components/ConnectedDocument';
@@ -61,20 +62,12 @@ export function ConnectedWorkspaceContent(state: WorkspaceViewState) {
                 e.preventDefault();
                 const data = new FormData(e.currentTarget);
                 void run(async () => {
-                  const result = await api<{ token: string }>(
-                    'identity',
-                    `/companies/${company.id}/invites`,
-                    {
-                      method: 'POST',
-                      csrf,
-                      body: {
+                  const result = await createLegacyInvitation(company.id, {
                         email: data.get('email'),
                         role: data.get('role'),
                         teamName: data.get('team') || undefined,
                         spaceIds: space ? [space.id] : [],
-                      },
-                    },
-                  );
+                      }, account.csrfToken);
                   setInviteUrl(
                     window.location.origin +
                       '/workspace#invite=' +

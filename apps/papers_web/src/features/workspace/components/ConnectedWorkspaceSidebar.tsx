@@ -1,11 +1,11 @@
 'use client';
+import { createSpace } from "@/features/spaces/api/spaces";
 import { canManageCompany } from '@/features/company/utils/permissions';
 import Link from 'next/link';
 
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui';
 
-import { api } from '@/lib/api/client';
 import { inputClass } from '@/features/workspace/utils/fields';
 import { useConnectedWorkspace } from '@/features/workspace/hooks/useConnectedWorkspace';
 
@@ -13,7 +13,7 @@ import type { ReactNode } from 'react';
 type WorkspaceState = ReturnType<typeof useConnectedWorkspace>;
 type WorkspaceViewState = Omit<WorkspaceState, 'account'> & { account: NonNullable<WorkspaceState['account']>; errorBox: ReactNode };
 export function ConnectedWorkspaceSidebar(state: WorkspaceViewState) {
- const { account, spaceId, busy, setNotice, space, company, csrf, refreshAccount, run, canLeave, selectSpace } = state;
+ const { account, spaceId, busy, setNotice, space, company, refreshAccount, run, canLeave, selectSpace } = state;
  return (
 <aside className="space-y-5">
           <h2 className="text-sm font-semibold">스페이스</h2>
@@ -51,11 +51,7 @@ export function ConnectedWorkspaceSidebar(state: WorkspaceViewState) {
                 const form = e.currentTarget;
                 const title = new FormData(form).get('name');
                 void run(async () => {
-                  await api('identity', `/companies/${company.id}/spaces`, {
-                    method: 'POST',
-                    csrf,
-                    body: { name: title },
-                  });
+                  await createSpace(company.id, { name: title }, account.csrfToken);
                   await refreshAccount();
                   form.reset();
                   setNotice('스페이스를 만들었어요.');

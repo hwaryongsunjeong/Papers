@@ -8,19 +8,10 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Mail } from 'lucide-react';
-import { api } from '@/lib/api/client';
+
 import { refreshSession } from '@/features/auth/api/session';
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@/components/ui';
-import {
-  pendingInvitationsKey,
-  type PendingInvitation,
-} from '../api/invitations';
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui';
+import { pendingInvitationsOptions, acceptPendingInvitation, type PendingInvitation } from '../api/invitations';
 import { InvitationLetter } from './InvitationLetter';
 import { openLetter } from '../utils/openLetter';
 
@@ -40,17 +31,7 @@ export function InvitationInbox({
 }) {
   const client = useQueryClient(),
     router = useRouter();
-  const query = useQuery({
-    queryKey: pendingInvitationsKey(userId),
-    queryFn: ({ signal }) =>
-      api<{ invitations: PendingInvitation[] }>(
-        'identity',
-        '/auth/invitations',
-        { signal },
-      ),
-    staleTime: 0,
-    refetchOnWindowFocus: true,
-  });
+  const query = useQuery({ ...pendingInvitationsOptions(userId), staleTime: 0, refetchOnWindowFocus: true });
   const [seen, setSeen] = useState(() => readSeen(userId));
   const [picked, setPicked] = useState<PendingInvitation | null>(null);
   const [accepted, setAccepted] = useState(false);
@@ -87,11 +68,7 @@ export function InvitationInbox({
     // Keep this letter on screen even after the pending list drops it.
     setPicked(invite);
     try {
-      await api('identity', `/auth/invitations/${invite.id}/accept`, {
-        method: 'POST',
-        csrf,
-        body: {},
-      });
+      await acceptPendingInvitation(invite.id, csrf);
       setAccepted(true);
       void query.refetch();
     } catch (error) {

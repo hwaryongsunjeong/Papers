@@ -1,4 +1,6 @@
 'use client';
+import { logout } from "@/features/auth/api/logout";
+
 import { ConnectedWorkspaceSidebar } from './ConnectedWorkspaceSidebar';
 import { ConnectedWorkspaceContent } from './ConnectedWorkspaceContent';
 
@@ -7,8 +9,6 @@ import { useSession } from '@/features/auth/api/session';
 import { LogOut } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { ConnectedAuth } from '@/features/auth/components/ConnectedAuth';
-
-import { api } from '@/lib/api/client';
 
 import { useConnectedWorkspace } from '@/features/workspace/hooks/useConnectedWorkspace';
 
@@ -149,7 +149,7 @@ function ConnectedWorkspaceSession() {
           onClick={() => {
             if (!canLeave()) return;
             void run(async () => {
-              await api('identity', '/auth/logout', { method: 'POST', csrf });
+              await logout(csrf);
               discardComment();
               setDoc(null);
               setSpaceId('');

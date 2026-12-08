@@ -1,9 +1,10 @@
 'use client';
+import { createLegacyInvitation } from '@/features/company/api/invitations';
 
 import { useState, useRef, useCallback, useLayoutEffect } from 'react';
 
 import { useSession } from '@/features/auth/api/session';
-import { api, type Account } from '@/lib/api/client';
+import { type Account } from '@/lib/api/client';
 
 import { Setup, useSetup } from '@/features/auth/components/AdministratorSetupSupport';
 export function useAdministratorSetupFormState({
@@ -100,19 +101,11 @@ export function useAdministratorSetupFormState({
     setError(undefined);
     setNotice('');
     try {
-      const result = await api<{ token: string }>(
-        'identity',
-        '/companies/' + company.id + '/invites',
-        {
-          method: 'POST',
-          csrf: account.csrfToken,
-          body: {
+      const result = await createLegacyInvitation(company.id, {
             email,
             role: 'admin',
             ...(replacePending ? { replacePending: true } : {}),
-          },
-        },
-      );
+          }, account.csrfToken);
       setLink(window.location.origin + '/invite/' + result.token);
       setEditingInvite(false);
       await query.refetch();

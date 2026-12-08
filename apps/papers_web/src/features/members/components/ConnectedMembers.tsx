@@ -1,38 +1,18 @@
 'use client';
+import { updateMember, membersOptions, type Person } from "@/features/members/api/members";
 import { useQuery } from '@tanstack/react-query';
-import { apiKey } from '@/lib/api/query-client';
+
 import { useState } from 'react';
-import { api, type Account } from '@/lib/api/client';
+import { type Account } from '@/lib/api/client';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { Button } from '@/components/ui';
 import { UserAvatar } from '@/components/common/UserAvatar';
-type Person = {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  status: string;
-};
 const labels: Record<string, string> = {
   admin: '관리자',
   executive: '임원',
   leader: '팀장',
   member: '직원',
 };
-async function loadMembers(companyId: string, signal?: AbortSignal) {
-  const people: Person[] = [];
-  let cursor: string | null = null;
-  do {
-    const page: { items: Person[]; nextCursor: string | null } = await api(
-      'identity',
-      `/companies/${companyId}/members?limit=100${cursor ? '&cursor=' + encodeURIComponent(cursor) : ''}`,
-      { signal },
-    );
-    people.push(...page.items);
-    cursor = page.nextCursor;
-  } while (cursor);
-  return people;
-}
 export function ConnectedMembers({
   account,
   companyId,
@@ -51,15 +31,7 @@ export function ConnectedMembers({
     } | null>(null);
   const admin =
     account.companies?.find((c) => c.id === companyId)?.role === 'admin';
-  const query = useQuery({
-    queryKey: apiKey(
-      account.user!.id,
-      'identity',
-      '/companies/' + companyId + '/members',
-    ),
-    queryFn: ({ signal }) => loadMembers(companyId, signal),
-    staleTime: 0,
-  });
+  const query = useQuery(membersOptions(account.user!.id, companyId));
   const people = query.isError ? [] : (query.data ?? []);
   if (account.companies?.find((c) => c.id === companyId)?.policyVersion === 2)
     return (
@@ -177,18 +149,10 @@ export function ConnectedMembers({
               B(true);
               E('');
               try {
-                await api(
-                  'identity',
-                  `/companies/${companyId}/members/${pending.person.id}`,
-                  {
-                    method: 'PATCH',
-                    csrf: account.csrfToken,
-                    body: {
+                await updateMember(companyId, pending.person.id, {
                       ...(pending.role ? { role: pending.role } : {}),
                       ...(pending.status ? { status: pending.status } : {}),
-                    },
-                  },
-                );
+                    }, account.csrfToken);
                 await query.refetch({ throwOnError: true });
                 S(null);
                 await onChanged();

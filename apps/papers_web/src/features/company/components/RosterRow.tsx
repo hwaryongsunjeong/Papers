@@ -3,11 +3,7 @@ import { marketingClassNames } from "@/features/marketing/components/marketingSt
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui';
 import { cn } from '@/lib/utils';
-import type {
-  Option,
-  Person,
-  RosterMode,
-} from '@/features/company/schemas/roster';
+import type { Option, Person, RosterMode } from '@/features/company/schemas/roster';
 import type { EditAction } from '@/features/company/utils/roster';
 import { Pill } from './CompanyUi';
 

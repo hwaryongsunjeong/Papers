@@ -1,7 +1,8 @@
 'use client';
+import { createLegacyInvitation } from '@/features/company/api/invitations';
 
 import { useProduct } from '@/providers/ProductProvider';
-import { api } from '@/lib/api/client';
+
 import { useEffect, useRef, useState } from 'react';
 
 import { save } from '@/features/workspace/__fixtures__/fixtures';
@@ -59,19 +60,11 @@ export function useInviteMembersState({
             setError('');
             try {
               for (const email of all) {
-                const result = await api<{ token: string }>(
-                  'identity',
-                  `/companies/${product.space.companyId}/invites`,
-                  {
-                    method: 'POST',
-                    csrf: product.account.csrfToken,
-                    body: {
+                const result = await createLegacyInvitation(product.space.companyId, {
                       email,
                       role: data.get('role') === '팀장' ? 'leader' : 'member',
                       spaceIds: spaces,
-                    },
-                  },
-                );
+                    }, product.account.csrfToken);
                 setLinks((current) => [
                   ...current,
                   { email, url: location.origin + '/invite/' + result.token },

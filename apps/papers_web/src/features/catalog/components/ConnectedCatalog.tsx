@@ -2,7 +2,7 @@
 import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
 import { useState } from 'react';
 import { canWorkInSpace } from '@/features/company/utils/permissions';
-import { api } from '@/lib/api/client';
+import { saveCatalogItem, deleteCatalogItem } from '../api/catalog';
 import { TemplateEditorDialog } from '@/features/catalog/components/TemplateEditorDialog';
 import type { CustomTemplate } from '@/features/catalog/utils/customTemplates';
 import type { ConnectedState } from '@/features/workspace/hooks/useConnectedWorkspace';
@@ -154,15 +154,7 @@ export function ConnectedCatalog({
                     )
                       return;
                     void state.run(async () => {
-                      await api(
-                        'document',
-                        `/spaces/${state.space!.id}/${catalogTab}/${preview.id}`,
-                        {
-                          method: 'DELETE',
-                          csrf: state.csrf,
-                          body: { version: preview.version },
-                        },
-                      );
+                      await deleteCatalogItem({ space: state.space!.id, kind: catalogTab, id: preview.id, version: preview.version }, state.csrf!);
                       setPreview(null);
                       await state.loadSpace(state.space!);
                       state.setNotice('양식을 삭제했어요.');
@@ -213,25 +205,16 @@ export function ConnectedCatalog({
           onSave={async (draft) => {
             if (!state.space) return false;
             const content = {
-              schemaVersion: 1,
+              schemaVersion: 1 as const,
               blocks: draft.sections?.flatMap((s) => s.blocks) ?? [],
             };
-            const saved = await api<CatalogItem>(
-              'document',
-              `/spaces/${state.space.id}/${catalogTab}` +
-                (editingItem ? '/' + editingItem.id : ''),
-              {
-                method: editingItem ? 'PATCH' : 'POST',
-                csrf: state.csrf,
-                body: {
+            const saved = await saveCatalogItem({ space: state.space!.id, kind: catalogTab, id: editingItem?.id, body: {
                   name: draft.name,
                   description: draft.description,
                   category: editingItem?.category || '사용자 양식',
                   content,
                   ...(editingItem ? { version: editingItem.version } : {}),
-                },
-              },
-            );
+                } }, state.csrf!);
             setPreview(saved);
             try {
               await state.loadSpace(state.space);

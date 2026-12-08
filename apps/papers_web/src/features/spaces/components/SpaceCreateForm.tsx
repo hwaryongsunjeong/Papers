@@ -1,7 +1,6 @@
 'use client';
 import { authClassNames } from "@/features/auth/components/authStyles";
 
-
 import { spaceColors } from '@/features/account/utils/settingsModel';
 import { SpaceAvatarPicker } from '@/components/common/SpaceAvatarPicker';
 import { FormField } from '@/components/common/FormField';

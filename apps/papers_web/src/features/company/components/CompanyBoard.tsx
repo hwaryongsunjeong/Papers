@@ -7,19 +7,12 @@ import type { Account } from '@/lib/api/client';
 import { Button } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { toast } from '@/store/toast-store';
-import {
-  inviteActionRequest,
-  memberRequest,
-} from '@/features/company/api/roster';
+import { inviteActionRequest, memberRequest } from '@/features/company/api/roster';
 import { useCompanyRoster } from '@/features/company/hooks/use-company-roster';
 import { useReturnFocus } from '@/features/company/hooks/use-return-focus';
 import { useRosterChange } from '@/features/company/hooks/use-roster-mutations';
 import type { Person, RosterMode } from '@/features/company/schemas/roster';
-import {
-  filterPeople,
-  type EditAction,
-  type RosterFilter,
-} from '@/features/company/utils/roster';
+import { filterPeople, type EditAction, type RosterFilter } from '@/features/company/utils/roster';
 import { CompanyBoardHeader } from './CompanyBoardHeader';
 import { buttonTransition, CompanyError } from './CompanyUi';
 import { InviteConfirmDialog, type Confirmation } from './InviteConfirmDialog';
