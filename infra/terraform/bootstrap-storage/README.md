@@ -6,7 +6,7 @@
 
 | 파일 | 역할 |
 |---|---|
-| `versions.tf`, `.terraform.lock.hcl` | Terraform 1.17.2와 AWS provider 6.74.0 고정 |
+| `versions.tf`, `.terraform.lock.hcl` | Terraform 1.17.3와 AWS provider 6.74.0 고정 |
 | `variables.tf`, `providers.tf` | 12자리 계정 확인과 도쿄 리전 제한 |
 | `main.tf` | state·plan 버킷, 암호화·버전 관리·공개 차단·TLS 강제 |
 | `outputs.tf` | 후속 실행 기반에 전달할 버킷 이름 |
@@ -18,7 +18,7 @@
 
 ## 최초 준비 순서
 
-아래 명령은 저장소 루트에서 Terraform 1.17.2와 AWS 실행 자격 증명을 준비한 담당자가 실행한다. 실제 AWS 생성은 검토한 plan을 적용하는 단계에서만 발생한다. 계정 ID는 `TF_VAR_expected_account_id` 환경변수로 제공한다. 비밀번호·액세스 키는 파일이나 명령에 직접 넣지 않는다.
+아래 명령은 저장소 루트에서 Terraform 1.17.3와 AWS 실행 자격 증명을 준비한 담당자가 실행한다. 실제 AWS 생성은 검토한 plan을 적용하는 단계에서만 발생한다. 계정 ID는 `TF_VAR_expected_account_id` 환경변수로 제공한다. 비밀번호·액세스 키는 파일이나 명령에 직접 넣지 않는다.
 
 ```bash
 set -euo pipefail

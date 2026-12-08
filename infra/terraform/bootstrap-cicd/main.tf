@@ -1,12 +1,33 @@
 locals {
-  projects           = toset(["plan", "apply", "destroy"])
-  terraform_roots    = ["foundation", "cluster", "platform", "execution-check"]
-  state_bucket_arn   = "arn:aws:s3:::${var.state_bucket_name}"
-  plan_bucket_arn    = "arn:aws:s3:::${var.plan_bucket_name}"
-  state_objects      = [for root in local.terraform_roots : "${local.state_bucket_arn}/${root}/terraform.tfstate"]
-  state_locks        = [for root in local.terraform_roots : "${local.state_bucket_arn}/${root}/terraform.tfstate.tflock"]
-  plan_objects       = [for root in local.terraform_roots : "${local.plan_bucket_arn}/${root}/*.tfplan"]
-  diagnostic_objects = [for root in local.terraform_roots : "${local.state_bucket_arn}/plan-diagnostics/${root}/*"]
+  projects         = toset(["plan", "apply", "destroy"])
+  terraform_roots  = ["foundation", "cluster", "platform", "execution-check"]
+  state_bucket_arn = "arn:aws:s3:::${var.state_bucket_name}"
+  plan_bucket_arn  = "arn:aws:s3:::${var.plan_bucket_name}"
+  state_objects    = [for root in local.terraform_roots : "${local.state_bucket_arn}/${root}/terraform.tfstate"]
+  state_locks      = [for root in local.terraform_roots : "${local.state_bucket_arn}/${root}/terraform.tfstate.tflock"]
+  plan_objects     = [for root in local.terraform_roots : "${local.plan_bucket_arn}/${root}/*.tfplan"]
+
+  project_environment_variables = {
+    plan = {
+      EXPECTED_ACCOUNT_ID = var.expected_account_id
+      STATE_BUCKET        = var.state_bucket_name
+      PLAN_BUCKET         = var.plan_bucket_name
+      TF_ROOT             = "example"
+    }
+    apply = {
+      EXPECTED_ACCOUNT_ID = var.expected_account_id
+      STATE_BUCKET        = var.state_bucket_name
+      PLAN_BUCKET         = var.plan_bucket_name
+      TF_ROOT             = "example"
+      PLAN_KEY            = ""
+    }
+    destroy = {
+      EXPECTED_ACCOUNT_ID = var.expected_account_id
+      STATE_BUCKET        = var.state_bucket_name
+      TF_ROOT             = "example"
+      IS_DESTROY          = "false"
+    }
+  }
 }
 
 # GitHub 앱 설치·저장소 승인은 생성 후 담당자가 콘솔에서 완료한다.
@@ -95,12 +116,6 @@ data "aws_iam_policy_document" "execution_common" {
   }
 
   statement {
-    sid       = "WriteDiagnostics"
-    actions   = ["s3:PutObject"]
-    resources = local.diagnostic_objects
-  }
-
-  statement {
     sid       = "ProtectBuckets"
     effect    = "Deny"
     actions   = ["s3:DeleteBucket", "s3:PutBucketPolicy", "s3:DeleteBucketPolicy", "s3:PutBucketVersioning", "s3:PutLifecycleConfiguration"]
@@ -126,13 +141,6 @@ data "aws_iam_policy_document" "execution_common" {
     effect    = "Deny"
     actions   = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion"]
     resources = ["${local.state_bucket_arn}/bootstrap-*/*"]
-  }
-
-  statement {
-    sid       = "KeepDiagnosticsPrivate"
-    effect    = "Deny"
-    actions   = ["s3:GetObject", "s3:GetObjectVersion"]
-    resources = local.diagnostic_objects
   }
 }
 
@@ -238,7 +246,7 @@ resource "aws_codebuild_project" "terraform" {
   source {
     type            = "GITHUB"
     location        = "https://github.com/hwaryongsunjeong/Papers.git"
-    buildspec       = "infra/operations/codebuild/buildspec.yml"
+    buildspec       = "infra/operations/codebuild/buildspec-${each.key}.yml"
     git_clone_depth = 1
 
     auth {
@@ -254,16 +262,10 @@ resource "aws_codebuild_project" "terraform" {
     privileged_mode = false
 
     dynamic "environment_variable" {
-      for_each = merge({
-        EXPECTED_ACCOUNT_ID = var.expected_account_id
-        STATE_BUCKET        = var.state_bucket_name
-        PLAN_BUCKET         = var.plan_bucket_name
-        TF_ROOT             = "example"
-        IS_DESTROY          = "false"
-        BACKUP_ONLY         = "false"
-        CLEANUP_VOLUMES     = "false"
-        VERIFY_START        = "false"
-      }, { for name, value in var.terraform_variables : "TF_VAR_${name}" => value })
+      for_each = merge(
+        local.project_environment_variables[each.key],
+        { for name, value in var.terraform_variables : "TF_VAR_${name}" => value },
+      )
 
       content {
         name  = environment_variable.key
