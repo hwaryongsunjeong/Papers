@@ -12,7 +12,7 @@
 
 ## 운영자 접근
 
-`papers-user1`~`papers-user4`의 AWS 기본 권한은 `ReadOnlyAccess`다. foundation이 적용된 뒤 네 사용자에게 EKS 조회 역할로 전환하는 권한을 추가한다. 클러스터의 모든 리소스와 Secret을 조회할 수 있지만 변경할 수는 없다. `papers-user1`은 별도의 EKS 관리자 역할로도 전환할 수 있다. 해당 역할에는 계정 전체 관리자 권한이 없으며 MFA 조건은 설정하지 않는다. Kubernetes 접근 설정은 EKS와 Argo CD가 실제로 배포된 뒤 사용할 수 있다.
+`papers-user1`~`papers-user4`의 AWS 기본 권한은 `ReadOnlyAccess`다. foundation의 EKS 조회 역할은 네 사용자의 ARN을 신뢰 정책에 직접 지정한다. 사용자에게 별도 역할 전환 정책은 붙이지 않는다. 클러스터의 모든 리소스와 Secret을 조회할 수 있지만 변경할 수는 없다. `papers-user1`은 별도의 EKS 관리자 역할로도 전환할 수 있다. 해당 역할에는 계정 전체 관리자 권한이 없으며 MFA 조건은 설정하지 않는다. Kubernetes 접근 설정은 EKS와 Argo CD가 실제로 배포된 뒤 사용할 수 있다.
 
 ## 현재 적용 상태와 남은 일
 

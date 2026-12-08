@@ -22,7 +22,7 @@ data "aws_iam_policy_document" "github_web_ecr_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:hwaryongsunjeong@360544457/Papers@1469735675:ref:refs/heads/main"]
+      values   = ["repo:hwaryongsunjeong@360544457/Papers@1486700509:ref:refs/heads/main"]
     }
   }
 }
