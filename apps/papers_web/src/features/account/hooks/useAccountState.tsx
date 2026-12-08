@@ -1,4 +1,5 @@
 'use client';
+import { previewPasswordSchema } from '../schemas/settings';
 
 import { saveSpace } from '@/features/spaces/utils/spacePreview';
 
@@ -160,18 +161,12 @@ export function useAccountState({
     setSaveError('');
     if (tab === '보안') {
       const next: Record<string, string> = {};
-      if (!passwords.current) next.current = '현재 비밀번호를 입력해 주세요.';
-      if (
-        passwords.password.length < 8 ||
-        !/[A-Za-z]/.test(passwords.password) ||
-        !/\d/.test(passwords.password)
-      )
-        next.password = '영문과 숫자를 포함해 8자 이상 입력해 주세요.';
-      if (
-        passwords.confirmation !== passwords.password ||
-        !passwords.confirmation
-      )
-        next.confirmation = '새 비밀번호가 일치하지 않아요.';
+      const result = previewPasswordSchema.safeParse(passwords);
+      if (!result.success)
+        for (const issue of result.error.issues) {
+          const field = String(issue.path[0]);
+          if (!next[field]) next[field] = issue.message;
+        }
       E(next);
       const first = Object.keys(next)[0];
       if (first) {

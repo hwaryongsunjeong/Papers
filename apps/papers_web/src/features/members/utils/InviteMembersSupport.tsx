@@ -1,4 +1,4 @@
-'use client';
-
+import { z } from 'zod';
+const invitationEmailSchema = z.string().regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/);
 export const validEmail = (value: string) =>
-  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  invitationEmailSchema.safeParse(value).success;

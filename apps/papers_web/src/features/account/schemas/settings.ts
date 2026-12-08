@@ -48,3 +48,24 @@ export const preferencesSchema = z.object({
   recent: z.array(preferenceEntrySchema),
   compact: z.boolean().nullable(),
 });
+
+export const previewPasswordSchema = z
+  .object({
+    current: z.string().min(1, '현재 비밀번호를 입력해 주세요.'),
+    password: z
+      .string()
+      .min(8, '영문과 숫자를 포함해 8자 이상 입력해 주세요.')
+      .regex(/[A-Za-z]/, '영문과 숫자를 포함해 8자 이상 입력해 주세요.')
+      .regex(/\d/, '영문과 숫자를 포함해 8자 이상 입력해 주세요.'),
+    confirmation: z.string(),
+  })
+  .refine(
+    (value) => !!value.confirmation && value.confirmation === value.password,
+    { path: ['confirmation'], message: '새 비밀번호가 일치하지 않아요.' },
+  );
+export const passwordChangeFormSchema = z
+  .object({ current: z.string(), next: z.string(), confirm: z.string() })
+  .refine(
+    (value) => value.next === value.confirm,
+    '새 비밀번호가 일치하지 않습니다.',
+  );

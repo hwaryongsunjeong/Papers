@@ -1,4 +1,10 @@
 'use client';
+import {
+  requiredNameField,
+  accountPasswordField,
+  confirmationField,
+  fieldMessage,
+} from '../schemas/fields';
 import { useMutation } from '@tanstack/react-query';
 import { readSession } from '@/features/auth/api/session';
 import { acceptInvitation } from '@/features/auth/api/auth';
@@ -82,17 +88,15 @@ export function useAccountFlowState({
 
   function validate(field: Field) {
     if (field === 'email') return emailError(values.email);
-    if (field === 'name')
-      return values.name.trim() ? '' : '이름을 입력해 주세요.';
+    if (field === 'name') return fieldMessage(requiredNameField, values.name);
     if (field === 'password')
       return preview
         ? passwordError(values.password)
-        : values.password.length >= 12 && values.password.length <= 128
-          ? ''
-          : '비밀번호는 12~128자로 입력해 주세요.';
-    return values.confirm && values.confirm === values.password
-      ? ''
-      : '비밀번호가 일치하지 않아요.';
+        : fieldMessage(accountPasswordField, values.password);
+    return fieldMessage(
+      confirmationField(values.password, '비밀번호가 일치하지 않아요.'),
+      values.confirm,
+    );
   }
   function fieldProps(field: Field) {
     return {

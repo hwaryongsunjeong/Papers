@@ -364,9 +364,7 @@ try {
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto(origin + path);
     await p
-      .locator(
-        '.pb-home-styles-shell, [data-workspace], input[name=job]',
-      )
+      .locator('.pb-home-styles-shell, [data-workspace], input[name=job]')
       .first()
       .waitFor();
     if (process.env.PB_TEST_OVERFLOW === '1')

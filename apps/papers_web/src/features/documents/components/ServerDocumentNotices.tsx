@@ -7,36 +7,7 @@ import { type ServerDocument } from '@/lib/api/client';
 import { statusLabel } from '../utils/serverDocument';
 import type { ServerEditorState } from '../hooks/useServerDocumentEditor';
 export function ServerDocumentConflict(model: ServerEditorState) {
-  const {
-    state,
-    onBack,
-    doc,
-    space,
-    account,
-    busy,
-    dirty,
-    conflict,
-    canEdit,
-    save,
-    update,
-    openDocument,
-    transition,
-    editorActions,
-    history,
-    name,
-    reviewing,
-    templateName,
-    others,
-    showThread,
-    tab,
-    setTab,
-    dialog,
-    setDialog,
-    reason,
-    setReason,
-    leave,
-    removeDraft,
-  } = model;
+  const { doc, conflict, openDocument } = model;
   const conflictNotice = conflict && (
     <EditorSaveError>
       <div className="writeSaveError" role="alert">
@@ -50,36 +21,7 @@ export function ServerDocumentConflict(model: ServerEditorState) {
   return conflictNotice;
 }
 export function ServerDocumentHistory(model: ServerEditorState) {
-  const {
-    state,
-    onBack,
-    doc,
-    space,
-    account,
-    busy,
-    dirty,
-    conflict,
-    canEdit,
-    save,
-    update,
-    openDocument,
-    transition,
-    editorActions,
-    history,
-    name,
-    reviewing,
-    templateName,
-    others,
-    showThread,
-    tab,
-    setTab,
-    dialog,
-    setDialog,
-    reason,
-    setReason,
-    leave,
-    removeDraft,
-  } = model;
+  const { history } = model;
   const reviewHistory = !!history.length && (
     <DocumentHistory>
       <summary>검토 이력</summary>

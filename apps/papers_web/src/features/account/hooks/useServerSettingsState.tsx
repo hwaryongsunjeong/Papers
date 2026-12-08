@@ -1,4 +1,5 @@
 'use client';
+import { passwordChangeFormSchema } from '../schemas/settings';
 import {
   changePassword,
   saveProfile as saveProfileRequest,
@@ -116,8 +117,8 @@ export function useServerSettingsState({
   async function submit() {
     await run(async () => {
       if (tab === '보안') {
-        if (passwords.next !== passwords.confirm)
-          throw new Error('새 비밀번호가 일치하지 않습니다.');
+        const parsed = passwordChangeFormSchema.safeParse(passwords);
+        if (!parsed.success) throw new Error(parsed.error.issues[0].message);
         await changePassword(
           {
             currentPassword: passwords.current,

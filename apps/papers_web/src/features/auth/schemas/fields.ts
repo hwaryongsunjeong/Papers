@@ -38,3 +38,17 @@ export function signupErrors(values: z.input<typeof signupFields>) {
     }
   return errors;
 }
+
+export const requiredNameField = z
+  .string()
+  .trim()
+  .min(1, '이름을 입력해 주세요.');
+export const accountPasswordField = z
+  .string()
+  .min(12, '비밀번호는 12~128자로 입력해 주세요.')
+  .max(128, '비밀번호는 12~128자로 입력해 주세요.');
+export const confirmationField = (password: string, message: string) =>
+  z
+    .string()
+    .min(1, message)
+    .refine((value) => value === password, message);

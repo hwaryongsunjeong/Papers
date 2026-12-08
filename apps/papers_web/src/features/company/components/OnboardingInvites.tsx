@@ -1,4 +1,5 @@
 'use client';
+import { validEmail } from '@/features/members/utils/InviteMembersSupport';
 import { useState, useSyncExternalStore } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Onboarding } from '@/components/common/Onboarding';
@@ -98,10 +99,7 @@ export function OnboardingInvites() {
                   .map((v) => v.toLowerCase()),
               ),
             ];
-            if (
-              !list.length ||
-              list.some((email) => !/^\S+@[^\s@]+\.[^\s@]+$/.test(email))
-            ) {
+            if (!list.length || list.some((email) => !validEmail(email))) {
               setError('초대할 이메일 주소를 확인해 주세요.');
               return;
             }

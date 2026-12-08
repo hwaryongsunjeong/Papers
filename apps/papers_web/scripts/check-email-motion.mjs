@@ -117,8 +117,7 @@ try {
       await digits.first().fill('05602');
       await page.waitForFunction(
         () =>
-          getComputedStyle(document.querySelector('.otpPage')).opacity ===
-          '1',
+          getComputedStyle(document.querySelector('.otpPage')).opacity === '1',
       );
       await page.screenshot({ path: `/tmp/pb-email-pending-${width}.png` });
       await digits.first().fill('999999');

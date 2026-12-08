@@ -13,7 +13,6 @@ import { useSession } from '@/features/auth/api/session';
 
 import { Button } from '@/components/ui';
 
-import { AdministratorSetupNotice } from '@/features/auth/components/AdministratorSetupSupport';
 import { useAdministratorSetupFormState } from '../hooks/useAdministratorSetupFormState';
 import { AdministratorSetupStage } from './AdministratorSetupStage';
 import { AdministratorSetupConfirmDialog } from './AdministratorSetupConfirmDialog';
