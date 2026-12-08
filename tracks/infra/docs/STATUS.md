@@ -1,12 +1,14 @@
 # 인프라 STATUS 및 인수인계
 
-**2026-12-08 KST 기준.** 제품 요구는 [기획서 v8](../../../docs/product/Papers_기획서_v8.md), 서비스·데이터 경계는 [SPEC](../../../docs/SPEC.md), 기존 구현의 차이는 [v8 전환 현황](../../../docs/product/v8-transition.md)을 따른다. 인프라 설계는 [v8 아키텍처](architecture-v8.md), 실행 순서는 이 문서와 [AWS 실행 기반 안내](../../../infra/docs/bootstrap-guide.md), 복구 수용 기준은 [기존 코드와 v8 복구 비교](eks-recovery-v8-gap.md)를 먼저 읽는다. 아래 상태는 이 문서 작성 전 원격 `main`의 `8bb5321`과 당시 읽기 전용 확인 결과를 기준으로 한다. 설계 문서에 남은 수동 bootstrap·`develop` 설명보다 아래의 후속 결정을 따른다.
+**2026-12-08 KST 기준.** 제품 요구는 [기획서 v8](../../../docs/product/Papers_기획서_v8.md), 서비스·데이터 경계는 [SPEC](../../../docs/SPEC.md), 기존 구현의 차이는 [v8 전환 현황](../../../docs/product/v8-transition.md)을 따른다. 인프라 설계는 [v8 아키텍처](architecture-v8.md), 실행 순서는 이 문서와 [AWS 실행 기반 안내](../../../infra/docs/bootstrap-guide.md), 복구 수용 기준은 [기존 코드와 v8 복구 비교](eks-recovery-v8-gap.md)를 먼저 읽는다. 아래 상태는 원격 `main`의 `4da8603`([PR #12](https://github.com/hwaryongsunjeong/Papers/pull/12)) 및 1단계 검증 완료 결과를 기준으로 한다. 설계 문서에 남은 수동 bootstrap·`develop` 설명보다 아래의 후속 결정을 따른다.
 
 ## 지금 재개할 곳
 
-1. **웹 이미지 게시.** [PR #10](https://github.com/hwaryongsunjeong/Papers/pull/10) 병합을 확인했다. 코드의 OIDC subject는 실제 저장소 ID `1486700509`로 수정됐지만 AWS 역할 `papers-github-web-ecr`는 여전히 이전 ID `1469735675`를 신뢰한다. `papers/web`에는 이미지가 없다. 병합된 소스로 도쿄 리전의 기존 `foundation` 원격 state를 초기화하고 새 저장 plan을 만든다. 이번 선행 적용은 `-target=aws_iam_role.github_web_ecr`로 신뢰 정책 한 곳만 바뀌는 것을 확인한 뒤 적용한다. 전체 foundation을 올리는 작업은 별도다. 이후 `main`에서 `web.yml`을 실행해 OIDC 역할 획득, ARM64 이미지 게시, 커밋 SHA 태그와 ECR digest를 대조한다. 이전 실패는 [main 실행 로그](https://github.com/hwaryongsunjeong/Papers/actions/runs/47998484339)에서 확인할 수 있다. 당시 웹 검사 다섯 항목은 통과했고 OIDC에서 거부됐다.
-2. **CodeBuild 실증 범위.** 저장 plan → apply → 재계획까지 실제로 성공했다. 이 실행은 별도 state의 `terraform_data`만 바꿨다. 실제 AWS 생성 경로를 확인하는 고정 이름의 비민감 SSM 파라미터 1개 시험은 제안 상태다. 진행을 선택하면 plan은 해당 항목의 조회, apply는 해당 항목의 생성·변경으로 한정한다. 일반 foundation의 리소스별 권한, 필요한 `iam:PassRole` 범위 및 권한 상승 방지는 따로 설계한다. 광범위한 관리자 정책이나 사용자 정책 수정 권한을 실행 역할에 부여한다는 결정은 없다.
-3. **2단계 시작 조건.** 다음 대계획의 범위, 적용 순서, 관리 대상, 격리 경계와 검증 기준을 사용자에게 상세히 설명하고 승인받는다. 첫 대상은 격리 state·백업 저장소와 최소 EKS, EBS CSI·Velero·Argo CD다. 실제 Qdrant·Prometheus가 준비되기 전에는 합성 PVC로 복구 흐름부터 시험한다. 아직 EKS 및 Argo CD 실제 배포가 확인된 상태는 아니다.
+1. **1단계 마감 완료 (기초 CI/CD·실행 기반 검증 및 시험 자원 정리).**
+   - 웹 OIDC 신뢰 정책 선행 적용(`-target=aws_iam_role.github_web_ecr`) 후 `main`에서 `papers_web.yaml` 실행([run #48021494038](https://github.com/hwaryongsunjeong/Papers/actions/runs/48021494038))으로 `papers/web:4da86032e065afd58a47bac00e7643c1fb1a09e6` ARM64 이미지 게시 및 ECR digest(`sha256:d43b68a067170701209d7a3664a2d8d79f0e69c0b971f02bc40d3663c4357b2e`) 일치를 검증했다.
+   - CodeBuild 실행기를 프로젝트별 자체 완결형 buildspec 3개(`buildspec-plan.yml`, `buildspec-apply.yml`, `buildspec-destroy.yml`)와 프로젝트별 환경변수로 분리하고, Terraform `1.17.3`으로 통일했다. S3 `plan-diagnostics/` 중복 로그 업로드도 제거하고 CloudWatch Logs로 일원화했다.
+   - 고정 이름 비민감 SSM 파라미터 1개(`/papers/execution-check/verification`)로 CodeBuild `plan` → 저장 plan `apply` → 재`plan`(변경 없음) 실증을 완료했다. 검증 후 시험 SSM 파라미터와 `execution-check` root·임시 SSM IAM 정책을 정리했다(이 PR 머지 후 `bootstrap-cicd` 재적용으로 임시 IAM 정책 회수 마감).
+2. **2단계 시작 조건 (다음 작업).** 다음 대계획의 범위, 적용 순서, 관리 대상, 격리 경계, CodeBuild 리소스별 최소 권한(`iam:PassRole`·권한 상승 방지 포함)과 검증 기준을 사용자에게 상세히 설명하고 승인받는다. 첫 대상은 격리 state·백업 저장소와 최소 EKS, EBS CSI·Velero·Argo CD다. 실제 Qdrant·Prometheus가 준비되기 전에는 합성 PVC로 복구 흐름부터 시험한다. 아직 EKS 및 Argo CD 실제 배포가 확인된 상태는 아니다.
 
 ## 1단계 구성과 검증 증거
 
@@ -16,10 +18,10 @@
 | Terraform 초기 준비 | `bootstrap-storage`가 버전 관리·SSE-S3·공개 차단·TLS 강제를 적용한 도쿄 state/plan 버킷을 관리한다. state는 만료시키지 않고 plan은 현재 버전 15일, 비최신 버전 1일 정책이다. `bootstrap-identity`가 운영자를, `bootstrap-cicd`가 CodeBuild·CodeConnections와 실행 역할을 소유한다. 각 root의 S3 key는 별개다. bootstrap은 담당자가 Terraform으로 실행한다. [root와 입력](../../../infra/docs/terraform-layout.md) |
 | AWS 사용자 | `papers-user`를 제자리에서 `papers-user1`로 변경하고 `papers-user2`~`4`를 생성했다. 네 명 모두 기본 AWS `ReadOnlyAccess`, 액세스 키 없이 콘솔 로그인 방식이다. 초기 비밀번호는 사용자가 직접 설정하기로 했다. 설정 완료 여부는 확인하지 않았다. AWS 운영자 계정은 Papers 서비스 계정과 별개다. |
 | EKS 역할 | 네 명은 조회 역할을 통해 클러스터 범위의 모든 리소스와 Secret을 읽도록 합의했다. `papers-user1`만 EKS 전체 관리자 역할로 전환할 수 있으며 AWS 계정 전체 관리자 권한과 MFA 조건은 부여하지 않는다. 역할은 같은 계정의 사용자 ARN을 직접 신뢰한다. [PR #10](https://github.com/hwaryongsunjeong/Papers/pull/10)으로 중복 사용자 `AssumeRole` 정책을 제거했다. 역할과 Access Entry, Argo CD RBAC의 실제 동작은 EKS 구성 후 확인한다. |
-| CodeBuild | 도쿄에 `papers-terraform-plan`, `papers-terraform-apply`, `papers-terraform-destroy` 및 분리 역할을 생성했다. `papers-github-source`는 승인 후 `AVAILABLE`을 확인했다. 공통 정책과 프로젝트별 저장 plan 정책을 Terraform `statement` 블록으로 분리·적용했다. 실행기는 계정·리전·현재 `main` SHA·root를 확인하고 지정 plan의 버전과 메타데이터·해시를 검증한다. destroy 역할에서 확인용 state 쓰기·읽기를 거부한다. [실행기와 수동 재현 절차](../../../infra/operations/codebuild/README.md) |
-| 저장 plan 실증 | `8dcad21`의 `execution-check`에서 plan `7887d045-ce1d-4016-9757-3ce7e9b03b34`, 저장 plan apply `26d5795d-fb86-44c2-b9c4-c45210a5578b`, 재계획 `14c8b5c4-d50c-4f31-8707-00bc9d4553a1` 모두 성공했다. 재계획은 변경 없음이었다. [확인용 root](../../../infra/terraform/execution-check/README.md) |
-| ECR·OIDC | 프로젝트 공통 자원이므로 `foundation` 소유를 유지한다. 초기에는 ECR·OIDC 공급자·게시 역할·정책 4개만 제한 적용했다. `papers/web`은 불변 SHA 태그를 사용한다. GitHub 역할은 게시 대상 저장소에 한정하며 `main` subject만 허용한다. 실제 AWS subject 불일치는 위 재개 절차를 따른다. |
-| GitHub·GitOps | [#5](https://github.com/hwaryongsunjeong/Papers/pull/5) 웹 게시 `main` 전환, [#6](https://github.com/hwaryongsunjeong/Papers/pull/6) Terraform·CodeBuild 기반, [#7](https://github.com/hwaryongsunjeong/Papers/pull/7) 웹 README 형식 수정, [#9](https://github.com/hwaryongsunjeong/Papers/pull/9) 실행 현황, [#10](https://github.com/hwaryongsunjeong/Papers/pull/10) OIDC·EKS 신뢰 수정은 `main`에 반영됐다. Argo CD 선언도 `main` 기준이나 실제 클러스터 동기화와 digest 배포는 검증 전이다. |
+| CodeBuild | 도쿄에 `papers-terraform-plan`, `papers-terraform-apply`, `papers-terraform-destroy` 및 분리 역할을 생성했다. `papers-github-source`는 승인 후 `AVAILABLE`을 확인했다. [PR #12](https://github.com/hwaryongsunjeong/Papers/pull/12)에서 프로젝트별 자체 완결형 buildspec 3개(`buildspec-{plan,apply,destroy}.yml`)와 프로젝트별 환경변수로 분리하고 Terraform `1.17.3`으로 통일했으며, 중복 S3 진단 로그 업로드를 제거하고 CloudWatch Logs로 일원화했다. [실행기와 수동 재현 절차](../../../infra/operations/codebuild/README.md) |
+| 저장 plan 실증 | 1차(`8dcad21`, `terraform_data`): plan `7887d045-ce1d-4016-9757-3ce7e9b03b34` → apply `26d5795d-fb86-44c2-b9c4-c45210a5578b` → 재plan `14c8b5c4-d50c-4f31-8707-00bc9d4553a1`(변경 없음) 성공. 2차(`4da8603`, 실제 AWS SSM 파라미터 `/papers/execution-check/verification`): plan `4c92ba71-30e3-43ac-acd7-01a3b9b459f3` → apply `caa6bbdf-9866-4944-87bf-2a31100c51a0` → 재plan `5e159e22-cca4-43d8-b76f-46425258346a`(변경 없음) 성공. 검증 완료 후 시험 SSM 파라미터와 `execution-check` 코드를 정리했다. |
+| ECR·OIDC | 프로젝트 공통 자원이므로 `foundation` 소유를 유지한다. `papers/web`은 불변 SHA 태그를 사용하며 GitHub 역할(`papers-github-web-ecr`)은 저장소 ID `1486700509`의 `main` subject만 허용한다. `-target=aws_iam_role.github_web_ecr` 적용 후 `papers_web.yaml` [run #48021494038](https://github.com/hwaryongsunjeong/Papers/actions/runs/48021494038)에서 ARM64 이미지 게시 및 digest(`sha256:d43b68a067170701209d7a3664a2d8d79f0e69c0b971f02bc40d3663c4357b2e`) 일치를 검증했다. |
+| GitHub·GitOps | [#5](https://github.com/hwaryongsunjeong/Papers/pull/5) 웹 게시 `main` 전환, [#6](https://github.com/hwaryongsunjeong/Papers/pull/6) Terraform·CodeBuild 기반, [#7](https://github.com/hwaryongsunjeong/Papers/pull/7) 웹 README 형식 수정, [#9](https://github.com/hwaryongsunjeong/Papers/pull/9) 실행 현황, [#10](https://github.com/hwaryongsunjeong/Papers/pull/10) OIDC·EKS 신뢰 수정, [#11](https://github.com/hwaryongsunjeong/Papers/pull/11) 인수인계, [#12](https://github.com/hwaryongsunjeong/Papers/pull/12) buildspec 3분할·Terraform `1.17.3`·`papers_web.yaml`·SSM 검증이 `main`에 반영됐다. Argo CD 선언도 `main` 기준이나 실제 클러스터 동기화와 digest 배포는 검증 전이다. |
 
 ## 확정된 인프라 결정
 
@@ -41,8 +43,8 @@
 
 ## 후속 단계와 작업 규칙
 
-1. 기초 CI/CD와 실행 기반을 마감한다. 위의 웹 게시와 CodeBuild 권한 검증 범위가 남아 있다.
-2. 격리된 최소 복구 시험 환경을 만든다.
+1. ~~기초 CI/CD와 실행 기반을 마감한다.~~ *(완료 — PR #12 및 1단계 검증 통과)*
+2. 격리된 최소 복구 시험 환경을 만든다. *(다음 착수 — 대계획 승인 필요)*
 3. 지정 백업·복구점·최초 설치 분기·점검 페이지·NLB 정리·동시 실행 방지를 구현한다.
 4. 격리 종료·복구를 시험해 PVC 복원, 과거 메트릭, 외부 경로, 인덱스 검색과 권한, 단계별 소요 시간을 확인한다.
 5. 진입 경로, 서비스 보안과 네임스페이스를 구성한다.
