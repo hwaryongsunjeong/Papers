@@ -1,8 +1,9 @@
 name: Web CI and ECR
 
 on:
+  workflow_dispatch:
   push:
-    branches: [develop]
+    branches: [main]
     paths:
       - apps/papers_web/**
 
@@ -29,7 +30,7 @@ jobs:
 
   publish:
     name: Publish web image
-    if: github.ref == 'refs/heads/develop'
+    if: github.ref == 'refs/heads/main'
     needs: check
     runs-on: ubuntu-24.04-arm
     permissions:
