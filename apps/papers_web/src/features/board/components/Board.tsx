@@ -33,7 +33,7 @@ export function Board({ space, base }: { space: string; base: string }) {
       >
         {/* PageHelp uses this class as a guide target; styling is Tailwind only. */}
         <div
-          className="boardLanes grid h-full min-w-[1060px] items-stretch gap-7 max-[1501px]:gap-[18px]"
+          className="boardLanes grid h-full min-w-[1060px] items-stretch gap-3"
           style={{ gridTemplateColumns: board.columns }}
           aria-label="문서 칸반"
         >

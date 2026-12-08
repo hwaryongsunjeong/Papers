@@ -34,8 +34,8 @@ export function BoardLane({
   highlighted: boolean;
   onCollapse: () => void;
   onSort: () => void;
-  onDragOver: (event: DragEvent<HTMLElement>) => void;
-  onDrop: (event: DragEvent<HTMLElement>) => void;
+  onDragOver?: (event: DragEvent<HTMLElement>) => void;
+  onDrop?: (event: DragEvent<HTMLElement>) => void;
   createHref?: string;
   empty: string;
   children: ReactNode;
