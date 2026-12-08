@@ -16,6 +16,9 @@ flowchart LR
     EDA --> OM[오목이 인덱서]
     OM --> Q[Qdrant]
     OM --> EM[OpenAI Embeddings API]
+    OM --> OLLM[오목이 vLLM · GPU Spot]
+    API --> GEN[문서 생성 OpenAI API]
+    WEB --> BLLM[바둑이 vLLM · GPU Spot]
 ```
 
 | 영역 | 구성 |
@@ -23,6 +26,7 @@ flowchart LR
 | 환경·네트워크 | AWS `ap-northeast-1`. 외부 진입은 CloudFront VPC origin → 사설 NLB → Istio Ingress Gateway → Papers 웹과 LMS 웹 및 공개 API 경로. Argo CD와 Grafana 로그인도 이 경로로 공개한다. 내부 API·워커·모델 서버·DB·Qdrant는 공개 경로를 두지 않는다. |
 | IaC | Terraform과 CodeBuild. Git 소스와 plan을 같은 커밋에 고정하고 S3에 state·plan을 보관한다. 인프라 상태를 수명에 따라 분리한다. |
 | CI/CD | GitHub Actions가 검증하고 ECR에 이미지 게시. Argo CD가 `main`에 기록된 이미지 digest와 Kubernetes 선언을 동기화한다. |
+| 스케일링 | Karpenter로 GPU Spot 노드를 관리한다. KEDA는 이벤트 기반 워크로드의 스케일링이 필요한 경우 선택적으로 사용한다. |
 | 데이터·이벤트 | RDS MySQL 한 인스턴스에 백엔드별 스키마·계정. Qdrant는 EKS StatefulSet과 EBS CSI 기반 gp3 PVC. 서비스 간 연동은 API 또는 Outbox → SNS → SQS이며 소비 실패는 DLQ로 보낸다. |
 | 문서·메일 | 비공개 S3에 내보내기 산출물 보관. Document가 권한 확인과 URL 발급, 학부모용 문서의 예약·수동 SES 발송을 담당한다. Route 53은 발신 DNS에 활용한다. |
 | 관측 | Prometheus가 메트릭을 수집하고 Alloy가 로그를 Loki로, OTLP 트레이스를 Tempo로 전달한다. 앱 간 HTTP와 SNS/SQS에 OpenTelemetry 컨텍스트를 전파한다. Grafana에서 로그·메트릭·트레이스를 연결한다. 관측 데이터의 기존 28일 보관 목표를 이어가며 신호별 용량·샘플링·스토리지 비용을 검증한다. |
@@ -79,7 +83,7 @@ Argo CD와 Grafana는 CloudFront를 통해 HTTPS로 공개하고 각 제품의 �
 3. 재기동은 같은 소스 revision의 IaC로 cluster → platform을 복원하고 Argo CD로 선언을 동기화한다. 최초 기동과 백업 복원은 클러스터 밖의 기록으로 구분한다. 빈 PVC는 최초 설치에서만 허용한다. 복구 재기동에서 백업이 없거나 만료됐거나 조회에 실패하면 중단한다. Qdrant 워크로드를 열기 전에 PVC 복원을 확인하고, 인덱스 복원 지점 이후의 변경을 Document 원본으로부터 재처리해 검색과 권한을 확인한다. 이미 소비된 이벤트의 복구까지 SQS에 맡기지 않는다.
 4. 기존 Step Functions·CodeBuild 흐름에서 단계별 중단·재시도와 동시 실행 방지를 검증한다. 첫 검증은 수동 종료·복구로 진행한다. 정기 종료는 서비스 중단 허용 시간과 백업·복구 목표를 합의하고 실측한 뒤 결정한다. 7일보다 오래 종료해야 할 때는 종료 전에 복구 지점 보관을 검토한다.
 
-RDS와 S3 원본은 EKS 종료 대상에서 분리한다. Velero는 복구가 필요한 PVC만 백업한다. 첫 대상은 Qdrant와 Prometheus다. 계획된 EKS 종료 뒤에도 종료 전 메트릭을 조회할 수 있어야 한다. Prometheus 단일 인스턴스와 gp3 PVC를 초기 검증안으로 사용한다. 새 PVC는 원본에서 재구축할 수 있는지와 허용 복구 시간을 기준으로 서비스 담당과 인프라가 검토하며 백업 목록에 명시한다. PVC·PV와 CSI 스냅샷의 연관 관계 및 필수 목록 전체의 백업 성공을 종료 전에 확인한다. 평상시 자동 백업은 사용하지 않는다. 계획 종료 시 Velero 백업을 생성해 7일 보관한다. 예기치 않은 장애에서는 마지막으로 성공한 백업 이후의 Prometheus 데이터가 유실될 수 있으며 Qdrant는 Document 원본으로 재색인하는 경로를 검증한다. EBS 스냅샷과 S3의 Velero 메타데이터 수명은 따로 관리한다. [Velero 리소스 필터](https://velero.io/docs/main/resource-filtering/) Qdrant의 앱 일관성과 스냅샷 이후의 색인 재처리, Prometheus 과거 메트릭 조회를 복구 시험으로 검증한다. Loki 로그와 Tempo 트레이스는 S3를 영속 저장소로 사용해 클러스터 종료 후에도 보존한다. 종료 전 수집 중인 데이터와 로컬 WAL의 S3 반영·복구 방법을 검증한다. 월 비용 비교에는 EKS 제어 평면, CPU·GPU 실행 시간, NLB·NAT, EBS·스냅샷, RDS, S3, 네트워크 및 외부 API를 포함한다. 기존 4주 AWS 기본 예산은 500달러이며 추가 예산은 협의한다. 임베딩 약 30달러는 기존 별도 산정값이다. 현재의 실제 단가와 가드레일 비용은 다시 산정한다. [Amazon EKS 요금](https://aws.amazon.com/eks/pricing/) · [AWS EBS 스냅샷](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html)
+RDS와 S3 원본은 EKS 종료 대상에서 분리한다. Velero는 복구가 필요한 PVC만 백업한다. 첫 대상은 Qdrant와 Prometheus다. 계획된 EKS 종료 뒤에도 종료 전 메트릭을 조회할 수 있어야 한다. Prometheus 단일 인스턴스와 gp3 PVC를 초기 검증안으로 사용한다. 새 PVC는 원본에서 재구축할 수 있는지와 허용 복구 시간을 기준으로 서비스 담당과 인프라가 검토하며 백업 목록에 명시한다. PVC·PV와 CSI 스냅샷의 연관 관계 및 필수 목록 전체의 백업 성공을 종료 전에 확인한다. 평상시 자동 백업은 사용하지 않는다. 계획 종료 시 Velero 백업을 생성해 7일 보관한다. 예기치 않은 장애에서는 마지막으로 성공한 백업 이후의 Prometheus 데이터가 유실될 수 있으며 Qdrant는 Document 원본으로 재색인하는 경로를 검증한다. EBS 스냅샷과 S3의 Velero 메타데이터 수명은 따로 관리한다. [Velero 리소스 필터](https://velero.io/docs/main/resource-filtering/) Qdrant의 앱 일관성과 스냅샷 이후의 색인 재처리, Prometheus 과거 메트릭 조회를 복구 시험으로 검증한다. Loki 로그와 Tempo 트레이스는 S3를 영속 저장소로 사용해 클러스터 종료 후에도 보존한다. 종료 전 수집 중인 데이터와 로컬 WAL의 S3 반영·복구 방법을 검증한다. 월 비용 비교에는 EKS 제어 평면, CPU·GPU 실행 시간, NLB·NAT, EBS·스냅샷, RDS, S3, 네트워크 및 외부 API를 포함한다. 기존 4주 AWS 기본 예산은 500달러이며 추가 예산은 협의한다. 임베딩 약 30달러는 기존 별도 산정값이다. 현재의 실제 GPU 단가와 문서 생성 OpenAI API 비용은 다시 산정한다. [Amazon EKS 요금](https://aws.amazon.com/eks/pricing/) · [AWS EBS 스냅샷](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html)
 
 복구 완료의 증거와 격리 실험 계획은 [기존 코드와 v8 복구 비교](eks-recovery-v8-gap.md)를 따른다. 허용 복구 시간(RTO)은 첫 격리 복구 실측 후 정한다.
 
@@ -87,8 +91,8 @@ RDS와 S3 원본은 EKS 종료 대상에서 분리한다. Velero는 복구가 �
 
 도쿄 리전의 GPU Spot **8 vCPU는 사용자 제공 쿼터**다. GPU 개수나 메모리, Spot 공급을 보장하지 않는다. 예를 들어 `g6.xlarge`는 4 vCPU와 GPU 1개(24GB), `g6.2xlarge`는 8 vCPU와 GPU 1개(24GB)다. 두 워크로드에 GPU를 각각 주려면 4 vCPU 인스턴스 두 대가 가능한지 검증한다. 8 vCPU 노드 한 대의 CPU를 4+4로 나누어도 GPU가 두 개로 나뉘지 않으며, Pod CPU 요청량은 노드의 시스템 예약분을 빼고 산정한다. [EC2 리전별 쿼터](https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html) · [G6 사양](https://aws.amazon.com/ec2/instance-types/g6/) · [Kubernetes GPU 스케줄링](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/)
 
-- 오목이의 검색 API·Qdrant는 CPU에 둔다. 임베딩은 **OpenAI Embeddings API**, 가드레일은 외부 LLM API(OpenAI 포함)를 사용한다. 이 두 호출에는 로컬 GPU가 필요 없다. 오목이의 **답변 생성 모델을 자체 서빙한다면** GPU Spot을 배정하고, 바둑이와 동시 서비스가 필요하면 각자 독립 GPU를 우선 검토한다. 답변 생성 모델의 종류·메모리는 미정이다.
-- 바둑이 추론 엔드포인트와 AI Lab 실험 엔드포인트는 분리한다. 실험 GPU가 비면 별도 노드에서 사용하고, 오목이와 바둑이가 쿼터를 소진하면 실험은 GPU가 비는 시간에 실행한다. 서비스와 실험이 한 GPU를 공유하는 방식은 초기 평가 기준에서 제외한다. Spot 중단 시 실험 진행 상태를 저장하고 재실행한다. 사용자 서비스에는 일시 이용 불가 처리를 두며, 대체 모델 사용 여부는 별도 정책으로 정한다. Karpenter를 쓰는 경우 Spot 회수 처리와 GPU 노드 축소를 검증한다.
+- 오목이의 검색 API·Qdrant는 CPU에 둔다. 임베딩은 **OpenAI Embeddings API**를 사용한다. 오목이 답변 모델과 바둑이 모델은 각각 GPU Spot에서 vLLM으로 서빙한다. 오목이 모델은 추가 페르소나를 통해 LLM 가드레일 역할도 수행한다. 두 서비스의 동시 운영을 위해 각자 독립 GPU를 우선 검토하며 모델 종류·메모리와 가드레일의 판정 방식은 미정이다. 보안 담당이 권한 및 입출력 통제를 설계한다. 문서 생성용 LLM은 OpenAI API를 사용하며 이미지 처리 필요 여부는 미정이다.
+- 바둑이 추론 엔드포인트와 AI Lab 실험 엔드포인트는 분리한다. 실험 GPU가 비면 별도 노드에서 사용하고, 오목이와 바둑이가 쿼터를 소진하면 실험은 GPU가 비는 시간에 실행한다. 서비스와 실험이 한 GPU를 공유하는 방식은 초기 평가 기준에서 제외한다. Spot 중단 시 실험 진행 상태를 저장하고 재실행한다. 사용자 서비스에는 일시 이용 불가 처리를 두며, 대체 모델 사용 여부는 별도 정책으로 정한다. Karpenter의 GPU Spot 노드 프로비저닝·중단 처리·축소를 검증한다. KEDA는 큐 소비량 등 이벤트에 따른 워크로드 스케일링이 필요할 때 적용 여부와 기준을 정한다.
 - AI Lab은 YAML에 모델 ID·고정 revision, 런타임 이미지 digest, 로그에 남길 추론 옵션을 지정한다. 호환 모델의 기본안은 **vLLM GPU Deployment + 내부 Service**다. 동일한 실험 Series에서 GPU 하나에 모델을 하나씩 띄운다. 기존 Pod 종료와 GPU 반환을 기다린 뒤 다음 revision을 띄우고, 준비 상태와 실제 응답 모델을 확인하고 워밍업한다. 기본 롤링 배포 대신 겹치지 않는 교체를 구성한다.
 - 모델 A → B → C에 동일 CSV·초당 요청 수·대화별 맥락 옵션을 적용한다. 모델 로딩·워밍업 시간을 별도로 기록하고 같은 GPU·설정으로 응답 지연과 처리량을 비교한다. 모델 교체와 요청·지표 수집은 별도 평가 실행기가 조정한다. 초기에는 운영자가 모델 설정을 변경하고 검증하며, 자동화가 필요해지면 실험용 리소스로 권한을 제한한 실행기를 설계한다. 바둑이 모델 승격은 담당자가 검토 후 별도 Git 변경으로 적용하는 안이다.
 - **Kubeflow와 KServe는 사용하지 않는다.** 학습 파이프라인이 없고, 순차 교체의 핵심은 GPU 반환·모델 준비 대기·평가 조정이므로 KServe를 추가해도 그 과정은 남는다. 다수의 동시 엔드포인트, 트래픽 분할, 서빙 런타임 표준화 등이 실제 요구가 되면 KServe를 재검토할 수 있다. [vLLM OpenAI 호환 서버](https://docs.vllm.ai/en/latest/serving/openai_compatible_server/) · [KServe 서빙 기능](https://kserve.github.io/website/docs/concepts/architecture/control-plane)

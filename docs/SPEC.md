@@ -31,6 +31,8 @@
 - 동의 확인을 할 수 없거나 발송에 일시적 오류가 생기면 발송을 보류하고 제한된 횟수로 재시도한다. 재시도 후에도 해결되지 않으면 실패 상태를 기록하고 사용자에게 오류를 표시한다. 확인할 수 없는 상태를 동의 거부로 표시하지 않는다.
 - 예약 발송의 실패 알림 방식, 재시도 횟수·간격, LMS의 동의 변경과 전송 사이의 경합 처리는 설계 필요다.
 
+문서 생성용 LLM은 OpenAI API를 사용한다. 이미지 처리 필요 여부는 미정이다.
+
 ## AI Lab 결과와 문서 경계
 
 - `ailab`은 모델 비교 실험의 결과를 소유한다. 바둑이에 적용할 모델은 담당자가 선정하며 자동 교체하지 않는다. LMS에 적용하는 구체적인 방법은 설계 필요다.
@@ -40,8 +42,8 @@
 ## 오목이 검색과 가드레일
 
 - Document는 문서 생성·변경과 Outbox 이벤트를 같은 DB 트랜잭션에 기록하고 SNS·SQS로 오목이에 전달한다. 오목이는 이벤트를 소비해 외부 임베딩 모델을 사용하고 Kubernetes Pod의 Qdrant 검색 인덱스를 갱신한다. 실패 처리에는 DLQ를 사용한다. 중복·순서 뒤바뀜 처리, DLQ 재처리, 삭제·권한 변경 전파와 이벤트 계약은 설계 필요다.
-- 보안 담당은 사용자별 문서 조회 권한, 잘못된 입력과 출력(예: 욕설) 필터링 등을 포함하는 가드레일을 설계한다. 가드레일에 외부 LLM을 사용한다.
-- 외부 임베딩 모델에 전달하는 내용과 외부 LLM에 전달하는 내용은 서로 다른 단계다. 각 단계의 데이터 전송 범위 및 권한 검증 위치·방식은 보안 담당이 정한다. 문서 조회 권한에 맞는 내용만 답변 근거로 사용하고 권한 확인이 실패하면 공개하지 않는다.
+- 보안 담당은 사용자별 문서 조회 권한, 잘못된 입력과 출력(예: 욕설) 필터링 등을 포함하는 가드레일을 설계한다. 오목이 답변 모델에 추가 페르소나를 적용해 LLM 가드레일로도 사용한다. 오목이 모델은 GPU Spot에서 vLLM으로 서빙한다.
+- 외부 임베딩 API와 자체 서빙 가드레일에 전달할 데이터 범위 및 권한 검증 위치·방식은 보안 담당이 정한다. 문서 조회 권한에 맞는 내용만 답변 근거로 사용하고 권한 확인이 실패하면 공개하지 않는다.
 
 ## 학습 로그 경계
 
@@ -79,8 +81,8 @@ SSR 웹은 별도 배포한다. 업무 서비스는 Identity·Document·오목�
 | TS 린트 | `apps/papers_web` 및 TS 백엔드·공유 패키지 | 웹은 ESLint (`eslint-config-next`), 나머지는 oxlint (`--deny-warnings`) | `[확정]` |
 | TS 공유 스키마 | `packages/schemas` | zod, tsup, 워크스페이스 의존성 | `[확정]` |
 | 데이터·이벤트 | 각 서비스, `infra/` | RDS MySQL, S3, Qdrant, SNS·SQS·Outbox | `[확정]` |
-| 오목이 임베딩·가드레일 | `apps/omoki`, `infra/` | OpenAI Embeddings API, 가드레일은 외부 LLM API(OpenAI 포함). 모델과 구체적인 구성을 보안·인프라가 설계 | `[설계 필요]` |
-| 인프라·배포 | `infra/`, `.github/` | AWS 도쿄(`ap-northeast-1`)·EKS, Terraform·CodeBuild, CloudFront VPC origin·사설 NLB·Istio Ingress Gateway, Istio Ambient mTLS, GitHub Actions·ECR·Argo CD. 배포 소스는 `main`. 노드 운영은 인프라 설계 참조 | `[확정]` |
+| 오목이 임베딩·가드레일 | `apps/omoki`, `infra/` | OpenAI Embeddings API, GPU Spot의 오목이 vLLM과 가드레일 페르소나. 세부 구성은 보안·인프라가 설계 | `[설계 필요]` |
+| 인프라·배포 | `infra/`, `.github/` | AWS 도쿄(`ap-northeast-1`)·EKS, Terraform·CodeBuild, CloudFront VPC origin·사설 NLB·Istio Ingress Gateway, Istio Ambient mTLS, GitHub Actions·ECR·Argo CD, GPU Spot 노드 관리용 Karpenter. KEDA는 필요한 경우 선택 적용. 배포 소스는 `main` | `[확정]` |
 | 관측 | `infra/`, 각 서비스 | OpenTelemetry, Prometheus, Grafana, Alloy, Loki, Tempo | `[확정]` |
 | 미니 LMS | `apps/lms_web`, `apps/lms_api` | 프레임워크·저장소는 기획서가 정하지 않음. 리포지토리 기존 TS 스택(pnpm, Next.js 또는 NestJS)을 따르되 새 기술 도입은 ADR + 팀장 승인 | `[설계 필요]` |
 | 학부모 메일 전송 | `apps/document` | SES로 발송하며 예약 실행·재시도·결과 확인 방식은 설계 필요 | `[설계 필요]` |
