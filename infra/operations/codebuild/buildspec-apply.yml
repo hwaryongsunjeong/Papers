@@ -42,7 +42,7 @@ phases:
         [[ "$CODEBUILD_RESOLVED_SOURCE_VERSION" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid commit SHA" >&2; exit 1; }
         [[ "$EXPECTED_ACCOUNT_ID" =~ ^[0-9]{12}$ ]] || { echo "Invalid account ID" >&2; exit 1; }
         [[ "$STATE_BUCKET" != "$PLAN_BUCKET" ]] || { echo "Plan and state buckets must differ" >&2; exit 1; }
-        case "$TF_ROOT" in foundation|cluster|platform|execution-check) ;; *) echo "Invalid TF_ROOT: $TF_ROOT" >&2; exit 1 ;; esac
+        case "$TF_ROOT" in foundation|cluster|platform) ;; *) echo "Invalid TF_ROOT: $TF_ROOT" >&2; exit 1 ;; esac
         [[ "$PLAN_KEY" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\.tfplan)?$ ]] || { echo "Invalid PLAN_KEY: $PLAN_KEY" >&2; exit 1; }
         export PLAN_KEY="${PLAN_KEY%.tfplan}.tfplan"
 

@@ -2,7 +2,7 @@ version: 0.2
 
 # papers-terraform-plan 전용 buildspec.
 # 프로젝트 고정 환경변수: EXPECTED_ACCOUNT_ID, STATE_BUCKET, PLAN_BUCKET
-# 실행 시 override 입력: TF_ROOT (execution-check | foundation | cluster | platform)
+# 실행 시 override 입력: TF_ROOT (foundation | cluster | platform)
 env:
   shell: bash
   variables:
@@ -42,7 +42,7 @@ phases:
         [[ "$CODEBUILD_RESOLVED_SOURCE_VERSION" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid commit SHA" >&2; exit 1; }
         [[ "$EXPECTED_ACCOUNT_ID" =~ ^[0-9]{12}$ ]] || { echo "Invalid account ID" >&2; exit 1; }
         [[ "$STATE_BUCKET" != "$PLAN_BUCKET" ]] || { echo "Plan and state buckets must differ" >&2; exit 1; }
-        case "$TF_ROOT" in foundation|cluster|platform|execution-check) ;; *) echo "Invalid TF_ROOT: $TF_ROOT" >&2; exit 1 ;; esac
+        case "$TF_ROOT" in foundation|cluster|platform) ;; *) echo "Invalid TF_ROOT: $TF_ROOT" >&2; exit 1 ;; esac
 
         # 2. 도쿄 리전·실제 AWS 계정·원격 main HEAD 커밋 일치 여부를 검증한다.
         [[ "${AWS_REGION:-$EXPECTED_REGION}" == "$EXPECTED_REGION" ]] || { echo "Unexpected AWS_REGION" >&2; exit 1; }

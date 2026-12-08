@@ -1,6 +1,6 @@
 locals {
   projects         = toset(["plan", "apply", "destroy"])
-  terraform_roots  = ["foundation", "cluster", "platform", "execution-check"]
+  terraform_roots  = ["foundation", "cluster", "platform"]
   state_bucket_arn = "arn:aws:s3:::${var.state_bucket_name}"
   plan_bucket_arn  = "arn:aws:s3:::${var.plan_bucket_name}"
   state_objects    = [for root in local.terraform_roots : "${local.state_bucket_arn}/${root}/terraform.tfstate"]
@@ -188,14 +188,6 @@ data "aws_iam_policy_document" "apply" {
 }
 
 data "aws_iam_policy_document" "destroy" {
-  # 실행 확인용 state는 삭제 역할의 책임 범위 밖이다.
-  statement {
-    sid       = "NoExecutionCheckStateAccess"
-    effect    = "Deny"
-    actions   = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion"]
-    resources = ["${local.state_bucket_arn}/execution-check/*"]
-  }
-
   statement {
     sid       = "NoSavedPlanAccess"
     effect    = "Deny"
