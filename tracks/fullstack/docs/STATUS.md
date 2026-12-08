@@ -2,6 +2,16 @@
 
 # fullstack STATUS
 
+## 2026-12-08 papers_web 기반 공사 (`refactor/fullstack/web-foundation`, 진행 중)
+
+- v7 화면 작업을 멈추고 웹 기반 공사를 시작했다. 기준은 팀장 지시서 `papers_web_refactor_plan.md`이고 결정은 [ADR](adr/ADR-20261208-web-foundation.md)에 있다. 멈춘 v7 작업은 로컬 커밋 `c82086f`(`feat/fullstack/v7-department-docs`)로 보존했다. 옛 `apps/web` 경로 기준이라 나중에 새 구조로 옮겨야 한다.
+- **0단계**: 측정 스크립트 `apps/papers_web/scripts/refactor-metrics.mjs`를 추가하고 기준값을 측정했다. CSS 30개 20,096줄, 300줄 초과 컴포넌트 21개, useMutation 0.
+- **1단계**: `api()` 응답 스키마 검증(Zod)과 `privateQueryOptions`, `useApiMutation`, 토스트 스토어를 추가했다.
+- **2단계**: 저장소 직접 접근을 `lib/storage/preview-store.ts` 한 곳으로 모았다. 가입 초안 Context는 Zustand 메모리 스토어로 바꿨다(비밀번호가 있어 persist하지 않는다). 프리뷰 키 형식과 저장 실패 안내를 유지하려고 `persist` 대신 vanilla store를 썼다.
+- **3단계**: 작은 CSS 3개(report-announcement, account-settings, space-appearance)와 공통 컴포넌트 OptionSelect·TextLink·Checkbox를 Tailwind로 옮겼다. 그 과정에서 [표준 절차](design/2026-12-08-css-to-tailwind-procedure.md)를 정했다. 기준 커밋(05f37e8)과 화면을 비교한 결과 픽셀 차이는 0이다. 계정 설정은 가짜 identity 응답으로 비교했다. server-document.css와 AuthLayout·FormField는 다른 CSS와 얽혀 있어 4단계로 미뤘다.
+- 단계마다 typecheck·lint·test·format을 실행했다(이 공사 한정 예외). 마지막 결과는 test 31개 파일 121개 통과다. format 실패는 기존 `apps/papers_web/README.md` 1건뿐이다.
+- 다음: 4단계 화면별 작업을 CompanyBoard부터 시작한다. push·PR은 아직 하지 않았다.
+
 ## 2026-12-07 v7 화면 A묶음: 공통 기반 (`/seq`)
 
 - [작업 목록](design/2026-12-07-v7-frontend-tasks.md)의 A1~A3을 구현했다. 범위는 화면뿐이며 API·DB·서버 연동은 없다.
