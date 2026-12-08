@@ -18,7 +18,7 @@ import { Workspace } from '@/features/workspace/components/UI';
 import {
   documentContent,
   legacyBlocks,
-} from '@/features/editor/model/editorContent';
+} from '@/features/editor/utils/editorContent';
 import {
   exampleRequest,
   mapOmokDraft,

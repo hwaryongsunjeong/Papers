@@ -4,12 +4,12 @@ import { EditorSidebarContent } from '@/features/editor/components/EditorLayout'
 import { EditorTemplatePreview, EditorHoverPreview, EditorPreviewSheet } from '@/features/editor/components/EditorLibrary';
 
 import { createPortal } from 'react-dom';
-import { blockContent } from '@/features/editor/model/editorContent';
+import { blockContent } from '@/features/editor/utils/editorContent';
 
 import { Tabs } from '@/features/workspace/components/UI';
 
 import { TemplateThumbnail } from '@/features/catalog/components/TemplateThumbnail';
-import { libraryContent } from '@/features/catalog/model/customTemplates';
+import { libraryContent } from '@/features/catalog/utils/customTemplates';
 
 import { useEditorSidebarState } from '../hooks/useEditorSidebarState';
 import { EditorDocumentProperties } from './EditorDocumentProperties';

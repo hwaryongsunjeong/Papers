@@ -10,7 +10,7 @@ import { sampleName, sampleIds, sampleSpaces, reactions } from '@/features/home/
 
 import { deliveredDocs, save } from '@/features/workspace/model/fixtures';
 import { createDocument } from '@/features/documents/__fixtures__/createDocument';
-import { documentContent, legacyBlocks } from '@/features/editor/model/editorContent';
+import { documentContent, legacyBlocks } from '@/features/editor/utils/editorContent';
 
 
 import { weeks, aspects, negativeShares } from '../__fixtures__/reportData';

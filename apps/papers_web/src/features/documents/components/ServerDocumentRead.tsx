@@ -6,7 +6,7 @@ import { DocumentReadHeader, DocumentBreadcrumb, DocumentStatus, DocumentMetadat
 import { ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
-import { documentContent } from '@/features/editor/model/editorContent';
+import { documentContent } from '@/features/editor/utils/editorContent';
 import { ServerComments } from './ServerComments';
 import { statusLabel, viewStatus } from '../utils/serverDocument';
 import type { ServerEditorState } from '../hooks/useServerDocumentEditor';

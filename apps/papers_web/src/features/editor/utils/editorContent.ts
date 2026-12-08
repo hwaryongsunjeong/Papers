@@ -1,7 +1,7 @@
-import { authoredTemplates } from '@/features/catalog/model/authoredTemplates';
-import { reusableBlockContent } from '@/features/catalog/model/reusableBlocks';
-import { industryContent } from '@/features/catalog/model/industryContent';
-import { findTemplate } from '@/features/catalog/model/templateCatalog';
+import { authoredTemplates } from '@/features/catalog/utils/authoredTemplates';
+import { reusableBlockContent } from '@/features/catalog/utils/reusableBlocks';
+import { industryContent } from '@/features/catalog/utils/industryContent';
+import { findTemplate } from '@/features/catalog/utils/templateCatalog';
 import type { EditorBlock as PartialBlock } from '@/features/editor/components/editorSchema';
 import { blocks, blockSamples, defaultBody } from '@/features/workspace/model/fixtures';
 

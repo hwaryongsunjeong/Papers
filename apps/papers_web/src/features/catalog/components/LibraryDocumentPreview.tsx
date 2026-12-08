@@ -1,6 +1,8 @@
+
+import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
 import { useEffect, useRef, useState } from 'react';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
-import type { TemplateContent } from '@/features/catalog/model/customTemplates';
+import type { TemplateContent } from '@/features/catalog/utils/customTemplates';
 
 /** Fit a document-width canvas instead of squeezing columns into sidebar width. */
 export function LibraryDocumentPreview({
@@ -23,8 +25,8 @@ export function LibraryDocumentPreview({
     return () => observer.disconnect();
   }, []);
   return (
-    <div className="libraryDocumentViewport" ref={host}>
-      <div className="libraryPaper documentCanvas" style={{ zoom: scale }}>
+    <div className={catalogClassNames("libraryDocumentViewport")} ref={host}>
+      <div className={catalogClassNames("libraryPaper documentCanvas")} style={{ zoom: scale }}>
         <h3>{name}</h3>
         <DynamicEditor
           key={name}

@@ -20,7 +20,7 @@ export type SpaceSettings = Space & {
   avatar: string;
   report: { enabled: boolean; notify: boolean; language: 'all' | 'ko' | 'en' };
 };
-export { colors as spaceColors } from '@/features/spaces/model/spacePreview';
+export { colors as spaceColors } from '@/features/spaces/utils/spacePreview';
 export function profileBody(p: Profile) {
   const { name, job, bio, focus, hours, timezone, avatar } = p;
   return { name, job, bio, focus, hours, timezone, avatar };

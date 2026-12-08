@@ -1,6 +1,6 @@
-import { findTemplate } from '@/features/catalog/model/templateCatalog';
-import { blockContent, documentContent, legacyBlocks } from '@/features/editor/model/editorContent';
-import { customTemplate, libraryContent, type CustomTemplate } from '@/features/catalog/model/customTemplates';
+import { findTemplate } from '@/features/catalog/utils/templateCatalog';
+import { blockContent, documentContent, legacyBlocks } from '@/features/editor/utils/editorContent';
+import { customTemplate, libraryContent, type CustomTemplate } from '@/features/catalog/utils/customTemplates';
 import { seedDocuments } from '@/features/documents/utils/documentCatalog';
 import { deliveredDocs, defaultBody, documentBodies, improvementComments, load } from '@/features/workspace/model/fixtures';
 import type { Doc } from '../utils/document';

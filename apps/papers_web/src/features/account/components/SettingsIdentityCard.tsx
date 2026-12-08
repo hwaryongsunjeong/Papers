@@ -1,6 +1,6 @@
 'use client';
 import { canManageCompany } from '@/features/company/utils/permissions';
-import { spaceTextColor } from '@/features/spaces/model/spaceAppearance';
+import { spaceTextColor } from '@/features/spaces/utils/spaceAppearance';
 import Image from 'next/image';
 
 import Link from 'next/link';

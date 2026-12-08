@@ -6,7 +6,7 @@ import { createDocument } from '@/features/documents/__fixtures__/createDocument
 import { transition, type Doc } from '@/features/documents/utils/document';
 import { decodeDocumentId } from '@/features/documents/utils/documentCatalog';
 import { useReadReports } from '@/features/reports/hooks/useReadReports';
-import { findTemplate } from '@/features/catalog/model/templateCatalog';
+import { findTemplate } from '@/features/catalog/utils/templateCatalog';
 import { type ReviewDialogState } from '@/features/documents/components/DocumentReviewDialog';
 import { documentViewSections } from '@/features/documents/utils/documentViewContent';
 import { documents, sampleIds } from '@/features/home/__fixtures__/sample';

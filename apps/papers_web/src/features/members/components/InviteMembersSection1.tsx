@@ -1,4 +1,6 @@
 'use client';
+import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+
 import { managementClassNames } from "@/components/common/ManagementStyles";
 import { WorkspaceRoleChoices, WorkspaceSpaceChoices } from '@/features/workspace/components/WorkspacePeople';
 import { WorkspaceField } from '@/features/workspace/components/WorkspacePrimitives';
@@ -16,11 +18,11 @@ export function InviteMembersSection1(model: InviteMembersState) {
  const { space, product, emails, setEmails, draft, setDraft, spaces, setSpaces, setError, sending, add } = model;
  return (
 <fieldset disabled={sending}>
-          <WorkspaceField><label className={managementClassNames("field")} htmlFor="invite-email">
+          <WorkspaceField><label className={catalogClassNames(managementClassNames("field"))} htmlFor="invite-email">
             이메일
           </label></WorkspaceField>
           <div
-            className={managementClassNames("inviteEmailBox")}
+            className={catalogClassNames(managementClassNames("inviteEmailBox"))}
             onClick={(e) => {
               if (e.target === e.currentTarget)
                 e.currentTarget.querySelector('input')?.focus();
@@ -28,7 +30,7 @@ export function InviteMembersSection1(model: InviteMembersState) {
           >
             {emails.map((email) => (
               <span
-                className={managementClassNames("inviteEmailChip")}
+                className={catalogClassNames(managementClassNames("inviteEmailChip"))}
                 data-invalid={!validEmail(email)}
                 key={email}
               >
@@ -76,7 +78,7 @@ export function InviteMembersSection1(model: InviteMembersState) {
           <small id="invite-email-help">
             여러 명을 한 번에 초대할 수 있어요.
           </small>
-          <WorkspaceRoleChoices><fieldset className={managementClassNames("roleChoices")}>
+          <WorkspaceRoleChoices><fieldset className={catalogClassNames(managementClassNames("roleChoices"))}>
             <legend>역할</legend>
             {['직원', '팀장'].map((role, i) => (
               <label key={role}>
@@ -91,7 +93,7 @@ export function InviteMembersSection1(model: InviteMembersState) {
             ))}
           </fieldset></WorkspaceRoleChoices>
           <small>임원과 관리자 역할은 초대로 지정할 수 없어요.</small>
-          <WorkspaceSpaceChoices><fieldset className={managementClassNames("spaceChoices")}>
+          <WorkspaceSpaceChoices><fieldset className={catalogClassNames(managementClassNames("spaceChoices"))}>
             <legend>참여할 부서</legend>
             {(product
               ? product.spaces
@@ -139,7 +141,7 @@ export function InviteMembersSection1(model: InviteMembersState) {
               />
             </Field>
           )}
-          <p className={managementClassNames("inviteExpiry")}>
+          <p className={catalogClassNames(managementClassNames("inviteExpiry"))}>
             <Info size={16} />
             초대 링크는 7일 동안 유효해요. 만료되면 다시 보낼 수 있어요.
           </p>

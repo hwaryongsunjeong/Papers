@@ -1,32 +1,31 @@
 'use client';
+import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
 
 import { canManageCompany, canWorkInSpace } from '@/features/company/utils/permissions';
-
-import { api } from '@/lib/api/client';
 
 import { FileText, Blocks } from 'lucide-react';
 
 import { Workspace } from '@/features/workspace/components/UI';
-import { findTemplate } from '@/features/catalog/model/templateCatalog';
+import { findTemplate } from '@/features/catalog/utils/templateCatalog';
 import { blockGroups, blocks } from '@/features/workspace/model/fixtures';
 
-import { customTemplate, libraryContent } from '@/features/catalog/model/customTemplates';
+import { customTemplate, libraryContent } from '@/features/catalog/utils/customTemplates';
 
 import { LibraryPreview } from '@/features/catalog/components/LibraryPreview';
-import { blockContent, documentContent } from '@/features/editor/model/editorContent';
+import { blockContent, documentContent } from '@/features/editor/utils/editorContent';
 import { useLibraryState } from '../hooks/useLibraryState';
 import { LibraryCollection } from './LibraryCollection';
 export function Library(props: Parameters<typeof useLibraryState>[0]) {
  const model = useLibraryState(props);
- const { base, space, kind, mutationError, setMutationError, deleting, setDeleting, template, product, remoteItems, custom, setDraft, setQ, setSearch, setTab, chosen, select, starIds, items, recentUsed, previewId, chosenCustom, nameOf, toggleStar, closePreview, duplicate, libraryOnUse } = model;
+ const { base, space, mutationError, removeSelected, template, product, remoteItems, custom, setDraft, setQ, setSearch, setTab, chosen, select, starIds, items, recentUsed, previewId, chosenCustom, nameOf, toggleStar, closePreview, duplicate, libraryOnUse } = model;
  return (
     <Workspace title={template ? '템플릿' : '블록'} space={space}>
       {mutationError && <p role="alert">{mutationError}</p>}
-      <div className="libraryCanvas">
+      <div className={catalogClassNames("libraryCanvas")}>
         <LibraryCollection {...model} />
         {!chosen ? (
-          <aside className="libraryPreview libraryIntro">
-            <span className="libraryIntroIcon">
+          <aside className={catalogClassNames("libraryPreview libraryIntro")}>
+            <span className={catalogClassNames("libraryIntroIcon")}>
               {template ? <FileText size={26} /> : <Blocks size={26} />}
             </span>
             <h2>
@@ -129,39 +128,7 @@ export function Library(props: Parameters<typeof useLibraryState>[0]) {
                   (item.authorId === product.account.user!.id ||
                     canManageCompany(product.space)),
               )
-                ? async () => {
-                    if (
-                      deleting ||
-                      !window.confirm(
-                        '이 양식을 삭제할까요? 이미 작성한 문서의 본문은 유지됩니다.',
-                      )
-                    )
-                      return;
-                    setDeleting(true);
-                    setMutationError('');
-                    try {
-                      const item = remoteItems.find(
-                        (entry) => entry.id === previewId,
-                      )!;
-                      await api(
-                        'document',
-                        `/spaces/${space}/${kind}/${item.id}`,
-                        {
-                          method: 'DELETE',
-                          csrf: product.account.csrfToken,
-                          body: { version: item.version },
-                        },
-                      );
-                      closePreview();
-                      await product.refresh();
-                    } catch (e) {
-                      setMutationError(
-                        e instanceof Error ? e.message : '삭제하지 못했어요.',
-                      );
-                    } finally {
-                      setDeleting(false);
-                    }
-                  }
+                ? removeSelected
                 : undefined
             }
             onDuplicate={duplicate}

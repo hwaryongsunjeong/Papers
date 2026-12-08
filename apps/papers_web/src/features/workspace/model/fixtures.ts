@@ -1,6 +1,6 @@
 import { readJson, writeJson } from '@/store/preview-store';
-import { reusableBlocks } from '@/features/catalog/model/reusableBlocks';
-import { templateCatalog } from '@/features/catalog/model/templateCatalog';
+import { reusableBlocks } from '@/features/catalog/utils/reusableBlocks';
+import { templateCatalog } from '@/features/catalog/utils/templateCatalog';
 export { templateCatalog };
 export const templates = templateCatalog.map((item) => item.name);
 export const blocks = [

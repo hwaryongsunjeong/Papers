@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { findTemplate, templateId, templateSearchText } from '@/features/catalog/model/templateCatalog';
+import { findTemplate, templateId, templateSearchText } from '@/features/catalog/utils/templateCatalog';
 
 it.each([
   ['회의록', '라이브 회의록'],

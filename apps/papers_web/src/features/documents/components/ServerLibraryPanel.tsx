@@ -1,4 +1,6 @@
 
+import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+
 import { managementClassNames } from "@/components/common/ManagementStyles";
 
 import { EditorItemSearch, EditorTemplateGroups, EditorTemplateLabel, EditorTemplateRow, EditorTemplateIcon, EditorApplied, EditorPanelHint, EditorBlockChoices, EditorTemplatePreview, EditorHoverPreview, EditorPreviewSheet } from '@/features/editor/components/EditorLibrary';
@@ -9,7 +11,7 @@ import { createPortal } from 'react-dom';
 import { File, FileText, Search } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { TemplateThumbnail } from '@/features/catalog/components/TemplateThumbnail';
-import { documentContent } from '@/features/editor/model/editorContent';
+import { documentContent } from '@/features/editor/utils/editorContent';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import type { CatalogItem } from '@/lib/api/client';
 
@@ -61,7 +63,7 @@ export function ServerLibraryPanel({
   });
   return (
     <>
-      <EditorItemSearch><label className={managementClassNames("writeItemSearch")}>
+      <EditorItemSearch><label className={catalogClassNames(managementClassNames("writeItemSearch"))}>
         <Search size={15} />
         <input
           value={query}
@@ -74,20 +76,20 @@ export function ServerLibraryPanel({
         />
       </label></EditorItemSearch>
       {kind === '템플릿' ? (
-        <EditorTemplateGroups><div className={managementClassNames("writeTemplateGroups")} onScroll={() => setPreview(null)}>
+        <EditorTemplateGroups><div className={catalogClassNames(managementClassNames("writeTemplateGroups"))} onScroll={() => setPreview(null)}>
           {groups.map((group) => {
             const entries = filtered.filter((item) => item.category === group);
             return (
               <section key={group}>
                 <h3>
-                  <EditorTemplateLabel><span className={managementClassNames("writeTemplateLabel")}>{group}</span></EditorTemplateLabel>
+                  <EditorTemplateLabel><span className={catalogClassNames(managementClassNames("writeTemplateLabel"))}>{group}</span></EditorTemplateLabel>
                   <small>{entries.length}</small>
                 </h3>
                 {entries.map((item) => (
                   <EditorTemplateRow key={item.id}><button
                     type="button"
                     key={item.id}
-                    className={managementClassNames("writeTemplateRow")}
+                    className={catalogClassNames(managementClassNames("writeTemplateRow"))}
                     disabled={disabled}
                     {...hover(item)}
                     onClick={() => {
@@ -95,7 +97,7 @@ export function ServerLibraryPanel({
                       setCandidate(item);
                     }}
                   >
-                    <EditorTemplateIcon><span className={managementClassNames("writeTemplateIcon")}>
+                    <EditorTemplateIcon><span className={catalogClassNames(managementClassNames("writeTemplateIcon"))}>
                       <File size={17} />
                     </span></EditorTemplateIcon>
                     <span>
@@ -103,7 +105,7 @@ export function ServerLibraryPanel({
                       <small>{item.description}</small>
                     </span>
                     {appliedId === item.id && (
-                      <EditorApplied><span className={managementClassNames("writeApplied")}>적용됨</span></EditorApplied>
+                      <EditorApplied><span className={catalogClassNames(managementClassNames("writeApplied"))}>적용됨</span></EditorApplied>
                     )}
                   </button></EditorTemplateRow>
                 ))}
@@ -111,15 +113,15 @@ export function ServerLibraryPanel({
             );
           })}
           {!filtered.length && (
-            <EditorPanelHint><p className={managementClassNames("writePanelHint")}>맞는 템플릿이 없어요</p></EditorPanelHint>
+            <EditorPanelHint><p className={catalogClassNames(managementClassNames("writePanelHint"))}>맞는 템플릿이 없어요</p></EditorPanelHint>
           )}
         </div></EditorTemplateGroups>
       ) : (
         <>
-          <EditorPanelHint><p className={managementClassNames("writePanelHint")}>
+          <EditorPanelHint><p className={catalogClassNames(managementClassNames("writePanelHint"))}>
             누르면 커서가 있는 곳에 블록이 들어가요.
           </p></EditorPanelHint>
-          <EditorBlockChoices><div className={managementClassNames("writeBlockChoices")} onScroll={() => setPreview(null)}>
+          <EditorBlockChoices><div className={catalogClassNames(managementClassNames("writeBlockChoices"))} onScroll={() => setPreview(null)}>
             {filtered.map((item) => (
               <button
                 type="button"
@@ -135,19 +137,19 @@ export function ServerLibraryPanel({
             ))}
           </div></EditorBlockChoices>
           {!filtered.length && (
-            <EditorPanelHint><p className={managementClassNames("writePanelHint")}>맞는 블록이 없어요</p></EditorPanelHint>
+            <EditorPanelHint><p className={catalogClassNames(managementClassNames("writePanelHint"))}>맞는 블록이 없어요</p></EditorPanelHint>
           )}
         </>
       )}
       {preview &&
         createPortal(
           <EditorTemplatePreview><EditorHoverPreview><aside
-            className={managementClassNames("writeTemplatePreview writeHoverPreview")}
+            className={catalogClassNames(managementClassNames("writeTemplatePreview writeHoverPreview"))}
             style={{ left: preview.left, top: preview.top }}
            aria-label={preview.item.name + ' 미리보기'}
           >
             <small>미리보기</small>
-            <EditorPreviewSheet><div className={managementClassNames("writePreviewSheet")}>
+            <EditorPreviewSheet><div className={catalogClassNames(managementClassNames("writePreviewSheet"))}>
               <TemplateThumbnail
                 name={preview.item.name}
                 tone={tone}
@@ -158,19 +160,19 @@ export function ServerLibraryPanel({
           document.body,
         )}
       <WorkspaceDialog
-        className={managementClassNames("sm:max-w-[460px]")}
+        className={catalogClassNames(managementClassNames("sm:max-w-[460px]"))}
         title="이 템플릿을 선택하시겠습니까?"
         open={!!candidate}
         onOpenChange={() => setCandidate(null)}
       >
-        <EditorReplaceCopy><div className={managementClassNames("writeReplaceCopy")}>
-          <EditorTemplateLabel><span className={managementClassNames("writeTemplateLabel")}>{candidate?.name}</span></EditorTemplateLabel>
+        <EditorReplaceCopy><div className={catalogClassNames(managementClassNames("writeReplaceCopy"))}>
+          <EditorTemplateLabel><span className={catalogClassNames(managementClassNames("writeTemplateLabel"))}>{candidate?.name}</span></EditorTemplateLabel>
           <p>
             지금 본문이 선택한 템플릿으로 대체돼요. 저장하기 전에는 서버 원문이
             바뀌지 않아요.
           </p>
         </div></EditorReplaceCopy>
-        <WorkspaceActions><div className={managementClassNames("actions")}>
+        <WorkspaceActions><div className={catalogClassNames(managementClassNames("actions"))}>
           <Button variant="outline" onClick={() => setCandidate(null)}>
             취소
           </Button>

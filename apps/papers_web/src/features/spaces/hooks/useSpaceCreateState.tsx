@@ -2,8 +2,7 @@
 import { api } from "@/lib/api/client";
 import { spaceColors } from "@/features/account/utils/settingsModel";
 
-import { saveSpace, readSpaces } from "@/features/spaces/model/spacePreview";
-
+import { saveSpace, readSpaces } from "@/features/spaces/utils/spacePreview";
 
 import { useRef, useState } from 'react';
 import { useSession } from '@/features/auth/api/session';
@@ -12,7 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 
 import { type PreviewGame } from '@/features/auth/components/AuthGamePicker';
 
-import { steamId, type Color } from '@/features/spaces/model/spacePreview';
+import { steamId, type Color } from '@/features/spaces/utils/spacePreview';
 export function useSpaceCreateState({ first = false }: { first?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();

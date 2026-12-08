@@ -1,13 +1,13 @@
 'use client';
 
-import { saveSpace } from "@/features/spaces/model/spacePreview";
+import { saveSpace } from "@/features/spaces/utils/spacePreview";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { useRouter } from 'next/navigation';
 
 import { useStored, subscribe } from '@/features/workspace/model/useStored';
-import { readSpace, readSpaces, type Color } from '@/features/spaces/model/spacePreview';
+import { readSpace, readSpaces, type Color } from '@/features/spaces/utils/spacePreview';
 
 import { sampleName } from '@/features/home/__fixtures__/sample';
 

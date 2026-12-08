@@ -1,4 +1,6 @@
 'use client';
+import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+
 import { WorkspaceLibraryHead, WorkspacePanel, WorkspacePrimary, WorkspaceButton, WorkspaceToolbar } from '@/features/workspace/components/WorkspacePrimitives';
 import { WorkspaceTemplateBanner } from '@/features/workspace/components/WorkspacePrimitives2';
 import { WorkspaceGallery, WorkspaceTemplates, WorkspaceBlocks, WorkspaceNewTemplate } from '@/features/workspace/components/WorkspaceGallery';
@@ -10,29 +12,29 @@ import { ArrowRight, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
 
 import { Tabs } from '@/features/workspace/components/UI';
-import { findTemplate } from '@/features/catalog/model/templateCatalog';
+import { findTemplate } from '@/features/catalog/utils/templateCatalog';
 
-import { customTemplate, libraryContent } from '@/features/catalog/model/customTemplates';
+import { customTemplate, libraryContent } from '@/features/catalog/utils/customTemplates';
 import { TemplateEditorDialog } from '@/features/catalog/components/TemplateEditorDialog';
 
-import { blockContent, documentContent } from '@/features/editor/model/editorContent';
+import { blockContent, documentContent } from '@/features/editor/utils/editorContent';
 import type { LibraryState } from '../hooks/useLibraryState';
 export function LibraryCollection(model: LibraryState) {
  const { base, template, product, remoteItems, custom, saveItem, draft, setDraft, q, setQ, search, setSearch, tab, setTab, chosen, select, setInitialSelection, starIds, items, nameOf, inTab, filtered, gallery, filters, searchInput, setPageWindow, pageKey, visibleCount, sentinel, toggleStar, choose, newTemplate, tabs } = model;
  return (
-<div className="libraryCollection">
-          <WorkspaceLibraryHead><div className="libraryHead">
+<div className={catalogClassNames("libraryCollection")}>
+          <WorkspaceLibraryHead><div className={catalogClassNames("libraryHead")}>
             <p>
               {template
                 ? '양식을 고르면 오른쪽에서 미리 볼 수 있어요'
                 : '블록을 고르면 오른쪽에서 미리 볼 수 있어요'}
             </p>
             <div>
-              <label className="librarySearch">
+              <label className={catalogClassNames("librarySearch")}>
                 <Search size={16} aria-hidden />
                 <input
                   ref={searchInput}
-                  className="border-0 bg-transparent"
+                  className={catalogClassNames("border-0 bg-transparent")}
                   aria-label="검색"
                   placeholder={template ? '템플릿 이름 검색' : '블록 이름 검색'}
                   value={search}
@@ -73,16 +75,16 @@ export function LibraryCollection(model: LibraryState) {
           )}
           {template && (
             <WorkspacePanel><WorkspaceTemplateBanner><Link
-              className="panel templateBanner libraryBanner"
+              className={catalogClassNames("panel templateBanner libraryBanner")}
               href={base + '/omok'}
             >
               <h2>오목이에게 어떤 글이 필요한지 말해 보세요</h2>
-              <WorkspacePrimary><WorkspaceButton><span className="primary button">
+              <WorkspacePrimary><WorkspaceButton><span className={catalogClassNames("primary button")}>
                 요청하기 <ArrowRight size={16} />
               </span></WorkspaceButton></WorkspacePrimary>
             </Link></WorkspaceTemplateBanner></WorkspacePanel>
           )}
-          <WorkspaceToolbar><div ref={filters} className="toolbar libraryFilters">
+          <WorkspaceToolbar><div ref={filters} className={catalogClassNames("toolbar libraryFilters")}>
             <Tabs
               items={tabs}
               value={tab}
@@ -93,17 +95,17 @@ export function LibraryCollection(model: LibraryState) {
               label={(value) => (
                 <>
                   {value === '즐겨찾기' ? '즐겨찾기' : value}{' '}
-                  <span className="libraryFilterCount">
+                  <span className={catalogClassNames("libraryFilterCount")}>
                     {items.filter((id) => inTab(id, value)).length}
                   </span>
                 </>
               )}
             />
           </div></WorkspaceToolbar>
-          <div className="libraryLayout">
+          <div className={catalogClassNames("libraryLayout")}>
             <WorkspaceGallery><WorkspaceTemplates><WorkspaceBlocks><div
               ref={gallery}
-              className={template ? 'gallery templates' : 'gallery blocks'}
+              className={catalogClassNames(template ? 'gallery templates' : 'gallery blocks')}
             >
               {filtered.slice(0, visibleCount).map((id) => (
                 <GalleryCard
@@ -148,17 +150,17 @@ export function LibraryCollection(model: LibraryState) {
                 visibleCount >= filtered.length && (
                   <WorkspaceNewTemplate><Button
                     variant="outline"
-                    className="newTemplate h-full border-dashed shadow-none"
+                    className={catalogClassNames("newTemplate h-full border-dashed shadow-none")}
                     onClick={newTemplate}
                   >
-                    <span className="newTemplateIcon">
+                    <span className={catalogClassNames("newTemplateIcon")}>
                       <Plus size={20} />
                     </span>
                     <span>새 템플릿 만들기</span>
                   </Button></WorkspaceNewTemplate>
                 )}
               {!filtered.length && (
-                <div className="libraryEmpty">
+                <div className={catalogClassNames("libraryEmpty")}>
                   <p>
                     {template ? '맞는 템플릿이 없어요' : '맞는 블록이 없어요'}
                   </p>
@@ -184,7 +186,7 @@ export function LibraryCollection(model: LibraryState) {
             </div></WorkspaceBlocks></WorkspaceTemplates></WorkspaceGallery>
           </div>
           {visibleCount < filtered.length && (
-            <div ref={sentinel} className="libraryLoadMore">
+            <div ref={sentinel} className={catalogClassNames("libraryLoadMore")}>
               <Button
                 variant="ghost"
                 onClick={() =>

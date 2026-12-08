@@ -2,7 +2,7 @@ import { previewFolders } from '../__fixtures__/previewFolders';
 export { previewFolders } from '../__fixtures__/previewFolders';
 import { useProduct, statusLabel } from '@/features/workspace/model/ProductProvider';
 import { useSyncExternalStore } from 'react';
-import { readSpaces, colors } from '@/features/spaces/model/spacePreview';
+import { readSpaces, colors } from '@/features/spaces/utils/spacePreview';
 import { readBoardDocuments, type BoardDocument } from '@/features/documents/utils/documentCatalog';
 import { subscribe } from '@/features/workspace/model/useStored';
 export type HomeSpace = {

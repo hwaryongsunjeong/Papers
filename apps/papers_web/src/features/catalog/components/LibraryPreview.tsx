@@ -1,12 +1,15 @@
 
+import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+import { FavoriteStar } from '@/components/common/FavoriteStar';
+
 import { WorkspaceChip } from '@/features/workspace/components/WorkspacePrimitives';
 import { ActionTooltip as ShellTooltip } from '@/components/common/ActionTooltip';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
-import { Copy, Star, X } from 'lucide-react';
+import { Copy, X } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { LibraryDocumentPreview } from '@/features/catalog/components/LibraryDocumentPreview';
-import type { TemplateContent } from '@/features/catalog/model/customTemplates';
+import type { TemplateContent } from '@/features/catalog/utils/customTemplates';
 export function LibraryPreview({
   name,
   onUse,
@@ -57,11 +60,11 @@ export function LibraryPreview({
   return (
     <aside
       ref={panel}
-      className="libraryPreview"
+      className={catalogClassNames("libraryPreview")}
       aria-label={name + ' 미리보기'}
     >
-      <div className="libraryPreviewNav">
-        <WorkspaceChip><span className="chip" style={{ color, background }}>
+      <div className={catalogClassNames("libraryPreviewNav")}>
+        <WorkspaceChip><span className={catalogClassNames("chip")} style={{ color, background }}>
           {label}
         </span></WorkspaceChip>
         <div>
@@ -78,12 +81,12 @@ export function LibraryPreview({
           <Button
             variant="ghost"
             size="icon"
-            className={starred ? 'isStarred' : ''}
+            className={catalogClassNames(starred ? 'isStarred' : '')}
             aria-label="즐겨찾기"
             aria-pressed={starred}
             onClick={toggleStar}
           >
-            <Star fill={starred ? 'currentColor' : 'none'} />
+            <FavoriteStar active={starred} />
           </Button>
           {!recommended && (
             <Button
@@ -98,15 +101,15 @@ export function LibraryPreview({
         </div>
       </div>
       {recommended && (
-        <small className="libraryRecommendation">
+        <small className={catalogClassNames("libraryRecommendation")}>
           추천 {template ? '템플릿' : '블록'}
         </small>
       )}
       <h2>{name}</h2>
       <p>{description}</p>
-      <div className="libraryPreviewActions">
+      <div className={catalogClassNames("libraryPreviewActions")}>
         {disabledReason ? (
-          <p className="libraryPermissionNotice">{disabledReason}</p>
+          <p className={catalogClassNames("libraryPermissionNotice")}>{disabledReason}</p>
         ) : (
           <Button asChild>
             <Link href={href} onClick={onUse}>
@@ -125,8 +128,8 @@ export function LibraryPreview({
           </Button>
         )}
       </div>
-      <small className="libraryPreviewCaption">미리보기</small>
-      <div className="libraryPreviewBody">
+      <small className={catalogClassNames("libraryPreviewCaption")}>미리보기</small>
+      <div className={catalogClassNames("libraryPreviewBody")}>
         <LibraryDocumentPreview name={name} content={content} />
       </div>
     </aside>

@@ -27,7 +27,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { sampleName, sampleIds } from '@/features/home/__fixtures__/sample';
-import { templateSearchText } from '@/features/catalog/model/templateCatalog';
+import { templateSearchText } from '@/features/catalog/utils/templateCatalog';
 import { useBoardDocuments } from '@/features/documents/hooks/useBoardDocuments';
 import { Workspace } from '@/features/workspace/components/UI';
 import {
@@ -35,8 +35,8 @@ import {
   people,
   templateCatalog,
 } from '@/features/workspace/model/fixtures';
-import { readSpace } from '@/features/spaces/model/spacePreview';
-import { customTemplateSearchEntries } from '@/features/catalog/model/customTemplateSearch';
+import { readSpace } from '@/features/spaces/utils/spacePreview';
+import { customTemplateSearchEntries } from '@/features/catalog/utils/customTemplateSearch';
 import {
   initialReadNotifications,
   notificationCatalog,

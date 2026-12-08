@@ -1,4 +1,6 @@
 'use client';
+import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+
 import { managementClassNames } from "@/components/common/ManagementStyles";
 
 import { WorkspaceActions, WorkspaceEditorActions, WorkspaceChip, WorkspaceButton } from '@/features/workspace/components/WorkspacePrimitives';
@@ -24,37 +26,37 @@ export function PreviewDocumentHeader(state: PreviewDocumentState) {
     move,
   } = state;
   return <>
-      <WorkspaceActions><WorkspaceEditorActions><div className={managementClassNames("actions editorActions")}>
+      <WorkspaceActions><WorkspaceEditorActions><div className={catalogClassNames(managementClassNames("actions editorActions"))}>
         {edit ? (
           <>
             <EditorBack><Link
               href={base + '/board'}
-              className={managementClassNames("writeBack")}
+              className={catalogClassNames(managementClassNames("writeBack"))}
              aria-label="보드로 돌아가기"
             >
               <ChevronLeft size={18} />
             </Link></EditorBack>
-            <EditorBreadcrumb><div className={managementClassNames("writeBreadcrumb flex-1 min-w-0 [&>span]:shrink-0 [&>strong]:min-w-0 [&>strong]:truncate")}>
+            <EditorBreadcrumb><div className={catalogClassNames(managementClassNames("writeBreadcrumb flex-1 min-w-0 [&>span]:shrink-0 [&>strong]:min-w-0 [&>strong]:truncate"))}>
               <span>보드</span>
               <span>/</span>
               <strong>{edit ? '새 보고서' : '문서 열람'}</strong>
             </div></EditorBreadcrumb>
-            <EditorStatus><span className={managementClassNames("writeStatus shrink-0")}>
+            <EditorStatus><span className={catalogClassNames(managementClassNames("writeStatus shrink-0"))}>
               {doc.status === '작성한 문서' ? '작성 중' : doc.status}
             </span></EditorStatus>
           </>
         ) : (
           <>
             <Link href={base + '/board'}>‹　보드　/　문서 열람</Link>
-            <WorkspaceChip><span className={managementClassNames("chip")}>{doc.status}</span></WorkspaceChip>
+            <WorkspaceChip><span className={catalogClassNames(managementClassNames("chip"))}>{doc.status}</span></WorkspaceChip>
           </>
         )}
         {edit ? (
-          <EditorHeaderActions><div className={managementClassNames("writeHeaderActions shrink-0")}>
-            <EditorSaveStatus><span className={managementClassNames("writeSaveStatus")} role="status">
+          <EditorHeaderActions><div className={catalogClassNames(managementClassNames("writeHeaderActions shrink-0"))}>
+            <EditorSaveStatus><span className={catalogClassNames(managementClassNames("writeSaveStatus"))} role="status">
               {draft.state === 'saving' ? (
                 <>
-                  <LoaderCircle size={13} className={managementClassNames("animate-spin")} />
+                  <LoaderCircle size={13} className={catalogClassNames(managementClassNames("animate-spin"))} />
                   저장 중…
                 </>
               ) : draft.state === 'error' ? (
@@ -94,7 +96,7 @@ export function PreviewDocumentHeader(state: PreviewDocumentState) {
           </div></EditorHeaderActions>
         ) : (
           <>
-            <WorkspaceButton><Link className={managementClassNames("button")} href={href + '/edit'}>
+            <WorkspaceButton><Link className={catalogClassNames(managementClassNames("button"))} href={href + '/edit'}>
               편집
             </Link></WorkspaceButton>
             <Button

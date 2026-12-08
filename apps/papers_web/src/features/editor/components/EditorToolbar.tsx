@@ -1,4 +1,6 @@
 
+import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+
 import { managementClassNames } from "@/components/common/ManagementStyles";
 
 import { EditorFormattingToolbar, EditorToolbarDivider } from '@/features/editor/components/EditorLayout';
@@ -35,7 +37,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
   );
   const toolbar = (
     <EditorFormattingToolbar><div
-      className={managementClassNames("writeFormattingToolbar")}
+      className={catalogClassNames(managementClassNames("writeFormattingToolbar"))}
       role="toolbar"
       aria-label="문서 서식"
     >
@@ -61,7 +63,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
         <option value="2">제목 2</option>
         <option value="3">제목 3</option>
       </select>
-      <EditorToolbarDivider><span className={managementClassNames("writeToolbarDivider")} /></EditorToolbarDivider>
+      <EditorToolbarDivider><span className={catalogClassNames(managementClassNames("writeToolbarDivider"))} /></EditorToolbarDivider>
       {(
         [
           ['bold', '굵게', Bold],
@@ -85,7 +87,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
           <Icon size={15} />
         </button>
       ))}
-      <EditorToolbarDivider><span className={managementClassNames("writeToolbarDivider")} /></EditorToolbarDivider>
+      <EditorToolbarDivider><span className={catalogClassNames(managementClassNames("writeToolbarDivider"))} /></EditorToolbarDivider>
       <button
         type="button"
         aria-label="글머리 목록"
@@ -221,14 +223,14 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
               setLink(null);
             }}
           >
-            <WorkspaceField><label className={managementClassNames("field")}>
+            <WorkspaceField><label className={catalogClassNames(managementClassNames("field"))}>
               표시할 텍스트
               <input
                 value={link.text}
                 onChange={(e) => setLink({ ...link, text: e.target.value })}
               />
             </label></WorkspaceField>
-            <WorkspaceField><label className={managementClassNames("field")}>
+            <WorkspaceField><label className={catalogClassNames(managementClassNames("field"))}>
               링크 주소
               <input
                 required
@@ -241,7 +243,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
               />
             </label></WorkspaceField>
             {linkError && <p role="alert">{linkError}</p>}
-            <WorkspaceActions><div className={managementClassNames("actions")}>
+            <WorkspaceActions><div className={catalogClassNames(managementClassNames("actions"))}>
               <Button
                 type="button"
                 variant="outline"

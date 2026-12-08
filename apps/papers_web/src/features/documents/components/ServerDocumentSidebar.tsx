@@ -3,7 +3,7 @@ import { WorkspacePanel } from '@/features/workspace/components/WorkspacePrimiti
 import { EditorSidebarFrame, EditorSidebarContent } from '@/features/editor/components/EditorLayout';
 
 
-import { documentContent } from '@/features/editor/model/editorContent';
+import { documentContent } from '@/features/editor/utils/editorContent';
 import { Tabs } from '@/features/workspace/components/UI';
 import { ServerLibraryPanel } from './ServerLibraryPanel';
 import { ServerPeopleField } from './ServerPeopleField';

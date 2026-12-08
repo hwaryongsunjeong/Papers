@@ -10,7 +10,7 @@ import { blocks, blockGroups } from '@/features/workspace/model/fixtures';
 import { Blocks } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import '@blocknote/shadcn/style.css';
-import { legacyBlocks, documentContent, blockContent } from '@/features/editor/model/editorContent';
+import { legacyBlocks, documentContent, blockContent } from '@/features/editor/utils/editorContent';
 import type { Doc } from '@/features/documents/utils/document';
 import { EditorToolbar } from '@/features/editor/components/EditorToolbar';
 

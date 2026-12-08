@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { BookOpen, CalendarDays, FileText, ArrowUpRight, Sparkles } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
 import { useStored, subscribe } from '@/features/workspace/model/useStored';
-import { readSpace } from '@/features/spaces/model/spacePreview';
+import { readSpace } from '@/features/spaces/utils/spacePreview';
 import { useBoardDocuments } from '@/features/documents/hooks/useBoardDocuments';
 export function ProfileDetails() {
   const [saved, persist] = useStored('profile-details', {

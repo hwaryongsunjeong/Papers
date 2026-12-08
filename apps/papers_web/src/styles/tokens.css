@@ -6,7 +6,6 @@
 @import 'tw-animate-css';
 @source '../../node_modules/@blocknote/shadcn';
 @import './auth.css';
-@import './library.css';
 @import './public.css';
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -719,4 +718,24 @@ a[href] {
 }
 [role='button']:not([aria-disabled='true']) {
   cursor: pointer;
+}
+
+/* catalog: external/document boundary selectors. */
+label:has(> svg):has(> input:focus-visible) {
+  outline: 2px solid #bda0a7;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+label:has(> svg) > input:focus {
+  outline: none;
+  box-shadow: none;
+}
+:is(label, div):has(> svg):has(> input:focus-visible) {
+  outline: 2px solid #bda0a7;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+:is(label, div):has(> svg) > input:focus {
+  outline: none !important;
+  box-shadow: none !important;
 }

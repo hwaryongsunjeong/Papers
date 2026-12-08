@@ -3,7 +3,7 @@ import { ServerComments } from './ServerComments';
 import { ArrowLeft, Save, Send, Check, X } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
-import { documentContent } from '@/features/editor/model/editorContent';
+import { documentContent } from '@/features/editor/utils/editorContent';
 import { inputClass, statusNames } from '@/features/workspace/model/fields';
 import type { ConnectedState } from '@/features/workspace/model/useConnectedWorkspace';
 export function ConnectedDocument({

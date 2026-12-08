@@ -1,13 +1,13 @@
 'use client';
 
 import type { EditorActions } from '@/features/editor/components/RichEditor';
-import { useCustomTemplates } from '@/features/catalog/model/useCustomTemplates';
+import { useCustomTemplates } from '@/features/catalog/hooks/useCustomTemplates';
 import { decodeDocumentId } from '@/features/documents/utils/documentCatalog';
 import { useDocument } from '@/features/documents/hooks/useDocument';
 import { transition, type Doc } from '@/features/documents/utils/document';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useEditorDraft } from '@/features/editor/model/useEditorDraft';
+import { useEditorDraft } from '@/features/editor/hooks/useEditorDraft';
 import { useReadReports } from '@/features/reports/hooks/useReadReports';
 import { useStored } from '@/features/workspace/model/useStored';
 import { initialReviewMembers, type ReviewMember } from '@/features/documents/__fixtures__/reviewMembers';

@@ -2,7 +2,7 @@
 import { homeClassNames } from "@/features/home/components/homeStyles";
 
 import Link from 'next/link';
-import { lightFolderColor } from '@/features/spaces/model/spaceAppearance';
+import { lightFolderColor } from '@/features/spaces/utils/spaceAppearance';
 import { type CSSProperties } from 'react';
 import { Pin } from 'lucide-react';
 

@@ -1,4 +1,4 @@
-import { authoredBlocks } from '@/features/catalog/model/authoredBlocks';
+import { authoredBlocks } from '@/features/catalog/utils/authoredBlocks';
 import type { EditorBlock } from '@/features/editor/components/editorSchema';
 export const reusableBlocks: {
   name: string;

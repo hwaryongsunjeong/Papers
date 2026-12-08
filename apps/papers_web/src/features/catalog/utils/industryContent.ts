@@ -1,5 +1,5 @@
-import { findIndustryTemplate } from '@/features/catalog/model/industryTemplates';
-import { authoredTemplates } from '@/features/catalog/model/authoredTemplates';
+import { findIndustryTemplate } from '@/features/catalog/utils/industryTemplates';
+import { authoredTemplates } from '@/features/catalog/utils/authoredTemplates';
 import type { EditorBlock } from '@/features/editor/components/editorSchema';
 
 export function industryContent(value: string): EditorBlock[] | undefined {

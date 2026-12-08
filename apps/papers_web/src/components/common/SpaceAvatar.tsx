@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { spaceTextColor } from '@/features/spaces/model/spaceAppearance';
+import { spaceTextColor } from '@/features/spaces/utils/spaceAppearance';
 export function SpaceAvatar({
   name,
   color,

@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Check } from 'lucide-react';
-import { colors, type Color } from '@/features/spaces/model/spacePreview';
+import { colors, type Color } from '@/features/spaces/utils/spacePreview';
 const labels: Record<Color, string> = {
   차콜: '안개',
   버건디: '로즈',

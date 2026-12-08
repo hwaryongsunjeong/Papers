@@ -1,11 +1,14 @@
 
+import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+import { FavoriteStar } from '@/components/common/FavoriteStar';
+
 import { WorkspaceGalleryCardTile, WorkspacePreview, WorkspaceBlockLabels, WorkspaceBlockTasks, WorkspaceMiniTable, WorkspaceMiniColumns, WorkspaceMiniCode, WorkspaceSnippet } from '@/features/workspace/components/WorkspaceGallery';
 import { WorkspaceCard, WorkspaceChip } from '@/features/workspace/components/WorkspacePrimitives';
 import { TemplateThumbnail } from '@/features/catalog/components/TemplateThumbnail';
-import type { TemplateContent } from '@/features/catalog/model/customTemplates';
+import type { TemplateContent } from '@/features/catalog/utils/customTemplates';
 import { blockSamples, templateCatalog } from '@/features/workspace/model/fixtures';
 import { Button } from '@/components/ui';
-import { Info, FileText, CircleCheck, Quote, TriangleAlert, Star, Check, ChevronRight } from 'lucide-react';
+import { Info, FileText, CircleCheck, Quote, TriangleAlert, Check, ChevronRight } from 'lucide-react';
 
 const tones = [
   '#6e44e0',
@@ -47,18 +50,18 @@ export function GalleryCard({
       : ['#3976a3', '#7354a3', '#38885a', '#b96836'][index] || '#52525b',
     Icon = [Info, FileText, CircleCheck, TriangleAlert][index % 4];
   return (
-    <div className="galleryCardWrap">
+    <div className={catalogClassNames("galleryCardWrap")}>
       <WorkspaceGalleryCardTile><WorkspaceCard><button
         data-library-id={id ?? name}
-        className="card"
+        className={catalogClassNames("card")}
         onClick={choose}
         aria-pressed={selected}
       >
-        <WorkspacePreview><div className="preview" aria-hidden>
+        <WorkspacePreview><div className={catalogClassNames("preview")} aria-hidden>
           {content ? (
             <TemplateThumbnail content={content} name={name} tone={tone} />
           ) : index === 4 ? (
-            <WorkspaceBlockLabels><div className="blockLabels">
+            <WorkspaceBlockLabels><div className={catalogClassNames("blockLabels")}>
               {['진행 중', '검토대기', '완료', '반려'].map((label, i) => (
                 <span
                   key={label}
@@ -72,17 +75,15 @@ export function GalleryCard({
               ))}
             </div></WorkspaceBlockLabels>
           ) : index === 5 ? (
-            <WorkspaceBlockTasks><div className="blockTasks">
+            <WorkspaceBlockTasks><div className={catalogClassNames("blockTasks")}>
               {['점검 공지 초안', 'QA 2차 확인', '리뷰어에게 제출'].map(
                 (name, i) => (
                   <div key={name}>
-                    <span className={i === 0 ? 'checked' : ''}>
+                    <span className={catalogClassNames(i === 0 ? 'checked' : '')}>
                       {i === 0 && <Check size={12} />}
                     </span>
                     <span
-                      className={
-                        i === 0 ? 'line-through text-muted-foreground' : ''
-                      }
+                      className={catalogClassNames(i === 0 ? 'line-through text-muted-foreground' : '')}
                     >
                       {name}
                     </span>
@@ -91,11 +92,11 @@ export function GalleryCard({
               )}
             </div></WorkspaceBlockTasks>
           ) : index === 6 ? (
-            <div className="miniDecision">
+            <div className={catalogClassNames("miniDecision")}>
               <span>결정</span>시즌 패스 가격은 현행 유지
             </div>
           ) : index === 7 ? (
-            <WorkspaceMiniTable><table className="miniTable">
+            <WorkspaceMiniTable><table className={catalogClassNames("miniTable")}>
               <thead>
                 <tr>
                   <th>항목</th>
@@ -117,7 +118,7 @@ export function GalleryCard({
               </tbody>
             </table></WorkspaceMiniTable>
           ) : index === 8 ? (
-            <WorkspaceMiniColumns><div className="miniColumns">
+            <WorkspaceMiniColumns><div className={catalogClassNames("miniColumns")}>
               {[0, 1].map((n) => (
                 <div key={n}>
                   <i />
@@ -127,24 +128,24 @@ export function GalleryCard({
               ))}
             </div></WorkspaceMiniColumns>
           ) : index === 9 ? (
-            <div className="miniToggle">
+            <div className={catalogClassNames("miniToggle")}>
               <ChevronRight size={14} />
               상세 로그 보기
             </div>
           ) : index === 10 ? (
-            <div className="miniQuote">
+            <div className={catalogClassNames("miniQuote")}>
               <Quote size={14} />
               {blockSamples[index]}
             </div>
           ) : index === 11 ? (
-            <WorkspaceMiniCode><pre className="miniCode">
+            <WorkspaceMiniCode><pre className={catalogClassNames("miniCode")}>
               {'// 서버 점검 로그'}
               <br />
               status: ok
             </pre></WorkspaceMiniCode>
           ) : (
             <WorkspaceSnippet><div
-              className="snippet"
+              className={catalogClassNames("snippet")}
               style={{
                 color:
                   ['#2b5378', '#6e44e0', '#1f8a45', '#b45317'][index] ?? tone,
@@ -161,7 +162,7 @@ export function GalleryCard({
         <footer>
           {template && (
             <WorkspaceChip><small
-              className="chip"
+              className={catalogClassNames("chip")}
               style={{
                 background: item?.background ?? tone + '14',
                 color: tone,
@@ -191,12 +192,12 @@ export function GalleryCard({
           type="button"
           variant="ghost"
           size="icon"
-          className={'galleryStar ' + (starred ? 'isStarred' : '')}
+          className={catalogClassNames('galleryStar ' + (starred ? 'isStarred' : ''))}
           aria-label={name + ' 별표'}
           aria-pressed={starred}
           onClick={toggleStar}
         >
-          <Star size={16} fill={starred ? 'currentColor' : 'none'} />
+          <FavoriteStar active={starred} burst />
         </Button>
       )}
     </div>

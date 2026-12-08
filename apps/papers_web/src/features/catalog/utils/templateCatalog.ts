@@ -1,4 +1,4 @@
-import { industryTemplates } from '@/features/catalog/model/industryTemplates';
+import { industryTemplates } from '@/features/catalog/utils/industryTemplates';
 const categoryColors: Record<string, [string, string]> = {
   '게임 기획': ['#6E44E0', '#F1ECFE'],
   '개발·QA': ['#2B6CB0', '#EAF3FB'],

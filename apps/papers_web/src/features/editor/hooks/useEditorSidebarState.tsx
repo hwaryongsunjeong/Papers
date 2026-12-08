@@ -3,9 +3,9 @@
 import { useState, type SyntheticEvent } from 'react';
 
 import { useStored } from '@/features/workspace/model/useStored';
-import { templateCatalog, templateId } from '@/features/catalog/model/templateCatalog';
+import { templateCatalog, templateId } from '@/features/catalog/utils/templateCatalog';
 
-import { type CustomTemplate } from '@/features/catalog/model/customTemplates';
+import { type CustomTemplate } from '@/features/catalog/utils/customTemplates';
 import type { Doc } from '@/features/documents/utils/document';
 import { initialReviewMembers, type ReviewMember } from '@/features/documents/__fixtures__/reviewMembers';
 

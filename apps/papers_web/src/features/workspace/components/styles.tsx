@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 export function Surface({ className, ...props }: ComponentProps<'div'>) {
-  return <div {...props} data-workspace className={cn(managementSurfaceClassName, 
+  return <div {...props} data-workspace className={cn(managementSurfaceClassName, "[&:is([data-view=템플릿],[data-view=블록])>h1]:mt-0 [&:is([data-view=템플릿],[data-view=블록])>h1]:mx-2 [&:is([data-view=템플릿],[data-view=블록])>h1]:mb-2", 
       "[:where(&)]:min-w-0 [:where(&)]:block",
       "[:where(&[data-view='문서_작성'])]:mt-[-32px] [:where(&[data-view='문서_작성'])]:mr-[-32px] [:where(&[data-view='문서_작성'])]:mb-[-32px] [:where(&[data-view='문서_작성'])]:ml-[-32px]",
       "max-[1101px]:[:where(&[data-view='문서_작성'])]:[margin:0]",

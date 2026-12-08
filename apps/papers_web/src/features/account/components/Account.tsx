@@ -1,4 +1,6 @@
 'use client';
+import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+
 import { managementClassNames } from "@/components/common/ManagementStyles";
 
 import { homeClassNames } from "@/features/home/components/homeStyles";
@@ -12,7 +14,7 @@ import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog
 import { Button, Switch } from '@/components/ui';
 import { UserAvatar } from '@/components/common/UserAvatar';
 
-import { colors, deleteSpace } from '@/features/spaces/model/spacePreview';
+import { colors, deleteSpace } from '@/features/spaces/utils/spacePreview';
 import { SpaceAvatarPicker } from '@/components/common/SpaceAvatarPicker';
 import { SpaceColorPicker } from '@/features/spaces/components/SpaceColorPicker';
 import { SpaceAvatar as Initial } from '@/components/common/SpaceAvatar';
@@ -28,18 +30,18 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
  const { space, profile, key, tabs, saved, persist, tab, pendingTab, setPendingTab, N, photo, setPhoto, job, setJob, description, setDescription, setColor, passwords, P, errors, E, confirm, C, msg, saveError, setSaveError, dialogOpen, setDialogOpen, formRef, router, name, color, abbreviation, currentPhoto, dirty, switchTab, cancel, accountOnSubmit } = model;
  return (
     <Workspace space={space} title={profile ? '마이페이지' : '부서 설정'}>
-      <WorkspaceViewSubtitle><p className={managementClassNames("viewSubtitle")}>
+      <WorkspaceViewSubtitle><p className={catalogClassNames(managementClassNames("viewSubtitle"))}>
         {profile
           ? '내 계정과 알림을 관리해요'
           : name + ' 부서의 이름과 보고서 자동화를 관리해요'}
       </p></WorkspaceViewSubtitle>
       <WorkspaceProfileLayout><div
-        className={managementClassNames(profile
+        className={catalogClassNames(managementClassNames(profile
             ? 'profileLayout accountLayout'
-            : 'accountLayout spaceSettingsLayout')}
+            : 'accountLayout spaceSettingsLayout'))}
       >
         {profile && (
-          <WorkspaceProfileCard><aside className={managementClassNames("profileCard accountProfileCard")}>
+          <WorkspaceProfileCard><aside className={catalogClassNames(managementClassNames("profileCard accountProfileCard"))}>
             <UserAvatar
               name={name}
               size="portrait"
@@ -47,18 +49,18 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
             />
             <h2>{name}</h2>
             <small>seungyeol@raongames.io</small>
-            <span className={managementClassNames("memberRoleBadge")} data-role="임원">
+            <span className={catalogClassNames(managementClassNames("memberRoleBadge"))} data-role="임원">
               임원
             </span>
             <hr />
-            <b className={managementClassNames("accountAsideLabel")}>회사</b>
-            <p className={managementClassNames("profileCompany")}>
+            <b className={catalogClassNames(managementClassNames("accountAsideLabel"))}>회사</b>
+            <p className={catalogClassNames(managementClassNames("profileCompany"))}>
               <Initial name="라온" color="var(--pb-brand)" small />
               <strong>라온게임즈</strong>
             </p>
-            <b className={managementClassNames("accountAsideLabel")}>소속 부서</b>
+            <b className={catalogClassNames(managementClassNames("accountAsideLabel"))}>소속 부서</b>
             {['테트리스RPG', '블록퍼즐 모바일', '몬스터 디펜스'].map((n, i) => (
-              <WorkspaceProfileSpace key={n}><p className={managementClassNames("profileSpace")} key={n}>
+              <WorkspaceProfileSpace key={n}><p className={catalogClassNames(managementClassNames("profileSpace"))} key={n}>
                 <Initial
                   name={n}
                   color={
@@ -76,7 +78,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
             ))}
           </aside></WorkspaceProfileCard>
         )}
-        <div className={managementClassNames("accountContent")}>
+        <div className={catalogClassNames(managementClassNames("accountContent"))}>
           <AccountTabs
             items={tabs}
             value={tab}
@@ -87,7 +89,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
             }}
           >
             <WorkspacePanel><section
-              className={managementClassNames("panel accountPanel")}
+              className={catalogClassNames(managementClassNames("panel accountPanel"))}
               style={{ maxWidth: profile ? undefined : 880 }}
             >
               <h2>{tab}</h2>
@@ -96,12 +98,12 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
                 key={tab}
                 method="post"
                 noValidate
-                className={managementClassNames(homeClassNames('accountForm accountForm-' +
+                className={catalogClassNames(managementClassNames(homeClassNames('accountForm accountForm-' +
                   (tab === '프로필'
                     ? 'profile'
                     : tab === '일반'
                       ? 'general'
-                      : 'other')))}
+                      : 'other'))))}
                 onSubmit={accountOnSubmit}
               >
                 {(tab === '프로필' || tab === '일반') && (
@@ -144,7 +146,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
                         }}
                       />
                       {errors.name && (
-                        <small className={managementClassNames("managementError")}>{errors.name}</small>
+                        <small className={catalogClassNames(managementClassNames("managementError"))}>{errors.name}</small>
                       )}
                     </Field>
                     {profile ? (
@@ -155,9 +157,9 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
                             onChange={(e) => setJob(e.target.value)}
                           />
                         </Field>
-                        <div className={managementClassNames("accountEmail")}>
+                        <div className={catalogClassNames(managementClassNames("accountEmail"))}>
                           <Field name="이메일">
-                            <span className={managementClassNames("accountLockedInput")}>
+                            <span className={catalogClassNames(managementClassNames("accountLockedInput"))}>
                               <LockKeyhole size={14} />
                               <input readOnly value="seungyeol@raongames.io" />
                             </span>
@@ -181,7 +183,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
                   </>
                 ) : tab === '보안' ? (
                   <>
-                    <p className={managementClassNames("accountHelp")}>
+                    <p className={catalogClassNames(managementClassNames("accountHelp"))}>
                       미리보기에서는 입력 규칙만 확인하며 실제 계정 비밀번호는
                       바뀌지 않아요.
                     </p>
@@ -225,7 +227,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
                           {errors[field] && (
                             <small
                               id={'security-' + field + '-error'}
-                              className={managementClassNames("managementError")}
+                              className={catalogClassNames(managementClassNames("managementError"))}
                             >
                               {errors[field]}
                             </small>
@@ -235,7 +237,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
                     )}
                   </>
                 ) : tab === '알림' ? (
-                  <div className={managementClassNames("accountSwitches")}>
+                  <div className={catalogClassNames(managementClassNames("accountSwitches"))}>
                     {['문서 상태 변경', '보고서 도착', '코멘트'].map(
                       (label, i) => (
                         <label key={label}>
@@ -278,12 +280,12 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
                   <AccountAccountReportSettings {...model} />
                 )}
                 {saveError && (
-                  <p className={managementClassNames("managementError")} role="alert">
+                  <p className={catalogClassNames(managementClassNames("managementError"))} role="alert">
                     {saveError}
                   </p>
                 )}
                 {tab !== '알림' && (
-                  <WorkspaceActions><div className={managementClassNames("actions")}>
+                  <WorkspaceActions><div className={catalogClassNames(managementClassNames("actions"))}>
                     <Button type="button" variant="outline" onClick={cancel}>
                       취소
                     </Button>
@@ -296,7 +298,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
               {tab === '일반' && (
                 <button
                   type="button"
-                  className={managementClassNames("accountDeleteLink")}
+                  className={catalogClassNames(managementClassNames("accountDeleteLink"))}
                   onClick={() => {
                     C('');
                     setDialogOpen(true);
@@ -311,7 +313,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
       </div></WorkspaceProfileLayout>
       {profile && <ProfileDetails />}
       {msg && (
-        <p role="status" className={managementClassNames("managementToast")}>
+        <p role="status" className={catalogClassNames(managementClassNames("managementToast"))}>
           {msg}
         </p>
       )}
@@ -324,7 +326,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
           변경사항이 아직 저장되지 않았어요. 입력을 유지한 채 다른 탭으로
           이동할까요?
         </p>
-        <WorkspaceActions><div className={managementClassNames("actions")}>
+        <WorkspaceActions><div className={catalogClassNames(managementClassNames("actions"))}>
           <Button variant="outline" onClick={() => setPendingTab('')}>
             계속 편집
           </Button>
@@ -347,7 +349,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
         <Field name={'확인하려면 ' + name + ' 입력'}>
           <input value={confirm} onChange={(e) => C(e.target.value)} />
         </Field>
-        <WorkspaceActions><div className={managementClassNames("actions")}>
+        <WorkspaceActions><div className={catalogClassNames(managementClassNames("actions"))}>
           <Button variant="outline" onClick={() => setDialogOpen(false)}>
             취소
           </Button>

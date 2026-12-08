@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Onboarding } from '../Onboarding';
 import { Button, OptionSelect } from '@/components/ui';
 import { save } from '@/features/workspace/model/fixtures';
-import { readSpace } from '@/features/spaces/model/spacePreview';
+import { readSpace } from '@/features/spaces/utils/spacePreview';
 import { useSession } from '@/features/auth/api/session';
 import { subscribe } from '@/features/workspace/model/useStored';
 import { api } from '@/lib/api/client';

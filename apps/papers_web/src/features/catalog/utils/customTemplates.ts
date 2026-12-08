@@ -1,4 +1,4 @@
-import { templateDocument } from '@/features/editor/model/editorContent';
+import { templateDocument } from '@/features/editor/utils/editorContent';
 import type { Doc } from '@/features/documents/utils/document';
 
 export type TemplateContent = Pick<Doc, 'body' | 'sections'>;

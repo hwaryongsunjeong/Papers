@@ -1,4 +1,6 @@
 'use client';
+import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+
 import { managementClassNames } from "@/components/common/ManagementStyles";
 
 import { WorkspaceTabs, WorkspaceField } from '@/features/workspace/components/WorkspacePrimitives';
@@ -52,7 +54,7 @@ export function Workspace({
       base={'/spaces/' + encodeURIComponent(space)}
       sample={!!selected}
     >
-      <Surface data-document-view={title === '문서 열람' ? 'read' : undefined} data-view={title} className={managementClassNames(cn(title === '문서 열람' && '-m-8 max-compact:m-0 min-[1101px]:m-0 min-[1101px]:h-full min-[1101px]:min-h-0 min-[1101px]:flex min-[1101px]:flex-col', className))}>
+      <Surface data-document-view={title === '문서 열람' ? 'read' : undefined} data-view={title} className={catalogClassNames(managementClassNames(cn(title === '문서 열람' && '-m-8 max-compact:m-0 min-[1101px]:m-0 min-[1101px]:h-full min-[1101px]:min-h-0 min-[1101px]:flex min-[1101px]:flex-col', className)))}>
         {selected &&
           reaction &&
           ['보드', '블록', '템플릿', '구성원', '부서 설정'].includes(title) && (
@@ -85,13 +87,13 @@ export function Tabs({
 }) {
   return (
     <TabRoot value={value} onValueChange={onChange}>
-      <WorkspaceTabs><TabsList className={managementClassNames("tabs h-auto flex-wrap justify-start")}>
+      <WorkspaceTabs><TabsList className={catalogClassNames(managementClassNames("tabs h-auto flex-wrap justify-start"))}>
         {items.map((t) => (
           <TabsTrigger
             {...(!children ? { 'aria-controls': undefined } : {})}
             key={t}
             value={t}
-            className={managementClassNames("rounded-full px-4 text-sm data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold")}
+            className={catalogClassNames(managementClassNames("rounded-full px-4 text-sm data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold"))}
           >
             {label?.(t) ?? t}
           </TabsTrigger>
@@ -117,7 +119,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <WorkspaceField><label className={managementClassNames("field")}>
+    <WorkspaceField><label className={catalogClassNames(managementClassNames("field"))}>
       {name}
       {children}
     </label></WorkspaceField>

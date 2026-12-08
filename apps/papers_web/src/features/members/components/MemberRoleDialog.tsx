@@ -1,4 +1,6 @@
 'use client';
+import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+
 import { managementClassNames } from "@/components/common/ManagementStyles";
 
 import { WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
@@ -27,7 +29,7 @@ export function MemberRoleDialog(model: MembersState) {
         </p>
         <p>변경한 권한에 따라 사용할 수 있는 기능이 달라져요.</p>
         {roleError && <p role="alert">{roleError}</p>}
-        <WorkspaceActions><div className={managementClassNames("actions")}>
+        <WorkspaceActions><div className={catalogClassNames(managementClassNames("actions"))}>
           <Button
             disabled={busy}
             variant="outline"

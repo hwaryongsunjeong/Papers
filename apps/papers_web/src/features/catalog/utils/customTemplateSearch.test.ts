@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { customTemplateSearchEntries } from '@/features/catalog/model/customTemplateSearch';
+import { customTemplateSearchEntries } from '@/features/catalog/utils/customTemplateSearch';
 
 it('같은 제목의 사용자 템플릿도 스페이스와 ID를 유지해 해당 갤러리로 연결한다', () => {
   const stores: Record<string, string> = {

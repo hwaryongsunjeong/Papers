@@ -1,5 +1,5 @@
 import { useStored } from '@/features/workspace/model/useStored';
-import { normalizeTemplates, type CustomTemplate } from '@/features/catalog/model/customTemplates';
+import { normalizeTemplates, type CustomTemplate } from '@/features/catalog/utils/customTemplates';
 export function useCustomTemplates(
   space: string,
   kind: 'templates' | 'blocks' = 'templates',

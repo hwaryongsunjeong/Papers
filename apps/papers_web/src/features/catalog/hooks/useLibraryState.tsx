@@ -1,21 +1,21 @@
 'use client';
-
-
+import { useApiMutation } from '@/lib/api/use-api-mutation';
+import { saveCatalogItem, deleteCatalogItem } from '../api/catalog';
 
 import { useProduct } from '@/features/workspace/model/ProductProvider';
-import { api, type CatalogItem } from '@/lib/api/client';
-import { findIndustryTemplate } from '@/features/catalog/model/industryTemplates';
+
+import { findIndustryTemplate } from '@/features/catalog/utils/industryTemplates';
 
 import { useStored } from '@/features/workspace/model/useStored';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { findTemplate, templateId, templateSearchText } from '@/features/catalog/model/templateCatalog';
+import { findTemplate, templateId, templateSearchText } from '@/features/catalog/utils/templateCatalog';
 import { blockGroups, blockSamples, blocks, templateCatalog } from '@/features/workspace/model/fixtures';
-import { useCustomTemplates } from '@/features/catalog/model/useCustomTemplates';
-import { customTemplate, libraryContent, type CustomTemplate } from '@/features/catalog/model/customTemplates';
+import { useCustomTemplates } from '@/features/catalog/hooks/useCustomTemplates';
+import { customTemplate, libraryContent, type CustomTemplate } from '@/features/catalog/utils/customTemplates';
 
-import { blockContent, documentContent } from '@/features/editor/model/editorContent';
+import { blockContent, documentContent } from '@/features/editor/utils/editorContent';
 export function useLibraryState({
   base,
   space,
@@ -28,9 +28,13 @@ export function useLibraryState({
   initialQuery: string;
 }) {
   const [mutationError, setMutationError] = useState('');
-  const [deleting, setDeleting] = useState(false);
+
   const template = kind === 'templates';
   const product = useProduct();
+  const invalidate = () => product?.account.user ? [['private', product.account.user.id]] : [];
+  const saveMutation = useApiMutation({ mutationFn: saveCatalogItem, invalidate, errorToast: false });
+  const deleteMutation = useApiMutation({ mutationFn: deleteCatalogItem, invalidate, errorToast: false });
+  const deleting = deleteMutation.isPending;
   const [localCustom, saveLocal] = useCustomTemplates(space, kind);
   const remoteItems = product ? product[kind] : [];
   const custom = product
@@ -50,27 +54,14 @@ export function useLibraryState({
         item,
       ]);
     const existing = remoteItems.find((entry) => entry.id === item.id);
-    const saved = await api<CatalogItem>(
-      'document',
-      `/spaces/${space}/${kind}` + (existing ? '/' + item.id : ''),
-      {
-        method: existing ? 'PATCH' : 'POST',
-        csrf: product.account.csrfToken,
-        body: {
-          name: item.name,
-          description: item.description,
-          category: existing?.category ?? '공통 업무',
-          content: {
-            schemaVersion: 1,
-            blocks: item.sections?.flatMap((section) => section.blocks) ?? [],
-          },
-          ...(existing
-            ? { version: item.serverVersion ?? existing.version }
-            : {}),
-        },
+    const saved = await saveMutation.mutateAsync({
+      space, kind, id: existing?.id,
+      body: { name: item.name, description: item.description,
+        category: existing?.category ?? '공통 업무',
+        content: { schemaVersion: 1, blocks: item.sections?.flatMap(section => section.blocks) ?? [] },
+        ...(existing ? { version: item.serverVersion ?? existing.version } : {}),
       },
-    );
-    await product.refresh();
+    });
     select(saved.id);
     return true;
   }
@@ -340,6 +331,14 @@ export function useLibraryState({
                   ].slice(0, 10),
                 );
             };
- return { base, space, kind, initialQuery, mutationError, setMutationError, deleting, setDeleting, template, product, localCustom, saveLocal, remoteItems, custom, saveItem, draft, setDraft, q, setQ, search, setSearch, tab, setTab, chosen, select, initialSelection, setInitialSelection, initialCustom, localStars, setStars, stars, starIds, items, localRecent, setRecentUsed, recentUsed, previewId, chosenCustom, nameOf, query, inTab, filtered, gallery, filters, searchInput, previousSelection, focusSelection, pageWindow, setPageWindow, pageKey, visibleCount, sentinel, toggleStar, choose, closePreview, newTemplate, duplicate, tabs, libraryOnUse };
+ async function removeSelected() {
+   if (deleting || !window.confirm('이 양식을 삭제할까요? 이미 작성한 문서의 본문은 유지됩니다.')) return;
+   const item = remoteItems.find(entry => entry.id === previewId);
+   if (!item) return;
+   setMutationError('');
+   try { await deleteMutation.mutateAsync({ space, kind, id: item.id, version: item.version }); closePreview(); }
+   catch (error) { setMutationError(error instanceof Error ? error.message : '삭제하지 못했어요.'); }
+ }
+ return { base, space, kind, initialQuery, mutationError, setMutationError, deleting, removeSelected, template, product, localCustom, saveLocal, remoteItems, custom, saveItem, draft, setDraft, q, setQ, search, setSearch, tab, setTab, chosen, select, initialSelection, setInitialSelection, initialCustom, localStars, setStars, stars, starIds, items, localRecent, setRecentUsed, recentUsed, previewId, chosenCustom, nameOf, query, inTab, filtered, gallery, filters, searchInput, previousSelection, focusSelection, pageWindow, setPageWindow, pageKey, visibleCount, sentinel, toggleStar, choose, closePreview, newTemplate, duplicate, tabs, libraryOnUse };
 }
 export type LibraryState = ReturnType<typeof useLibraryState>;

@@ -1,4 +1,6 @@
 'use client';
+import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+
 import { homeClassNames } from "@/features/home/components/homeStyles";
 
 import { Menu as MenuIcon } from 'lucide-react';
@@ -14,14 +16,14 @@ export function ShellMobileMenu(model: AppFrameState) {
  return (
           <Dialog open={mobileMenu} onOpenChange={setMobileMenu}>
             <DialogTrigger asChild>
-              <button className={homeClassNames("menuToggle")}>
+              <button className={catalogClassNames(homeClassNames("menuToggle"))}>
                 <MenuIcon size={17} /> 메뉴
               </button>
             </DialogTrigger>
             <DialogContent
               aria-describedby={undefined}
               onPointerDownOutside={(event) => event.preventDefault()}
-              className="max-h-[85dvh] overflow-y-auto rounded-2xl p-6 [&_nav]:grid [&_nav]:gap-2 [&_nav_a]:p-2"
+              className={catalogClassNames("max-h-[85dvh] overflow-y-auto rounded-2xl p-6 [&_nav]:grid [&_nav]:gap-2 [&_nav_a]:p-2")}
             >
               <DialogTitle>전체 메뉴</DialogTitle>
               <div
@@ -42,7 +44,7 @@ export function ShellMobileMenu(model: AppFrameState) {
                   ].map((item) => (
                     <Link
                       key={item.id}
-                      className="rounded-lg px-3 py-2.5 text-sm text-foreground no-underline hover:bg-muted focus-visible:outline-primary"
+                      className={catalogClassNames("rounded-lg px-3 py-2.5 text-sm text-foreground no-underline hover:bg-muted focus-visible:outline-primary")}
                       href={item.href}
                     >
                       {item.label}

@@ -1,4 +1,6 @@
 'use client';
+import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+
 import { managementClassNames } from "@/components/common/ManagementStyles";
 
 import { WorkspaceSuccessMark, WorkspaceReasonChoices } from '@/features/workspace/components/WorkspacePrimitives2';
@@ -9,8 +11,8 @@ import { EditorTemplateLabel } from '@/features/editor/components/EditorLibrary'
 
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { Button } from '@/components/ui';
-import { customTemplate, libraryContent } from '@/features/catalog/model/customTemplates';
-import { findTemplate } from '@/features/catalog/model/templateCatalog';
+import { customTemplate, libraryContent } from '@/features/catalog/utils/customTemplates';
+import { findTemplate } from '@/features/catalog/utils/templateCatalog';
 import Link from 'next/link';
 import { Field } from '@/features/workspace/components/UI';
 import type { PreviewDocumentState } from '../hooks/usePreviewDocument';
@@ -37,15 +39,15 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
   } = state;
   return <>
       <WorkspaceDialog
-        className={managementClassNames("text-center sm:max-w-[480px]")}
+        className={catalogClassNames(managementClassNames("text-center sm:max-w-[480px]"))}
         title="반려했어요"
         open={dialog === 'finished'}
         onOpenChange={() => setDialog('closed')}
       >
-        <WorkspaceSuccessMark><div className={managementClassNames("successMark")}>✓</div></WorkspaceSuccessMark>
+        <WorkspaceSuccessMark><div className={catalogClassNames(managementClassNames("successMark"))}>✓</div></WorkspaceSuccessMark>
         <p>작성자가 사유를 확인하고 문서를 수정할 수 있어요.</p>
         {doc.reason && <blockquote>{doc.reason}</blockquote>}
-        <WorkspaceActions><div className={managementClassNames("actions")}>
+        <WorkspaceActions><div className={catalogClassNames(managementClassNames("actions"))}>
           <Button variant="outline" onClick={() => setDialog('closed')}>
             문서 보기
           </Button>
@@ -55,7 +57,7 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
         </div></WorkspaceActions>
       </WorkspaceDialog>
       <WorkspaceDialog
-        className={managementClassNames(edit ? 'sm:max-w-[460px]' : 'sm:max-w-[560px]')}
+        className={catalogClassNames(managementClassNames(edit ? 'sm:max-w-[460px]' : 'sm:max-w-[560px]'))}
         title={edit ? '이 템플릿을 선택하시겠습니까?' : '문서를 반려할까요?'}
         open={dialog === 'action'}
         onOpenChange={() => {
@@ -69,8 +71,8 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
             없어요.
           </p>
         ) : edit ? (
-          <EditorReplaceCopy><div className={managementClassNames("writeReplaceCopy")}>
-            <EditorTemplateLabel><span className={managementClassNames("writeTemplateLabel")}>
+          <EditorReplaceCopy><div className={catalogClassNames(managementClassNames("writeReplaceCopy"))}>
+            <EditorTemplateLabel><span className={catalogClassNames(managementClassNames("writeTemplateLabel"))}>
               {findTemplate(candidate)?.label ?? '내 템플릿'}
             </span></EditorTemplateLabel>
             <p>기존 콘텐츠가 제거되고 선택된 템플릿으로 대체됩니다.</p>
@@ -100,7 +102,7 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
               작성자가 수정할 수 있도록 사유를 남겨 주세요. 반려 사유는 문서와
               함께 전달돼요.
             </p>
-            <WorkspaceReasonChoices><div className={managementClassNames("reasonChoices")}>
+            <WorkspaceReasonChoices><div className={catalogClassNames(managementClassNames("reasonChoices"))}>
               {[
                 '근거 보완 필요',
                 '수치 확인 필요',
@@ -136,7 +138,7 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
             <small>{reason.length}자</small>
           </div>
         )}
-        <WorkspaceActions><div className={managementClassNames("actions")}>
+        <WorkspaceActions><div className={catalogClassNames(managementClassNames("actions"))}>
           <Button
             variant="outline"
             onClick={() => {
@@ -183,7 +185,7 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
       >
         <p>{doc.reviewer} 님에게 검토를 요청해요.</p>
         {requestError && <p role="alert">{requestError}</p>}
-        <WorkspaceActions><div className={managementClassNames("actions")}>
+        <WorkspaceActions><div className={catalogClassNames(managementClassNames("actions"))}>
           <Button variant="outline" onClick={() => setDialog('closed')}>
             취소
           </Button>
@@ -207,7 +209,7 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
         }}
       >
         <p>저장하지 않고 나가거나, 변경사항을 저장한 뒤 이동할 수 있어요.</p>
-        <WorkspaceActions><div className={managementClassNames("actions")}>
+        <WorkspaceActions><div className={catalogClassNames(managementClassNames("actions"))}>
           <Button
             variant="outline"
             onClick={() => {

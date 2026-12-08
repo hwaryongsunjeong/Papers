@@ -1,6 +1,6 @@
 
 import { managementClassNames } from "@/components/common/ManagementStyles";
-import { spaceTextColor } from '@/features/spaces/model/spaceAppearance';
+import { spaceTextColor } from '@/features/spaces/utils/spaceAppearance';
 import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from 'react';
 import { SpaceColorPicker } from '@/features/spaces/components/SpaceColorPicker';
 import { SpaceAvatarPicker } from '@/components/common/SpaceAvatarPicker';
