@@ -12,8 +12,6 @@ import {
 
 import { FormField } from '@/components/common/FormField';
 import { Button, Input } from '@/components/ui';
-import { Checkbox } from '@/components/common/Checkbox';
-import { TextLink } from '@/components/common/TextLink';
 
 import type { LoginState } from '../hooks/useLoginState';
 export function LoginForm(model: LoginState) {
@@ -33,14 +31,14 @@ export function LoginForm(model: LoginState) {
       <Panel>
         <h2>
           <span>
-            게임사 보고서,
+            함께 쓰는 문서,
             <br />
-            오목이와 함께 써요
+            Papers로 이어져요
           </span>
         </h2>
         <p>
           <span>
-            작성부터 검토, 매주 금요일 유저 반응 보고까지 한 곳에서 이어져요.
+            교육의 기록을 모으고, 검토하고, 한 장의 보고서로 전달하세요.
           </span>
         </p>
       </Panel>
@@ -54,7 +52,7 @@ export function LoginForm(model: LoginState) {
           <header>
             <AuthBrand />
             <h1>다시 만나서 반가워요</h1>
-            <p>회사 이메일로 로그인해 주세요.</p>
+            <p>발급받은 계정으로 로그인해 주세요.</p>
           </header>
           {serverError && (
             <p className={authClassNames('loginError')} role="alert">
@@ -63,7 +61,7 @@ export function LoginForm(model: LoginState) {
           )}
           {failed && (
             <p className={authClassNames('loginError')} role="alert">
-              이메일 또는 비밀번호가 맞지 않아요
+              아이디 또는 비밀번호가 맞지 않아요
             </p>
           )}
           {(['email', 'password'] as const).map((id) => {
@@ -72,7 +70,9 @@ export function LoginForm(model: LoginState) {
               <FormField
                 key={id}
                 id={id}
-                label={id === 'email' ? '이메일' : '비밀번호'}
+                label={
+                  id === 'email' ? '로그인 아이디 (회사 이메일)' : '비밀번호'
+                }
                 error={errors[id]}
               >
                 <Control
@@ -110,10 +110,6 @@ export function LoginForm(model: LoginState) {
               </FormField>
             );
           })}
-          <div className={authClassNames('loginOptions')}>
-            <Checkbox label="로그인 상태 유지" defaultChecked />
-            <TextLink href="/forgot-password">비밀번호를 잊으셨나요?</TextLink>
-          </div>
           <Button type="submit" disabled={!ready || busy} aria-busy={busy}>
             {busy ? (
               <>
@@ -126,8 +122,12 @@ export function LoginForm(model: LoginState) {
               '로그인'
             )}
           </Button>
-          <footer>
-            아직 계정이 없나요? <TextLink href="/signup">회원가입</TextLink>
+          <footer className="text-center text-sm text-muted-foreground">
+            비밀번호를 잊으셨나요? 운영팀에게 문의하세요.
+            <br />
+            <span className="mt-2 block text-xs">
+              직원 계정은 대표가 생성합니다.
+            </span>
           </footer>
         </form>
         {resetPreview && (
