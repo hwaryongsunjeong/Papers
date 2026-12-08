@@ -1,19 +1,60 @@
-> **현재 기준:** [기획서 v8](../../../docs/product/Papers_기획서_v8.md), [SPEC](../../../docs/SPEC.md). 아래 날짜별 기록은 당시 상태다.
+# 인프라 STATUS 및 인수인계
 
-# infra STATUS
+**2026-12-08 KST 기준.** 제품 요구는 [기획서 v8](../../../docs/product/Papers_기획서_v8.md), 서비스·데이터 경계는 [SPEC](../../../docs/SPEC.md), 기존 구현의 차이는 [v8 전환 현황](../../../docs/product/v8-transition.md)을 따른다. 인프라 설계는 [v8 아키텍처](architecture-v8.md), 실행 순서는 이 문서와 [AWS 실행 기반 안내](../../../infra/docs/bootstrap-guide.md), 복구 수용 기준은 [기존 코드와 v8 복구 비교](eks-recovery-v8-gap.md)를 먼저 읽는다. 아래 상태는 이 문서 작성 전 원격 `main`의 `8bb5321`과 당시 읽기 전용 확인 결과를 기준으로 한다. 설계 문서에 남은 수동 bootstrap·`develop` 설명보다 아래의 후속 결정을 따른다.
 
-## 현재 상태
+## 지금 재개할 곳
 
-- 이전 paperbird 환경과 기존 state 저장소는 삭제됐다. 아래 날짜별 실행 기록은 새 환경의 검증 결과가 아니다. 새 state·plan 버킷, 읽기 전용 사용자 네 명과 CodeBuild 기반은 Terraform으로 생성했다. GitHub 연결은 승인되어 AVAILABLE이다. foundation에서 웹 ECR·OIDC·게시 역할을 제한 적용했고 CodeBuild 정책 분리와 실행 확인용 state 권한을 적용했다. CodeBuild에서 별도 execution-check의 저장 plan·apply 및 변경 없음 재계획을 확인했다. CodeBuild의 AWS 리소스별 권한, 웹 이미지 게시와 나머지 foundation 배포는 남아 있다.
+1. **웹 이미지 게시.** [PR #10](https://github.com/hwaryongsunjeong/Papers/pull/10) 병합을 확인했다. 코드의 OIDC subject는 실제 저장소 ID `1486700509`로 수정됐지만 AWS 역할 `papers-github-web-ecr`는 여전히 이전 ID `1469735675`를 신뢰한다. `papers/web`에는 이미지가 없다. 병합된 소스로 도쿄 리전의 기존 `foundation` 원격 state를 초기화하고 새 저장 plan을 만든다. 이번 선행 적용은 `-target=aws_iam_role.github_web_ecr`로 신뢰 정책 한 곳만 바뀌는 것을 확인한 뒤 적용한다. 전체 foundation을 올리는 작업은 별도다. 이후 `main`에서 `web.yml`을 실행해 OIDC 역할 획득, ARM64 이미지 게시, 커밋 SHA 태그와 ECR digest를 대조한다. 이전 실패는 [main 실행 로그](https://github.com/hwaryongsunjeong/Papers/actions/runs/47998484339)에서 확인할 수 있다. 당시 웹 검사 다섯 항목은 통과했고 OIDC에서 거부됐다.
+2. **CodeBuild 실증 범위.** 저장 plan → apply → 재계획까지 실제로 성공했다. 이 실행은 별도 state의 `terraform_data`만 바꿨다. 실제 AWS 생성 경로를 확인하는 고정 이름의 비민감 SSM 파라미터 1개 시험은 제안 상태다. 진행을 선택하면 plan은 해당 항목의 조회, apply는 해당 항목의 생성·변경으로 한정한다. 일반 foundation의 리소스별 권한, 필요한 `iam:PassRole` 범위 및 권한 상승 방지는 따로 설계한다. 광범위한 관리자 정책이나 사용자 정책 수정 권한을 실행 역할에 부여한다는 결정은 없다.
+3. **2단계 시작 조건.** 다음 대계획의 범위, 적용 순서, 관리 대상, 격리 경계와 검증 기준을 사용자에게 상세히 설명하고 승인받는다. 첫 대상은 격리 state·백업 저장소와 최소 EKS, EBS CSI·Velero·Argo CD다. 실제 Qdrant·Prometheus가 준비되기 전에는 합성 PVC로 복구 흐름부터 시험한다. 아직 EKS 및 Argo CD 실제 배포가 확인된 상태는 아니다.
 
-- [v8 인프라 아키텍처](architecture-v8.md)가 설계 기준이다. 목표 배포 소스는 `main`이다. CodeBuild·Argo CD·AWS OIDC·GHA는 main 기준으로 정리했다. 실제 웹 이미지 게시는 검사 통과 후 확인한다.
-- 저장소에는 foundation·cluster·platform Terraform, CodeBuild와 Step Functions 흐름, Velero 백업·복원 선언이 있다. v8의 서비스 배치·Qdrant·Prometheus 대상 PVC 정책·전체 AWS 복구는 검증 전이다.
-- 사설 NLB와 CloudFront VPC origin, Argo CD·Grafana의 공개 HTTPS와 비밀번호 로그인, Tempo를 목표 구성으로 확정했다. 빈 PVC는 최초 설치에서만 허용한다.
-- 기존 인프라 ADR은 삭제했다. 합의된 수명·소유권과 변경 경로는 [아키텍처](architecture-v8.md#적용-기반과-소유권)에 기록했다.
+## 1단계 구성과 검증 증거
 
-- [EKS 복구 전환 설계](eks-recovery-v8-gap.md)에 기존 코드와 v8 요구의 차이, 격리된 종료·재기동 시험, 메트릭 복구 기준을 정리했다. RTO는 첫 복구 실측 후 정한다.
+| 항목 | 상태와 근거 |
+|---|---|
+| 환경 재구축 | 기존 `paperbird` AWS 환경, 사용자 네 명, 기존 state·백업을 삭제하기로 승인했고 정리했다. 이후 `papers` 네이밍으로 새로 생성했다. S3로 이관한 것은 이번에 생성한 새 사용자·저장소의 state다. 이관 뒤 리소스 내용이 일치했고 원격 plan은 두 root 모두 변경 없음이었다. lineage·serial은 원격에서 새 값이 됐다. 로컬 원본 보관본을 현재 state로 사용하지 않는다. |
+| Terraform 초기 준비 | `bootstrap-storage`가 버전 관리·SSE-S3·공개 차단·TLS 강제를 적용한 도쿄 state/plan 버킷을 관리한다. state는 만료시키지 않고 plan은 현재 버전 15일, 비최신 버전 1일 정책이다. `bootstrap-identity`가 운영자를, `bootstrap-cicd`가 CodeBuild·CodeConnections와 실행 역할을 소유한다. 각 root의 S3 key는 별개다. bootstrap은 담당자가 Terraform으로 실행한다. [root와 입력](../../../infra/docs/terraform-layout.md) |
+| AWS 사용자 | `papers-user`를 제자리에서 `papers-user1`로 변경하고 `papers-user2`~`4`를 생성했다. 네 명 모두 기본 AWS `ReadOnlyAccess`, 액세스 키 없이 콘솔 로그인 방식이다. 초기 비밀번호는 사용자가 직접 설정하기로 했다. 설정 완료 여부는 확인하지 않았다. AWS 운영자 계정은 Papers 서비스 계정과 별개다. |
+| EKS 역할 | 네 명은 조회 역할을 통해 클러스터 범위의 모든 리소스와 Secret을 읽도록 합의했다. `papers-user1`만 EKS 전체 관리자 역할로 전환할 수 있으며 AWS 계정 전체 관리자 권한과 MFA 조건은 부여하지 않는다. 역할은 같은 계정의 사용자 ARN을 직접 신뢰한다. [PR #10](https://github.com/hwaryongsunjeong/Papers/pull/10)으로 중복 사용자 `AssumeRole` 정책을 제거했다. 역할과 Access Entry, Argo CD RBAC의 실제 동작은 EKS 구성 후 확인한다. |
+| CodeBuild | 도쿄에 `papers-terraform-plan`, `papers-terraform-apply`, `papers-terraform-destroy` 및 분리 역할을 생성했다. `papers-github-source`는 승인 후 `AVAILABLE`을 확인했다. 공통 정책과 프로젝트별 저장 plan 정책을 Terraform `statement` 블록으로 분리·적용했다. 실행기는 계정·리전·현재 `main` SHA·root를 확인하고 지정 plan의 버전과 메타데이터·해시를 검증한다. destroy 역할에서 확인용 state 쓰기·읽기를 거부한다. [실행기와 수동 재현 절차](../../../infra/operations/codebuild/README.md) |
+| 저장 plan 실증 | `8dcad21`의 `execution-check`에서 plan `7887d045-ce1d-4016-9757-3ce7e9b03b34`, 저장 plan apply `26d5795d-fb86-44c2-b9c4-c45210a5578b`, 재계획 `14c8b5c4-d50c-4f31-8707-00bc9d4553a1` 모두 성공했다. 재계획은 변경 없음이었다. [확인용 root](../../../infra/terraform/execution-check/README.md) |
+| ECR·OIDC | 프로젝트 공통 자원이므로 `foundation` 소유를 유지한다. 초기에는 ECR·OIDC 공급자·게시 역할·정책 4개만 제한 적용했다. `papers/web`은 불변 SHA 태그를 사용한다. GitHub 역할은 게시 대상 저장소에 한정하며 `main` subject만 허용한다. 실제 AWS subject 불일치는 위 재개 절차를 따른다. |
+| GitHub·GitOps | [#5](https://github.com/hwaryongsunjeong/Papers/pull/5) 웹 게시 `main` 전환, [#6](https://github.com/hwaryongsunjeong/Papers/pull/6) Terraform·CodeBuild 기반, [#7](https://github.com/hwaryongsunjeong/Papers/pull/7) 웹 README 형식 수정, [#9](https://github.com/hwaryongsunjeong/Papers/pull/9) 실행 현황, [#10](https://github.com/hwaryongsunjeong/Papers/pull/10) OIDC·EKS 신뢰 수정은 `main`에 반영됐다. Argo CD 선언도 `main` 기준이나 실제 클러스터 동기화와 digest 배포는 검증 전이다. |
+
+## 확정된 인프라 결정
+
+- AWS 도쿄에서 Terraform으로 리소스를 정의한다. CodeBuild로 검토한 저장 plan을 적용하고 GitHub Actions는 ECR에 게시하며 Argo CD는 `main`에 기록된 digest와 선언을 동기화한다. `bootstrap`은 Terraform 실행 기반, `foundation`은 ECR·VPC·공통 IAM·복구 자원 등 프로젝트 기반이다. `cluster`는 EKS, `platform`은 초기 Helm 릴리스와 Argo CD root, `data`는 영속 업무 데이터의 목표 경계다. 비민감 root 간 전달은 SSM을 사용한다. 기존 선언은 가독성과 유지보수 기준에 맞춰 다시 작성할 수 있으며, 실제 정상 동작에 필요 없는 코드는 제거할 수 있다. 새 리소스를 소유하는 state는 계속 유지한다.
+- 외부 경로는 CloudFront VPC origin → 사설 NLB → Istio Ingress Gateway다. Argo CD와 Grafana도 공개 HTTPS 경로에 두고 각 제품의 아이디·비밀번호로 접근을 제한한다. 서비스 간 통신은 Istio Ambient mTLS를 사용한다. 사용자 인증 정보 전달과 세부 인가 정책은 풀스택·보안·인프라가 설계한다.
+- 네임스페이스는 `argocd`, `velero`, `kube-system`, `papers`, `lms`, `omoki`, `ailab`, `observability`, `istio-system`, `external-secrets`다. Prometheus·Loki·Alloy·OpenTelemetry·Grafana를 사용하고 트레이스 저장소는 Tempo다. 메트릭은 단일 Prometheus와 gp3 PVC가 초기 검증안이다. Mimir 도입은 확정되지 않았다. Loki와 Tempo는 S3에 보존하고 종료 전에 로컬 WAL과 수집 중인 데이터가 반영되는지 검증한다.
+- 클러스터 종료 시 CloudFront 점검 오류 페이지를 제공한다. RDS·업무 S3·backup/state·실행 기반을 보존한다. 계획 종료에만 Velero로 지정 PVC를 백업하며 정기 자동 백업은 제외한다. Qdrant와 Prometheus를 우선 대상으로 하고, 신규 PVC는 재구축 가능성과 허용 복구 시간을 기준으로 추가한다. 보관 설계는 7일이다. 백업과 스냅샷을 검증한 뒤 platform → cluster 순으로 내리고, cluster → platform 순으로 재생성한다. 빈 PVC는 최초 설치에만 허용한다. 복구에 필요한 백업이 없거나 만료됐거나 조회에 실패하면 중단한다. 지정 복원점 이후의 문서 변경을 원본에서 재처리하고, 사설 NLB 연결·검색과 권한·종료 전 메트릭을 확인한다. 첫 격리 복구 실측 뒤 RTO를 정한다.
+- Karpenter로 GPU Spot을 관리하고, KEDA는 필요할 때 쓴다. 도쿄 GPU Spot 8 vCPU는 사용자 제공 쿼터다. 오목이와 바둑이는 각각 vLLM으로 서빙하고, 독립 GPU 두 개를 확보할 수 있는지는 인스턴스 유형·메모리·Spot 공급을 확인한다. 오목이 모델은 추가 페르소나로 가드레일도 수행한다. 임베딩은 OpenAI Embeddings API, 문서 생성은 OpenAI API를 사용한다. 이미지 처리 필요 여부는 미정이다.
+
+## 서비스·제품 합의
+
+- 교육 회사 사내 협업 시스템이다. 목표 MSA는 `apps/papers_web`, `lms_web`, `lms_api`, `document`, `identity`, `omoki`, `ailab` 단위다. 기존 웹은 모두 Papers 웹이며 학습 로그 대시보드와 보고서도 여기서 제공한다. LMS 웹은 새로 구현하는 별도 학습자 화면이다. `docs/`는 공통 문서, `infra/`는 Terraform·Kubernetes 코드, `tracks/{ai,fullstack,infra,security}`는 팀 문서와 정책이다. 트랙에 런타임 코드를 넣지 않는다. ABSA·`tracks/ml`·Kubeflow·KServe는 제외한다. [디렉터리 명세](../../../setting.md)
+- 서비스팀·LAB팀 두 부서로 시작한다. 제품의 대표·관리자는 한 명으로 계정을 만들고 승인된 전체 문서를 조회한다. 대표·관리자의 문서 작성·승인 권한은 없다. 팀장과 팀원은 자기 부서의 승인·미승인 문서를 조회·생성한다. 팀장은 팀원 문서와 자기 문서를 승인·반려한다. 정형 문서는 생성 즉시 승인한다.
+- Identity가 인증과 사용자·팀·역할을 소유한다. 인증된 요청과 연결된 사용자 ID를 Document에 전달하고, Document가 Identity API에서 현재 사용자·팀·역할을 확인해 인가한다. 확인 실패 시 접근을 차단한다. Document는 일반 문서, LMS 로그 기반 대시보드·AI 문서, AI Lab 결과 보고서의 생성·조회·승인·내보내기를 맡는다. 비공개 S3 산출물을 권한 확인 후 presigned URL로 재사용하는 경로와 매번 다시 내보내는 경로를 같은 조건에서 비교한다.
+- RDS MySQL 한 인스턴스에서 백엔드별 스키마와 DB 계정을 분리한다. 원본 학습 로그는 `lms_api`가 소유하고 Document가 집계·문서용 사본을 관리한다. 타 서비스 DB 직접 접근 대신 API와 Outbox → SNS → 소비자별 SQS를 사용한다. 생산 서비스에서 업무 데이터와 Outbox를 함께 커밋하고 실패는 DLQ를 사용한다. 스키마·이벤트 계약과 재처리 세부는 풀스택이 정한다. [계약 문서](../../../contracts/README.md)
+- 학부모 문서는 저장한 뒤 Papers 웹에서 요청하고 Document가 수동·예약 SES 전송과 이력을 맡는다. 발송 직전에 LMS의 현재 동의를 확인한다. 미동의는 사용자에게 알리고, 일시 오류는 제한 재시도 후 실패를 알린다. Route 53과 SES를 사용하며 Cognito는 제외한다.
+- 오목이는 문서 생성·변경 이벤트를 받아 외부 임베딩으로 Qdrant 인덱스를 갱신한다. 승인 여부와 관계없이 색인하고 질문자의 조회 권한을 검색 결과·LLM 입력·답변 근거에 적용한다. 미승인 문서는 해당 부서만 접근한다. 보안 담당이 권한 검사와 입력·출력 필터링, 외부 API 전달 범위를 설계한다.
+- 바둑이는 LMS 학생 챗봇 페르소나다. AI Lab이 준비된 CSV와 사용자 업로드 CSV를 지원하고 한 GPU에서 A→B→C를 순차 평가한다. 모델별 동일한 초당 N건 설정과 맥락 유지 옵션을 적용한다. 유지 모드는 여러 대화를 분리해 대화별 이력을 누적하고, 비유지 모드는 요청을 독립 처리한다. 모델 교체는 YAML 설정과 vLLM Deployment를 기본안으로 하며 이전 Pod 종료와 GPU 반환 후 다음 모델의 준비·워밍업을 확인한다. 실험 결과는 AI Lab이 소유하고 보고서는 Document가 만든다. 담당자가 바둑이 적용 모델을 수동 선정하며 배포 전환과 평가 세부는 AI 담당이 설계한다.
+
+## 후속 단계와 작업 규칙
+
+1. 기초 CI/CD와 실행 기반을 마감한다. 위의 웹 게시와 CodeBuild 권한 검증 범위가 남아 있다.
+2. 격리된 최소 복구 시험 환경을 만든다.
+3. 지정 백업·복구점·최초 설치 분기·점검 페이지·NLB 정리·동시 실행 방지를 구현한다.
+4. 격리 종료·복구를 시험해 PVC 복원, 과거 메트릭, 외부 경로, 인덱스 검색과 권한, 단계별 소요 시간을 확인한다.
+5. 진입 경로, 서비스 보안과 네임스페이스를 구성한다.
+6. 영속 데이터, 메시징, 관측성을 구성한다.
+7. 서비스와 AI 서빙·실험을 연동한다.
+8. 장애·복구 및 비용을 종합 검증하고 운영 문서를 인계한다.
+
+각 대계획은 시작 전에 세부 작업을 설명하고 사용자 승인을 받는다. 단계가 끝나면 담당자가 수동 재현할 수 있도록 코드 관계와 선행 설정을 문서에 남긴다. 최신 `main`에서 작업 브랜치를 만들고 PR로 반영한다. 에이전트는 `main`에 직접 푸시하거나 병합하지 않는다. `.github/**` 변경은 하네스 PR로 분리한다. 검사·리뷰는 저장소가 정한 사용자 호출 절차를 따른다. 업무 승인이나 콘솔 접근 등 사람이 처리할 조건이 생기면 그 이유와 다음 조치를 함께 기록한다. [공통 하네스](../../../CLAUDE.md) · [작업 경계](../../../docs/BOUNDARIES.md)
 
 ## OUTDATED — 이전 작업 기록
+
+이 아래의 모든 항목은 이전 환경의 이력이다. 아래에 적힌 이슈, 브랜치, 수동 설정과 검증 결과는 현재 작업 지시나 새 환경의 증거로 사용하지 않는다.
 
 - 2026-12-07 [기획서 v7](../../../docs/product/Papers_기획서_v7.md) 채택: 배포 단위에 미니 LMS(`apps/lms`)가 추가되고 ABSA는 보류된다. 아키텍처 v0.1의 Steam·ABSA 내용은 서비스 목록 재확정 때 갱신한다. 문서만 수정했고 Terraform·AWS 변경은 없다. [v7 전환 현황](../../../docs/product/v7-transition.md)
 
@@ -37,7 +78,7 @@
 - [인프라 교훈](./lessons/)에 회사·워크스페이스 경계, 아키텍처 대조, 승인·가정 기록과 이슈 완료 판정의 교훈을 정리했다.
 - Terraform root와 원격 state backend가 준비됐다. foundation에서 시험용 EC2의 생성·종료 apply를 확인하고 자원 및 임시 권한을 정리했다. 시험 코드는 별도 정리 PR에서 제거한다. 애플리케이션용 AWS 자원 선언, Argo CD 설정과 서비스별 CI 워크플로우 및 성능 실측은 진행 전이다.
 
-## 다음 작업
+### 당시의 다음 작업
 
 1. #38 문서를 PR에서 리뷰하고 후속 확인 사항을 추적한다. 현재 환경이 하나라는 사실을 영구 단일 환경 정책으로 취급하지 않는다.
 2. 비용·쿼터 확인(#41)을 이어간다. #42의 버전 선택과 재측정 기준을 PR에서 리뷰하고, 서비스 CI와 GitOps 자동 동기화 전에 #39에서 기록한 보호 경로를 다시 검증한다. 실제 작업은 해당 이슈 범위와 하네스의 승인 절차를 따른다.
@@ -45,7 +86,7 @@
 
 Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 후속 RAG 인덱서 작업에서 진행한다.
 
-## 아키텍처 참고 문서
+### 당시의 아키텍처 참고 및 후속 기록
 
 - [v8 인프라 아키텍처](architecture-v8.md) · [SPEC](../../../docs/SPEC.md) · [작업 계획](platform-plan.md)
 
