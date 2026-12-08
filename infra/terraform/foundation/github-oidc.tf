@@ -4,49 +4,56 @@ resource "aws_iam_openid_connect_provider" "github" {
   client_id_list = ["sts.amazonaws.com"]
 }
 
-resource "aws_iam_role" "github_web_ecr" {
-  name = "papers-github-web-ecr"
+data "aws_iam_policy_document" "github_web_ecr_trust" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
 
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { Federated = aws_iam_openid_connect_provider.github.arn }
-      Action    = "sts:AssumeRoleWithWebIdentity"
-      Condition = {
-        StringEquals = {
-          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:hwaryongsunjeong@360544457/Papers@1469735675:ref:refs/heads/main"
-        }
-      }
-    }]
-  })
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = ["repo:hwaryongsunjeong@360544457/Papers@1469735675:ref:refs/heads/main"]
+    }
+  }
+}
+
+resource "aws_iam_role" "github_web_ecr" {
+  name               = "papers-github-web-ecr"
+  assume_role_policy = data.aws_iam_policy_document.github_web_ecr_trust.json
+}
+
+data "aws_iam_policy_document" "github_web_ecr_push" {
+  statement {
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
+  statement {
+    actions = [
+      "ecr:BatchCheckLayerAvailability",
+      "ecr:BatchGetImage",
+      "ecr:CompleteLayerUpload",
+      "ecr:InitiateLayerUpload",
+      "ecr:PutImage",
+      "ecr:UploadLayerPart",
+    ]
+    resources = [aws_ecr_repository.web.arn]
+  }
 }
 
 resource "aws_iam_role_policy" "github_web_ecr_push" {
   name = "web-ecr-push"
   role = aws_iam_role.github_web_ecr.id
 
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect   = "Allow"
-        Action   = "ecr:GetAuthorizationToken"
-        Resource = "*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "ecr:BatchCheckLayerAvailability",
-          "ecr:BatchGetImage",
-          "ecr:CompleteLayerUpload",
-          "ecr:InitiateLayerUpload",
-          "ecr:PutImage",
-          "ecr:UploadLayerPart",
-        ]
-        Resource = aws_ecr_repository.web.arn
-      }
-    ]
-  })
+  policy = data.aws_iam_policy_document.github_web_ecr_push.json
 }

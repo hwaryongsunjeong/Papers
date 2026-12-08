@@ -21,24 +21,32 @@ resource "aws_cloudwatch_log_group" "terraform" {
   retention_in_days = 14
 }
 
-resource "aws_iam_role" "terraform" {
+data "aws_iam_policy_document" "codebuild_trust" {
   for_each = local.projects
-  name     = "papers-terraform-${each.key}"
 
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { Service = "codebuild.amazonaws.com" }
-      Action    = "sts:AssumeRole"
-      Condition = {
-        StringEquals = { "aws:SourceAccount" = var.expected_account_id }
-        ArnEquals = {
-          "aws:SourceArn" = "arn:aws:codebuild:ap-northeast-1:${var.expected_account_id}:project/papers-terraform-${each.key}"
-        }
-      }
-    }]
-  })
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["codebuild.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [var.expected_account_id]
+    }
+    condition {
+      test     = "ArnEquals"
+      variable = "aws:SourceArn"
+      values   = ["arn:aws:codebuild:ap-northeast-1:${var.expected_account_id}:project/papers-terraform-${each.key}"]
+    }
+  }
+}
+
+resource "aws_iam_role" "terraform" {
+  for_each           = local.projects
+  name               = "papers-terraform-${each.key}"
+  assume_role_policy = data.aws_iam_policy_document.codebuild_trust[each.key].json
 }
 
 # 모든 프로젝트가 사용하는 실행 권한과 공통 보호 규칙이다.

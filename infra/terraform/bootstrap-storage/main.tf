@@ -60,22 +60,32 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "terraform" {
   }
 }
 
+data "aws_iam_policy_document" "require_tls" {
+  for_each = aws_s3_bucket.terraform
+
+  statement {
+    sid       = "DenyInsecureTransport"
+    effect    = "Deny"
+    actions   = ["s3:*"]
+    resources = [each.value.arn, "${each.value.arn}/*"]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
+    }
+  }
+}
+
 resource "aws_s3_bucket_policy" "require_tls" {
   for_each = aws_s3_bucket.terraform
   bucket   = each.value.id
-  policy   = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Sid       = "DenyInsecureTransport"
-      Effect    = "Deny"
-      Principal = "*"
-      Action    = "s3:*"
-      Resource  = [each.value.arn, "${each.value.arn}/*"]
-      Condition = {
-        Bool = { "aws:SecureTransport" = "false" }
-      }
-    }]
-  })
+  policy   = data.aws_iam_policy_document.require_tls[each.key].json
 }
 
 # The plan bucket contains disposable plans only; no state or backups belong here.

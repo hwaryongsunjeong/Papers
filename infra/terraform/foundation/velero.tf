@@ -21,84 +21,115 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "velero" {
   }
 }
 
+data "aws_iam_policy_document" "velero_trust" {
+  statement {
+    actions = ["sts:AssumeRole", "sts:TagSession"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["pods.eks.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/eks-cluster-arn"
+      values   = ["arn:aws:eks:${var.aws_region}:${var.expected_account_id}:cluster/papers"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/kubernetes-namespace"
+      values   = ["velero"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/kubernetes-service-account"
+      values   = ["velero"]
+    }
+  }
+}
+
 resource "aws_iam_role" "velero" {
-  name = "papers-velero"
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { Service = "pods.eks.amazonaws.com" }
-      Action    = ["sts:AssumeRole", "sts:TagSession"]
-      Condition = {
-        StringEquals = {
-          "aws:RequestTag/eks-cluster-arn"            = "arn:aws:eks:${var.aws_region}:${var.expected_account_id}:cluster/papers"
-          "aws:RequestTag/kubernetes-namespace"       = "velero"
-          "aws:RequestTag/kubernetes-service-account" = "velero"
-        }
-      }
-    }]
-  })
+  name               = "papers-velero"
+  assume_role_policy = data.aws_iam_policy_document.velero_trust.json
+}
+
+data "aws_iam_policy_document" "velero_s3" {
+  statement {
+    actions   = ["s3:GetBucketLocation", "s3:ListBucket", "s3:ListBucketMultipartUploads"]
+    resources = [aws_s3_bucket.velero.arn]
+  }
+
+  statement {
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"]
+    resources = ["${aws_s3_bucket.velero.arn}/*"]
+  }
 }
 
 resource "aws_iam_role_policy" "velero_s3" {
   name = "velero-backup-storage"
   role = aws_iam_role.velero.id
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect   = "Allow"
-        Action   = ["s3:GetBucketLocation", "s3:ListBucket", "s3:ListBucketMultipartUploads"]
-        Resource = aws_s3_bucket.velero.arn
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"]
-        Resource = "${aws_s3_bucket.velero.arn}/*"
-      }
-    ]
-  })
+  policy = data.aws_iam_policy_document.velero_s3.json
 }
 
 # 복원 판정 Job은 백업을 읽기만 하며 Velero 서버 역할과 분리한다.
+data "aws_iam_policy_document" "velero_restore_check_trust" {
+  statement {
+    actions = ["sts:AssumeRole", "sts:TagSession"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["pods.eks.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/eks-cluster-arn"
+      values   = ["arn:aws:eks:${var.aws_region}:${var.expected_account_id}:cluster/papers"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/kubernetes-namespace"
+      values   = ["velero"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/kubernetes-service-account"
+      values   = ["papers-restore-check"]
+    }
+  }
+}
+
 resource "aws_iam_role" "velero_restore_check" {
-  name = "papers-velero-restore-check"
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { Service = "pods.eks.amazonaws.com" }
-      Action    = ["sts:AssumeRole", "sts:TagSession"]
-      Condition = {
-        StringEquals = {
-          "aws:RequestTag/eks-cluster-arn"            = "arn:aws:eks:${var.aws_region}:${var.expected_account_id}:cluster/papers"
-          "aws:RequestTag/kubernetes-namespace"       = "velero"
-          "aws:RequestTag/kubernetes-service-account" = "papers-restore-check"
-        }
-      }
-    }]
-  })
+  name               = "papers-velero-restore-check"
+  assume_role_policy = data.aws_iam_policy_document.velero_restore_check_trust.json
+}
+
+data "aws_iam_policy_document" "velero_restore_check" {
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.velero.arn]
+
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["backups/", "backups/*"]
+    }
+  }
+
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.velero.arn}/backups/*/velero-backup.json"]
+  }
 }
 
 resource "aws_iam_role_policy" "velero_restore_check" {
   name = "velero-backup-read"
   role = aws_iam_role.velero_restore_check.id
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect    = "Allow"
-        Action    = ["s3:ListBucket"]
-        Resource  = aws_s3_bucket.velero.arn
-        Condition = { StringLike = { "s3:prefix" = ["backups/", "backups/*"] } }
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["s3:GetObject"]
-        Resource = "${aws_s3_bucket.velero.arn}/backups/*/velero-backup.json"
-      }
-    ]
-  })
+  policy = data.aws_iam_policy_document.velero_restore_check.json
 }
 
 resource "aws_ssm_parameter" "velero" {

@@ -1,44 +1,45 @@
-# 실행 기반(CodeBuild 프로젝트와 서비스 역할)은 콘솔에서 수동 관리한다.
+# 실행 기반은 별도 bootstrap-cicd Terraform root에서 관리한다.
 data "aws_partition" "current" {}
 
+data "aws_iam_policy_document" "eks_start_trust" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["states.amazonaws.com"]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "eks_start_permissions" {
+  statement {
+    actions = ["codebuild:StartBuild", "codebuild:StopBuild", "codebuild:BatchGetBuilds"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:codebuild:${var.aws_region}:${var.expected_account_id}:project/papers-terraform-plan",
+      "arn:${data.aws_partition.current.partition}:codebuild:${var.aws_region}:${var.expected_account_id}:project/papers-terraform-apply",
+    ]
+  }
+
+  statement {
+    actions   = ["events:PutTargets", "events:PutRule", "events:DescribeRule"]
+    resources = ["arn:${data.aws_partition.current.partition}:events:${var.aws_region}:${var.expected_account_id}:rule/StepFunctionsGetEventForCodeBuildStartBuildRule"]
+  }
+
+  statement {
+    actions   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
+    resources = ["${aws_s3_bucket.velero.arn}/metadata/papers-lifecycle.lock"]
+  }
+}
+
 resource "aws_iam_role" "eks_start_workflow" {
-  name = "papers-eks-start-workflow"
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { Service = "states.amazonaws.com" }
-      Action    = "sts:AssumeRole"
-    }]
-  })
+  name               = "papers-eks-start-workflow"
+  assume_role_policy = data.aws_iam_policy_document.eks_start_trust.json
 }
 
 resource "aws_iam_role_policy" "eks_start_workflow" {
-  name = "start-codebuild"
-  role = aws_iam_role.eks_start_workflow.id
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = ["codebuild:StartBuild", "codebuild:StopBuild", "codebuild:BatchGetBuilds"]
-        Resource = [
-          "arn:${data.aws_partition.current.partition}:codebuild:${var.aws_region}:${var.expected_account_id}:project/papers-terraform-plan",
-          "arn:${data.aws_partition.current.partition}:codebuild:${var.aws_region}:${var.expected_account_id}:project/papers-terraform-apply"
-        ]
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["events:PutTargets", "events:PutRule", "events:DescribeRule"]
-        Resource = "arn:${data.aws_partition.current.partition}:events:${var.aws_region}:${var.expected_account_id}:rule/StepFunctionsGetEventForCodeBuildStartBuildRule"
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
-        Resource = "${aws_s3_bucket.velero.arn}/metadata/papers-lifecycle.lock"
-      }
-    ]
-  })
+  name   = "start-codebuild"
+  role   = aws_iam_role.eks_start_workflow.id
+  policy = data.aws_iam_policy_document.eks_start_permissions.json
 }
 
 resource "aws_sfn_state_machine" "eks_start" {
