@@ -7,7 +7,7 @@ export function Checkbox({
   defaultChecked?: boolean;
 }) {
   return (
-    <label className="inline-flex items-center gap-2">
+    <label className="inline-flex items-center gap-2 [&_input]:m-0 [&_input]:size-5 [&_input]:accent-primary">
       <Check defaultChecked={defaultChecked} className="size-5 border-solid" />
       {label}
     </label>

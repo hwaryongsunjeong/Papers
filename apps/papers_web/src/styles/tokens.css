@@ -49,10 +49,13 @@
   --color-brand-muted: #967c82;
   --color-brand-line: #e5c1c9;
   --color-brand-track: #dfc9ce;
-  /* 셸이 접히는 폭(AppFrame compactQuery)과 좁은 화면 */
-  --breakpoint-compact: 1440px;
-  --breakpoint-narrow: 700px;
+  /* 셸이 접히는 폭(AppFrame compactQuery)과 좁은 화면. max-compact:·max-narrow:로 쓴다.
+     Tailwind의 max-*는 width < N이라, 기존 CSS의 max-width: 1440px·700px(경계 포함)과
+     같아지도록 1px 크게 둔다. 임의 폭도 같은 이유로 max-[681px]처럼 +1px로 쓴다. */
+  --breakpoint-compact: 1441px;
+  --breakpoint-narrow: 701px;
 }
+
 :root {
   --pb-font-12: 12px;
   --pb-font-13: 13px;

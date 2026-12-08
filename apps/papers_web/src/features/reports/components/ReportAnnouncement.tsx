@@ -40,21 +40,22 @@ export function ReportAnnouncement({
               style={{ width: `${score}%` }}
             />
           </span>
-          <b className="text-sm text-foreground">{score}%</b>
+          <b className="text-[13px] text-foreground">{score}%</b>
         </span>
         <span className={metric}>
           지난주 대비
           <b
             className={cn(
-              'text-sm',
-              change < 0 ? 'text-orange-700' : 'text-green-700',
+              'text-[13px]',
+              change < 0 ? 'text-[#c2410c]' : 'text-[#15803d]',
             )}
           >
             {change < 0 ? '▼' : '▲'} {Math.abs(change)}%p
           </b>
         </span>
         <span className={metric}>
-          주목할 속성 <b className="text-sm text-foreground">최적화 · 버그</b>
+          주목할 속성{' '}
+          <b className="text-[13px] text-foreground">최적화 · 버그</b>
         </span>
       </span>
       <ChevronRight

@@ -14,13 +14,13 @@ import { cn } from '@/lib/utils';
 
 // compact: 계정 설정처럼 폼이 좁은 화면에서 쓰는 작은 판
 const upload = cva(
-  'flex items-center border border-[#e8e5e7] bg-[linear-gradient(120deg,#faf7f8,#fff)] max-[400px]:flex-col',
+  'flex items-center border border-[#e8e5e7] bg-[linear-gradient(120deg,#faf7f8,#fff)] max-[401px]:flex-col',
   {
     variants: {
       density: {
         default:
-          'gap-5 rounded-[18px] p-5 max-[500px]:items-start max-[500px]:gap-3.5 max-[500px]:p-4 max-[400px]:items-stretch max-[400px]:p-3.5',
-        compact: 'gap-4 rounded-xl p-4 max-[680px]:items-start',
+          'gap-5 rounded-[18px] p-5 max-[501px]:items-start max-[501px]:gap-3.5 max-[501px]:p-4 max-[401px]:items-stretch max-[401px]:p-3.5',
+        compact: 'gap-4 rounded-xl p-4 max-[681px]:items-start',
       },
     },
   },
@@ -31,8 +31,8 @@ const thumbnail = cva(
     variants: {
       density: {
         default:
-          'size-22 rounded-[22px] max-[500px]:size-16 max-[500px]:rounded-[18px]',
-        compact: 'size-[68px] rounded-[18px] max-[680px]:size-13',
+          'size-22 rounded-[22px] max-[501px]:size-16 max-[501px]:rounded-[18px]',
+        compact: 'size-[68px] rounded-[18px] max-[681px]:size-13',
       },
     },
   },
@@ -124,7 +124,7 @@ export function SpaceAvatarPicker({
             fallback || <ImagePlus className="text-muted-foreground" />
           )}
         </div>
-        <div className="min-w-0 flex-1 max-[400px]:w-full">
+        <div className="min-w-0 flex-1 max-[401px]:w-full">
           <strong className="block text-[14px] text-[#27272a]">{label}</strong>
           <p className="mt-[5px] text-caption leading-[1.6] text-muted-foreground">
             {description}

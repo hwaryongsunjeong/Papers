@@ -264,7 +264,7 @@ export function ServerSettings({
           Papers · {company?.name ?? '내 계정'}
         </span>
       </header>
-      <div className="mx-auto w-full max-w-[1160px] p-5 max-[680px]:px-4 max-[400px]:px-3 max-[400px]:py-4 md:p-8">
+      <div className="mx-auto w-full max-w-[1160px] p-5 max-[681px]:px-4 max-[401px]:px-3 max-[401px]:py-4 md:p-8">
         <div className="mb-7">
           <p className="mb-2 text-xs text-muted-foreground">
             계정과 스페이스 관리
@@ -273,8 +273,8 @@ export function ServerSettings({
             {spaceId ? '스페이스 설정' : '내 프로필'}
           </h1>
         </div>
-        <div className="grid items-start gap-6 max-[680px]:gap-4 lg:grid-cols-[224px_minmax(0,1fr)]">
-          <aside className="min-w-0 rounded-2xl border border-border bg-background p-5 max-[680px]:p-4">
+        <div className="grid items-start gap-6 max-[681px]:gap-4 lg:grid-cols-[224px_minmax(0,1fr)]">
+          <aside className="min-w-0 rounded-2xl border border-border bg-background p-5 max-[681px]:p-4">
             <div className="flex items-center gap-4 lg:block">
               <div
                 className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-primary text-2xl font-bold text-white lg:mb-5"
@@ -352,7 +352,7 @@ export function ServerSettings({
               </nav>
             </div>
           </aside>
-          <section className="min-w-0 rounded-2xl border border-border bg-background p-5 max-[680px]:p-4 md:p-7">
+          <section className="min-w-0 rounded-2xl border border-border bg-background p-5 max-[681px]:p-4 md:p-7">
             {!loaded ? (
               <div className="space-y-4 py-8">
                 {error ? (
