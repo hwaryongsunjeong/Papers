@@ -36,11 +36,7 @@ export function ProductFrame({ children }: { children: ReactNode }) {
       spaces={product.spaces}
       base={product.space ? `/spaces/${product.space.id}` : '/'}
     >
-      {product.loading ? (
-        <LoadingState>페이지 내용을 불러오고 있어요.</LoadingState>
-      ) : (
-        children
-      )}
+      {product.loading ? <LoadingState /> : children}
     </AppFrame>
   );
 }

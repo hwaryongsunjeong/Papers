@@ -66,6 +66,7 @@ export function useUnsavedNavigation(
         return;
       event.preventDefault();
       event.stopPropagation();
+      window.dispatchEvent(new Event('papers:navigation-blocked'));
       pending.current = () => {
         if (link.origin === location.origin)
           router.push(link.pathname + link.search + link.hash);

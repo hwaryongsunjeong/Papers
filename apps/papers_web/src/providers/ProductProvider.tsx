@@ -1,4 +1,5 @@
 'use client';
+import { SkeletonState } from '@/components/common/LoadingState';
 import type { z } from 'zod';
 import type {
   preferenceEntrySchema,
@@ -106,15 +107,15 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-5 p-8">
         <h1 className="text-2xl font-bold">Papers</h1>
-        <p role={session.isError || !!resources.error ? 'alert' : 'status'}>
-          {session.error?.message ||
-            resources.error?.message ||
-            (resources.missingSpace
-              ? '접근할 수 없는 스페이스예요. 홈에서 다시 선택해 주세요.'
-              : account && !user
-                ? '로그인하고 팀의 문서를 확인해 주세요.'
-                : '워크스페이스를 불러오고 있어요.')}
-        </p>
+        {session.isError || resources.error ? (
+          <p role="alert">
+            {session.error?.message ?? resources.error?.message}
+          </p>
+        ) : account && !user ? (
+          <p>로그인하고 팀의 문서를 확인해 주세요.</p>
+        ) : (
+          <SkeletonState />
+        )}
         {account && !user ? (
           <Button asChild>
             <Link href="/login">로그인</Link>

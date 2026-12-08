@@ -1,4 +1,5 @@
 'use client';
+import { SkeletonState } from '@/components/common/LoadingState';
 import { settingsOptions } from '../api/settings';
 import { AppFrame } from '@/features/home/components/AppFrame';
 import { useProduct } from '@/providers/ProductProvider';
@@ -48,12 +49,10 @@ export function SettingsEntry({
           <p role="alert">{error}</p>
           <Button onClick={() => void session.refetch()}>다시 연결</Button>
         </>
+      ) : account ? (
+        <p>설정을 확인하려면 로그인해 주세요.</p>
       ) : (
-        <p role="status">
-          {account
-            ? '설정을 확인하려면 로그인해 주세요.'
-            : '계정 정보를 불러오고 있어요.'}
-        </p>
+        <SkeletonState />
       )}
       <Link className="block text-primary underline" href="/">
         부서로 이동
@@ -77,9 +76,11 @@ function SettingsLoader({
     return (
       <main className="mx-auto max-w-xl space-y-4 p-8">
         <h1 className="text-xl font-bold">설정</h1>
-        <p role={query.isError ? 'alert' : 'status'}>
-          {query.error?.message ?? '설정을 불러오고 있어요.'}
-        </p>
+        {query.isError ? (
+          <p role="alert">{query.error?.message}</p>
+        ) : (
+          <SkeletonState />
+        )}
         {query.isError && (
           <Button onClick={() => void query.refetch()}>다시 연결</Button>
         )}

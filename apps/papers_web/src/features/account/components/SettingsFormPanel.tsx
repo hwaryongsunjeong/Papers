@@ -1,4 +1,5 @@
 'use client';
+import { SkeletonState } from '@/components/common/LoadingState';
 
 import { Button } from '@/components/ui';
 import { AccountTabs } from '@/features/account/components/AccountTabs';
@@ -50,7 +51,7 @@ export function SettingsFormPanel(model: ServerSettingsState) {
               <Button onClick={() => router.refresh()}>다시 연결</Button>
             </>
           ) : (
-            <p role="status">설정을 불러오고 있어요.</p>
+            <SkeletonState compact />
           )}
         </div>
       ) : (

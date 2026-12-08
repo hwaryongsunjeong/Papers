@@ -1,4 +1,5 @@
 'use client';
+import { SkeletonState } from '@/components/common/LoadingState';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -51,15 +52,19 @@ export function CreateCompany() {
       description="회사 이름과 팀 규모를 알려주세요."
     >
       {!session.account?.user ? (
-        <p role="status">
-          {session.isError
-            ? '계정을 확인하지 못했어요.'
-            : '로그인 정보를 확인하고 있어요.'}{' '}
+        <div>
+          {session.isError ? (
+            <p role="alert">계정을 확인하지 못했어요.</p>
+          ) : session.isPending ? (
+            <SkeletonState compact />
+          ) : (
+            <p>로그인이 필요해요.</p>
+          )}{' '}
           <Link href="/login">로그인</Link>
           <Button variant="ghost" onClick={() => void session.refetch()}>
             다시 확인
           </Button>
-        </p>
+        </div>
       ) : owned || session.account.canCreateCompany === false ? (
         <CompanyEmpty>
           <h2>이미 만든 회사가 있어요</h2>

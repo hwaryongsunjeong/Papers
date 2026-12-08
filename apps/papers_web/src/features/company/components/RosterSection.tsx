@@ -1,4 +1,5 @@
 'use client';
+import { SkeletonState } from '@/components/common/LoadingState';
 import { useRef } from 'react';
 import { Search, Users } from 'lucide-react';
 import { Button, Input } from '@/components/ui';
@@ -98,7 +99,7 @@ export function RosterSection({
         )}
       </div>
       {loading ? (
-        <CompanyEmpty role="status">구성원을 불러오고 있어요.</CompanyEmpty>
+        <SkeletonState compact />
       ) : failed ? (
         <CompanyEmpty>
           목록을 불러오지 못했어요. 다시 불러오기를 눌러 주세요.

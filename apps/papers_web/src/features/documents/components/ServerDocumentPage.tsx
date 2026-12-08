@@ -1,4 +1,5 @@
 'use client';
+import { LoadingState } from '@/components/common/LoadingState';
 import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 
 import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
@@ -93,15 +94,18 @@ export function ServerDocumentPage(
             <WorkspacePaper>
               <article className={'paper'}>
                 <h2>
-                  {id === 'new' ? '새 보고서를 시작할까요?' : '문서를 여는 중'}
+                  {!state.busy &&
+                    (id === 'new' ? '새 보고서를 시작할까요?' : '문서')}
                 </h2>
-                <p role="status">
-                  {state.busy
-                    ? '문서를 불러오고 있어요.'
-                    : id === 'new'
-                      ? '선택한 양식으로 새 초안을 만들까요? 페이지를 여는 것만으로 문서가 저장되지는 않아요.'
-                      : '문서를 선택해 주세요.'}
-                </p>
+                <div>
+                  {state.busy ? (
+                    <LoadingState />
+                  ) : id === 'new' ? (
+                    '선택한 양식으로 새 초안을 만들까요? 페이지를 여는 것만으로 문서가 저장되지는 않아요.'
+                  ) : (
+                    '문서를 선택해 주세요.'
+                  )}
+                </div>
                 {id === 'new' && createRequested && state.error && (
                   <p>
                     생성 결과를 확인하지 못했어요. 중복 생성을 피하려면 보드에서

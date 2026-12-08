@@ -1,4 +1,5 @@
 'use client';
+import { SkeletonState } from '@/components/common/LoadingState';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
@@ -39,9 +40,13 @@ export function CompanyBoard({ mode }: { mode: RosterMode }) {
   if (!session.account?.user)
     return (
       <div className={board}>
-        <p role="status">
-          {session.error?.message ?? '계정을 확인하고 있어요.'}
-        </p>
+        {session.error ? (
+          <p role="alert">{session.error.message}</p>
+        ) : session.isPending ? (
+          <SkeletonState />
+        ) : (
+          <p>로그인이 필요해요.</p>
+        )}
         <Link href="/login">로그인</Link>
       </div>
     );
@@ -157,11 +162,7 @@ function Board({
           <button onClick={roster.reload}>다시 불러오기</button>
         </CompanyError>
       )}
-      {choicesLoading && (
-        <p role="status" className="text-sm text-muted-foreground">
-          스페이스를 불러오고 있어요. 잠시 후 이동할 수 있어요.
-        </p>
-      )}
+      {choicesLoading && <SkeletonState compact />}
       <RosterSection
         mode={mode}
         people={filterPeople(data?.items ?? [], filter)}

@@ -96,7 +96,8 @@ it('랜딩의 로고는 홈(/)으로 연결한다', () => {
 it('세션을 확인하는 동안에는 랜딩을 먼저 보여주지 않는다', () => {
   state.account = undefined;
   const html = render();
-  expect(html).toContain('워크스페이스를 불러오고 있어요.');
+  expect(html).toContain('aria-busy="true"');
+  expect(html).not.toContain('불러오고 있어요');
   expect(html).not.toContain('welcomeHero');
 });
 

@@ -1,4 +1,5 @@
 'use client';
+import { SkeletonState } from '@/components/common/LoadingState';
 import {
   updateMember,
   membersOptions,
@@ -79,7 +80,7 @@ export function ConnectedMembers({
   return (
     <section className="rounded-2xl border bg-white p-5">
       <h2 className="mb-4 font-semibold">회사 구성원</h2>
-      {query.isPending && <p role="status">구성원을 불러오고 있어요.</p>}
+      {query.isPending && <SkeletonState compact />}
       {query.isError && (
         <p role="alert">
           {query.error.message}

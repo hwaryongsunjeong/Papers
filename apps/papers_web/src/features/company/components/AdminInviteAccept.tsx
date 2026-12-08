@@ -1,4 +1,5 @@
 'use client';
+import { SkeletonState } from '@/components/common/LoadingState';
 import { logout as requestLogout } from '@/features/auth/api/logout';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -74,7 +75,7 @@ export function AdminInviteAccept() {
             관리자 초대
           </h1>
           {query.isPending ? (
-            <p role="status">초대를 확인하고 있어요.</p>
+            <SkeletonState compact />
           ) : query.error ? (
             <p role="alert">{query.error.message}</p>
           ) : (
@@ -98,7 +99,7 @@ export function AdminInviteAccept() {
                     </Button>
                   </CompanyEmpty>
                 ) : !session.account ? (
-                  <p role="status">계정 확인 중…</p>
+                  <SkeletonState compact />
                 ) : user && !matching ? (
                   <CompanyEmpty>
                     <p>현재 다른 계정으로 로그인되어 있어요.</p>

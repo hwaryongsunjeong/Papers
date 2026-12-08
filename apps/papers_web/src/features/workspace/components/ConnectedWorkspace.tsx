@@ -1,4 +1,5 @@
 'use client';
+import { SkeletonState } from '@/components/common/LoadingState';
 import { logout } from '@/features/auth/api/logout';
 
 import { ConnectedWorkspaceSidebar } from './ConnectedWorkspaceSidebar';
@@ -57,9 +58,7 @@ function ConnectedWorkspaceSession() {
       <main className="mx-auto max-w-xl p-8">
         <h1 className="mb-6 text-2xl font-bold">Papers</h1>
         {errorBox}
-        <p className="my-4" role="status">
-          계정 정보를 불러오고 있어요.
-        </p>
+        <SkeletonState />
         <Button
           disabled={busy}
           onClick={() =>

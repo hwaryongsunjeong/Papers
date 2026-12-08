@@ -1,4 +1,5 @@
 'use client';
+import { SkeletonState } from '@/components/common/LoadingState';
 import { authClassNames } from '@/features/auth/components/authStyles';
 
 import { SetupStepNumber } from '@/features/auth/components/SetupStepNumber';
@@ -73,7 +74,7 @@ export function AdministratorSetupForm(
         ))}
       </ol>
       {(!account || query.isPending) && !session.error && company && (
-        <p role="status">등록 상태를 확인하고 있어요.</p>
+        <SkeletonState compact />
       )}
       {(session.error || query.error) && (
         <div role="alert" className={authClassNames('administratorError')}>
