@@ -13,6 +13,7 @@
 - 언어와 로컬 도구(Python 3.12, DeepSeek, fastembed)는 [ADR-20261208](adr/ADR-20261208-omoki-python-local-stack.md)으로 팀장 승인을 받았다.
 - 평가 결과는 [test-records/2026-12-08-omoki-local-eval.md](test-records/2026-12-08-omoki-local-eval.md)에 있다. 분류 정확도 1.000, 공격 탐지 1.000, 정상 오차단 0.057, 권한 누설 0건이다.
 - 단위 테스트는 작성만 했고 실행하지 않았다(`/check` 대기). 아직 커밋하지 않았다.
+- 출력 정리(`clean_tone`, `sanitize`)가 NFKC로 x²→x2, ½→1⁄2처럼 수식을 바꾸던 결함을 고쳤다(바둑이 실측에서 발견). 화면에 나갈 텍스트는 NFC만 쓰고, NFKC는 비교에만 쓴다. 전각 문자로 쓴 욕설은 같은 자리에 가릴 수 없어 막는다(`OUTPUT_RECHECK_FAILED`).
 
 ## 다음 작업
 

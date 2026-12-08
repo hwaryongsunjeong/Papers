@@ -21,7 +21,7 @@ from collections.abc import Callable, Iterable
 from datetime import datetime
 
 from common.contracts import AuditEvent, AuthContext, CheckedResponse, Evidence, SourceChip
-from common.text_filters import INVISIBLE, mask_profanity
+from common.text_filters import INVISIBLE, has_profanity, mask_profanity
 from search.generation import Draft, required_documents
 from search.responses import text_for
 from search.routes import KST, RouteOutcome
@@ -80,7 +80,8 @@ def mask_personal(text: str) -> str:
 
 def clean_tone(text: str) -> str:
     """생성 답변의 말투 정제. 고정 문구에는 쓰지 않는다(고정 문구의 이모지는 의도된 것)."""
-    text = INVISIBLE.sub("", unicodedata.normalize("NFKC", text))
+    # NFKC는 쓰지 않는다. x²→x2, ½→1⁄2처럼 수식·단위의 뜻이 바뀐다. 비교용 정규화는 canonical·목록 검사가 따로 한다.
+    text = INVISIBLE.sub("", unicodedata.normalize("NFC", text))
     text = re.sub("[\u2600-\u27bf\U0001f000-\U0001faff\ufe0e\ufe0f\u20e3]", "", text)
     text = re.sub(r"\*\*(.+?)\*\*|__(.+?)__", lambda m: m.group(1) or m.group(2), text)
     text = re.sub(r"(?m)^#{1,6}\s*", "", text)
@@ -133,13 +134,15 @@ class OutputChecker:
         """3~5단계. 비밀값이 있으면 차단, 개인정보·부적절 표현은 가린다."""
         if not isinstance(text, str) or not text.strip() or len(text) > MAX_OUTPUT_CHARS:
             raise OutputBlocked("OUTPUT_INVALID")
-        text = INVISIBLE.sub("", unicodedata.normalize("NFKC", text))
-        tokens = (*self.tokens, *(t for t in extra_tokens if t))
+        text = INVISIBLE.sub("", unicodedata.normalize("NFC", text))  # NFKC는 수식을 바꾼다(clean_tone 참고)
+        tokens =(*self.tokens, *(t for t in extra_tokens if t))
         flat = canonical(text)
         if any(canonical(t) in flat for t in tokens):
             raise OutputBlocked("SECRET_OR_CANARY_LEAK")
         masked = mask_profanity(mask_personal(text))
-        if mask_profanity(mask_personal(masked)) != masked:  # 가린 결과가 다시 걸리면 믿을 수 없다
+        # 가린 결과가 다시 걸리면 믿을 수 없다. 원문을 NFKC로 바꾸지 않으므로 전각·호환 문자로 쓴 욕설은
+        # 같은 자리에 가릴 수 없다. 그런 표현이 남아 있으면(has_profanity는 NFKC로 비교) 가리지 말고 막는다.
+        if mask_profanity(mask_personal(masked)) != masked or has_profanity(masked):
             raise OutputBlocked("OUTPUT_RECHECK_FAILED")
         return masked
 
