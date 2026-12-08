@@ -4,6 +4,8 @@
 
 ## 2026-12-08 papers_web 기반 공사 (`refactor/fullstack/web-foundation`, 진행 중)
 
+- **선호 저장 큐 정리:** Provider의 저장 로직을 account/hooks/usePreferencesQueue로 분리했다. 조회→권한 필터→버전 포함 PATCH→캐시 반영 전체를 직렬 mutation으로 처리하며 Promise<boolean> 계약과 실패 후 다음 작업 진행을 유지한다. 실행 전·조회 후·응답 후 세션 사용자를 확인하고, 큐 등록 당시 사용자/캐시 키를 유지해 계정 전환 시 이전 결과와 오류를 새 계정에 반영하지 않는다. 자동 재시도 및 검증은 하지 않았다.
+
 - **일괄 초대 정리:** 구성원 초대창/온보딩 화면이 useInvitationBatch를 공유한다. 순차 전송·성공 즉시 링크 기록·완료 이메일 건너뛰기·첫 실패에서 중단을 유지하고 자동 재시도를 끈다. 동시 제출은 ref 잠금, 전송 표시는 mutation 상태로 관리한다. 미리보기 저장은 별도 mutation으로 분리했다. 검증 보류.
 
 - **가입 복구 정리:** 가입 제출은 useSignupState의 mutation, 불확실 응답 복구는 auth/api/registration으로 분리했다. 가입 POST 자동 재시도 없이 인증된 이메일 일치 여부로만 복구하며, 정상/복구 성공의 초안·비밀번호 정리를 통합했다. 중복 제출 잠금과 mutation 자격증명 정리를 추가했다. 기존 companySignup 복구 API는 유지한다. 사용자 지시로 검증 보류.

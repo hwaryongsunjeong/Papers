@@ -3,15 +3,14 @@ import type { z } from 'zod';
 import type { preferenceEntrySchema, preferencesSchema } from '@/features/account/schemas/settings';
 import type { eventSchema } from '@/features/home/schemas/calendar';
 import type { notificationSchema } from '@/features/search/schemas/notification';
-import { readPreferences, savePreferences as savePreferencesRequest } from '@/features/account/api/settings';
-import { createContext, useContext, useState, useRef, type ReactNode } from 'react';
+import { usePreferencesQueue } from '@/features/account/hooks/usePreferencesQueue';
+import { createContext, useContext, type ReactNode } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import { useProductResources } from '@/features/workspace/hooks/useProductResources';
 import { useSession } from '@/features/auth/api/session';
 import { type Account, type Space, type ServerDocument, type Member, type CatalogItem } from '@/lib/api/client';
-import { sessionKey } from '@/lib/api/query-client';
 import type { Profile } from '@/features/account/utils/settingsModel';
 import { Button } from '@/components/ui';
 import { Welcome } from '@/features/marketing/components/Welcome';
@@ -82,11 +81,11 @@ export function ProductProvider({ children }: { children: ReactNode }) {
       ].includes(requestedSpace));
   const session = useSession(!preview);
   const client = useQueryClient();
-  const [mutationError, setMutationError] = useState('');
-  const prefQueue = useRef<Promise<unknown>>(Promise.resolve());
   const account = session.account;
   const user = account?.user;
   const resources = useProductResources(account, path, !preview);
+  const preferencesQueue = usePreferencesQueue(account, resources.preferenceKey, !preview);
+  const mutationError = preferencesQueue.error;
   if (preview) return children;
   // Home is the public landing until the session is confirmed as anonymous.
   if (path === '/' && account && !user) return <Welcome />;
@@ -131,42 +130,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
         account,
         loading: resources.loading,
         ...resources.data,
-        savePreferences: (change) => {
-          const save = async () => {
-            setMutationError('');
-            try {
-              if (
-                client.getQueryData<Account>(sessionKey)?.user?.id !== user.id
-              )
-                throw new Error('계정이 변경됐어요. 다시 로그인해 주세요.');
-              const current = await readPreferences();
-              const allowed = new Set(account.spaces?.map((s) => s.id));
-              const patch = change({
-                ...current,
-                pinnedSpaces: current.pinnedSpaces.filter((id) =>
-                  allowed.has(id),
-                ),
-                favorites: current.favorites.filter((e) =>
-                  allowed.has(e.spaceId),
-                ),
-                recent: current.recent.filter((e) => allowed.has(e.spaceId)),
-              });
-              const saved = await savePreferencesRequest({ ...patch, version: current.version }, account.csrfToken);
-              client.setQueryData(resources.preferenceKey, saved);
-              return true;
-            } catch (error) {
-              setMutationError(
-                error instanceof Error
-                  ? error.message
-                  : '설정을 저장하지 못했어요.',
-              );
-              return false;
-            }
-          };
-          const pending = prefQueue.current.then(save, save);
-          prefQueue.current = pending;
-          return pending;
-        },
+        savePreferences: preferencesQueue.savePreferences,
         refresh: async () => {
           await client.invalidateQueries({
             predicate: (query) => query.queryKey.includes(user.id),
