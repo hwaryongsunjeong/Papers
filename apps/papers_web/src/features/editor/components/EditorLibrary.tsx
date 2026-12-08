@@ -10,10 +10,7 @@ export function EditorTemplateFilters({
     <Slot.Root
       {...props}
       className={cn(
-        "in-[[data-view='문서_작성']]:[&.writeTemplateFilters]:flex in-[[data-view='문서_작성']]:[&.writeTemplateFilters]:gap-2.5 in-[[data-view='문서_작성']]:[&.writeTemplateFilters]:flex-wrap in-[[data-view='문서_작성']]:[&.writeTemplateFilters]:mt-3.5 in-[[data-view='문서_작성']]:[&.writeTemplateFilters]:mr-0 in-[[data-view='문서_작성']]:[&.writeTemplateFilters]:mb-3.5 in-[[data-view='문서_작성']]:[&.writeTemplateFilters]:ml-0",
-        "in-[[data-view='문서_작성']]:[&.writeTemplateFilters_button]:flex in-[[data-view='문서_작성']]:[&.writeTemplateFilters_button]:items-center in-[[data-view='문서_작성']]:[&.writeTemplateFilters_button]:gap-1.5 in-[[data-view='문서_작성']]:[&.writeTemplateFilters_button]:pt-[5px] in-[[data-view='문서_작성']]:[&.writeTemplateFilters_button]:pr-3 in-[[data-view='문서_작성']]:[&.writeTemplateFilters_button]:pb-[5px] in-[[data-view='문서_작성']]:[&.writeTemplateFilters_button]:pl-3 in-[[data-view='문서_작성']]:[&.writeTemplateFilters_button]:min-h-8.5 in-[[data-view='문서_작성']]:[&.writeTemplateFilters_button]:[border:1px_solid_var(--pb-border)] in-[[data-view='문서_작성']]:[&.writeTemplateFilters_button]:rounded-[999px] in-[[data-view='문서_작성']]:[&.writeTemplateFilters_button]:bg-white in-[[data-view='문서_작성']]:[&.writeTemplateFilters_button]:text-[13px] in-[[data-view='문서_작성']]:[&.writeTemplateFilters_button]:font-medium",
-        "in-[[data-view='문서_작성']]:[&_button[aria-pressed='true']]:bg-foreground in-[[data-view='문서_작성']]:[&_button[aria-pressed='true']]:text-white",
-        "in-[[data-view='문서_작성']]:[&.writeTemplateFilters_button_span]:text-[#a1a1aa]",
+        'flex shrink-0 flex-wrap gap-2 [&_button]:flex [&_button]:items-center [&_button]:gap-1.5 [&_button]:rounded-lg [&_button]:border [&_button]:border-border [&_button]:px-3 [&_button]:py-2 [&_button]:text-xs [&_button]:bg-background [&_button]:text-foreground [&_button[aria-pressed=true]]:bg-primary [&_button[aria-pressed=true]]:border-primary [&_button[aria-pressed=true]]:text-primary-foreground [&_button[aria-pressed=true]_span]:text-primary-foreground [&_button[aria-pressed=true]_svg]:text-primary-foreground',
         className,
       )}
     />

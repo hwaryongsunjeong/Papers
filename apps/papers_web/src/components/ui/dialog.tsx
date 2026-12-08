@@ -52,10 +52,12 @@ function DialogContent({
   children,
   showCloseButton = true,
   showOverlay = true,
+  motion,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
   showOverlay?: boolean;
+  motion?: 'quick-pop';
 }) {
   return (
     <DialogPortal data-slot="dialog-portal">
@@ -64,6 +66,8 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-safe:data-[state=open]:zoom-in-94! motion-safe:data-[state=open]:duration-350! motion-safe:data-[state=open]:ease-spring! sm:max-w-lg',
+          motion === 'quick-pop' &&
+            'motion-safe:data-[state=open]:duration-200! motion-safe:data-[state=open]:zoom-in-95! motion-safe:data-[state=open]:ease-[cubic-bezier(0.22,1.2,0.36,1)]! motion-reduce:animate-none',
           className,
         )}
         {...props}
@@ -101,6 +105,7 @@ function DialogFooter({
 }: React.ComponentProps<'div'> & {
   showCloseButton?: boolean;
   showOverlay?: boolean;
+  motion?: 'quick-pop';
 }) {
   return (
     <div

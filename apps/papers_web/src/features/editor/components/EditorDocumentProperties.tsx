@@ -8,6 +8,8 @@ import {
   EditorAddPerson,
 } from '@/features/editor/components/EditorPeople';
 
+import { Popover, PopoverTrigger } from '@/components/ui';
+import { EditorPeopleDialog } from './EditorPeopleDialog';
 import { Plus, X, Diamond } from 'lucide-react';
 
 import { UserAvatar } from '@/components/common/UserAvatar';
@@ -77,19 +79,30 @@ export function EditorDocumentProperties(model: EditorSidebarState) {
                     </span>
                   </EditorPersonChip>
                 ))}
-                <EditorAddPerson>
-                  <button
-                    type="button"
-                    className="writeAddPerson"
-                    aria-label={
-                      kind === 'reviewer' ? '리뷰어 추가' : '참조자 추가'
-                    }
-                    onClick={() => openPeople(kind)}
-                  >
-                    <Plus size={12} />
-                    추가
-                  </button>
-                </EditorAddPerson>
+                <Popover
+                  open={model.personPicker === kind}
+                  onOpenChange={(open) => {
+                    if (open) openPeople(kind);
+                    else if (model.personPicker === kind)
+                      model.setPersonPicker(null);
+                  }}
+                >
+                  <PopoverTrigger asChild>
+                    <EditorAddPerson>
+                      <button
+                        type="button"
+                        className="writeAddPerson"
+                        aria-label={
+                          kind === 'reviewer' ? '리뷰어 추가' : '참조자 추가'
+                        }
+                      >
+                        <Plus size={12} />
+                        추가
+                      </button>
+                    </EditorAddPerson>
+                  </PopoverTrigger>
+                  <EditorPeopleDialog model={model} kind={kind} />
+                </Popover>
               </div>
             </EditorPeopleChips>
           </section>

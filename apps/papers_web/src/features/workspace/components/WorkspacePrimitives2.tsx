@@ -112,7 +112,7 @@ export function WorkspaceDocumentToolbar({
     <Slot.Root
       {...props}
       className={cn(
-        'sticky top-0 z-[25] [background:#f5f5f7] pt-3 pr-6 pb-3 pl-6',
+        'sticky top-0 z-[25] [background:#f5f5f7] pt-0 pr-6 pb-3 pl-6',
         '[&:empty]:hidden',
         '[&_.writeFormattingToolbar]:mt-0 [&_.writeFormattingToolbar]:mr-0 [&_.writeFormattingToolbar]:mb-0 [&_.writeFormattingToolbar]:ml-0 [&_.writeFormattingToolbar]:max-w-[none] [&_.writeFormattingToolbar]:rounded-[10px]',
         className,

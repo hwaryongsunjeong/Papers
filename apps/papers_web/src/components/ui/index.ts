@@ -15,3 +15,4 @@ export * from './separator';
 export * from './switch';
 export * from './tabs';
 export * from './tooltip';
+export * from './popover';

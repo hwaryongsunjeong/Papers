@@ -95,6 +95,12 @@ export default function RichEditor({
         : editor.insertBlocks(blocks, current, 'after');
       let target = inserted[0];
       while (target?.children?.length) target = target.children[0];
+      if (target && !Array.isArray(target.content))
+        target = editor.insertBlocks(
+          [{ type: 'paragraph' }],
+          inserted.at(-1)!,
+          'after',
+        )[0];
       if (target) editor.setTextCursorPosition(target, 'start');
     });
     editor.focus();

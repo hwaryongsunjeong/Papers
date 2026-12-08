@@ -127,26 +127,12 @@ export function EditorSidebarFrame({
     <Slot.Root
       {...props}
       className={cn(
-        "in-[[data-view='문서_작성']]:[&.writeSidebar]:relative in-[[data-view='문서_작성']]:[&.writeSidebar]:pt-0 in-[[data-view='문서_작성']]:[&.writeSidebar]:pr-0 in-[[data-view='문서_작성']]:[&.writeSidebar]:pb-0 in-[[data-view='문서_작성']]:[&.writeSidebar]:pl-0 in-[[data-view='문서_작성']]:[&.writeSidebar]:min-w-0",
-        "max-[1101px]:in-[[data-view='문서_작성']]:[&.writeSidebar]:[border-left:0]",
-        "in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']]:gap-0",
-        "in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:bg-transparent in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:w-full in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:rounded-0 in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:h-[53px] in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:mt-0 in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:mr-0 in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:mb-0 in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:ml-0 in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:pt-0 in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:pr-5 in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:pb-0 in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:pl-5 in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:[border-bottom:1px_solid_var(--pb-border-subtle)] in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:justify-start in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']]:gap-1",
-        "in-[[data-view='문서_작성']]:[&.writeSidebar_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button]:h-[53px] in-[[data-view='문서_작성']]:[&.writeSidebar_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button]:pt-0 in-[[data-view='문서_작성']]:[&.writeSidebar_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button]:pr-3.5 in-[[data-view='문서_작성']]:[&.writeSidebar_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button]:pb-0 in-[[data-view='문서_작성']]:[&.writeSidebar_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button]:pl-3.5 in-[[data-view='문서_작성']]:[&.writeSidebar_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button]:text-[13px] in-[[data-view='문서_작성']]:[&.writeSidebar_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button]:min-w-0 in-[[data-view='문서_작성']]:[&.writeSidebar_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button]:[flex:0_0_auto]",
-        "in-[[data-view='문서_작성']]:[&.writeSidebar_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button::after]:hidden",
-        "in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button[data-state='active']]:bg-transparent! in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button[data-state='active']]:[border-bottom:2px_solid_var(--pb-brand)] in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button[data-state='active']]:text-primary! in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button[data-state='active']]:shadow-none in-[[data-view='문서_작성']]:[&_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button[data-state='active']]:rounded-0",
-        'min-[1101px]:h-full min-[1101px]:min-h-0 min-[1101px]:overflow-hidden',
-        "min-[1101px]:[&_>_[data-slot='tabs']]:h-full min-[1101px]:[&_>_[data-slot='tabs']]:flex min-[1101px]:[&_>_[data-slot='tabs']]:flex-col",
-        "min-[1101px]:[&_[data-slot='tabs-content']]:min-h-0 min-[1101px]:[&_[data-slot='tabs-content']]:[flex:1] min-[1101px]:[&_[data-slot='tabs-content']]:overflow-hidden",
-        "[&_[data-slot='tabs-content'][hidden]]:hidden!",
-        "[&_[data-slot='tabs-list']_[data-slot='tabs-trigger']]:rounded-0 [&_[data-slot='tabs-list']_[data-slot='tabs-trigger']]:[border:0] [&_[data-slot='tabs-list']_[data-slot='tabs-trigger']]:[border-bottom:2px_solid_transparent] [&_[data-slot='tabs-list']_[data-slot='tabs-trigger']]:bg-transparent [&_[data-slot='tabs-list']_[data-slot='tabs-trigger']]:shadow-none [&_[data-slot='tabs-list']_[data-slot='tabs-trigger']]:[transition:color_120ms_ease] [&_[data-slot='tabs-list']_[data-slot='tabs-trigger']]:text-muted-foreground",
-        "[&_[data-slot='tabs-list']_[data-slot='tabs-trigger'][data-state='active']]:[border-bottom-color:var(--pb-brand)] [&_[data-slot='tabs-list']_[data-slot='tabs-trigger'][data-state='active']]:bg-transparent [&_[data-slot='tabs-list']_[data-slot='tabs-trigger'][data-state='active']]:text-primary [&_[data-slot='tabs-list']_[data-slot='tabs-trigger'][data-state='active']]:shadow-none",
-        "[&.writeSidebar_[data-slot='tabs-trigger']::after]:hidden",
+        'min-w-0 border-l border-border bg-background p-0! min-[1101px]:h-full min-[1101px]:min-h-0 min-[1101px]:overflow-hidden max-[901px]:border-l-0 max-[901px]:border-t',
         className,
       )}
     />
   );
 }
-
 export function EditorSidebarContent({
   className,
   ...props
@@ -155,11 +141,7 @@ export function EditorSidebarContent({
     <Slot.Root
       {...props}
       className={cn(
-        "in-[[data-view='문서_작성']]:[&.writeSidebarContent]:pt-5 in-[[data-view='문서_작성']]:[&.writeSidebarContent]:pr-6 in-[[data-view='문서_작성']]:[&.writeSidebarContent]:pb-5 in-[[data-view='문서_작성']]:[&.writeSidebarContent]:pl-6",
-        "max-[601px]:in-[[data-view='문서_작성']]:[&.writeSidebarContent]:pr-5 max-[601px]:in-[[data-view='문서_작성']]:[&.writeSidebarContent]:pl-5",
-        'min-[1101px]:h-full min-[1101px]:flex min-[1101px]:flex-col min-[1101px]:min-h-0',
-        "min-[1101px]:[&[data-tab='문서_정보']]:overflow-auto",
-        'min-[1101px]:[&.writeSidebarContent_>_:not(.writeTemplateGroups):not(.writeBlockChoices)]:[flex-shrink:0]',
+        'flex h-full min-h-0 flex-col gap-3 p-5 [&>label]:shrink-0 [&>p]:shrink-0 [&>fieldset]:shrink-0 [&>section]:shrink-0 data-[tab=개요]:overflow-auto data-[tab="문서_정보"]:overflow-auto',
         className,
       )}
     />

@@ -10,7 +10,7 @@ import {
 import { createPortal } from 'react-dom';
 import { blockContent } from '@/features/editor/utils/editorContent';
 
-import { Tabs } from '@/features/workspace/components/UI';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui';
 
 import { TemplateThumbnail } from '@/features/catalog/components/TemplateThumbnail';
 import { libraryContent } from '@/features/catalog/utils/customTemplates';
@@ -18,7 +18,6 @@ import { libraryContent } from '@/features/catalog/utils/customTemplates';
 import { useEditorSidebarState } from '../hooks/useEditorSidebarState';
 import { EditorDocumentProperties } from './EditorDocumentProperties';
 import { EditorLibraryBrowser } from './EditorLibraryBrowser';
-import { EditorPeopleDialog } from './EditorPeopleDialog';
 export function EditorSidebar(
   props: Parameters<typeof useEditorSidebarState>[0] & {
     overviewLabel?: string;
@@ -38,23 +37,46 @@ export function EditorSidebar(
   return (
     <>
       <Tabs
-        items={[props.overviewLabel ?? '문서 정보', '템플릿', '블록']}
         value={tab}
-        onChange={(value) => {
+        onValueChange={(value) => {
           setTab(value);
           setQuery('');
           setPreview('');
         }}
+        className="flex h-full min-h-0 flex-col gap-0"
       >
-        <EditorSidebarContent>
-          <div className="writeSidebarContent" data-tab={tab}>
-            {tab === (props.overviewLabel ?? '문서 정보') ? (
-              <EditorDocumentProperties {...model} />
-            ) : (
-              <EditorLibraryBrowser {...model} />
+        <div className="shrink-0 border-b border-border px-5 py-4">
+          <TabsList className="grid h-10 w-full grid-cols-3 rounded-xl bg-muted p-1">
+            {[props.overviewLabel ?? '문서 정보', '템플릿', '블록'].map(
+              (value) => (
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                  className="h-8 rounded-lg border-0 text-sm text-muted-foreground shadow-none after:hidden data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm"
+                >
+                  {value}
+                </TabsTrigger>
+              ),
             )}
-          </div>
-        </EditorSidebarContent>
+          </TabsList>
+        </div>
+        {[props.overviewLabel ?? '문서 정보', '템플릿', '블록'].map((value) => (
+          <TabsContent
+            key={value}
+            value={value}
+            className="m-0 min-h-0 flex-1 overflow-hidden"
+          >
+            <EditorSidebarContent>
+              <div className="writeSidebarContent" data-tab={value}>
+                {value === (props.overviewLabel ?? '문서 정보') ? (
+                  <EditorDocumentProperties {...model} />
+                ) : (
+                  <EditorLibraryBrowser {...model} />
+                )}
+              </div>
+            </EditorSidebarContent>
+          </TabsContent>
+        ))}
       </Tabs>
       {preview &&
         (selectedPreview || tab === '블록') &&
@@ -90,7 +112,6 @@ export function EditorSidebar(
           </EditorTemplatePreview>,
           document.body,
         )}
-      <EditorPeopleDialog {...model} />
     </>
   );
 }
