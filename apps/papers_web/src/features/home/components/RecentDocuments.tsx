@@ -1,4 +1,6 @@
 'use client';
+import { assistantClassNames } from "@/features/assistant/components/assistantStyles";
+
 import { homeClassNames } from "@/features/home/components/homeStyles";
 
 import Link from 'next/link';
@@ -13,7 +15,7 @@ import type { DashboardState } from '../hooks/useDashboard';
 export function RecentDocuments(model: DashboardState) {
   const { product, setPicker, recent, noCompany, managementOnly, awaitingSpace } = model;
   return (
-          <section className={homeClassNames("homeV3Recent")}>
+          <section className={assistantClassNames(homeClassNames("homeV3Recent"))}>
             <h2>최근 문서</h2>
             {recent.length ? (
               <div>
@@ -33,12 +35,12 @@ export function RecentDocuments(model: DashboardState) {
                     >
                       <b>{doc.title || '제목 없음'}</b>
                       <span
-                        className={homeClassNames('homeV3Label ' +
-                          (meta?.[4] || reference?.tone || 'daily'))}
+                        className={assistantClassNames(homeClassNames('homeV3Label ' +
+                          (meta?.[4] || reference?.tone || 'daily')))}
                       >
                         {meta?.[3] || reference?.label || '문서'}
                       </span>
-                      <span className={homeClassNames('homeV3Status status-' + doc.status)}>
+                      <span className={assistantClassNames(homeClassNames('homeV3Status status-' + doc.status))}>
                         {doc.status === '작성한 문서' ? '작성 중' : doc.status}
                       </span>
                       <Initial
@@ -52,8 +54,8 @@ export function RecentDocuments(model: DashboardState) {
                 })}
               </div>
             ) : (
-              <div className={homeClassNames("homeV3Empty")}>
-                <span className={homeClassNames("omokAvatar")} />
+              <div className={assistantClassNames(homeClassNames("homeV3Empty"))}>
+                <span className={assistantClassNames(homeClassNames("omokAvatar"))} />
                 <h3>
                   {managementOnly
                     ? '회사의 작업 공간을 관리해요'

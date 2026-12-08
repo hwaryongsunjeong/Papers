@@ -4,6 +4,8 @@
 
 ## 2026-12-08 papers_web 기반 공사 (`refactor/fullstack/web-foundation`, 진행 중)
 
+- **assistant 구현:** 오목이 프리뷰 대화·추천 작업 영역과 상태 훅을 분리했다. omok.css/omok-chat.css를 삭제하고 대기 카드 효과는 ref 기반 GSAP 공용 PulsePlaceholder로 이전했다. 기존 오목이 대기/프로필 GSAP는 유지했다. 검증 보류.
+
 - **search 구현:** 검색 상태 훅·결과 화면·알림 화면·하이라이트·프리뷰 fixture를 분리하고 discovery.css를 삭제했다. 키보드 탐색과 서버/프리뷰 분기는 유지했다. 검증 보류.
 
 - **catalog/editor/spaces 정리:** library.css 삭제, 라이브러리 저장·삭제를 API/Zod/mutation으로 이동. 공용 FavoriteStar의 GSAP 효과로 갤러리·미리보기 즐겨찾기를 통합했다. catalog/editor/spaces model은 hooks/utils/__fixtures__로 이동했다. 편집기 속성·라이브러리 탐색·사람 선택, 공간 생성 폼 분리를 유지하며 관련 import를 갱신했다. 검증 보류.

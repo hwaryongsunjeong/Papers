@@ -1,6 +1,7 @@
 'use client';
-import { homeClassNames } from "@/features/home/components/homeStyles";
+import { assistantClassNames } from "@/features/assistant/components/assistantStyles";
 
+import { homeClassNames } from "@/features/home/components/homeStyles";
 
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
@@ -54,16 +55,16 @@ export function OmokThinking({ message }: { message: string }) {
     return () => context.revert();
   }, [message]);
   return (
-    <div ref={root} className="floatingOmokThinking" role="status">
-      <span ref={avatar} className={homeClassNames("omokAvatar")} aria-hidden />
-      <div className="omokThinkingBubble">
-        <span ref={copy} className="omokThinkingCopy">
+    <div ref={root} className={assistantClassNames("floatingOmokThinking")} role="status">
+      <span ref={avatar} className={assistantClassNames(homeClassNames("omokAvatar"))} aria-hidden />
+      <div className={assistantClassNames("omokThinkingBubble")}>
+        <span ref={copy} className={assistantClassNames("omokThinkingCopy")}>
           {message}
         </span>
-        <span className="omokThinkingDots" aria-hidden>
-          <i ref={(node) => { dots.current[0] = node; }} className="omokThinkingDot" />
-          <i ref={(node) => { dots.current[1] = node; }} className="omokThinkingDot" />
-          <i ref={(node) => { dots.current[2] = node; }} className="omokThinkingDot" />
+        <span className={assistantClassNames("omokThinkingDots")} aria-hidden>
+          <i ref={(node) => { dots.current[0] = node; }} className={assistantClassNames("omokThinkingDot")} />
+          <i ref={(node) => { dots.current[1] = node; }} className={assistantClassNames("omokThinkingDot")} />
+          <i ref={(node) => { dots.current[2] = node; }} className={assistantClassNames("omokThinkingDot")} />
         </span>
       </div>
     </div>

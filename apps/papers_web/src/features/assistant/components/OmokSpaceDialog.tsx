@@ -1,4 +1,6 @@
 
+import { assistantClassNames } from "@/features/assistant/components/assistantStyles";
+
 import { homeClassNames } from "@/features/home/components/homeStyles";
 import Link from 'next/link';
 import { useState } from 'react';
@@ -26,15 +28,15 @@ export function OmokSpaceDialog({
         if (!v) close();
       }}
       title={spaces.length ? '어떤 부서에서 작업할까요?' : '부서가 없어요!'}
-      className={homeClassNames(spaces.length
+      className={assistantClassNames(homeClassNames(spaces.length
           ? 'omokSpacePicker sm:max-w-[540px]'
-          : 'omokNoSpace sm:max-w-[480px]')}
+          : 'omokNoSpace sm:max-w-[480px]'))}
     >
       {spaces.length ? (
         <>
           <p>고른 부서에 맞춰 오목이가 초안을 만들어 드려요.</p>
           <div
-            className={homeClassNames("omokSpaceOptions")}
+            className={assistantClassNames(homeClassNames("omokSpaceOptions"))}
             role="radiogroup"
             aria-label="작업할 부서"
           >
@@ -70,7 +72,7 @@ export function OmokSpaceDialog({
         </>
       ) : (
         <>
-          <span className={homeClassNames("omokAvatar")} />
+          <span className={assistantClassNames(homeClassNames("omokAvatar"))} />
           <h3>부서를 먼저 생성해봐요!</h3>
           <p>부서를 만들면 오목이와 함께 문서를 쓸 수 있어요.</p>
           <footer>

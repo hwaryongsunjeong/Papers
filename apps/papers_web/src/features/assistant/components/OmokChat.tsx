@@ -1,4 +1,6 @@
 'use client';
+import { assistantClassNames } from "@/features/assistant/components/assistantStyles";
+
 import { homeClassNames } from "@/features/home/components/homeStyles";
 
 import Link from 'next/link';
@@ -7,7 +9,6 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, ArrowUpRight, Search, X } from 'lucide-react';
 import { useStored } from '@/features/workspace/model/useStored';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui';
-import '@/styles/omok-chat.css';
 import { OmokProfileSheet } from '@/features/assistant/components/OmokProfileSheet';
 import { OmokThinking } from '@/features/assistant/components/OmokThinking';
 const thinking = [
@@ -88,7 +89,7 @@ function PreviewOmokChat({
       }}
     >
       <DialogContent
-        className="floatingOmokChat"
+        className={assistantClassNames("floatingOmokChat")}
         showOverlay={false}
         showCloseButton={false}
         onInteractOutside={(e) => e.preventDefault()}
@@ -100,14 +101,14 @@ function PreviewOmokChat({
         }}
         aria-describedby={undefined}
       >
-        <div className="floatingOmokConversation" inert={profile}>
+        <div className={assistantClassNames("floatingOmokConversation")} inert={profile}>
           <header>
             <button
-              className="floatingOmokChatIdentity"
+              className={assistantClassNames("floatingOmokChatIdentity")}
               onClick={() => setProfile(!profile)}
               aria-label={profile ? '대화로 돌아가기' : '오목이 프로필 보기'}
             >
-              <span className={homeClassNames("omokAvatar")} />
+              <span className={assistantClassNames(homeClassNames("omokAvatar"))} />
               <span>
                 <DialogTitle>오목이</DialogTitle>
                 <small>문서를 찾아주는 작은 동료</small>
@@ -119,13 +120,13 @@ function PreviewOmokChat({
           </header>
           <div
             ref={list}
-            className="floatingOmokMessages"
+            className={assistantClassNames("floatingOmokMessages")}
             role="log"
             aria-live="polite"
           >
             {!messages.length && (
-              <div className="floatingOmokWelcome">
-                <span className={homeClassNames("omokAvatar")} />
+              <div className={assistantClassNames("floatingOmokWelcome")}>
+                <span className={assistantClassNames(homeClassNames("omokAvatar"))} />
                 <h2>
                   안녕하세요.
                   <br />
@@ -137,10 +138,10 @@ function PreviewOmokChat({
             {messages.map((message) => (
               <div
                 key={message.id}
-                className={'floatingOmokMessage ' + message.role}
+                className={assistantClassNames('floatingOmokMessage ' + message.role)}
               >
                 {message.role === 'assistant' && (
-                  <span className={homeClassNames("omokAvatar")} />
+                  <span className={assistantClassNames(homeClassNames("omokAvatar"))} />
                 )}
                 <p>{message.text}</p>
               </div>
@@ -149,7 +150,7 @@ function PreviewOmokChat({
           </div>
           {error && <p role="alert">{error}</p>}
           <footer>
-            <div className="floatingOmokComposer">
+            <div className={assistantClassNames("floatingOmokComposer")}>
               <textarea
                 aria-label="오목이에게 메시지"
                 placeholder="궁금한 문서를 물어보세요!"
@@ -195,7 +196,7 @@ function ConnectedOmokChat({
       onOpenChange={(value) => !value && onClose()}
     >
       <DialogContent
-        className="floatingOmokChat"
+        className={assistantClassNames("floatingOmokChat")}
         showOverlay={false}
         showCloseButton={false}
         aria-describedby={undefined}
@@ -207,31 +208,31 @@ function ConnectedOmokChat({
           }
         }}
       >
-        <div className="floatingOmokConversation" inert={profile}>
+        <div className={assistantClassNames("floatingOmokConversation")} inert={profile}>
           <header>
             <button
-              className="floatingOmokChatIdentity"
+              className={assistantClassNames("floatingOmokChatIdentity")}
               onClick={() => setProfile(true)}
               aria-label="오목이 프로필 보기"
             >
-              <span className={homeClassNames("omokAvatar")} />
+              <span className={assistantClassNames(homeClassNames("omokAvatar"))} />
               <span>
                 <DialogTitle>오목이</DialogTitle>
                 <small>문서와 동료를 연결하는 작은 도우미</small>
               </span>
             </button>
             <button
-              className="omokClose"
+              className={assistantClassNames("omokClose")}
               onClick={onClose}
               aria-label="오목이 대화 닫기"
             >
               <X size={18} />
             </button>
           </header>
-          <div className="floatingOmokMessages omokConnectedBody">
-            <div className="omokConnectedWelcome">
-              <span className={homeClassNames("omokAvatar")} />
-              <span className="omokServiceBadge">AI 답변 준비 중</span>
+          <div className={assistantClassNames("floatingOmokMessages omokConnectedBody")}>
+            <div className={assistantClassNames("omokConnectedWelcome")}>
+              <span className={assistantClassNames(homeClassNames("omokAvatar"))} />
+              <span className={assistantClassNames("omokServiceBadge")}>AI 답변 준비 중</span>
               <h2>
                 필요한 문서부터
                 <br />
@@ -243,8 +244,8 @@ function ConnectedOmokChat({
                 지금은 통합 검색으로 문서를 찾을 수 있어요.
               </p>
             </div>
-            <Link className="omokSearchAction" href="/search" onClick={onClose}>
-              <span className="omokSearchIcon">
+            <Link className={assistantClassNames("omokSearchAction")} href="/search" onClick={onClose}>
+              <span className={assistantClassNames("omokSearchIcon")}>
                 <Search size={20} />
               </span>
               <span>
@@ -253,7 +254,7 @@ function ConnectedOmokChat({
               </span>
               <ArrowUpRight size={18} />
             </Link>
-            <div className="omokSearchTips">
+            <div className={assistantClassNames("omokSearchTips")}>
               <strong>이렇게 검색해 보세요</strong>
               <p>
                 문서 제목의 일부나 업무 키워드를 입력하고, 부서와 문서 상태로
@@ -262,8 +263,8 @@ function ConnectedOmokChat({
               <p>내 계정에 허용된 문서와 정보만 표시돼요.</p>
             </div>
           </div>
-          <footer className="omokConnectedFooter">
-            <span className="omokServiceDot" />
+          <footer className={assistantClassNames("omokConnectedFooter")}>
+            <span className={assistantClassNames("omokServiceDot")} />
             AI 답변 연결 전에는 질문을 전송하지 않아요.
           </footer>
         </div>
