@@ -4,6 +4,8 @@
 
 ## 2026-12-08 papers_web 기반 공사 (`refactor/fullstack/web-foundation`, 진행 중)
 
+- **reports 구현:** 목록·주차 비교·상세·주 선택을 분리하고 프리뷰 상태를 usePreviewReports, 샘플 지표를 __fixtures__, 라벨/PDF 처리를 utils로 이동했다. reports.css를 정적 Tailwind 레시피로 이전해 삭제했다. 실제 분석 서비스 미연결 안내 및 프리뷰 저장 동작은 유지했다. 사용자 지시로 검증 보류.
+
 - **4단계 home (구현 반영, 검증 보류)**
   - AppFrame을 셸·사이드바·프로필 메뉴·모바일 메뉴와 상태 훅으로 분해했다. Dashboard는 최근 문서·바로가기·공간 폴더 카드로, CalendarPage는 월 달력·선택일 상세·일정 대화상자로 나눴다.
   - 공용 `AppLayout`, `SpaceAvatar`, `ActionTooltip`, `LoadingState`를 분리하고 기존 여러 도메인 사용처를 연결했다. 도메인 내부 부품도 다른 도메인에서 재사용되면 공용으로 승격한다는 기준을 폴더 규칙에 기록했다.

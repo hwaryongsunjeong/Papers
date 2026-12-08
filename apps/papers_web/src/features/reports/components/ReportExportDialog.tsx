@@ -1,10 +1,12 @@
 'use client';
+import { reportsClassNames } from "@/features/reports/components/reportsStyles";
+
 import { useEffect, useRef, useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { Button, Checkbox } from '@/components/ui';
 import { sampleName } from '@/features/home/__fixtures__/sample';
-import { downloadReport } from '@/features/reports/model/reportPdf';
+import { downloadReport } from '@/features/reports/utils/reportPdf';
 const exportSections = [
   ['주요 지표', '핵심 지표 3개'],
   ['주간 추이', '추천 · 비추천 추이'],
@@ -59,14 +61,14 @@ export function ReportExportDialog({
         if (open) setDialogOpen(true);
         else close();
       }}
-      className="reportExportDialog sm:max-w-[860px]"
+      className={reportsClassNames("reportExportDialog sm:max-w-[860px]")}
     >
-      <p className="reportExportSubtitle">{weekName(week)} 유저 반응 보고서</p>
-      <div className="reportExportGrid">
-        <div className="reportExportOptions">
+      <p className={reportsClassNames("reportExportSubtitle")}>{weekName(week)} 유저 반응 보고서</p>
+      <div className={reportsClassNames("reportExportGrid")}>
+        <div className={reportsClassNames("reportExportOptions")}>
           <h3>포함할 항목</h3>
           {exportSections.map(([key, label]) => (
-            <label className="reportExportOption" key={key}>
+            <label className={reportsClassNames("reportExportOption")} key={key}>
               <Checkbox
                 aria-label={label}
                 checked={include.includes(key)}
@@ -87,7 +89,7 @@ export function ReportExportDialog({
               </span>
             </label>
           ))}
-          <fieldset className="reportOrientation">
+          <fieldset className={reportsClassNames("reportOrientation")}>
             <legend>용지 방향</legend>
             <div>
               {['세로', '가로'].map((value) => (
@@ -105,7 +107,7 @@ export function ReportExportDialog({
               ))}
             </div>
           </fieldset>
-          <label className="reportFilename">
+          <label className={reportsClassNames("reportFilename")}>
             파일 이름
             <input
               value={filename}
@@ -114,17 +116,15 @@ export function ReportExportDialog({
             />
           </label>
         </div>
-        <aside className="reportPreview" aria-label="선택한 섹션 미리보기">
+        <aside className={reportsClassNames("reportPreview")} aria-label="선택한 섹션 미리보기">
           <div
-            className={
-              'reportPaper ' + (orientation === '가로' ? 'landscape' : '')
-            }
+            className={reportsClassNames('reportPaper ' + (orientation === '가로' ? 'landscape' : ''))}
           >
-            <i className="previewTitle" />
-            <i className="previewSubtitle" />
+            <i className={reportsClassNames("previewTitle")} />
+            <i className={reportsClassNames("previewSubtitle")} />
             {include.includes('주요 지표') && (
               <div
-                className="previewMetrics"
+                className={reportsClassNames("previewMetrics")}
                 aria-label={`추천 ${scores[pos]}%, 리뷰 ${counts[pos]}건, 지난주 대비 비추천 ${signed(negativeChange)}건`}
               >
                 <i />
@@ -133,7 +133,7 @@ export function ReportExportDialog({
               </div>
             )}
             {include.includes('주간 추이') && (
-              <div className="previewBars" aria-label="주간 추이 차트">
+              <div className={reportsClassNames("previewBars")} aria-label="주간 추이 차트">
                 {scores
                   .slice(0, 5)
                   .reverse()
@@ -147,14 +147,14 @@ export function ReportExportDialog({
                 (section) => section !== '주요 지표' && section !== '주간 추이',
               )
               .map((section) => (
-                <div className="previewSection" key={section}>
-                  <span className="sr-only">{section}</span>
+                <div className={reportsClassNames("previewSection")} key={section}>
+                  <span className={reportsClassNames("sr-only")}>{section}</span>
                 </div>
               ))}
           </div>
         </aside>
       </div>
-      <footer className="reportExportFooter">
+      <footer className={reportsClassNames("reportExportFooter")}>
         <div aria-live="polite">
           {exportState === 'error' && (
             <p role="alert">PDF를 생성하지 못했어요. 다시 시도해 주세요.</p>
@@ -197,7 +197,7 @@ export function ReportExportDialog({
         >
           {exportState === 'busy' ? (
             <>
-              <LoaderCircle className="animate-spin" size={15} />
+              <LoaderCircle className={reportsClassNames("animate-spin")} size={15} />
               생성 중…
             </>
           ) : exportState === 'error' ? (

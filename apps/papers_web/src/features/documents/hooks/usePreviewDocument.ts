@@ -8,7 +8,7 @@ import { transition, type Doc } from '@/features/documents/utils/document';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useEditorDraft } from '@/features/editor/model/useEditorDraft';
-import { useReadReports } from '@/features/reports/model/useReadReports';
+import { useReadReports } from '@/features/reports/hooks/useReadReports';
 import { useStored } from '@/features/workspace/model/useStored';
 import { initialReviewMembers, type ReviewMember } from '@/features/documents/__fixtures__/reviewMembers';
 export function usePreviewDocument({
