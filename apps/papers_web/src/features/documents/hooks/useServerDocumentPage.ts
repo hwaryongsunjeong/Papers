@@ -60,8 +60,11 @@ export function useServerDocumentPage({
       }
       const doc = await current.createDocumentMutation({
         spaceId: space,
-        input: { title: '', ...(template ? { templateId: template.id } : {}),
-          ...(block ? { content: block.content } : {}) },
+        input: {
+          title: '',
+          ...(template ? { templateId: template.id } : {}),
+          ...(block ? { content: block.content } : {}),
+        },
       });
       current.setDoc(doc);
       await product.refresh();

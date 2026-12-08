@@ -38,8 +38,9 @@ const storage: PersistStorage<PersistedPreview> = {
     if (skipPersistence) return;
     const next = value.state.values;
     const before = persistedValues;
-    const changed = [...new Set([...Object.keys(before), ...Object.keys(next)])]
-      .filter((key) => before[key] !== next[key]);
+    const changed = [
+      ...new Set([...Object.keys(before), ...Object.keys(next)]),
+    ].filter((key) => before[key] !== next[key]);
     const done: string[] = [];
     try {
       for (const key of changed) {
@@ -52,18 +53,27 @@ const storage: PersistStorage<PersistedPreview> = {
         try {
           if (before[key] === undefined) sessionStorage.removeItem(key);
           else sessionStorage.setItem(key, before[key]);
-        } catch { /* Keep the in-memory snapshot and report the failed write. */ }
+        } catch {
+          /* Keep the in-memory snapshot and report the failed write. */
+        }
       }
       throw error;
     }
     persistedValues = next;
   },
-  removeItem: () => storage.setItem('preview', { state: { values: {} }, version: 0 }),
+  removeItem: () =>
+    storage.setItem('preview', { state: { values: {} }, version: 0 }),
 };
-export const previewStore = createStore<PreviewState>()(persist(
-  () => ({ values: persistedValues, saveFailed: false }),
-  { name: 'preview', storage, partialize: ({ values }) => ({ values }) },
-));
+export const previewStore = createStore<PreviewState>()(
+  persist(
+    (): PreviewState => ({ values: persistedValues, saveFailed: false }),
+    {
+      name: 'preview',
+      storage,
+      partialize: ({ values }) => ({ values }),
+    },
+  ),
+);
 
 /** 원문을 읽는다. 없으면 null. */
 export function readRaw(key: string): string | null {
@@ -95,10 +105,14 @@ export function writeRawMany(entries: [string, string | null][]): boolean {
   try {
     storage.setItem('preview', { state: { values }, version: 0 });
     saved = true;
-  } catch { /* Report through the same store as successful writes. */ }
+  } catch {
+    /* Report through the same store as successful writes. */
+  }
   skipPersistence = true;
   try {
-    previewStore.setState(saved ? { values, saveFailed: false } : { saveFailed: true });
+    previewStore.setState(
+      saved ? { values, saveFailed: false } : { saveFailed: true },
+    );
   } finally {
     skipPersistence = false;
   }

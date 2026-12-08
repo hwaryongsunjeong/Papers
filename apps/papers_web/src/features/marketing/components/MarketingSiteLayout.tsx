@@ -1,5 +1,5 @@
 'use client';
-import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 
 import Image from 'next/image';
 import { logoMark } from '@/components/common/papersLogo';
@@ -8,17 +8,19 @@ import Link from 'next/link';
 
 import { ArrowUpRight, CircleHelp } from 'lucide-react';
 
-
 import type { MarketingShellState } from '../hooks/useMarketingShellState';
 export function MarketingSiteLayout(model: MarketingShellState) {
- const { children, root, path, guide } = model;
- return (
-<div className={marketingClassNames("marketingSite")} ref={root}>
-      <a className={marketingClassNames("marketingSkip")} href="#public-content">
+  const { children, root, path, guide } = model;
+  return (
+    <div className={marketingClassNames('marketingSite')} ref={root}>
+      <a
+        className={marketingClassNames('marketingSkip')}
+        href="#public-content"
+      >
         본문으로 건너뛰기
       </a>
-      <header className={marketingClassNames("marketingHeader")}>
-        <Link href="/" className={marketingClassNames("marketingBrand")}>
+      <header className={marketingClassNames('marketingHeader')}>
+        <Link href="/" className={marketingClassNames('marketingBrand')}>
           <Image {...logoMark} alt="" />
           Papers<span>®</span>
         </Link>
@@ -37,17 +39,20 @@ export function MarketingSiteLayout(model: MarketingShellState) {
             </Link>
           ))}
         </nav>
-        <div className={marketingClassNames("marketingNavActions")}>
+        <div className={marketingClassNames('marketingNavActions')}>
           <Link href="/login">로그인</Link>
-          <Link className={marketingClassNames("marketButton small")} href="/signup">
+          <Link
+            className={marketingClassNames('marketButton small')}
+            href="/signup"
+          >
             시작하기 <ArrowUpRight size={15} />
           </Link>
         </div>
       </header>
       <main id="public-content">{children}</main>
-      <footer className={marketingClassNames("marketingFooter")}>
+      <footer className={marketingClassNames('marketingFooter')}>
         <div>
-          <Link href="/" className={marketingClassNames("marketingBrand")}>
+          <Link href="/" className={marketingClassNames('marketingBrand')}>
             <Image {...logoMark} alt="" />
             Papers
           </Link>
@@ -72,9 +77,12 @@ export function MarketingSiteLayout(model: MarketingShellState) {
           <Link href="/privacy">개인정보 처리방침</Link>
         </div>
       </footer>
-      <button className={marketingClassNames("publicGuideButton")} onClick={guide}>
+      <button
+        className={marketingClassNames('publicGuideButton')}
+        onClick={guide}
+      >
         <CircleHelp size={18} /> 알아보기
       </button>
     </div>
- );
+  );
 }

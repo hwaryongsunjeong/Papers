@@ -1,4 +1,7 @@
-import { normalizeTemplates, type CustomTemplate } from '@/features/catalog/utils/customTemplates';
+import {
+  normalizeTemplates,
+  type CustomTemplate,
+} from '@/features/catalog/utils/customTemplates';
 
 export function customTemplateSearchEntries(
   spaces: readonly string[],

@@ -5,7 +5,10 @@ import { useProduct } from '@/providers/ProductProvider';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/features/auth/api/session';
 
-import type { Profile, SpaceSettings } from '@/features/account/utils/settingsModel';
+import type {
+  Profile,
+  SpaceSettings,
+} from '@/features/account/utils/settingsModel';
 import Link from 'next/link';
 import { type Account as AccountData } from '@/lib/api/client';
 import { Account } from '@/features/account/components/Account';
@@ -69,9 +72,6 @@ function SettingsLoader({
   initialTab?: string;
 }) {
   const product = useProduct();
-  const path = spaceId
-    ? '/spaces/' + spaceId + '/settings'
-    : '/account/profile';
   const query = useQuery(settingsOptions(account.user!.id, spaceId));
   if (!query.data)
     return (

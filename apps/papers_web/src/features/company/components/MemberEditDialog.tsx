@@ -1,8 +1,22 @@
 'use client';
 import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { Button, Input, Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui';
-import { readMemberForm, type MemberForm, type Option, type Person, type RosterMode } from '@/features/company/schemas/roster';
+import {
+  Button,
+  Input,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from '@/components/ui';
+import {
+  readMemberForm,
+  type MemberForm,
+  type Option,
+  type Person,
+  type RosterMode,
+} from '@/features/company/schemas/roster';
 import { editTitle, type EditAction } from '@/features/company/utils/roster';
 import { CompanyError, companyDialog, companySelect } from './CompanyUi';
 

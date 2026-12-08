@@ -50,7 +50,10 @@ export function useApiMutation<TVariables, TData = unknown>({
   invalidate?: (data: TData, variables: TVariables) => QueryKey[];
   errorToast?: boolean;
   successToast?: string;
-  onSuccess?: (data: TData, variables: TVariables) => void | Promise<void>;
+  onSuccess?: (
+    data: TData,
+    variables: TVariables,
+  ) => unknown | Promise<unknown>;
   onError?: (error: Error, variables: TVariables) => void;
 }) {
   const client = useQueryClient();

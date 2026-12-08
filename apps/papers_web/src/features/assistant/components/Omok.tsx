@@ -1,5 +1,5 @@
 'use client';
-import { assistantClassNames } from "@/features/assistant/components/assistantStyles";
+import { assistantClassNames } from '@/features/assistant/components/assistantStyles';
 
 import { useProduct } from '@/providers/ProductProvider';
 import { ServicePending } from '@/features/workspace/components/ServicePending';
@@ -15,25 +15,25 @@ import { usePreviewOmokState } from '../hooks/usePreviewOmokState';
 import { OmokDraftWorkspace } from './OmokDraftWorkspace';
 import { OmokChatPanel } from './OmokChatPanel';
 export function PreviewOmok(props: Parameters<typeof usePreviewOmokState>[0]) {
- const model = usePreviewOmokState(props);
- const { base, space, saved, last, busy, persist, startDocument } = model;
- return (
+  const model = usePreviewOmokState(props);
+  const { base, space, saved, last, busy, persist, startDocument } = model;
+  return (
     <Workspace title="오목이" space={space}>
-      <div className={assistantClassNames("omokHeader")}>
+      <div className={assistantClassNames('omokHeader')}>
         <Link
-          className={assistantClassNames("omokBack")}
+          className={assistantClassNames('omokBack')}
           href={base + '/board'}
           aria-label="보드로 돌아가기"
         >
           <ChevronLeft size={18} />
         </Link>
-        <div className={assistantClassNames("omokBreadcrumb")}>
+        <div className={assistantClassNames('omokBreadcrumb')}>
           <span>보드</span>
           <span>/</span>
           <strong>오목이와 작성</strong>
         </div>
-        <span className={assistantClassNames("omokDraftBadge")}>작성 중</span>
-        <div className={assistantClassNames("omokHeaderActions")}>
+        <span className={assistantClassNames('omokDraftBadge')}>작성 중</span>
+        <div className={assistantClassNames('omokHeaderActions')}>
           <small role="status">
             {busy
               ? '오목이가 작업하는 중'
@@ -54,7 +54,7 @@ export function PreviewOmok(props: Parameters<typeof usePreviewOmokState>[0]) {
           </Button>
         </div>
       </div>
-      <div className={assistantClassNames("omokLayout")}>
+      <div className={assistantClassNames('omokLayout')}>
         <OmokDraftWorkspace {...model} />
         <OmokChatPanel {...model} />
       </div>

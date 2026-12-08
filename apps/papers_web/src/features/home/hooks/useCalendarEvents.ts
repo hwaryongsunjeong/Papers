@@ -14,7 +14,9 @@ export function useCalendarEvents(sample: boolean) {
   );
   return {
     product,
-    events: product ? calendarEvents(product.events, product.spaces) : localEvents,
+    events: product
+      ? calendarEvents(product.events, product.spaces)
+      : localEvents,
     save,
   };
 }

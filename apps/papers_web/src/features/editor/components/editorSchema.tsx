@@ -1,7 +1,12 @@
+import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 
-import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
-
-import { EditorPanel, EditorColumn, EditorColumns, EditorDecision, EditorStatus } from '@/features/editor/components/EditorBlocks';
+import {
+  EditorPanel,
+  EditorColumn,
+  EditorColumns,
+  EditorDecision,
+  EditorStatus,
+} from '@/features/editor/components/EditorBlocks';
 import { BlockNoteSchema } from '@blocknote/core';
 import { createReactBlockSpec } from '@blocknote/react';
 import { CircleCheck, FileText, Info, TriangleAlert } from 'lucide-react';
@@ -25,39 +30,46 @@ const panel = createReactBlockSpec(
     renderFrame: ({ block, slotRef, editor }) => {
       const { icon: Icon } = panelTones[block.props.tone];
       return (
-        <EditorPanel><div
-          data-tone={block.props.tone} className={marketingClassNames("group relative")}
-        >
-          {editor.isEditable && (
-            <div
-              contentEditable={false}
-              className={"absolute right-0 -top-9 z-20 invisible group-hover:visible group-focus-within:visible"}
-            >
-              <select
-                aria-label="패널 종류"
-                className={"rounded-lg border border-[#E7E7EA] bg-white px-2 py-1 text-xs text-[#18181B] shadow-sm"}
-                value={block.props.tone}
-                onChange={(event) =>
-                  editor.updateBlock(block, {
-                    props: {
-                      tone: event.target.value as typeof block.props.tone,
-                    },
-                  })
+        <EditorPanel>
+          <div
+            data-tone={block.props.tone}
+            className={marketingClassNames('group relative')}
+          >
+            {editor.isEditable && (
+              <div
+                contentEditable={false}
+                className={
+                  'absolute right-0 -top-9 z-20 invisible group-hover:visible group-focus-within:visible'
                 }
               >
-                {Object.entries(panelTones).map(([tone, item]) => (
-                  <option key={tone} value={tone}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          <span contentEditable={false}>
-            <Icon size={18} aria-hidden />
-          </span>
-          <div ref={slotRef} />
-        </div></EditorPanel>
+                <select
+                  aria-label="패널 종류"
+                  className={
+                    'rounded-lg border border-[#E7E7EA] bg-white px-2 py-1 text-xs text-[#18181B] shadow-sm'
+                  }
+                  value={block.props.tone}
+                  onChange={(event) =>
+                    editor.updateBlock(block, {
+                      props: {
+                        tone: event.target.value as typeof block.props.tone,
+                      },
+                    })
+                  }
+                >
+                  {Object.entries(panelTones).map(([tone, item]) => (
+                    <option key={tone} value={tone}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <span contentEditable={false}>
+              <Icon size={18} aria-hidden />
+            </span>
+            <div ref={slotRef} />
+          </div>
+        </EditorPanel>
       );
     },
   },
@@ -72,7 +84,9 @@ const column = createReactBlockSpec(
   },
   {
     renderFrame: ({ slotRef }) => (
-      <EditorColumn><div className={""} ref={slotRef} /></EditorColumn>
+      <EditorColumn>
+        <div className={''} ref={slotRef} />
+      </EditorColumn>
     ),
   },
 );
@@ -88,16 +102,20 @@ const columns = createReactBlockSpec(
   },
   {
     renderFrame: ({ block, editor, slotRef }) => (
-      <div className={marketingClassNames("group relative")}>
+      <div className={marketingClassNames('group relative')}>
         {editor.isEditable && (
           <div
             contentEditable={false}
-            className={"absolute right-0 -top-9 z-20 invisible group-hover:visible group-focus-within:visible"}
+            className={
+              'absolute right-0 -top-9 z-20 invisible group-hover:visible group-focus-within:visible'
+            }
           >
             <select
               aria-label="2단 너비"
               value={block.props.ratio}
-              className={"rounded-lg border border-[#E7E7EA] bg-white px-2 py-1 text-xs text-[#18181B] shadow-sm"}
+              className={
+                'rounded-lg border border-[#E7E7EA] bg-white px-2 py-1 text-xs text-[#18181B] shadow-sm'
+              }
               onChange={(event) =>
                 editor.updateBlock(block, {
                   props: {
@@ -112,10 +130,9 @@ const columns = createReactBlockSpec(
             </select>
           </div>
         )}
-        <EditorColumns><div
-          data-ratio={block.props.ratio} className={""}
-          ref={slotRef}
-        /></EditorColumns>
+        <EditorColumns>
+          <div data-ratio={block.props.ratio} className={''} ref={slotRef} />
+        </EditorColumns>
       </div>
     ),
   },
@@ -124,10 +141,12 @@ const decision = createReactBlockSpec(
   { type: 'pbDecision', content: 'inline', propSchema: {} },
   {
     render: ({ contentRef }) => (
-      <EditorDecision><div className={""}>
-        <span contentEditable={false}>결정</span>
-        <div ref={contentRef} />
-      </div></EditorDecision>
+      <EditorDecision>
+        <div className={''}>
+          <span contentEditable={false}>결정</span>
+          <div ref={contentRef} />
+        </div>
+      </EditorDecision>
     ),
   },
 );
@@ -144,29 +163,31 @@ const status = createReactBlockSpec(
   },
   {
     render: ({ block, editor }) => (
-      <EditorStatus><span
-        className={""}
-        data-status={block.props.value}
-        contentEditable={false}
-      >
-        {editor.isEditable ? (
-          <select
-            aria-label="상태 라벨"
-            value={block.props.value}
-            onChange={(e) =>
-              editor.updateBlock(block, {
-                props: { value: e.target.value as typeof block.props.value },
-              })
-            }
-          >
-            {['진행 중', '검토대기', '완료', '반려'].map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </select>
-        ) : (
-          block.props.value
-        )}
-      </span></EditorStatus>
+      <EditorStatus>
+        <span
+          className={''}
+          data-status={block.props.value}
+          contentEditable={false}
+        >
+          {editor.isEditable ? (
+            <select
+              aria-label="상태 라벨"
+              value={block.props.value}
+              onChange={(e) =>
+                editor.updateBlock(block, {
+                  props: { value: e.target.value as typeof block.props.value },
+                })
+              }
+            >
+              {['진행 중', '검토대기', '완료', '반려'].map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+          ) : (
+            block.props.value
+          )}
+        </span>
+      </EditorStatus>
     ),
   },
 );

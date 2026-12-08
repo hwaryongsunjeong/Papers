@@ -5,8 +5,12 @@ export function resolveStyles(
   utilityOnly: ReadonlySet<string> = new Set(),
 ) {
   const tokens = (value ?? '').split(/\s+/).filter(Boolean);
-  return [...new Set(tokens.flatMap(name => [
-    ...(utilityOnly.has(name) && name in recipes ? [] : [name]),
-    ...(recipes[name]?.split(/\s+/) ?? []),
-  ]))].join(' ');
+  return [
+    ...new Set(
+      tokens.flatMap((name) => [
+        ...(utilityOnly.has(name) && name in recipes ? [] : [name]),
+        ...(recipes[name]?.split(/\s+/) ?? []),
+      ]),
+    ),
+  ].join(' ');
 }

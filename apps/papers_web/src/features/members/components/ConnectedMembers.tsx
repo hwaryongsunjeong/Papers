@@ -1,5 +1,9 @@
 'use client';
-import { updateMember, membersOptions, type Person } from "@/features/members/api/members";
+import {
+  updateMember,
+  membersOptions,
+  type Person,
+} from '@/features/members/api/members';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApiMutation } from '@/lib/api/use-api-mutation';
@@ -35,10 +39,25 @@ export function ConnectedMembers({
   const query = useQuery(membersOptions(account.user!.id, companyId));
   const client = useQueryClient();
   const mutation = useApiMutation({
-    mutationFn: (input: { id: string; role?: string; status?: string }, csrf) => updateMember(companyId, input.id, { role: input.role, status: input.status }, csrf),
+    mutationFn: (input: { id: string; role?: string; status?: string }, csrf) =>
+      updateMember(
+        companyId,
+        input.id,
+        { role: input.role, status: input.status },
+        csrf,
+      ),
     errorToast: false,
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: apiKey(account.user!.id, 'identity', `/companies/${companyId}/members`) }, { throwOnError: true });
+      await client.invalidateQueries(
+        {
+          queryKey: apiKey(
+            account.user!.id,
+            'identity',
+            `/companies/${companyId}/members`,
+          ),
+        },
+        { throwOnError: true },
+      );
       S(null);
       await onChanged();
     },
@@ -160,10 +179,11 @@ export function ConnectedMembers({
               if (!pending || busy) return;
               E('');
               try {
-                await mutation.mutateAsync({ id: pending.person.id,
-                      ...(pending.role ? { role: pending.role } : {}),
-                      ...(pending.status ? { status: pending.status } : {}),
-                    });
+                await mutation.mutateAsync({
+                  id: pending.person.id,
+                  ...(pending.role ? { role: pending.role } : {}),
+                  ...(pending.status ? { status: pending.status } : {}),
+                });
               } catch (e) {
                 E(e instanceof Error ? e.message : '변경하지 못했어요.');
               }

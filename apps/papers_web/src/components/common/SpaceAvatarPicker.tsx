@@ -1,5 +1,5 @@
 'use client';
-import { managementClassNames } from "@/components/common/ManagementStyles";
+import { managementClassNames } from '@/components/common/ManagementStyles';
 
 import Image from 'next/image';
 import { useRef, useState, type ReactNode } from 'react';
@@ -54,47 +54,37 @@ export function SpaceAvatarPicker({
 }) {
   const [source, setSource] = useState('');
   const [error, setError] = useState('');
-  return () => {
-      picture.current = null;
-    };
-  }, [source]);
-  function update(z: number, pos: { x: number; y: number }) {
-    const img = picture.current;
-    if (!img) return;
-    const scale = Math.max(320 / img.width, 320 / img.height) * z;
-    const x = Math.max(
-      -(img.width * scale - 320) / 2,
-      Math.min((img.width * scale - 320) / 2, pos.x),
-    );
-    const y = Math.max(
-      -(img.height * scale - 320) / 2,
-      Math.min((img.height * scale - 320) / 2, pos.y),
-    );
-    setZoom(z);
-    setOffset({ x, y });
-    draw(img, z, { x, y });
-  }
   return (
     // spaceAvatarPicker: management.css·페이지 안내(usePageGuide)가 찾는 이름
-    <div className={managementClassNames("spaceAvatarPicker")}>
+    <div className={managementClassNames('spaceAvatarPicker')}>
       <div className={managementClassNames(upload({ density }))}>
         <div className={managementClassNames(thumbnail({ density }))}>
           {value ? (
             <AvatarImage src={value} alt={label} />
           ) : (
-            fallback || <ImagePlus className={"text-muted-foreground"} />
+            fallback || <ImagePlus className={'text-muted-foreground'} />
           )}
         </div>
-        <div className={"min-w-0 flex-1 max-[401px]:w-full"}>
-          <strong className={"block text-[14px] text-[#27272a]"}>{label}</strong>
-          <p className={"mt-[5px] text-caption leading-[1.6] text-muted-foreground"}>
+        <div className={'min-w-0 flex-1 max-[401px]:w-full'}>
+          <strong className={'block text-[14px] text-[#27272a]'}>
+            {label}
+          </strong>
+          <p
+            className={
+              'mt-[5px] text-caption leading-[1.6] text-muted-foreground'
+            }
+          >
             {description}
           </p>
-          <div className={"mt-3 flex flex-wrap items-center gap-2"}>
-            <label className={"inline-flex min-h-[34px] cursor-pointer items-center justify-center rounded-lg border border-[#d9cbd0] bg-white px-3 py-1.5 text-caption font-semibold text-primary focus-within:outline-2 focus-within:outline-offset-3 focus-within:outline-primary"}>
+          <div className={'mt-3 flex flex-wrap items-center gap-2'}>
+            <label
+              className={
+                'inline-flex min-h-[34px] cursor-pointer items-center justify-center rounded-lg border border-[#d9cbd0] bg-white px-3 py-1.5 text-caption font-semibold text-primary focus-within:outline-2 focus-within:outline-offset-3 focus-within:outline-primary'
+              }
+            >
               {value ? '이미지 변경' : '이미지 업로드'}
               <input
-                className={"sr-only"}
+                className={'sr-only'}
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 onChange={(e) => {
@@ -133,17 +123,27 @@ export function SpaceAvatarPicker({
             )}
           </div>
           <small
-            className={managementClassNames(cn(
-              'mt-2 block leading-[1.6] text-muted-foreground',
-              density === 'compact' ? 'text-[11px]' : 'text-[10px]',
-            ))}
+            className={managementClassNames(
+              cn(
+                'mt-2 block leading-[1.6] text-muted-foreground',
+                density === 'compact' ? 'text-[11px]' : 'text-[10px]',
+              ),
+            )}
           >
             PNG, JPG, WebP · 최대 10MB · 업로드 후 자르기
           </small>
         </div>
       </div>
       {error && <p role="alert">{error}</p>}
-      {source && <ImageCropDialog key={source} source={source} title={title} onClose={() => setSource('')} onApply={onChange} />}
+      {source && (
+        <ImageCropDialog
+          key={source}
+          source={source}
+          title={title}
+          onClose={() => setSource('')}
+          onApply={onChange}
+        />
+      )}
     </div>
   );
 }
@@ -160,7 +160,7 @@ function AvatarImage({ src, alt }: { src: string; alt: string }) {
       height={320}
       src={src}
       alt={alt}
-      className={"size-full object-cover"}
+      className={'size-full object-cover'}
     />
   );
 }

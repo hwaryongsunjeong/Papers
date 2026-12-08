@@ -9,8 +9,8 @@ import { Button } from '@/components/ui';
 import { useSpaceCreateState } from '../hooks/useSpaceCreateState';
 import { SpaceCreateForm } from './SpaceCreateForm';
 export function SpaceCreate(props: Parameters<typeof useSpaceCreateState>[0]) {
- const model = useSpaceCreateState(props);
- const { first, preview, account } = model;
+  const model = useSpaceCreateState(props);
+  const { first, preview, account } = model;
   if (
     !preview &&
     account?.user &&
@@ -47,8 +47,8 @@ export function SpaceCreate(props: Parameters<typeof useSpaceCreateState>[0]) {
       </Onboarding>
     );
   }
-  
- return (
+
+  return (
     <Onboarding
       caption={
         <>

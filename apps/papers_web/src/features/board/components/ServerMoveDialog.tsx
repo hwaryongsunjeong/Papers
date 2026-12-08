@@ -1,5 +1,5 @@
 'use client';
-import { managementClassNames } from "@/components/common/ManagementStyles";
+import { managementClassNames } from '@/components/common/ManagementStyles';
 
 import { WorkspaceField } from '@/features/workspace/components/WorkspacePrimitives';
 
@@ -46,46 +46,50 @@ export function ServerMoveDialog({
         if (!open && !busy) close();
       }}
     >
-      <p className={"break-words"}>{doc.title || '제목 없음'}</p>
+      <p className={'break-words'}>{doc.title || '제목 없음'}</p>
       <form
-        className={"grid gap-4"}
+        className={'grid gap-4'}
         onSubmit={(event) => {
           event.preventDefault();
           submit();
         }}
       >
         {review && (
-          <WorkspaceField><label className={managementClassNames("field")}>
-            리뷰어
-            <select
-              required
-              disabled={busy}
-              value={reviewer}
-              onChange={(e) => setReviewer(e.target.value)}
-            >
-              <option value="">팀장을 선택해 주세요</option>
-              {reviewers.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          </label></WorkspaceField>
+          <WorkspaceField>
+            <label className={managementClassNames('field')}>
+              리뷰어
+              <select
+                required
+                disabled={busy}
+                value={reviewer}
+                onChange={(e) => setReviewer(e.target.value)}
+              >
+                <option value="">팀장을 선택해 주세요</option>
+                {reviewers.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </WorkspaceField>
         )}
         {target === '반려' && (
-          <WorkspaceField><label className={managementClassNames("field")}>
-            반려 사유
-            <textarea
-              required
-              maxLength={4000}
-              disabled={busy}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </label></WorkspaceField>
+          <WorkspaceField>
+            <label className={managementClassNames('field')}>
+              반려 사유
+              <textarea
+                required
+                maxLength={4000}
+                disabled={busy}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </label>
+          </WorkspaceField>
         )}
         {error && <p role="alert">{error}</p>}
-        <div className={"flex justify-end gap-2"}>
+        <div className={'flex justify-end gap-2'}>
           <Button
             type="button"
             variant="outline"

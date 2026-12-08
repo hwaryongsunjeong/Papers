@@ -1,9 +1,9 @@
 'use client';
-import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 
-import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
 
-import { managementClassNames } from "@/components/common/ManagementStyles";
+import { managementClassNames } from '@/components/common/ManagementStyles';
 
 import { WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
 
@@ -23,11 +23,37 @@ import { MemberOrganizationChart } from './MemberOrganizationChart';
 import { MemberRosterTable } from './MemberRosterTable';
 import { MemberRoleDialog } from './MemberRoleDialog';
 export function Members(props: Parameters<typeof useMembersState>[0]) {
- const model = useMembersState(props);
- const { base, space, product, busy, companyPolicy, admin, managedCompany, members, removed, changeServer, view, setView, changeMembership, roleFilter, setRoleFilter, q, Q, msg, M, roleError, dialogOpen, setDialogOpen, removing, setRemoving, roster } = model;
- return (
+  const model = useMembersState(props);
+  const {
+    base,
+    space,
+    product,
+    busy,
+    companyPolicy,
+    admin,
+    managedCompany,
+    members,
+    removed,
+    changeServer,
+    view,
+    setView,
+    changeMembership,
+    roleFilter,
+    setRoleFilter,
+    q,
+    Q,
+    msg,
+    M,
+    roleError,
+    dialogOpen,
+    setDialogOpen,
+    removing,
+    setRemoving,
+    roster,
+  } = model;
+  return (
     <Workspace title="구성원" space={space}>
-      <p className={managementClassNames("memberSubtitle")}>
+      <p className={managementClassNames('memberSubtitle')}>
         {product
           ? (product.account.companies?.find(
               (c) => c.id === product.space?.companyId,
@@ -40,8 +66,8 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
           </span>
         )}
       </p>
-      <div className={managementClassNames("memberToolbar")}>
-        <label className={managementClassNames("memberSearch")}>
+      <div className={managementClassNames('memberToolbar')}>
+        <label className={managementClassNames('memberSearch')}>
           <Search size={17} />
           <input
             aria-label="구성원 검색"
@@ -73,7 +99,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
           초대하기
         </Button>
       </div>
-      <div className={managementClassNames("memberFilterBar")}>
+      <div className={managementClassNames('memberFilterBar')}>
         <Tabs
           items={roles}
           value={roleFilter}
@@ -81,7 +107,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
           label={(role) => (
             <>
               {role}
-              <span className={managementClassNames("memberFilterCount")}>
+              <span className={managementClassNames('memberFilterCount')}>
                 {role === '전체'
                   ? roster.length
                   : roster.filter((m) => m.role === role).length}
@@ -90,7 +116,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
           )}
         />
         <div
-          className={managementClassNames("memberViewSwitch")}
+          className={managementClassNames('memberViewSwitch')}
           role="group"
           aria-label="구성원 보기 방식"
         >
@@ -114,12 +140,10 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
           </Button>
         </div>
       </div>
-      {view === 'chart' && (
-        <MemberOrganizationChart {...model} />
-      )}
+      {view === 'chart' && <MemberOrganizationChart {...model} />}
       <MemberRosterTable {...model} />
       {msg && (
-        <p role="status" className={managementClassNames("managementToast")}>
+        <p role="status" className={managementClassNames('managementToast')}>
           {msg}
         </p>
       )}
@@ -147,40 +171,48 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
             : '구성원 목록에는 그대로 남고 부서 접근이 중지됩니다. 30일 이내에 다시 활성화할 수 있어요.'}
         </p>
         {roleError && <p role="alert">{roleError}</p>}
-        <WorkspaceActions><div className={marketingClassNames(catalogClassNames(managementClassNames("actions")))}>
-          <Button
-            disabled={busy}
-            variant="outline"
-            onClick={() => setRemoving(null)}
+        <WorkspaceActions>
+          <div
+            className={marketingClassNames(
+              catalogClassNames(managementClassNames('actions')),
+            )}
           >
-            취소
-          </Button>
-          <Button
-            disabled={busy}
-            onClick={async () => {
-              if (product && removing) {
-                if (await changeServer(removing, { status: 'disabled' }))
+            <Button
+              disabled={busy}
+              variant="outline"
+              onClick={() => setRemoving(null)}
+            >
+              취소
+            </Button>
+            <Button
+              disabled={busy}
+              onClick={async () => {
+                if (product && removing) {
+                  if (await changeServer(removing, { status: 'disabled' }))
+                    setRemoving(null);
+                  return;
+                }
+                if (
+                  removing &&
+                  changeMembership(
+                    members.filter((m) => m.email !== removing.email),
+                    [
+                      ...removed.filter(
+                        (e) => e.member.email !== removing.email,
+                      ),
+                      { member: removing, removedAt: Date.now() },
+                    ],
+                  )
+                ) {
                   setRemoving(null);
-                return;
-              }
-              if (
-                removing &&
-                changeMembership(
-                  members.filter((m) => m.email !== removing.email),
-                  [
-                    ...removed.filter((e) => e.member.email !== removing.email),
-                    { member: removing, removedAt: Date.now() },
-                  ],
-                )
-              ) {
-                setRemoving(null);
-                M('비활성화했어요. 목록에서 다시 활성화할 수 있어요.');
-              }
-            }}
-          >
-            비활성화
-          </Button>
-        </div></WorkspaceActions>
+                  M('비활성화했어요. 목록에서 다시 활성화할 수 있어요.');
+                }
+              }}
+            >
+              비활성화
+            </Button>
+          </div>
+        </WorkspaceActions>
       </WorkspaceDialog>
     </Workspace>
   );

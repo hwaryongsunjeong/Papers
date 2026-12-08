@@ -1,29 +1,53 @@
 'use client';
-import { authClassNames } from "@/features/auth/components/authStyles";
+import { authClassNames } from '@/features/auth/components/authStyles';
 
 import { Motion } from '@/components/common/Motion';
 
-import { Button, Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui';
 
 import type { AdministratorSetupFormState } from '../hooks/useAdministratorSetupFormState';
-export function AdministratorSetupConfirmDialog(model: AdministratorSetupFormState) {
- const { setEmail, setEditingInvite, setError, setLink, setNotice, confirm, setConfirm, cancelButton, focusRequested, dialogCancelled, finished, focusStage, createInvitation } = model;
- return (
-<Dialog
-        open={!!confirm && !finished}
-        onOpenChange={(open) => {
-          if (!open) setConfirm(null);
-        }}
-      >
-        <Motion preset="stage" enabled={!!confirm && !finished}><DialogContent
-          className={authClassNames("administratorConfirm")}
+export function AdministratorSetupConfirmDialog(
+  model: AdministratorSetupFormState,
+) {
+  const {
+    setEmail,
+    setEditingInvite,
+    setError,
+    setLink,
+    setNotice,
+    confirm,
+    setConfirm,
+    cancelButton,
+    focusRequestedRef,
+    dialogCancelledRef,
+    finished,
+    focusStage,
+    createInvitation,
+  } = model;
+  return (
+    <Dialog
+      open={!!confirm && !finished}
+      onOpenChange={(open) => {
+        if (!open) setConfirm(null);
+      }}
+    >
+      <Motion preset="stage" enabled={!!confirm && !finished}>
+        <DialogContent
+          className={authClassNames('administratorConfirm')}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             cancelButton.current?.focus();
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
-            focusStage(dialogCancelled.current);
+            focusStage(dialogCancelledRef.current);
           }}
         >
           <DialogTitle>
@@ -48,8 +72,8 @@ export function AdministratorSetupConfirmDialog(model: AdministratorSetupFormSta
               onClick={() => {
                 if (confirm === 'replace') void createInvitation(true);
                 else {
-                  focusRequested.current = true;
-                  dialogCancelled.current = false;
+                  focusRequestedRef.current = true;
+                  dialogCancelledRef.current = false;
                   setConfirm(null);
                   setLink('');
                   setEmail('');
@@ -62,7 +86,8 @@ export function AdministratorSetupConfirmDialog(model: AdministratorSetupFormSta
               {confirm === 'replace' ? '새 링크 만들기' : '다음 초대'}
             </Button>
           </DialogFooter>
-        </DialogContent></Motion>
-      </Dialog>
- );
+        </DialogContent>
+      </Motion>
+    </Dialog>
+  );
 }

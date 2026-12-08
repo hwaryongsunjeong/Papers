@@ -1,8 +1,8 @@
 'use client';
-import { updateMember } from "@/features/members/api/members";
+import { updateMember } from '@/features/members/api/members';
 import { useApiMutation } from '@/lib/api/use-api-mutation';
 import { sessionKey } from '@/lib/api/query-client';
-import { managementClassNames } from "@/components/common/ManagementStyles";
+import { managementClassNames } from '@/components/common/ManagementStyles';
 
 import { writeRawMany } from '@/store/preview-store';
 import { useProduct, roleLabel } from '@/providers/ProductProvider';
@@ -10,7 +10,13 @@ import { useProduct, roleLabel } from '@/providers/ProductProvider';
 import { useSession } from '@/features/auth/api/session';
 import { useEffect, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui';
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui';
 
 import { useStored } from '@/features/workspace/hooks/useStored';
 
@@ -28,7 +34,10 @@ export function useMembersState({
   const session = useSession(false);
   const mutation = useApiMutation({
     mutationFn: (action: () => Promise<unknown>) => action(),
-    invalidate: () => [sessionKey, ...(product?.account.user ? [['private', product.account.user.id]] : [])],
+    invalidate: () => [
+      sessionKey,
+      ...(product?.account.user ? [['private', product.account.user.id]] : []),
+    ],
     errorToast: false,
   });
   const busy = mutation.isPending;
@@ -74,7 +83,14 @@ export function useMembersState({
     if (!target) return false;
     setRoleError('');
     try {
-      await mutation.mutateAsync(() => updateMember(product.space.companyId, target.id, body, product.account.csrfToken));
+      await mutation.mutateAsync(() =>
+        updateMember(
+          product.space!.companyId,
+          target.id,
+          body,
+          product.account.csrfToken,
+        ),
+      );
       return true;
     } catch (e) {
       setRoleError(e instanceof Error ? e.message : '변경하지 못했어요.');
@@ -146,7 +162,12 @@ export function useMembersState({
   function memberActions(m: (typeof seed)[number]) {
     const archived = inactive(m.email);
     if (!admin || managedCompany || (!product && m.role === '임원'))
-      return <span className={managementClassNames("memberActionSpace")} aria-hidden />;
+      return (
+        <span
+          className={managementClassNames('memberActionSpace')}
+          aria-hidden
+        />
+      );
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -154,7 +175,7 @@ export function useMembersState({
             disabled={busy}
             size="icon"
             variant="ghost"
-            className={managementClassNames("memberMore")}
+            className={managementClassNames('memberMore')}
             aria-label={m.name + ' 관리'}
           >
             <MoreHorizontal size={18} />
@@ -207,7 +228,47 @@ export function useMembersState({
         .includes(q.trim().toLocaleLowerCase()) &&
       (roleFilter === '전체' || m.role === roleFilter),
   );
-  
- return { base, space, invite, product, session, busy, companyPolicy, admin, managedCompany, localMembers, setMembers, localRemoved, members, removed, changeServer, now, setNow, view, setView, changeMembership, roleFilter, setRoleFilter, q, Q, msg, M, roleChange, setRoleChange, roleError, setRoleError, dialogOpen, setDialogOpen, removing, setRemoving, inactive, roster, restore, memberActions, filtered };
+
+  return {
+    base,
+    space,
+    invite,
+    product,
+    session,
+    busy,
+    companyPolicy,
+    admin,
+    managedCompany,
+    localMembers,
+    setMembers,
+    localRemoved,
+    members,
+    removed,
+    changeServer,
+    now,
+    setNow,
+    view,
+    setView,
+    changeMembership,
+    roleFilter,
+    setRoleFilter,
+    q,
+    Q,
+    msg,
+    M,
+    roleChange,
+    setRoleChange,
+    roleError,
+    setRoleError,
+    dialogOpen,
+    setDialogOpen,
+    removing,
+    setRemoving,
+    inactive,
+    roster,
+    restore,
+    memberActions,
+    filtered,
+  };
 }
 export type MembersState = ReturnType<typeof useMembersState>;

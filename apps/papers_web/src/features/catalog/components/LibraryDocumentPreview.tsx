@@ -1,5 +1,4 @@
-
-import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
 import { useEffect, useRef, useState } from 'react';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
 import type { TemplateContent } from '@/features/catalog/utils/customTemplates';
@@ -25,8 +24,11 @@ export function LibraryDocumentPreview({
     return () => observer.disconnect();
   }, []);
   return (
-    <div className={catalogClassNames("libraryDocumentViewport")} ref={host}>
-      <div className={catalogClassNames("libraryPaper documentCanvas")} style={{ zoom: scale }}>
+    <div className={catalogClassNames('libraryDocumentViewport')} ref={host}>
+      <div
+        className={catalogClassNames('libraryPaper documentCanvas')}
+        style={{ zoom: scale }}
+      >
         <h3>{name}</h3>
         <DynamicEditor
           key={name}

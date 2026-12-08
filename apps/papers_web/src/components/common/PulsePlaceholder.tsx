@@ -7,7 +7,14 @@ export function PulsePlaceholder() {
   useLayoutEffect(() => {
     const media = gsap.matchMedia();
     media.add(motionOk, () => {
-      if (element.current) gsap.to(element.current, { opacity: 0.45, duration: 0.75, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+      if (element.current)
+        gsap.to(element.current, {
+          opacity: 0.45,
+          duration: 0.75,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+        });
     });
     return () => media.revert();
   }, []);

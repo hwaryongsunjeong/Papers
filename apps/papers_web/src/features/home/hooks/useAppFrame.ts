@@ -34,14 +34,22 @@ export function useAppFrame({
   const product = useProduct();
   const session = useSession(false);
   const router = useRouter();
-  const logoutMutation = useApiMutation({ mutationFn: async (_: void, csrf) => { await requestLogout(csrf); await session.refresh(); }, errorToast: false });
+  const logoutMutation = useApiMutation({
+    mutationFn: async (_: void, csrf) => {
+      await requestLogout(csrf);
+      await session.refresh();
+    },
+    errorToast: false,
+  });
   const logoutError = logoutMutation.error?.message ?? '';
   async function logout() {
     if (!product || logoutMutation.isPending) return;
     try {
       await logoutMutation.mutateAsync();
       router.push('/');
-    } catch { /* The mutation keeps the request error visible in the shell. */ }
+    } catch {
+      /* The mutation keeps the request error visible in the shell. */
+    }
   }
   const path = usePathname();
   const { identity } = usePreviewIdentity();
@@ -99,6 +107,31 @@ export function useAppFrame({
   }, [path]);
   const isActive = (href: string) =>
     href === '/' ? home : path === href || path.startsWith(href + '/');
- return { children, product, session, router, logoutError, logout, path, identity, items, home, sample, base, searchLink, narrow, preferredCompact, setPreferredCompact, compact, opened, setOpened, mobileMenu, setMobileMenu, profile, main, isActive };
+  return {
+    children,
+    product,
+    session,
+    router,
+    logoutError,
+    logout,
+    path,
+    identity,
+    items,
+    home,
+    sample,
+    base,
+    searchLink,
+    narrow,
+    preferredCompact,
+    setPreferredCompact,
+    compact,
+    opened,
+    setOpened,
+    mobileMenu,
+    setMobileMenu,
+    profile,
+    main,
+    isActive,
+  };
 }
 export type AppFrameState = ReturnType<typeof useAppFrame>;

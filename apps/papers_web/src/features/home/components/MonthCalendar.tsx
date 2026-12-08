@@ -1,11 +1,15 @@
 'use client';
 import { useCalendarEvents } from '@/features/home/hooks/useCalendarEvents';
-import { homeClassNames } from "@/features/home/components/homeStyles";
+import { homeClassNames } from '@/features/home/components/homeStyles';
 
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { dateKey, eventKinds, monthDays } from '@/features/home/utils/calendarData';
+import {
+  dateKey,
+  eventKinds,
+  monthDays,
+} from '@/features/home/utils/calendarData';
 
 export function MonthCalendar({ sample = false }: { sample?: boolean }) {
   const [month, setMonth] = useState(() =>
@@ -15,7 +19,7 @@ export function MonthCalendar({ sample = false }: { sample?: boolean }) {
 
   const today = sample ? '2026-12-02' : dateKey(new Date());
   return (
-    <section className={homeClassNames("homeMonth")}>
+    <section className={homeClassNames('homeMonth')}>
       <header>
         <button
           aria-label="이전 달"
@@ -37,12 +41,12 @@ export function MonthCalendar({ sample = false }: { sample?: boolean }) {
           <ChevronRight size={16} />
         </button>
       </header>
-      <div className={homeClassNames("monthWeekdays")}>
+      <div className={homeClassNames('monthWeekdays')}>
         {['일', '월', '화', '수', '목', '금', '토'].map((d) => (
           <span key={d}>{d}</span>
         ))}
       </div>
-      <div className={homeClassNames("monthDays")}>
+      <div className={homeClassNames('monthDays')}>
         {monthDays(month).map((d) => (
           <Link
             key={dateKey(d)}

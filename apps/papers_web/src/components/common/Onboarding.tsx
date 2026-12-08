@@ -1,6 +1,5 @@
 'use client';
-import { authClassNames } from "@/features/auth/components/authStyles";
-
+import { authClassNames } from '@/features/auth/components/authStyles';
 
 import type { MouseEventHandler, ReactNode } from 'react';
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
@@ -28,7 +27,7 @@ export function Onboarding({
 }) {
   return (
     <Layout>
-      <Panel className={authClassNames("onboardingArt")}>
+      <Panel className={authClassNames('onboardingArt')}>
         <h2>{caption}</h2>
         <p>{detail}</p>
       </Panel>

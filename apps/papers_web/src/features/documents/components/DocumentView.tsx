@@ -1,6 +1,12 @@
 'use client';
 
-import { DocumentReadLayout, DocumentReadStage, DocumentReadPaper, DocumentTypeBadge, DocumentToast } from './DocumentReadLayout';
+import {
+  DocumentReadLayout,
+  DocumentReadStage,
+  DocumentReadPaper,
+  DocumentTypeBadge,
+  DocumentToast,
+} from './DocumentReadLayout';
 import { Workspace } from '@/features/workspace/components/UI';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
 import { DocumentComments } from '@/features/documents/components/DocumentComments';
@@ -28,7 +34,7 @@ export function DocumentView(props: Parameters<typeof useDocumentView>[0]) {
     backRef,
     rejectRef,
     approveRef,
-    lastAction,
+    lastActionRef,
     documentType,
     sections,
     close,
@@ -41,7 +47,8 @@ export function DocumentView(props: Parameters<typeof useDocumentView>[0]) {
         <DocumentReadStage className="documentStage">
           <DocumentReadPaper
             className="paper"
-            data-document-paper="read" aria-labelledby={titleId}
+            data-document-paper="read"
+            aria-labelledby={titleId}
             data-sample={sample}
             data-annotations={sample && !doc.sections?.length}
           >
@@ -65,11 +72,7 @@ export function DocumentView(props: Parameters<typeof useDocumentView>[0]) {
           save={(comments) => setDoc((current) => ({ ...current, comments }))}
         />
       </DocumentReadLayout>
-      {message && (
-        <DocumentToast role="status">
-          {message}
-        </DocumentToast>
-      )}
+      {message && <DocumentToast role="status">{message}</DocumentToast>}
       <DocumentReviewDialog
         state={dialog}
         doc={doc}
@@ -86,7 +89,7 @@ export function DocumentView(props: Parameters<typeof useDocumentView>[0]) {
         onApprove={() => commit('확정')}
         restoreFocus={() => {
           const source =
-            lastAction.current === 'reject'
+            lastActionRef.current === 'reject'
               ? rejectRef.current
               : approveRef.current;
           if (source && !source.disabled) source.focus({ preventScroll: true });

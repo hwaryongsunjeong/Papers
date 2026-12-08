@@ -3,7 +3,10 @@ export { previewFolders } from '../__fixtures__/previewFolders';
 import { useProduct, statusLabel } from '@/providers/ProductProvider';
 import { useSyncExternalStore } from 'react';
 import { readSpaces, colors } from '@/features/spaces/utils/spacePreview';
-import { readBoardDocuments, type BoardDocument } from '@/features/documents/utils/documentCatalog';
+import {
+  readBoardDocuments,
+  type BoardDocument,
+} from '@/features/documents/utils/documentCatalog';
 import { subscribe } from '@/features/workspace/hooks/useStored';
 export type HomeSpace = {
   id: string;

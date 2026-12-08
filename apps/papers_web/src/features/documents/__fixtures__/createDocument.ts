@@ -1,8 +1,22 @@
 import { findTemplate } from '@/features/catalog/utils/templateCatalog';
-import { blockContent, documentContent, legacyBlocks } from '@/features/editor/utils/editorContent';
-import { customTemplate, libraryContent, type CustomTemplate } from '@/features/catalog/utils/customTemplates';
+import {
+  blockContent,
+  documentContent,
+  legacyBlocks,
+} from '@/features/editor/utils/editorContent';
+import {
+  customTemplate,
+  libraryContent,
+  type CustomTemplate,
+} from '@/features/catalog/utils/customTemplates';
 import { seedDocuments } from '@/features/documents/utils/documentCatalog';
-import { deliveredDocs, defaultBody, documentBodies, improvementComments, load } from '@/features/workspace/__fixtures__/fixtures';
+import {
+  deliveredDocs,
+  defaultBody,
+  documentBodies,
+  improvementComments,
+  load,
+} from '@/features/workspace/__fixtures__/fixtures';
 import type { Doc } from '../utils/document';
 export function createDocument(
   space: string,
@@ -92,4 +106,3 @@ Steam 추천 비율이 82%로 지난주보다 4%p 떨어졌다. ‘최적화’�
   };
   return initial;
 }
-

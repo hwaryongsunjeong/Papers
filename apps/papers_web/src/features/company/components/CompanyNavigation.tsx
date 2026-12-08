@@ -1,5 +1,5 @@
 'use client';
-import { homeClassNames } from "@/features/home/components/homeStyles";
+import { homeClassNames } from '@/features/home/components/homeStyles';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -18,7 +18,7 @@ export function CompanyNavigation() {
           <div key={c.id}>
             {!!c.isOwner && (
               <Link
-                className={homeClassNames("navitem")}
+                className={homeClassNames('navitem')}
                 aria-label={c.name + ' 관리자 관리'}
                 aria-current={
                   path === `/companies/${c.id}/administrators`
@@ -28,14 +28,14 @@ export function CompanyNavigation() {
                 href={`/companies/${c.id}/administrators`}
               >
                 <ShieldCheck size={18} />
-                <span className={homeClassNames("wide")}>
+                <span className={homeClassNames('wide')}>
                   {companies.length > 1 ? c.name + ' · 관리자' : '관리자 관리'}
                 </span>
               </Link>
             )}
             {!!c.isAdministrator && (
               <Link
-                className={homeClassNames("navitem")}
+                className={homeClassNames('navitem')}
                 aria-label={c.name + ' 사원 관리'}
                 aria-current={
                   path === `/companies/${c.id}/employees` ? 'page' : undefined
@@ -43,7 +43,7 @@ export function CompanyNavigation() {
                 href={`/companies/${c.id}/employees`}
               >
                 <Users size={18} />
-                <span className={homeClassNames("wide")}>
+                <span className={homeClassNames('wide')}>
                   {companies.length > 1 ? c.name + ' · 사원' : '사원 관리'}
                 </span>
               </Link>
@@ -52,12 +52,12 @@ export function CompanyNavigation() {
         ))}
       {product.account.canCreateCompany !== false && (
         <Link
-          className={homeClassNames("navitem")}
+          className={homeClassNames('navitem')}
           href="/onboarding/company"
           aria-label="회사 만들기"
         >
           <Building2 size={18} />
-          <span className={homeClassNames("wide")}>회사 만들기</span>
+          <span className={homeClassNames('wide')}>회사 만들기</span>
         </Link>
       )}
     </>

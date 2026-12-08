@@ -1,11 +1,11 @@
 'use client';
 import { useMutation } from '@tanstack/react-query';
-import { createSpace } from "@/features/spaces/api/spaces";
-import { saveSpaceSettings } from "@/features/account/api/settings";
+import { createSpace } from '@/features/spaces/api/spaces';
+import { saveSpaceSettings } from '@/features/account/api/settings';
 
-import { spaceColors } from "@/features/account/utils/settingsModel";
+import { spaceColors } from '@/features/account/utils/settingsModel';
 
-import { saveSpace, readSpaces } from "@/features/spaces/utils/spacePreview";
+import { saveSpace, readSpaces } from '@/features/spaces/utils/spacePreview';
 
 import { useRef, useState } from 'react';
 import { useSession } from '@/features/auth/api/session';
@@ -16,7 +16,11 @@ import { type PreviewGame } from '@/features/auth/components/AuthGamePicker';
 
 import { steamId, type Color } from '@/features/spaces/utils/spacePreview';
 export function useSpaceCreateState({ first = false }: { first?: boolean }) {
-  const mutation = useMutation({ mutationFn: (work: () => Promise<void>) => work(), retry: false, gcTime: 0 });
+  const mutation = useMutation({
+    mutationFn: (work: () => Promise<void>) => work(),
+    retry: false,
+    gcTime: 0,
+  });
   const busy = mutation.isPending;
   const router = useRouter();
   const params = useSearchParams();
@@ -43,100 +47,139 @@ export function useSpaceCreateState({ first = false }: { first?: boolean }) {
       ? '목록에서 게임을 선택하거나 Steam 상점 링크를 입력해 주세요.'
       : '';
 
- const spaceCreateFormOnSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-          event.preventDefault();
-          if (submitting.current || !account) return;
-          setSaveError('');
-          if (!account.user && !preview) {
-            setSaveError('로그인한 뒤 스페이스를 만들어 주세요.');
-            return;
-          }
-          if (!name.trim()) {
-            setNameError('스페이스 이름을 입력해 주세요.');
-            (
-              event.currentTarget.elements.namedItem(
-                'space',
-              ) as HTMLInputElement
-            )?.focus();
-            return;
-          }
-          const invalidGame = validateGame();
-          if (invalidGame) {
-            setLinkError(invalidGame);
-            document.getElementById('steam')?.focus();
-            return;
-          }
-          if (
-            !account.user &&
-            readSpaces().some(
-              (space) =>
-                space.name === name.trim() && space.id !== savedId.current,
-            )
-          ) {
-            setNameError('같은 이름의 스페이스가 있어요.');
-            return;
-          }
-          const id = selected?.id ?? steamId(link.trim());
-          const company = account?.companies?.find(
-            (company) =>
-              (company.isAdministrator || company.role === 'admin') &&
-              (!companyChoice || company.id === companyChoice),
-          );
-          if (account.user && !company) {
-            setSaveError('스페이스 생성은 회사 관리자만 할 수 있어요.');
-            return;
-          }
-          submitting.current = true;
-          
-          await mutation.mutateAsync(async () => {
-          try {
-            if (company && !savedId.current) {
-              const created = await createSpace(company.id, {
-                    name: name.trim(),
-                    gameId: id,
-                    color: spaceColors[color],
-                  }, account.csrfToken);
-              savedId.current = created.id;
-            }
-            if (company && savedId.current) {
-              await saveSpaceSettings(savedId.current!, {
-                    name: name.trim(),
-                    gameId: id,
-                    avatar,
-                    color: spaceColors[color],
-                  }, account.csrfToken);
-            }
-            const spaceId =
-              savedId.current ||
-              (first && !readSpaces().length
-                ? 'local'
-                : 'local-' + crypto.randomUUID());
-            saveSpace({
-              name: name.trim(),
-              color,
-              steamAppId: id,
-              avatar,
-              id: spaceId,
-              companyId: company?.id,
-            });
-          } catch (e) {
-            setSaveError(
-              e instanceof Error
-                ? e.message
-                : '스페이스를 저장하지 못했어요. 다시 시도해 주세요.',
+  const spaceCreateFormOnSubmit = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+    if (submitting.current || !account) return;
+    setSaveError('');
+    if (!account.user && !preview) {
+      setSaveError('로그인한 뒤 스페이스를 만들어 주세요.');
+      return;
+    }
+    if (!name.trim()) {
+      setNameError('스페이스 이름을 입력해 주세요.');
+      (
+        event.currentTarget.elements.namedItem('space') as HTMLInputElement
+      )?.focus();
+      return;
+    }
+    const invalidGame = validateGame();
+    if (invalidGame) {
+      setLinkError(invalidGame);
+      document.getElementById('steam')?.focus();
+      return;
+    }
+    if (
+      !account.user &&
+      readSpaces().some(
+        (space) => space.name === name.trim() && space.id !== savedId.current,
+      )
+    ) {
+      setNameError('같은 이름의 스페이스가 있어요.');
+      return;
+    }
+    const id = selected?.id ?? steamId(link.trim());
+    const company = account?.companies?.find(
+      (company) =>
+        (company.isAdministrator || company.role === 'admin') &&
+        (!companyChoice || company.id === companyChoice),
+    );
+    if (account.user && !company) {
+      setSaveError('스페이스 생성은 회사 관리자만 할 수 있어요.');
+      return;
+    }
+    submitting.current = true;
+
+    await mutation
+      .mutateAsync(async () => {
+        try {
+          if (company && !savedId.current) {
+            const created = await createSpace(
+              company.id,
+              {
+                name: name.trim(),
+                gameId: id,
+                color: spaceColors[color],
+              },
+              account.csrfToken,
             );
-            return;
-          } finally {
-            submitting.current = false;
-            
+            savedId.current = created.id;
           }
-          if (account.user) await session.refresh();
-          router.push(
-            '/onboarding/invite' +
-              (savedId.current ? '?space=' + savedId.current : '?preview=1'),
+          if (company && savedId.current) {
+            await saveSpaceSettings(
+              savedId.current!,
+              {
+                name: name.trim(),
+                gameId: id,
+                avatar,
+                color: spaceColors[color],
+              },
+              account.csrfToken,
+            );
+          }
+          const spaceId =
+            savedId.current ||
+            (first && !readSpaces().length
+              ? 'local'
+              : 'local-' + crypto.randomUUID());
+          saveSpace({
+            name: name.trim(),
+            color,
+            steamAppId: id,
+            avatar,
+            id: spaceId,
+            companyId: company?.id,
+          });
+        } catch (e) {
+          setSaveError(
+            e instanceof Error
+              ? e.message
+              : '스페이스를 저장하지 못했어요. 다시 시도해 주세요.',
           );
-          }).finally(() => mutation.reset());
-        };
- return { first, router, params, preview, companyChoice, setCompanyChoice, name, setName, avatar, setAvatar, session, account, accountError, busy, submitting, savedId, link, setLink, color, setColor, linkError, setLinkError, saveError, setSaveError, nameError, setNameError, selected, setSelected, validateGame, spaceCreateFormOnSubmit };
+          return;
+        } finally {
+          submitting.current = false;
+        }
+        if (account.user) await session.refresh();
+        router.push(
+          '/onboarding/invite' +
+            (savedId.current ? '?space=' + savedId.current : '?preview=1'),
+        );
+      })
+      .finally(() => mutation.reset());
+  };
+  return {
+    first,
+    router,
+    params,
+    preview,
+    companyChoice,
+    setCompanyChoice,
+    name,
+    setName,
+    avatar,
+    setAvatar,
+    session,
+    account,
+    accountError,
+    busy,
+    submitting,
+    savedId,
+    link,
+    setLink,
+    color,
+    setColor,
+    linkError,
+    setLinkError,
+    saveError,
+    setSaveError,
+    nameError,
+    setNameError,
+    selected,
+    setSelected,
+    validateGame,
+    spaceCreateFormOnSubmit,
+  };
 }
 export type SpaceCreateState = ReturnType<typeof useSpaceCreateState>;

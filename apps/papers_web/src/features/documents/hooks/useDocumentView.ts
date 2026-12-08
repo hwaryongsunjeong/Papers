@@ -77,7 +77,7 @@ export function useDocumentView({
   const backRef = useRef<HTMLAnchorElement>(null),
     rejectRef = useRef<HTMLButtonElement>(null),
     approveRef = useRef<HTMLButtonElement>(null);
-  const lastAction = useRef<'reject' | 'approve'>('reject');
+  const lastActionRef = useRef<'reject' | 'approve'>('reject');
   const documentType =
     findTemplate(doc.templateId || '')?.kind || fixture?.[3] || '문서';
   const sections = sample ? documentViewSections(doc) : doc.sections;
@@ -107,6 +107,31 @@ export function useDocumentView({
     }
     return true;
   };
-  return { base, space, id, titleId, sample, doc, setDoc, author, reviewer, dialog, setDialog, reason, setReason, error, setError, message, backRef, rejectRef, approveRef, lastAction, documentType, sections, close, commit };
+  return {
+    base,
+    space,
+    id,
+    titleId,
+    sample,
+    doc,
+    setDoc,
+    author,
+    reviewer,
+    dialog,
+    setDialog,
+    reason,
+    setReason,
+    error,
+    setError,
+    message,
+    backRef,
+    rejectRef,
+    approveRef,
+    lastActionRef,
+    documentType,
+    sections,
+    close,
+    commit,
+  };
 }
 export type DocumentViewState = ReturnType<typeof useDocumentView>;

@@ -2,7 +2,11 @@ import { readSession } from './session';
 import { readAdministratorSetup } from '@/features/company/api/invitations';
 import { companyCreatedSchema } from '@/features/company/schemas/invitations';
 import { api, ApiError, type Account } from '@/lib/api/client';
-import { emailStatus, isEmailVerified, type EmailProof } from './emailVerification';
+import {
+  emailStatus,
+  isEmailVerified,
+  type EmailProof,
+} from './emailVerification';
 
 type Signup = {
   name: string;

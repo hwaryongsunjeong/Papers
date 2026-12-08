@@ -1,6 +1,10 @@
 import { api } from '@/lib/api/client';
 import { readSession } from './session';
-import { emailProofSchema, emailRequestSchema, emailVerifySchema } from '../schemas/auth';
+import {
+  emailProofSchema,
+  emailRequestSchema,
+  emailVerifySchema,
+} from '../schemas/auth';
 import type { z } from 'zod';
 export type EmailProof = z.infer<typeof emailProofSchema>;
 export const emailStatus = () =>
@@ -10,7 +14,9 @@ export async function emailAction(action: 'request' | 'verify', body: unknown) {
   return api('identity', '/auth/signup/email/' + action, {
     method: 'POST',
     csrf: account.csrfToken,
-    body: (action === 'request' ? emailRequestSchema : emailVerifySchema).parse(body),
+    body: (action === 'request' ? emailRequestSchema : emailVerifySchema).parse(
+      body,
+    ),
     schema: emailProofSchema,
     timeoutMs: 30000,
   });

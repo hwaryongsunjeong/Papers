@@ -1,6 +1,9 @@
 'use client';
 import type { z } from 'zod';
-import type { preferenceEntrySchema, preferencesSchema } from '@/features/account/schemas/settings';
+import type {
+  preferenceEntrySchema,
+  preferencesSchema,
+} from '@/features/account/schemas/settings';
 import type { eventSchema } from '@/features/home/schemas/calendar';
 import type { notificationSchema } from '@/features/search/schemas/notification';
 import { usePreferencesQueue } from '@/features/account/hooks/usePreferencesQueue';
@@ -10,7 +13,13 @@ import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import { useProductResources } from '@/features/workspace/hooks/useProductResources';
 import { useSession } from '@/features/auth/api/session';
-import { type Account, type Space, type ServerDocument, type Member, type CatalogItem } from '@/lib/api/client';
+import {
+  type Account,
+  type Space,
+  type ServerDocument,
+  type Member,
+  type CatalogItem,
+} from '@/lib/api/client';
 import type { Profile } from '@/features/account/utils/settingsModel';
 import { Button } from '@/components/ui';
 import { Welcome } from '@/features/marketing/components/Welcome';
@@ -84,7 +93,11 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   const account = session.account;
   const user = account?.user;
   const resources = useProductResources(account, path, !preview);
-  const preferencesQueue = usePreferencesQueue(account, resources.preferenceKey, !preview);
+  const preferencesQueue = usePreferencesQueue(
+    account,
+    resources.preferenceKey,
+    !preview,
+  );
   const mutationError = preferencesQueue.error;
   if (preview) return children;
   // Home is the public landing until the session is confirmed as anonymous.

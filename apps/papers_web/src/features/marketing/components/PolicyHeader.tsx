@@ -1,5 +1,5 @@
 'use client';
-import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -8,7 +8,7 @@ import { Brand } from '@/components/common/AuthLayout';
 export function PolicyHeader() {
   const path = usePathname();
   return (
-    <header className={marketingClassNames("policyHeader")}>
+    <header className={marketingClassNames('policyHeader')}>
       <Link href="/" aria-label="Papers 홈">
         <Brand />
       </Link>

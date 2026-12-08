@@ -9,8 +9,17 @@ import { useAppFrame } from '../hooks/useAppFrame';
 import { ShellSidebar } from './ShellSidebar';
 import { ShellMobileMenu } from './ShellMobileMenu';
 export function AppFrameShell(props: Parameters<typeof useAppFrame>[0]) {
- const model = useAppFrame(props);
- const { children, logoutError, home, sample, base, searchLink, compact, main } = model;
+  const model = useAppFrame(props);
+  const {
+    children,
+    logoutError,
+    home,
+    sample,
+    base,
+    searchLink,
+    compact,
+    main,
+  } = model;
   return (
     <>
       <Link

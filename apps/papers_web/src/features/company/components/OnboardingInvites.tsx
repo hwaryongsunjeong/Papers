@@ -109,12 +109,23 @@ export function OnboardingInvites() {
             try {
               if (server) {
                 const sent = await batch.send({
-                  companyId: space!.companyId!, csrf: account!.csrfToken,
-                  emails: list, role: role === '팀장' ? 'leader' : 'member',
-                  spaceIds: [space!.id], completed: invitations.map((invite) => invite.email),
-                  onCreated: (email, token) => setInvitations((current) => [
-                    ...current, { email, url: location.origin + '/invite/' + encodeURIComponent(token) },
-                  ]),
+                  companyId: space!.companyId!,
+                  csrf: account!.csrfToken,
+                  emails: list,
+                  role: role === '팀장' ? 'leader' : 'member',
+                  spaceIds: [space!.id!],
+                  completed: invitations.map((invite) => invite.email),
+                  onCreated: (email, token) =>
+                    setInvitations((current) => [
+                      ...current,
+                      {
+                        email,
+                        url:
+                          location.origin +
+                          '/invite/' +
+                          encodeURIComponent(token),
+                      },
+                    ]),
                 });
                 if (!sent) return;
               } else if (
@@ -132,7 +143,6 @@ export function OnboardingInvites() {
                 (e instanceof Error ? e.message : '초대를 만들지 못했어요.') +
                   ' 완료된 초대는 유지되며 다시 시도하면 남은 대상만 처리해요.',
               );
-
             }
           }}
         >

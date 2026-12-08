@@ -1,5 +1,9 @@
 import { api } from '@/lib/api/client';
-import { commentSchema, commentInputSchema, type Comment } from '../schemas/document';
+import {
+  commentSchema,
+  commentInputSchema,
+  type Comment,
+} from '../schemas/document';
 import { readDocumentComments } from './documents';
 export type { Comment } from '../schemas/document';
 export async function submitComment(

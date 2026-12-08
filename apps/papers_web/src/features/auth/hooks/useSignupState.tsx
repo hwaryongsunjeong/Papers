@@ -4,7 +4,13 @@ import { useSignupDraft } from '@/features/auth/store/signup-draft-store';
 
 import { useSession } from '@/features/auth/api/session';
 
-import { useEffect, useRef, useState, type FormEvent, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  useSyncExternalStore,
+} from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { inviteOptions } from '@/features/company/api/invitations';
@@ -12,7 +18,11 @@ import { inviteOptions } from '@/features/company/api/invitations';
 import { signupErrors } from '../schemas/fields';
 import { registerAndRecover } from '../api/registration';
 import { fields } from '../utils/SignupSupport';
-import { rememberSignupPreview, clearSignupPreview, useSignupPreview } from '@/features/auth/utils/authPreview';
+import {
+  rememberSignupPreview,
+  clearSignupPreview,
+  useSignupPreview,
+} from '@/features/auth/utils/authPreview';
 
 import { useEmailVerification } from '@/features/auth/hooks/useEmailVerification';
 import { subscribe } from '@/features/auth/utils/SignupSupport';
@@ -84,35 +94,86 @@ export function useSignupState() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current || busy || !ready || !verified || !agreements[0] || !agreements[1]) return;
+    if (
+      submitting.current ||
+      busy ||
+      !ready ||
+      !verified ||
+      !agreements[0] ||
+      !agreements[1]
+    )
+      return;
     const invalid = fields.find(([id]) => errors[id]);
     setSeen({ name: true, email: true, password: true, confirm: true });
     if (invalid) {
-      (event.currentTarget.elements.namedItem(invalid[0]) as HTMLInputElement)?.focus();
+      (
+        event.currentTarget.elements.namedItem(invalid[0]) as HTMLInputElement
+      )?.focus();
       return;
     }
     setSaveError('');
     try {
-      rememberSignupPreview({ name: values.name.trim(), email: values.email.trim(), agreements });
+      rememberSignupPreview({
+        name: values.name.trim(),
+        email: values.email.trim(),
+        agreements,
+      });
     } catch {
-      setSaveError('가입 정보를 이어서 표시하지 못했어요. 입력값을 유지했으니 다시 시도해 주세요.');
+      setSaveError(
+        '가입 정보를 이어서 표시하지 못했어요. 입력값을 유지했으니 다시 시도해 주세요.',
+      );
       return;
     }
     submitting.current = true;
     try {
       await registration.mutateAsync({
-        name: values.name.trim(), email: values.email.trim(), password: values.password,
-        ...(token ? { adminInvitationToken: token } : { emailVerificationId: verification.proof!.challengeId! }),
+        name: values.name.trim(),
+        email: values.email.trim(),
+        password: values.password,
+        ...(token
+          ? { adminInvitationToken: token }
+          : { emailVerificationId: verification.proof!.challengeId! }),
         agreements: { terms: '2026-12-03', privacy: '2026-12-03' },
       });
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message + ' 가입이 완료됐다면 로그인해 주세요.' : '가입하지 못했어요.');
+      setSaveError(
+        error instanceof Error
+          ? error.message + ' 가입이 완료됐다면 로그인해 주세요.'
+          : '가입하지 못했어요.',
+      );
     } finally {
       registration.reset();
       submitting.current = false;
     }
   }
-  
- return { ready, router, signup, session, saved, edited, setValues, token, invitation, invite, usable, values, verification, verified, seen, setSeen, editedAgreements, setAgreements, agreements, busy, submit, saveError, setSaveError, clearForm, sendCooldown, errors };
+
+  return {
+    ready,
+    router,
+    signup,
+    session,
+    saved,
+    edited,
+    setValues,
+    token,
+    invitation,
+    invite,
+    usable,
+    values,
+    verification,
+    verified,
+    seen,
+    setSeen,
+    editedAgreements,
+    setAgreements,
+    agreements,
+    busy,
+    submit,
+    saveError,
+    setSaveError,
+    clearForm,
+    sendCooldown,
+    errors,
+  };
 }
 export type SignupState = ReturnType<typeof useSignupState>;

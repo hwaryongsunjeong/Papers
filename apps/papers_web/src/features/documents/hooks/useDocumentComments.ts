@@ -71,43 +71,67 @@ export function useDocumentComments({
     !!selected &&
     !comments.some((c) => c.replyTo === selected.id);
   function submit(event: FormEvent<HTMLFormElement>) {
-          event.preventDefault();
-          if (!text.trim()) return;
-          if (replyTo ? !canReply : !canComment) {
-            setError(
-              replyTo
-                ? '작성자만 댓글당 답글 하나를 남길 수 있어요.'
-                : '리뷰어와 참조자만 코멘트를 남길 수 있어요.',
-            );
-            return;
-          }
-          const next: DocComment = {
-            id: crypto.randomUUID(),
-            author: actor,
-            role: viewer,
-            text: text.trim(),
-            createdAt: new Date().toISOString(),
-            ...(replyTo ? { replyTo } : {}),
-          };
-          if (!save([...comments, next])) {
-            setError(
-              '저장하지 못했어요. 입력한 내용은 유지돼요. 다시 시도해 주세요.',
-            );
-            return;
-          }
-          setText('');
-          setReplyTo('');
-          setError('');
-          requestAnimationFrame(() => {
-            const target = document.getElementById('comment-' + next.id);
-            if (list.current && target) {
-              const offset =
-                target.getBoundingClientRect().top -
-                list.current.getBoundingClientRect().top;
-              list.current.scrollTop += offset - 40;
-            }
-          });
+    event.preventDefault();
+    if (!text.trim()) return;
+    if (replyTo ? !canReply : !canComment) {
+      setError(
+        replyTo
+          ? '작성자만 댓글당 답글 하나를 남길 수 있어요.'
+          : '리뷰어와 참조자만 코멘트를 남길 수 있어요.',
+      );
+      return;
+    }
+    const next: DocComment = {
+      id: crypto.randomUUID(),
+      author: actor,
+      role: viewer,
+      text: text.trim(),
+      createdAt: new Date().toISOString(),
+      ...(replyTo ? { replyTo } : {}),
+    };
+    if (!save([...comments, next])) {
+      setError(
+        '저장하지 못했어요. 입력한 내용은 유지돼요. 다시 시도해 주세요.',
+      );
+      return;
+    }
+    setText('');
+    setReplyTo('');
+    setError('');
+    requestAnimationFrame(() => {
+      const target = document.getElementById('comment-' + next.id);
+      if (list.current && target) {
+        const offset =
+          target.getBoundingClientRect().top -
+          list.current.getBoundingClientRect().top;
+        list.current.scrollTop += offset - 40;
+      }
+    });
   }
-  return { doc, space, id, reviewer, author, save, text, setText, replyTo, setReplyTo, error, setError, viewer, setViewer, input, list, comments, actor, canComment, roots, selected, canReply, submit };
+  return {
+    doc,
+    space,
+    id,
+    reviewer,
+    author,
+    save,
+    text,
+    setText,
+    replyTo,
+    setReplyTo,
+    error,
+    setError,
+    viewer,
+    setViewer,
+    input,
+    list,
+    comments,
+    actor,
+    canComment,
+    roots,
+    selected,
+    canReply,
+    submit,
+  };
 }
 export type DocumentCommentsState = ReturnType<typeof useDocumentComments>;

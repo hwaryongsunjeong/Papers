@@ -1,5 +1,4 @@
-
-import { login } from "@/features/auth/api/auth";
+import { login } from '@/features/auth/api/auth';
 import { useRouter } from 'next/navigation';
 import { type ReactNode } from 'react';
 import Link from 'next/link';
@@ -69,10 +68,13 @@ export function ConnectedAuth({
               router.push('/signup');
               return;
             }
-            await login({
+            await login(
+              {
                 email: data.get('email'),
                 password: data.get('password'),
-              }, csrf);
+              },
+              csrf,
+            );
             await refreshAccount();
           });
         }}

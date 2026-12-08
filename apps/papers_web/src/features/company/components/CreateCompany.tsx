@@ -23,7 +23,10 @@ export function CreateCompany() {
       // 같은 입력으로 다시 보내면 같은 requestId를 써서 회사가 두 번 생기지 않게 한다.
       if (request.current?.body !== body)
         request.current = { body, id: crypto.randomUUID() };
-      return createCompany({ ...JSON.parse(body), requestId: request.current.id }, csrf);
+      return createCompany(
+        { ...JSON.parse(body), requestId: request.current.id },
+        csrf,
+      );
     },
     errorToast: false,
     onSuccess: async (result) => {

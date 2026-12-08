@@ -1,7 +1,11 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, type Account } from '@/lib/api/client';
-import { companySpacesQueryOptions, rosterKey, rosterQueryOptions } from '@/features/company/api/roster';
+import {
+  companySpacesQueryOptions,
+  rosterKey,
+  rosterQueryOptions,
+} from '@/features/company/api/roster';
 import type { RosterMode } from '@/features/company/schemas/roster';
 
 /** 회사 관리 화면의 조회: 권한, 구성원·초대 목록, 이동할 스페이스 후보 */

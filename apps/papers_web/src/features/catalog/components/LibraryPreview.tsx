@@ -1,5 +1,4 @@
-
-import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
 import { FavoriteStar } from '@/components/common/FavoriteStar';
 
 import { WorkspaceChip } from '@/features/workspace/components/WorkspacePrimitives';
@@ -60,13 +59,15 @@ export function LibraryPreview({
   return (
     <aside
       ref={panel}
-      className={catalogClassNames("libraryPreview")}
+      className={catalogClassNames('libraryPreview')}
       aria-label={name + ' 미리보기'}
     >
-      <div className={catalogClassNames("libraryPreviewNav")}>
-        <WorkspaceChip><span className={"chip"} style={{ color, background }}>
-          {label}
-        </span></WorkspaceChip>
+      <div className={catalogClassNames('libraryPreviewNav')}>
+        <WorkspaceChip>
+          <span className={'chip'} style={{ color, background }}>
+            {label}
+          </span>
+        </WorkspaceChip>
         <div>
           <ShellTooltip label="복사하기">
             <Button
@@ -101,15 +102,17 @@ export function LibraryPreview({
         </div>
       </div>
       {recommended && (
-        <small className={catalogClassNames("libraryRecommendation")}>
+        <small className={catalogClassNames('libraryRecommendation')}>
           추천 {template ? '템플릿' : '블록'}
         </small>
       )}
       <h2>{name}</h2>
       <p>{description}</p>
-      <div className={catalogClassNames("libraryPreviewActions")}>
+      <div className={catalogClassNames('libraryPreviewActions')}>
         {disabledReason ? (
-          <p className={catalogClassNames("libraryPermissionNotice")}>{disabledReason}</p>
+          <p className={catalogClassNames('libraryPermissionNotice')}>
+            {disabledReason}
+          </p>
         ) : (
           <Button asChild>
             <Link href={href} onClick={onUse}>
@@ -128,8 +131,10 @@ export function LibraryPreview({
           </Button>
         )}
       </div>
-      <small className={catalogClassNames("libraryPreviewCaption")}>미리보기</small>
-      <div className={catalogClassNames("libraryPreviewBody")}>
+      <small className={catalogClassNames('libraryPreviewCaption')}>
+        미리보기
+      </small>
+      <div className={catalogClassNames('libraryPreviewBody')}>
         <LibraryDocumentPreview name={name} content={content} />
       </div>
     </aside>

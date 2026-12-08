@@ -3,7 +3,12 @@ import { LoadingState } from '@/components/common/LoadingState';
 
 import { useProduct } from '@/providers/ProductProvider';
 
-import { createContext, useContext, type ComponentProps, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 
 import { AppFrameShell } from './AppFrameShell';
 const FrameContext = createContext(false);

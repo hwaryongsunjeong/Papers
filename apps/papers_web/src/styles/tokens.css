@@ -335,13 +335,13 @@
 .papers-editor .bn-block-content h3 {
   font-size: var(--pb-font-17);
 }
-[data-editor-block=panel] .bn-block-content {
+[data-editor-block='panel'] .bn-block-content {
   color: inherit;
 }
 @media (max-width: 600px) {
-.papers-editor .bn-editor {
-  padding-inline: 12px;
-}
+  .papers-editor .bn-editor {
+    padding-inline: 12px;
+  }
 }
 [data-workspace][data-view='문서 작성'] .papers-editor .bn-editor {
   padding: 0;
@@ -355,12 +355,18 @@
 [data-workspace][data-view='문서 작성'] .papers-editor .bn-block-content {
   padding: 0;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor .bn-block-content[data-content-type='heading'] {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  .bn-block-content[data-content-type='heading'] {
   color: var(--pb-text-primary);
   margin-top: 16px;
   margin-bottom: 10px;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor .bn-block-group > .bn-block-outer:first-child .bn-block-content[data-content-type='heading'] {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  .bn-block-group
+  > .bn-block-outer:first-child
+  .bn-block-content[data-content-type='heading'] {
   margin-top: 0;
 }
 [data-workspace][data-view='문서 작성'] .papers-editor .bn-inline-content {
@@ -391,28 +397,51 @@
   margin: 0;
   font-weight: 700;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor .bn-block-content[data-content-type='paragraph'] {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  .bn-block-content[data-content-type='paragraph'] {
   margin-bottom: 0;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor .bn-block-content[data-content-type='paragraph'] > .bn-inline-content {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  .bn-block-content[data-content-type='paragraph']
+  > .bn-inline-content {
   font-size: var(--pb-font-15);
   line-height: 1.8;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor .bn-editor[contenteditable='true'] > .bn-block-group > .bn-block-outer:last-child > .bn-block > .bn-block-content[data-content-type='paragraph'] > .bn-inline-content:has(> br:only-child)::before {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  .bn-editor[contenteditable='true']
+  > .bn-block-group
+  > .bn-block-outer:last-child
+  > .bn-block
+  > .bn-block-content[data-content-type='paragraph']
+  > .bn-inline-content:has(> br:only-child)::before {
   content: '/ 를 눌러 블록을 추가해 보세요';
   position: absolute;
   color: #a1a1aa;
   pointer-events: none;
   font-size: var(--pb-font-14);
 }
-[data-workspace][data-view='문서 작성'] .papers-editor .bn-block-content[data-content-type='table'] {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  .bn-block-content[data-content-type='table'] {
   margin-bottom: 4px;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor [data-editor-block=panel] .bn-block-content[data-content-type='paragraph'] > .bn-inline-content {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  [data-editor-block='panel']
+  .bn-block-content[data-content-type='paragraph']
+  > .bn-inline-content {
   font-size: var(--pb-font-13);
   line-height: 20px;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor .bn-block-outer:has([data-editor-block=panel]) + .bn-block-outer > .bn-block > .bn-block-content[data-content-type='paragraph'] {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  .bn-block-outer:has([data-editor-block='panel'])
+  + .bn-block-outer
+  > .bn-block
+  > .bn-block-content[data-content-type='paragraph'] {
   margin-top: 20px;
 }
 [data-workspace][data-view='문서 작성'] .papers-editor .bn-table-cell p {
@@ -456,43 +485,70 @@
 [data-workspace][data-view='문서 작성'] .papers-editor table tr:first-child td {
   padding-block: 8px;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor table [data-style-type='backgroundColor'] {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  table
+  [data-style-type='backgroundColor'] {
   border-radius: 999px;
   padding: 3px 10px;
   font-size: 11px;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor table [data-style-type='backgroundColor'][data-value='green'] {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  table
+  [data-style-type='backgroundColor'][data-value='green'] {
   background: #e7f7ed;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor table [data-style-type='textColor'][data-value='green'] {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  table
+  [data-style-type='textColor'][data-value='green'] {
   color: #218c53;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor table [data-style-type='backgroundColor'][data-value='gray'] {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  table
+  [data-style-type='backgroundColor'][data-value='gray'] {
   background: #eef1f4;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor table [data-style-type='textColor'][data-value='gray'] {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  table
+  [data-style-type='textColor'][data-value='gray'] {
   color: #4a5a6a;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor table [data-style-type='backgroundColor'][data-value='yellow'] {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  table
+  [data-style-type='backgroundColor'][data-value='yellow'] {
   background: #fef6e4;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor table [data-style-type='textColor'][data-value='yellow'] {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  table
+  [data-style-type='textColor'][data-value='yellow'] {
   color: #9a6700;
 }
-[data-workspace][data-view='문서 작성'] .papers-editor table tr:not(:first-child) td:first-child {
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  table
+  tr:not(:first-child)
+  td:first-child {
   color: var(--pb-text-primary);
   font-weight: 600;
 }
 @media (max-width: 600px) {
-[data-workspace][data-view='문서 작성'] .papers-editor .bn-block-content[data-content-type='table'] {
-  overflow-x: auto;
-  max-width: 100%;
-}
+  [data-workspace][data-view='문서 작성']
+    .papers-editor
+    .bn-block-content[data-content-type='table'] {
+    overflow-x: auto;
+    max-width: 100%;
+  }
 }
 @media (max-width: 600px) {
-[data-workspace][data-view='문서 작성'] .papers-editor table {
-  min-width: 580px;
-}
+  [data-workspace][data-view='문서 작성'] .papers-editor table {
+    min-width: 580px;
+  }
 }
 .bn-side-menu button {
   width: 22px !important;
@@ -535,46 +591,46 @@
 
 /* BlockNote read-only content: third-party DOM cannot receive app Tailwind classes. */
 
-[data-document-paper="read"] .papers-editor .bn-editor {
+[data-document-paper='read'] .papers-editor .bn-editor {
   padding: 0;
   font-size: var(--pb-font-14);
   line-height: 24px;
   color: var(--pb-text-secondary);
 }
-[data-document-paper="read"] .bn-block-content {
+[data-document-paper='read'] .bn-block-content {
   padding: 0;
 }
-[data-document-paper="read"] .bn-block-content[data-content-type='heading'] {
+[data-document-paper='read'] .bn-block-content[data-content-type='heading'] {
   padding: 0;
   margin: 0 0 12px;
 }
-[data-workspace] [data-document-paper="read"] .bn-block-content h2 {
+[data-workspace] [data-document-paper='read'] .bn-block-content h2 {
   font-size: var(--pb-font-18);
   line-height: 26px;
   margin: 0;
   font-weight: 700;
   color: var(--pb-text-primary);
 }
-[data-document-paper="read"] .bn-block-outer {
+[data-document-paper='read'] .bn-block-outer {
   margin: 0;
 }
-[data-document-paper="read"] .bn-block-content[data-content-type='paragraph'] {
+[data-document-paper='read'] .bn-block-content[data-content-type='paragraph'] {
   padding: 0;
   margin: 0 0 20px;
   line-height: 24px;
 }
-[data-document-paper="read"] .bn-block-content[data-content-type='table'] {
+[data-document-paper='read'] .bn-block-content[data-content-type='table'] {
   padding: 0;
   margin: -12px 0 20px;
 }
-[data-document-paper="read"] .tableWrapper,
-[data-document-paper="read"] .tableWrapper-inner {
+[data-document-paper='read'] .tableWrapper,
+[data-document-paper='read'] .tableWrapper-inner {
   max-width: 100%;
   padding: 0;
   margin: 0;
   overflow-x: auto;
 }
-[data-document-paper="read"] .papers-editor table {
+[data-document-paper='read'] .papers-editor table {
   width: 100%;
   min-width: 360px;
   table-layout: fixed;
@@ -585,8 +641,8 @@
   overflow: hidden;
   font-size: var(--pb-font-14);
 }
-[data-document-paper="read"] .papers-editor table th,
-[data-document-paper="read"] .papers-editor table td {
+[data-document-paper='read'] .papers-editor table th,
+[data-document-paper='read'] .papers-editor table td {
   height: 39px;
   padding: 7px 14px;
   border: 0;
@@ -594,30 +650,39 @@
   background: white;
   line-height: 24px;
 }
-[data-document-paper="read"] .papers-editor table p {
+[data-document-paper='read'] .papers-editor table p {
   font-size: var(--pb-font-14);
   line-height: 24px;
   margin: 0;
   padding: 0;
 }
-[data-document-paper="read"] .papers-editor table tr:first-child td {
+[data-document-paper='read'] .papers-editor table tr:first-child td {
   background: #f9f9fb;
   font-weight: 600;
   color: var(--pb-text-tertiary);
 }
-[data-document-paper="read"] .papers-editor table tr:last-child td {
+[data-document-paper='read'] .papers-editor table tr:last-child td {
   border-bottom: 0;
 }
-[data-document-paper="read"][data-sample='true'] .papers-editor table col:first-child {
+[data-document-paper='read'][data-sample='true']
+  .papers-editor
+  table
+  col:first-child {
   width: 40% !important;
 }
-[data-document-paper="read"][data-sample='true'] .papers-editor table col:nth-child(2) {
+[data-document-paper='read'][data-sample='true']
+  .papers-editor
+  table
+  col:nth-child(2) {
   width: 28% !important;
 }
-[data-document-paper="read"][data-sample='true'] .papers-editor table col:nth-child(3) {
+[data-document-paper='read'][data-sample='true']
+  .papers-editor
+  table
+  col:nth-child(3) {
   width: 32% !important;
 }
-[data-document-paper="read"][data-sample='true']
+[data-document-paper='read'][data-sample='true']
   .papers-editor
   table
   tr:not(:first-child)
@@ -625,23 +690,23 @@
   font-weight: 700;
   color: #09090b;
 }
-[data-document-paper="read"] [data-background-color='yellow'] {
+[data-document-paper='read'] [data-background-color='yellow'] {
   background: #fff0ba;
 }
 @media (max-width: 680px) {
-  [data-document-paper="read"] .papers-editor .bn-editor {
+  [data-document-paper='read'] .papers-editor .bn-editor {
     font-size: var(--pb-font-13);
   }
 }
-[data-document-paper="read"] .papers-editor .bn-inline-content {
+[data-document-paper='read'] .papers-editor .bn-inline-content {
   font-size: var(--pb-font-14);
   line-height: 24px;
 }
-[data-document-paper="read"]
+[data-document-paper='read']
   .papers-editor
   .bn-block-content[data-content-type='table']
   .tableWrapper,
-[data-document-paper="read"]
+[data-document-paper='read']
   .papers-editor
   .bn-block-content[data-content-type='table']
   .tableWrapper-inner {
@@ -649,21 +714,22 @@
   margin: 0;
   width: 100%;
 }
-[data-document-paper="read"]
+[data-document-paper='read']
   .papers-editor
   .bn-block-content[data-content-type='table']
   table {
   width: 100% !important;
 }
-[data-document-paper="read"]
+[data-document-paper='read']
   .bn-block-outer:last-child
   .bn-block-content[data-content-type='paragraph'] {
   margin-bottom: 0;
 }
-[data-document-paper="read"] [data-style-type='backgroundColor'][data-value='yellow'] {
+[data-document-paper='read']
+  [data-style-type='backgroundColor'][data-value='yellow'] {
   background: #fff0ba;
 }
-[data-document-paper="read"][data-annotations='true']
+[data-document-paper='read'][data-annotations='true']
   [data-style-type='backgroundColor'][data-value='yellow']::after {
   content: '1';
   font-size: 11px;
@@ -673,7 +739,7 @@
   background: white;
   margin-left: 2px;
 }
-[data-document-paper="read"][data-annotations='true']
+[data-document-paper='read'][data-annotations='true']
   .bn-block-outer:last-child
   [data-style-type='backgroundColor'][data-value='yellow']::after {
   content: '2';

@@ -1,10 +1,17 @@
 'use client';
 import { useRef, useState } from 'react';
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
 import type { z } from 'zod';
 import type { Account } from '@/lib/api/client';
 import { sessionKey } from '@/lib/api/query-client';
-import { readPreferences, savePreferences as writePreferences } from '../api/settings';
+import {
+  readPreferences,
+  savePreferences as writePreferences,
+} from '../api/settings';
 import type { preferencesSchema } from '../schemas/settings';
 
 type Preferences = z.infer<typeof preferencesSchema>;
@@ -12,10 +19,17 @@ type Change = (current: Preferences) => Partial<Preferences>;
 type Save = { userId: string; queryKey: QueryKey; change: Change };
 
 /** Serialize the entire read/versioned write, not just the PATCH. */
-export function usePreferencesQueue(account: Account | undefined, queryKey: QueryKey, enabled: boolean) {
+export function usePreferencesQueue(
+  account: Account | undefined,
+  queryKey: QueryKey,
+  enabled: boolean,
+) {
   const client = useQueryClient();
   const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const [failure, setFailure] = useState<{ userId: string; message: string } | null>(null);
+  const [failure, setFailure] = useState<{
+    userId: string;
+    message: string;
+  } | null>(null);
   const mutation = useMutation({
     retry: false,
     gcTime: 0,
@@ -33,10 +47,15 @@ export function usePreferencesQueue(account: Account | undefined, queryKey: Quer
       const patch = change({
         ...current,
         pinnedSpaces: current.pinnedSpaces.filter((id) => allowed.has(id)),
-        favorites: current.favorites.filter((entry) => allowed.has(entry.spaceId)),
+        favorites: current.favorites.filter((entry) =>
+          allowed.has(entry.spaceId),
+        ),
         recent: current.recent.filter((entry) => allowed.has(entry.spaceId)),
       });
-      const saved = await writePreferences({ ...patch, version: current.version }, owner.csrfToken);
+      const saved = await writePreferences(
+        { ...patch, version: current.version },
+        owner.csrfToken,
+      );
       // A settled response from an old session must not recreate its private cache.
       requireAccount();
       client.setQueryData(queryKey, saved);
@@ -49,13 +68,19 @@ export function usePreferencesQueue(account: Account | undefined, queryKey: Quer
     // Bind the principal and cache key at enqueue time; never retarget queued work.
     const input: Save = { userId, queryKey, change };
     const save = async () => {
-      setFailure((current) => current?.userId === userId ? null : current);
+      setFailure((current) => (current?.userId === userId ? null : current));
       try {
         await mutation.mutateAsync(input);
         return true;
       } catch (error) {
         if (client.getQueryData<Account>(sessionKey)?.user?.id === userId)
-          setFailure({ userId, message: error instanceof Error ? error.message : '설정을 저장하지 못했어요.' });
+          setFailure({
+            userId,
+            message:
+              error instanceof Error
+                ? error.message
+                : '설정을 저장하지 못했어요.',
+          });
         return false;
       } finally {
         mutation.reset();
@@ -68,6 +93,9 @@ export function usePreferencesQueue(account: Account | undefined, queryKey: Quer
   }
   return {
     savePreferences,
-    error: enabled && failure?.userId === account?.user?.id ? failure?.message ?? '' : '',
+    error:
+      enabled && failure?.userId === account?.user?.id
+        ? (failure?.message ?? '')
+        : '',
   };
 }

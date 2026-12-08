@@ -1,9 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import {
-  useProduct,
-  statusLabel,
-} from '@/providers/ProductProvider';
+import { useProduct, statusLabel } from '@/providers/ProductProvider';
 import { useBoardDocuments } from '@/features/documents/hooks/useBoardDocuments';
 import {
   canManageCompany,

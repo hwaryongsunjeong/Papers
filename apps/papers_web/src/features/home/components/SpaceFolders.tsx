@@ -1,5 +1,5 @@
 'use client';
-import { homeClassNames } from "@/features/home/components/homeStyles";
+import { homeClassNames } from '@/features/home/components/homeStyles';
 import { SpaceFolderCard } from './SpaceFolderCard';
 
 import { canManageCompany } from '@/features/company/utils/permissions';
@@ -71,14 +71,26 @@ export function SpaceFolders({
       setError('고정을 변경하지 못했어요. 다시 시도해 주세요.');
   }
   return (
-    <section className={homeClassNames("folderShelf")} data-empty={spaces.length === 0}>
-      <div className={homeClassNames("folderScroller")} ref={scroller} onScroll={update}>
+    <section
+      className={homeClassNames('folderShelf')}
+      data-empty={spaces.length === 0}
+    >
+      <div
+        className={homeClassNames('folderScroller')}
+        ref={scroller}
+        onScroll={update}
+      >
         {ordered.length ? (
           ordered.map((space) => (
-            <SpaceFolderCard key={space.id} space={space} pins={pins} pin={pin} />
+            <SpaceFolderCard
+              key={space.id}
+              space={space}
+              pins={pins}
+              pin={pin}
+            />
           ))
         ) : (
-          <div className={homeClassNames("emptyFolder")}>
+          <div className={homeClassNames('emptyFolder')}>
             <svg viewBox="0 0 500 210" preserveAspectRatio="none" aria-hidden>
               <path d="M20 5H135L160 30H480Q495 30 495 48V190Q495 205 480 205H20Q5 205 5 190V20Q5 5 20 5Z" />
             </svg>
@@ -107,8 +119,14 @@ export function SpaceFolders({
           </div>
         )}
       </div>
-      <span className={homeClassNames("shelfFade left")} data-visible={edges.left} />
-      <span className={homeClassNames("shelfFade right")} data-visible={edges.right} />
+      <span
+        className={homeClassNames('shelfFade left')}
+        data-visible={edges.left}
+      />
+      <span
+        className={homeClassNames('shelfFade right')}
+        data-visible={edges.right}
+      />
       {error && <p role="alert">{error}</p>}
     </section>
   );

@@ -1,31 +1,68 @@
 'use client';
-import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
 
-import { canManageCompany, canWorkInSpace } from '@/features/company/utils/permissions';
+import {
+  canManageCompany,
+  canWorkInSpace,
+} from '@/features/company/utils/permissions';
 
 import { FileText, Blocks } from 'lucide-react';
 
 import { Workspace } from '@/features/workspace/components/UI';
 import { findTemplate } from '@/features/catalog/utils/templateCatalog';
-import { blockGroups, blocks } from '@/features/workspace/__fixtures__/fixtures';
+import {
+  blockGroups,
+  blocks,
+} from '@/features/workspace/__fixtures__/fixtures';
 
-import { customTemplate, libraryContent } from '@/features/catalog/utils/customTemplates';
+import {
+  customTemplate,
+  libraryContent,
+} from '@/features/catalog/utils/customTemplates';
 
 import { LibraryPreview } from '@/features/catalog/components/LibraryPreview';
-import { blockContent, documentContent } from '@/features/editor/utils/editorContent';
+import {
+  blockContent,
+  documentContent,
+} from '@/features/editor/utils/editorContent';
 import { useLibraryState } from '../hooks/useLibraryState';
 import { LibraryCollection } from './LibraryCollection';
 export function Library(props: Parameters<typeof useLibraryState>[0]) {
- const model = useLibraryState(props);
- const { base, space, mutationError, removeSelected, template, product, remoteItems, custom, setDraft, setQ, setSearch, setTab, chosen, select, starIds, items, recentUsed, previewId, chosenCustom, nameOf, toggleStar, closePreview, duplicate, libraryOnUse } = model;
- return (
+  const model = useLibraryState(props);
+  const {
+    base,
+    space,
+    mutationError,
+    removeSelected,
+    template,
+    product,
+    remoteItems,
+    custom,
+    setDraft,
+    setQ,
+    setSearch,
+    setTab,
+    chosen,
+    select,
+    starIds,
+    items,
+    recentUsed,
+    previewId,
+    chosenCustom,
+    nameOf,
+    toggleStar,
+    closePreview,
+    duplicate,
+    libraryOnUse,
+  } = model;
+  return (
     <Workspace title={template ? '템플릿' : '블록'} space={space}>
       {mutationError && <p role="alert">{mutationError}</p>}
-      <div className={catalogClassNames("libraryCanvas")}>
+      <div className={catalogClassNames('libraryCanvas')}>
         <LibraryCollection {...model} />
         {!chosen ? (
-          <aside className={catalogClassNames("libraryPreview libraryIntro")}>
-            <span className={catalogClassNames("libraryIntroIcon")}>
+          <aside className={catalogClassNames('libraryPreview libraryIntro')}>
+            <span className={catalogClassNames('libraryIntroIcon')}>
               {template ? <FileText size={26} /> : <Blocks size={26} />}
             </span>
             <h2>

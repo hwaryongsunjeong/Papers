@@ -1,5 +1,5 @@
 'use client';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createLegacyInvitation } from '@/features/company/api/invitations';
 
 import { useState, useRef, useCallback, useLayoutEffect } from 'react';
@@ -7,7 +7,10 @@ import { useState, useRef, useCallback, useLayoutEffect } from 'react';
 import { useSession } from '@/features/auth/api/session';
 import { type Account } from '@/lib/api/client';
 
-import { Setup, useSetup } from '@/features/auth/components/AdministratorSetupSupport';
+import {
+  Setup,
+  useSetup,
+} from '@/features/auth/components/AdministratorSetupSupport';
 export function useAdministratorSetupFormState({
   session,
   company,
@@ -15,8 +18,13 @@ export function useAdministratorSetupFormState({
   session: ReturnType<typeof useSession>;
   company: NonNullable<Account['companies']>[number] | undefined;
 }) {
-  const mutation = useMutation({ mutationFn: (work: () => Promise<void>) => work(), retry: false, gcTime: 0 });
+  const mutation = useMutation({
+    mutationFn: (work: () => Promise<void>) => work(),
+    retry: false,
+    gcTime: 0,
+  });
   const busy = mutation.isPending;
+  const client = useQueryClient();
   const account = session.account;
   const query = useSetup(account, company?.id, true);
   const [email, setEmail] = useState('');
@@ -37,8 +45,8 @@ export function useAdministratorSetupFormState({
   const emailInput = useRef<HTMLInputElement>(null);
   const pendingButton = useRef<HTMLButtonElement>(null);
   const stageContainer = useRef<HTMLDivElement>(null);
-  const focusRequested = useRef(false);
-  const dialogCancelled = useRef(true);
+  const focusRequestedRef = useRef(false);
+  const dialogCancelledRef = useRef(true);
   const complete = query.data?.state === 'complete';
   const existingAdmin = company?.role === 'admin';
   const finished = complete && !existingAdmin;
@@ -75,13 +83,14 @@ export function useAdministratorSetupFormState({
     [busy, finished, stage],
   );
   useLayoutEffect(() => {
-    if (!focusRequested.current || (confirm && !finished)) return;
+    if (!focusRequestedRef.current || (confirm && !finished)) return;
     focusStage();
-    if (!busy || stage === 'link' || finished) focusRequested.current = false;
+    if (!busy || stage === 'link' || finished)
+      focusRequestedRef.current = false;
   }, [focusStage, confirm, finished, busy, stage]);
 
   function editInvitation() {
-    focusRequested.current = true;
+    focusRequestedRef.current = true;
     setEmail(query.data?.pendingEmail ?? '');
     setError(undefined);
     setNotice('');
@@ -97,38 +106,91 @@ export function useAdministratorSetupFormState({
     )
       return;
     inFlight.current = true;
-    focusRequested.current = true;
-    dialogCancelled.current = false;
-    
+    focusRequestedRef.current = true;
+    dialogCancelledRef.current = false;
+
     setConfirm(null);
     setError(undefined);
     setNotice('');
-    await mutation.mutateAsync(async () => {
-    try {
-      const result = await createLegacyInvitation(company.id, {
-            email,
-            role: 'admin',
-            ...(replacePending ? { replacePending: true } : {}),
-          }, account.csrfToken);
-      setLink(window.location.origin + '/invite/' + result.token);
-      setEditingInvite(false);
-      await query.refetch();
-    } catch (e) {
-      // Reconcile a possible concurrent invitation, but keep the failed action
-      // visible until editing resumes or the server advances to completion.
-      const latest = await query.refetch();
-      setError({
-        message:
-          e instanceof Error ? e.message : '초대 링크를 만들지 못했어요.',
-        state: latest.data?.state,
-      });
-    } finally {
-      inFlight.current = false;
-      
-    }
-    }).finally(() => mutation.reset());
+    await mutation
+      .mutateAsync(async () => {
+        try {
+          const result = await createLegacyInvitation(
+            company.id,
+            {
+              email,
+              role: 'admin',
+              ...(replacePending ? { replacePending: true } : {}),
+            },
+            account.csrfToken,
+          );
+          setLink(window.location.origin + '/invite/' + result.token);
+          setEditingInvite(false);
+          await client.invalidateQueries({
+            queryKey: [
+              'private',
+              account.user!.id,
+              'identity',
+              '/companies/' + company.id + '/administrator-setup',
+            ],
+          });
+        } catch (e) {
+          // Reconcile a possible concurrent invitation, but keep the failed action
+          // visible until editing resumes or the server advances to completion.
+          const latest = await query.refetch();
+          setError({
+            message:
+              e instanceof Error ? e.message : '초대 링크를 만들지 못했어요.',
+            state: latest.data?.state,
+          });
+        } finally {
+          inFlight.current = false;
+        }
+      })
+      .finally(() => mutation.reset());
   }
-  
- return { session, company, account, query, email, setEmail, editingInvite, setEditingInvite, busy, inFlight, error, setError, link, setLink, notice, setNotice, confirm, setConfirm, linkInput, submitButton, copyButton, cancelButton, emailInput, pendingButton, stageContainer, focusRequested, dialogCancelled, complete, existingAdmin, finished, pending, stage, step, showError, expiry, focusStage, editInvitation, createInvitation };
+
+  return {
+    session,
+    company,
+    account,
+    query,
+    email,
+    setEmail,
+    editingInvite,
+    setEditingInvite,
+    busy,
+    inFlight,
+    error,
+    setError,
+    link,
+    setLink,
+    notice,
+    setNotice,
+    confirm,
+    setConfirm,
+    linkInput,
+    submitButton,
+    copyButton,
+    cancelButton,
+    emailInput,
+    pendingButton,
+    stageContainer,
+    focusRequestedRef,
+    dialogCancelledRef,
+    complete,
+    existingAdmin,
+    finished,
+    pending,
+    stage,
+    step,
+    showError,
+    expiry,
+    focusStage,
+    editInvitation,
+    createInvitation,
+  };
 }
-export type AdministratorSetupFormState = ReturnType<typeof useAdministratorSetupFormState>;
+export type AdministratorSetupFormState = ReturnType<
+  typeof useAdministratorSetupFormState
+>;

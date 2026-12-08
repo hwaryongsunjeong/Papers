@@ -1,5 +1,5 @@
 'use client';
-import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 
 import { Disclosure } from '@/components/common/Disclosure';
 
@@ -8,18 +8,23 @@ import { MarketingShell } from '@/features/marketing/components/MarketingShell';
 import { plans, rows } from '@/features/marketing/utils/PricingSupport';
 import type { PricingState } from '../hooks/usePricingState';
 export function PricingPlans(model: PricingState) {
- const { annual, setAnnual } = model;
- return (
-<MarketingShell>
-      <section className={marketingClassNames("pricingIntro")} data-reveal>
-        <span className={marketingClassNames("marketEyebrow")}>ROOM TO GROW</span>
+  const { annual, setAnnual } = model;
+  return (
+    <MarketingShell>
+      <section className={marketingClassNames('pricingIntro')} data-reveal>
+        <span className={marketingClassNames('marketEyebrow')}>
+          ROOM TO GROW
+        </span>
         <h1>
           지금의 팀에 맞게.
           <br />
           <em>다음의 팀을 생각하며.</em>
         </h1>
         <p>작게 시작하고, 함께 일하는 범위를 넓혀보세요.</p>
-        <div className={marketingClassNames("billingSwitch")} aria-label="결제 주기">
+        <div
+          className={marketingClassNames('billingSwitch')}
+          aria-label="결제 주기"
+        >
           <button aria-pressed={!annual} onClick={() => setAnnual(false)}>
             월간
           </button>
@@ -31,16 +36,27 @@ export function PricingPlans(model: PricingState) {
           출시 준비 중인 요금제 예시입니다. 현재 결제는 진행되지 않습니다.
         </small>
       </section>
-      <section className={marketingClassNames("pricingCards")} aria-label="요금제 비교" data-reveal>
+      <section
+        className={marketingClassNames('pricingCards')}
+        aria-label="요금제 비교"
+        data-reveal
+      >
         {plans.map((p, i) => (
           <article key={p.name} data-featured={i === 1}>
             {i === 1 && (
-              <div className={marketingClassNames("planRecommend")}>팀의 성장을 위한 선택</div>
+              <div className={marketingClassNames('planRecommend')}>
+                팀의 성장을 위한 선택
+              </div>
             )}
-            <span className={marketingClassNames("marketEyebrow")}>{p.label}</span>
+            <span className={marketingClassNames('marketEyebrow')}>
+              {p.label}
+            </span>
             <h2>{p.name}</h2>
             <p>{p.body}</p>
-            <div className={marketingClassNames("planPrice")} aria-live="polite">
+            <div
+              className={marketingClassNames('planPrice')}
+              aria-live="polite"
+            >
               {p.price === null
                 ? '맞춤 상담'
                 : p.price === 0
@@ -48,7 +64,7 @@ export function PricingPlans(model: PricingState) {
                   : '₩' + (annual ? p.price * 0.8 : p.price).toLocaleString()}
               <small>{p.price ? '/ 회사 · 월' : ''}</small>
             </div>
-            <small className={marketingClassNames("planBilling")}>
+            <small className={marketingClassNames('planBilling')}>
               {p.price
                 ? annual
                   ? '연 ₩2,784,000 · VAT 별도'
@@ -56,7 +72,9 @@ export function PricingPlans(model: PricingState) {
                 : '팀 규모에 맞춰 시작하세요'}
             </small>
             <button
-              className={marketingClassNames('marketButton ' + (i === 1 ? '' : 'planOutline'))}
+              className={marketingClassNames(
+                'marketButton ' + (i === 1 ? '' : 'planOutline'),
+              )}
               onClick={() => window.alert('현재 준비중입니다.')}
             >
               {i === 0
@@ -77,10 +95,15 @@ export function PricingPlans(model: PricingState) {
           </article>
         ))}
       </section>
-      <section className={marketingClassNames("planComparison marketSection")} data-reveal>
-        <span className={marketingClassNames("marketEyebrow")}>THE DETAILS, AT A GLANCE</span>
+      <section
+        className={marketingClassNames('planComparison marketSection')}
+        data-reveal
+      >
+        <span className={marketingClassNames('marketEyebrow')}>
+          THE DETAILS, AT A GLANCE
+        </span>
         <h2>무엇이 포함되나요?</h2>
-        <div className={marketingClassNames("planTableScroll")}>
+        <div className={marketingClassNames('planTableScroll')}>
           <table>
             <thead>
               <tr>
@@ -110,13 +133,18 @@ export function PricingPlans(model: PricingState) {
             </tbody>
           </table>
         </div>
-        <p className={marketingClassNames("planNote")}>
+        <p className={marketingClassNames('planNote')}>
           가격·제공량은 출시 전 예시이며 최종 이용 조건은 확정 후 안내합니다.
         </p>
       </section>
-      <section className={marketingClassNames("pricingFAQ marketSection")} data-reveal>
+      <section
+        className={marketingClassNames('pricingFAQ marketSection')}
+        data-reveal
+      >
         <div>
-          <span className={marketingClassNames("marketEyebrow")}>A FEW GOOD QUESTIONS</span>
+          <span className={marketingClassNames('marketEyebrow')}>
+            A FEW GOOD QUESTIONS
+          </span>
           <h2>
             궁금한 점이
             <br />
@@ -147,10 +175,20 @@ export function PricingPlans(model: PricingState) {
               '현재는 에디터에 내용을 직접 작성하거나 붙여 넣어 사용할 수 있습니다. 대량 이전과 외부 도구 연동 범위는 도입 전에 상담해 주세요.',
             ],
           ].map(([q, a]) => (
-            <Disclosure key={q} title={<>{q}<ChevronDown size={18} /></>}>{a}</Disclosure>
+            <Disclosure
+              key={q}
+              title={
+                <>
+                  {q}
+                  <ChevronDown size={18} />
+                </>
+              }
+            >
+              {a}
+            </Disclosure>
           ))}
         </div>
       </section>
     </MarketingShell>
- );
+  );
 }

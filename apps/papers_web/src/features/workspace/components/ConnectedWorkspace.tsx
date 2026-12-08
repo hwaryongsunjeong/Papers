@@ -1,5 +1,5 @@
 'use client';
-import { logout } from "@/features/auth/api/logout";
+import { logout } from '@/features/auth/api/logout';
 
 import { ConnectedWorkspaceSidebar } from './ConnectedWorkspaceSidebar';
 import { ConnectedWorkspaceContent } from './ConnectedWorkspaceContent';
@@ -22,7 +22,29 @@ export function ConnectedWorkspace() {
 }
 function ConnectedWorkspaceSession() {
   const state = useConnectedWorkspace();
-  const { account, restored, hasUnsaved, commentBody, discardComment, setSpaceId, doc, setDoc, error, setError, busy, setDirty, signup, setSignup, inviteToken, space, company, csrf, refreshAccount, run, canLeave } = state;
+  const {
+    account,
+    restored,
+    hasUnsaved,
+    commentBody,
+    discardComment,
+    setSpaceId,
+    doc,
+    setDoc,
+    error,
+    setError,
+    busy,
+    setDirty,
+    signup,
+    setSignup,
+    inviteToken,
+    space,
+    company,
+    csrf,
+    refreshAccount,
+    run,
+    canLeave,
+  } = state;
   const errorBox = error && (
     <div
       role="alert"
@@ -149,7 +171,7 @@ function ConnectedWorkspaceSession() {
           onClick={() => {
             if (!canLeave()) return;
             void run(async () => {
-              await logout(csrf);
+              await logout(account.csrfToken);
               discardComment();
               setDoc(null);
               setSpaceId('');
@@ -163,8 +185,16 @@ function ConnectedWorkspaceSession() {
         </Button>
       </header>
       <div className="mx-auto grid max-w-[1600px] gap-6 p-4 md:grid-cols-[240px_minmax(0,1fr)] md:p-6">
-        <ConnectedWorkspaceSidebar {...state} account={account} errorBox={errorBox} />
-        <ConnectedWorkspaceContent {...state} account={account} errorBox={errorBox} />
+        <ConnectedWorkspaceSidebar
+          {...state}
+          account={account}
+          errorBox={errorBox}
+        />
+        <ConnectedWorkspaceContent
+          {...state}
+          account={account}
+          errorBox={errorBox}
+        />
       </div>
     </main>
   );

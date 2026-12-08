@@ -3,15 +3,35 @@ import { catalogItemSchema } from '@/features/catalog/schemas/catalog';
 import { documentSchema } from '@/features/documents/schemas/document';
 import { memberSchema } from '@/features/auth/schemas/session';
 import { useDocumentMutations } from '@/features/documents/hooks/useDocumentMutations';
-import { documentQuery, readDocumentComments, readDocumentHistory } from '@/features/documents/api/documents';
-import { useWorkspaceDrafts, type UncertainComment } from '@/providers/DraftProvider';
+import {
+  documentQuery,
+  readDocumentComments,
+  readDocumentHistory,
+} from '@/features/documents/api/documents';
+import {
+  useWorkspaceDrafts,
+  type UncertainComment,
+} from '@/providers/DraftProvider';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession, refreshSession } from '@/features/auth/api/session';
 import { readAllPages } from '@/lib/api/pagination';
 import { readApi, clearPrivateQueries } from '@/lib/api/query-client';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type SetStateAction } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type SetStateAction,
+} from 'react';
 import type { EditorActions } from '@/features/editor/components/RichEditor';
-import { ApiError, type Space, type ServerDocument, type CatalogItem, type Member } from '@/lib/api/client';
+import {
+  ApiError,
+  type Space,
+  type ServerDocument,
+  type CatalogItem,
+  type Member,
+} from '@/lib/api/client';
 export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
   const session = useSession();
   const account = session.account;
@@ -131,7 +151,10 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
     () => '',
   );
   // This coordinator also runs reads; retain its lock and draft-aware errors.
-  const actionMutation = useMutation({ mutationFn: (action: () => Promise<void>) => action(), retry: false });
+  const actionMutation = useMutation({
+    mutationFn: (action: () => Promise<void>) => action(),
+    retry: false,
+  });
   const executeAction = actionMutation.mutateAsync;
   const busy = actionMutation.isPending;
   const run = useCallback(
@@ -217,7 +240,11 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
         cursor === undefined && selected.id === spaceId
           ? pageCursor
           : (cursor ?? undefined);
-      const read = <T>(service: 'identity' | 'document', path: string, schema: z.ZodType<T>) =>
+      const read = <T>(
+        service: 'identity' | 'document',
+        path: string,
+        schema: z.ZodType<T>,
+      ) =>
         readApi<T>(
           queryClient,
           account!.user!.id,
@@ -228,14 +255,36 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
         );
       const [catalog, reusable, people, documents] = await Promise.all([
         readAllPages<CatalogItem>(base + '/templates?limit=100', (path) =>
-          read('document', path, z.object({ items: z.array(catalogItemSchema), nextCursor: z.string().nullable() })),
+          read(
+            'document',
+            path,
+            z.object({
+              items: z.array(catalogItemSchema),
+              nextCursor: z.string().nullable(),
+            }),
+          ),
         ),
         readAllPages<CatalogItem>(base + '/blocks?limit=100', (path) =>
-          read('document', path, z.object({ items: z.array(catalogItemSchema), nextCursor: z.string().nullable() })),
+          read(
+            'document',
+            path,
+            z.object({
+              items: z.array(catalogItemSchema),
+              nextCursor: z.string().nullable(),
+            }),
+          ),
         ),
         readAllPages<Member>(
           `/companies/${selected.companyId}/members?limit=100&spaceId=${selected.id}`,
-          (path) => read('identity', path, z.object({ items: z.array(memberSchema), nextCursor: z.string().nullable() })),
+          (path) =>
+            read(
+              'identity',
+              path,
+              z.object({
+                items: z.array(memberSchema),
+                nextCursor: z.string().nullable(),
+              }),
+            ),
         ),
         selected.role === 'admin'
           ? Promise.resolve({ items: [] as ServerDocument[], nextCursor: null })
@@ -246,7 +295,10 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
                 (requestedCursor
                   ? '&cursor=' + encodeURIComponent(requestedCursor)
                   : ''),
-              z.object({ items: z.array(documentSchema), nextCursor: z.string().nullable() }),
+              z.object({
+                items: z.array(documentSchema),
+                nextCursor: z.string().nullable(),
+              }),
             ),
       ]);
       if (requestedCursor && !documents.items.length) {
@@ -319,7 +371,10 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
   async function createDocument(templateId?: string) {
     if (!space || !canLeave()) return;
     await run(async () => {
-      const value = await documentMutations.create.mutateAsync({ spaceId: space.id, input: { title: '', ...(templateId ? { templateId } : {}) } });
+      const value = await documentMutations.create.mutateAsync({
+        spaceId: space.id,
+        input: { title: '', ...(templateId ? { templateId } : {}) },
+      });
       setDoc(value);
       setDirty(false);
       discardComment();
@@ -334,9 +389,15 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
     if (!space || !doc) return;
     await run(async () => {
       const saved = await documentMutations.save.mutateAsync({
-        spaceId: space.id, id: doc.id,
-        input: { version: doc.version, title: doc.title, content: doc.content,
-          reviewerId: doc.reviewerId, referenceIds: doc.referenceIds },
+        spaceId: space.id,
+        id: doc.id,
+        input: {
+          version: doc.version,
+          title: doc.title,
+          content: doc.content,
+          reviewerId: doc.reviewerId,
+          referenceIds: doc.referenceIds,
+        },
       });
       setDoc(saved);
       setDirty(false);
@@ -356,13 +417,19 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
     }
     await run(async () => {
       const updated = await documentMutations.transition.mutateAsync({
-        spaceId: space.id, id: doc.id, action, version: doc.version, reason,
+        spaceId: space.id,
+        id: doc.id,
+        action,
+        version: doc.version,
+        reason,
       });
       setDoc(updated);
       await loadSpace(space);
       const events = await readDocumentHistory(space.id, doc.id);
       setHistory(events.items);
-      const replies = await readDocumentComments(`/spaces/${space.id}/documents/${doc.id}/comments`);
+      const replies = await readDocumentComments(
+        `/spaces/${space.id}/documents/${doc.id}/comments`,
+      );
       setComments(replies.items);
       setNotice('문서 상태를 변경했어요.');
     });

@@ -1,5 +1,17 @@
 import type { EditorBlock } from '@/features/editor/components/editorSchema';
-import { h, p, quote, check, bullets, steps, table, panel, columns, image, code } from '@/features/editor/utils/formBlocks';
+import {
+  h,
+  p,
+  quote,
+  check,
+  bullets,
+  steps,
+  table,
+  panel,
+  columns,
+  image,
+  code,
+} from '@/features/editor/utils/formBlocks';
 
 /** Original, editable Papers forms. Example values are explicitly marked. */
 export const authoredTemplates: Record<string, () => EditorBlock[]> = {

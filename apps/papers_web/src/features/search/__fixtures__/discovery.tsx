@@ -1,8 +1,19 @@
 'use client';
 
-import { BarChart3, Check, MessageCircle, Undo2, UserRound, Users } from 'lucide-react';
+import {
+  BarChart3,
+  Check,
+  MessageCircle,
+  Undo2,
+  UserRound,
+  Users,
+} from 'lucide-react';
 
-import { blocks, people, templateCatalog } from '@/features/workspace/__fixtures__/fixtures';
+import {
+  blocks,
+  people,
+  templateCatalog,
+} from '@/features/workspace/__fixtures__/fixtures';
 
 export const emptyCustomLibrary = '{"localName":null,"templates":[]}';
 export const entries = [
@@ -68,7 +79,12 @@ export const metadata: Record<
   },
 };
 export const kinds = ['전체', '문서', '보고서', '템플릿', '블록', '구성원'];
-export type Selection = { tab: string; space: string; status: string; sort: string };
+export type Selection = {
+  tab: string;
+  space: string;
+  status: string;
+  sort: string;
+};
 export const notificationIcons = {
   review: UserRound,
   comment: MessageCircle,

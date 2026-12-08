@@ -9,7 +9,10 @@ import { useState } from 'react';
 
 import { useHomeSpaces } from '@/features/home/hooks/useHomeSpaces';
 
-import { dateKey, type CalendarEvent } from '@/features/home/utils/calendarData';
+import {
+  dateKey,
+  type CalendarEvent,
+} from '@/features/home/utils/calendarData';
 
 export function useCalendar({
   sample = false,
@@ -18,11 +21,11 @@ export function useCalendar({
   sample?: boolean;
   initialDate?: string;
 }) {
-
   const { product, events, save } = useCalendarEvents(sample);
   const mutation = useApiMutation({
     mutationFn: persistCalendarEvent,
-    invalidate: () => product?.account.user ? [['private', product.account.user.id]] : [],
+    invalidate: () =>
+      product?.account.user ? [['private', product.account.user.id]] : [],
     errorToast: false,
   });
   const busy = mutation.isPending;
@@ -84,6 +87,27 @@ export function useCalendar({
     .filter((e) => e.date === selected)
     .sort((a, b) => a.time.localeCompare(b.time));
   const today = sample ? '2026-12-02' : dateKey(new Date());
- return { sample, product, busy, spaces, month, setMonth, selected, select, filters, setFilters, draft, setDraft, error, setError, events, editable, persist, shown, dayEvents, today };
+  return {
+    sample,
+    product,
+    busy,
+    spaces,
+    month,
+    setMonth,
+    selected,
+    select,
+    filters,
+    setFilters,
+    draft,
+    setDraft,
+    error,
+    setError,
+    events,
+    editable,
+    persist,
+    shown,
+    dayEvents,
+    today,
+  };
 }
 export type CalendarState = ReturnType<typeof useCalendar>;

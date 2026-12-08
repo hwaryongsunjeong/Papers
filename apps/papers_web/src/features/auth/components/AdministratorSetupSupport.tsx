@@ -2,7 +2,7 @@
 import type { z } from 'zod';
 import type { setupSchema } from '@/features/company/schemas/invitations';
 import { readAdministratorSetup } from '@/features/company/api/invitations';
-import { authClassNames } from "@/features/auth/components/authStyles";
+import { authClassNames } from '@/features/auth/components/authStyles';
 
 import Link from 'next/link';
 
@@ -39,12 +39,16 @@ export function AdministratorSetupNotice({ account }: { account: Account }) {
   const owned = account.companies?.find((c) => c.isOwner);
   if (owned)
     return (
-      <div className={authClassNames("administratorSetupNotice flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e9d7de] bg-[#fdf7f9] px-5 py-4")}>
+      <div
+        className={authClassNames(
+          'administratorSetupNotice flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e9d7de] bg-[#fdf7f9] px-5 py-4',
+        )}
+      >
         <div>
-          <strong className={"text-sm text-[#7a1f2e]"}>
+          <strong className={'text-sm text-[#7a1f2e]'}>
             {owned.name} 관리자 관리
           </strong>
-          <p className={"mt-2 text-xs text-muted-foreground"}>
+          <p className={'mt-2 text-xs text-muted-foreground'}>
             관리자를 초대하고 사원 권한을 설정하세요.
           </p>
         </div>
@@ -58,14 +62,18 @@ export function AdministratorSetupNotice({ account }: { account: Account }) {
   if (!company || !query.data?.canInvite || query.data.state === 'complete')
     return null;
   return (
-    <div className={authClassNames("administratorSetupNotice flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e9d7de] bg-[#fdf7f9] px-5 py-4")}>
+    <div
+      className={authClassNames(
+        'administratorSetupNotice flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e9d7de] bg-[#fdf7f9] px-5 py-4',
+      )}
+    >
       <div>
-        <strong className={"text-sm text-[#7a1f2e]"}>
+        <strong className={'text-sm text-[#7a1f2e]'}>
           {query.data.state === 'invited'
             ? '관리자 초대 수락을 기다리고 있어요'
             : '회사 관리자를 등록해 주세요'}
         </strong>
-        <p className={"mt-2 text-xs text-muted-foreground"}>
+        <p className={'mt-2 text-xs text-muted-foreground'}>
           {query.data.state === 'invited'
             ? '관리자가 초대를 수락한 뒤 스페이스를 만들고 임원님을 참여자로 초대할 수 있어요.'
             : '별도 관리자 계정을 먼저 등록해 주세요. 관리자가 스페이스를 만들고 임원님을 참여자로 초대할 수 있어요.'}

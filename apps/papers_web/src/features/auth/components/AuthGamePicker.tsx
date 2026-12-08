@@ -1,5 +1,5 @@
 'use client';
-import { authClassNames } from "@/features/auth/components/authStyles";
+import { authClassNames } from '@/features/auth/components/authStyles';
 
 import { useState } from 'react';
 import { X } from 'lucide-react';
@@ -42,7 +42,7 @@ export function AuthGamePicker({
   };
   if (selected)
     return (
-      <div className={authClassNames("authGameSelected")}>
+      <div className={authClassNames('authGameSelected')}>
         <Input
           id="steam"
           value={selected.name}
@@ -67,7 +67,7 @@ export function AuthGamePicker({
     );
   return (
     <div
-      className={authClassNames("authGamePicker")}
+      className={authClassNames('authGamePicker')}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
           setOpen(false);
@@ -120,7 +120,7 @@ export function AuthGamePicker({
         }}
       />
       {expanded && (
-        <div className={authClassNames("authGameOptions")}>
+        <div className={authClassNames('authGameOptions')}>
           <small>화면 미리보기 게임 목록</small>
           <div id="steam-options" role="listbox" aria-label="게임 검색 결과">
             {results.map((game, index) => (

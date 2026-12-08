@@ -3,14 +3,14 @@
 import { useProduct } from '@/providers/ProductProvider';
 import { ServerSearch } from '@/features/search/components/ServerDiscovery';
 
-import { Notifications } from "@/features/search/components/PreviewNotifications";
+import { Notifications } from '@/features/search/components/PreviewNotifications';
 import { usePreviewSearchState } from '../hooks/usePreviewSearchState';
 import { SearchResults } from './SearchResults';
-export function PreviewSearch(props: Parameters<typeof usePreviewSearchState>[0]) {
- const model = usePreviewSearchState(props);
- return (
-    <SearchResults {...model} />
-  );
+export function PreviewSearch(
+  props: Parameters<typeof usePreviewSearchState>[0],
+) {
+  const model = usePreviewSearchState(props);
+  return <SearchResults {...model} />;
 }
 
 export function Search(props: {
@@ -23,4 +23,4 @@ export function Search(props: {
     <PreviewSearch {...props} />
   );
 }
-export { Notifications } from "@/features/search/components/PreviewNotifications";
+export { Notifications } from '@/features/search/components/PreviewNotifications';

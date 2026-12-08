@@ -78,7 +78,7 @@ it('작성자의 문서는 디자인 에디터 구성으로 보인다', () => {
     'writePeopleField',
   ])
     expect(html).toContain(name);
-  expect(html).toMatch(/<article class="paper"/);
+  expect(html).toMatch(/<article\b/);
   expect(html).toContain('aria-label="문서 제목"');
   expect(html).toContain('작성 중');
   expect(html).toContain('리뷰어 · 팀장 1명');

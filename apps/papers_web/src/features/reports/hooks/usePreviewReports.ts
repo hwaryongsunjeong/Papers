@@ -6,12 +6,22 @@ import { useRouter } from 'next/navigation';
 
 import { useReadReports } from '@/features/reports/hooks/useReadReports';
 
-import { sampleName, sampleIds, sampleSpaces, reactions } from '@/features/home/__fixtures__/sample';
+import {
+  sampleName,
+  sampleIds,
+  sampleSpaces,
+  reactions,
+} from '@/features/home/__fixtures__/sample';
 
-import { deliveredDocs, save } from '@/features/workspace/__fixtures__/fixtures';
+import {
+  deliveredDocs,
+  save,
+} from '@/features/workspace/__fixtures__/fixtures';
 import { createDocument } from '@/features/documents/__fixtures__/createDocument';
-import { documentContent, legacyBlocks } from '@/features/editor/utils/editorContent';
-
+import {
+  documentContent,
+  legacyBlocks,
+} from '@/features/editor/utils/editorContent';
 
 import { weeks, aspects, negativeShares } from '../__fixtures__/reportData';
 import { weekName, weekDate } from '../utils/reportLabels';
@@ -149,6 +159,56 @@ export function usePreviewReports({
     }
     router.push(base + '/docs/' + docId + '/edit');
   }
-  return { router, read, reaction, selected, current, scores, counts, recommendations, negatives, list, compare, week, pos, a, A, b, B, filter, setFilter, query, setQuery, spaceFilter, setSpaceFilter, page, setPage, pageSize, dialogOpen, setDialogOpen, quoteError, setQuoteError, allRows, unread, rows, pageCount, activePage, delta, reviewDelta, negativeChange, compareDifferences, largestIncrease, biggestImprovement, unchanged, returnWeek, title, quoteReport, base, space, id, params };
+  return {
+    router,
+    read,
+    reaction,
+    selected,
+    current,
+    scores,
+    counts,
+    recommendations,
+    negatives,
+    list,
+    compare,
+    week,
+    pos,
+    a,
+    A,
+    b,
+    B,
+    filter,
+    setFilter,
+    query,
+    setQuery,
+    spaceFilter,
+    setSpaceFilter,
+    page,
+    setPage,
+    pageSize,
+    dialogOpen,
+    setDialogOpen,
+    quoteError,
+    setQuoteError,
+    allRows,
+    unread,
+    rows,
+    pageCount,
+    activePage,
+    delta,
+    reviewDelta,
+    negativeChange,
+    compareDifferences,
+    largestIncrease,
+    biggestImprovement,
+    unchanged,
+    returnWeek,
+    title,
+    quoteReport,
+    base,
+    space,
+    id,
+    params,
+  };
 }
 export type ReportState = ReturnType<typeof usePreviewReports>;

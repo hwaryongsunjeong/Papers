@@ -1,7 +1,7 @@
 'use client';
 import { useMutation } from '@tanstack/react-query';
-import { readSession } from "@/features/auth/api/session";
-import { login } from "@/features/auth/api/auth";
+import { readSession } from '@/features/auth/api/session';
+import { login } from '@/features/auth/api/auth';
 
 import { useSession } from '@/features/auth/api/session';
 
@@ -9,7 +9,11 @@ import { emailError } from '@/features/auth/components/AuthControls';
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { subscribe, clientReady, serverReady } from '@/features/auth/utils/LoginSupport';
+import {
+  subscribe,
+  clientReady,
+  serverReady,
+} from '@/features/auth/utils/LoginSupport';
 export function useLoginState({
   preview,
   invitation,
@@ -61,7 +65,10 @@ export function useLoginState({
         if (preview === 'server' || preview === 'invalid') setFailed(true);
         return;
       }
-      await mutation.mutateAsync({ email: email.value.trim(), password: password.value });
+      await mutation.mutateAsync({
+        email: email.value.trim(),
+        password: password.value,
+      });
       password.value = '';
       router.push(
         adminInvitation
@@ -76,10 +83,25 @@ export function useLoginState({
           ? error.message
           : '로그인하지 못했어요. 다시 시도해 주세요.',
       );
-
     }
   }
-  
- return { preview, invitation, adminInvitation, resetPreview, ready, router, session, serverError, setServerError, errors, setErrors, busy, failed, setFailed, submit };
+
+  return {
+    preview,
+    invitation,
+    adminInvitation,
+    resetPreview,
+    ready,
+    router,
+    session,
+    serverError,
+    setServerError,
+    errors,
+    setErrors,
+    busy,
+    failed,
+    setFailed,
+    submit,
+  };
 }
 export type LoginState = ReturnType<typeof useLoginState>;

@@ -1,5 +1,15 @@
 import type { EditorBlock } from '@/features/editor/components/editorSchema';
-import { h, p, quote, check, steps, table, panel, columns, image } from '@/features/editor/utils/formBlocks';
+import {
+  h,
+  p,
+  quote,
+  check,
+  steps,
+  table,
+  panel,
+  columns,
+  image,
+} from '@/features/editor/utils/formBlocks';
 
 // Small reusable sections, not miniature copies of an entire report.
 export const authoredBlocks: Record<string, () => EditorBlock[]> = {

@@ -1,5 +1,5 @@
 'use client';
-import { authClassNames } from "@/features/auth/components/authStyles";
+import { authClassNames } from '@/features/auth/components/authStyles';
 
 import { SetupStepNumber } from '@/features/auth/components/SetupStepNumber';
 
@@ -17,12 +17,24 @@ import { AdministratorSetupNotice } from '@/features/auth/components/Administrat
 import { useAdministratorSetupFormState } from '../hooks/useAdministratorSetupFormState';
 import { AdministratorSetupStage } from './AdministratorSetupStage';
 import { AdministratorSetupConfirmDialog } from './AdministratorSetupConfirmDialog';
-export function AdministratorSetupForm(props: Parameters<typeof useAdministratorSetupFormState>[0]) {
- const model = useAdministratorSetupFormState(props);
- const { session, company, account, query, error, existingAdmin, finished, step, showError } = model;
- return (
+export function AdministratorSetupForm(
+  props: Parameters<typeof useAdministratorSetupFormState>[0],
+) {
+  const model = useAdministratorSetupFormState(props);
+  const {
+    session,
+    company,
+    account,
+    query,
+    error,
+    existingAdmin,
+    finished,
+    step,
+    showError,
+  } = model;
+  return (
     <Onboarding
-      className={authClassNames("administratorSetup")}
+      className={authClassNames('administratorSetup')}
       caption={
         <>
           문서 업무와
@@ -36,7 +48,10 @@ export function AdministratorSetupForm(props: Parameters<typeof useAdministrator
       }
       description="회사 운영을 맡길 분을 초대해 주세요."
     >
-      <ol className={authClassNames("administratorSteps")} aria-label="관리자 등록 순서">
+      <ol
+        className={authClassNames('administratorSteps')}
+        aria-label="관리자 등록 순서"
+      >
         {['이메일 입력', '초대 링크 전달', '관리자 가입'].map((label, i) => (
           <li
             key={label}
@@ -50,7 +65,7 @@ export function AdministratorSetupForm(props: Parameters<typeof useAdministrator
             <span>{label}</span>
             {i < 2 && (
               <ArrowRight
-                className={authClassNames("administratorStepArrow")}
+                className={authClassNames('administratorStepArrow')}
                 size={16}
                 aria-hidden="true"
               />
@@ -62,7 +77,7 @@ export function AdministratorSetupForm(props: Parameters<typeof useAdministrator
         <p role="status">등록 상태를 확인하고 있어요.</p>
       )}
       {(session.error || query.error) && (
-        <div role="alert" className={authClassNames("administratorError")}>
+        <div role="alert" className={authClassNames('administratorError')}>
           <p>{session.error?.message || query.error?.message}</p>
           <Button
             variant="outline"
@@ -84,13 +99,13 @@ export function AdministratorSetupForm(props: Parameters<typeof useAdministrator
         <p
           id="administrator-invite-error"
           role="alert"
-          className={authClassNames("administratorError")}
+          className={authClassNames('administratorError')}
         >
-          {error.message}
+          {error?.message}
         </p>
       )}
       <AdministratorSetupStage {...model} />
-      <footer className={authClassNames("administratorFooter")}>
+      <footer className={authClassNames('administratorFooter')}>
         <Button asChild variant="outline">
           <Link href="/">홈으로 이동</Link>
         </Button>
@@ -130,4 +145,4 @@ export function AdministratorSetup() {
     />
   );
 }
-export { AdministratorSetupNotice } from "@/features/auth/components/AdministratorSetupSupport";
+export { AdministratorSetupNotice } from '@/features/auth/components/AdministratorSetupSupport';

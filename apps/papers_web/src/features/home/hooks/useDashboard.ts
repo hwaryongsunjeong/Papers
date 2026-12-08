@@ -47,6 +47,19 @@ export function useDashboard({
     companies.length > 0 && companies.every((c) => c.role === 'admin');
   const awaitingSpace = !!product && !managementOnly && spaces.length === 0;
   const base = '/spaces/' + (spaces[0]?.id || 'local');
-  return { sample, state, product, spaces, profile, picker, setPicker, recent, noCompany, managementOnly, awaitingSpace, base };
+  return {
+    sample,
+    state,
+    product,
+    spaces,
+    profile,
+    picker,
+    setPicker,
+    recent,
+    noCompany,
+    managementOnly,
+    awaitingSpace,
+    base,
+  };
 }
 export type DashboardState = ReturnType<typeof useDashboard>;

@@ -3,11 +3,17 @@
 import { useState, type SyntheticEvent } from 'react';
 
 import { useStored } from '@/features/workspace/hooks/useStored';
-import { templateCatalog, templateId } from '@/features/catalog/utils/templateCatalog';
+import {
+  templateCatalog,
+  templateId,
+} from '@/features/catalog/utils/templateCatalog';
 
 import { type CustomTemplate } from '@/features/catalog/utils/customTemplates';
 import type { Doc } from '@/features/documents/utils/document';
-import { initialReviewMembers, type ReviewMember } from '@/features/documents/__fixtures__/reviewMembers';
+import {
+  initialReviewMembers,
+  type ReviewMember,
+} from '@/features/documents/__fixtures__/reviewMembers';
 
 export function useEditorSidebarState({
   base,
@@ -104,7 +110,42 @@ export function useEditorSidebarState({
     setPersonQuery('');
     setPersonPicker(kind);
   };
-  
- return { base, space, doc, update, custom, tab, setTab, applyTemplate, insertBlock, members, stars, starIds, query, setQuery, filter, setFilter, preview, setPreview, anchor, setAnchor, showPreview, personPicker, setPersonPicker, personDraft, setPersonDraft, personQuery, setPersonQuery, choices, items, matchesFilter, filtered, groups, selectedPreview, openPeople };
+
+  return {
+    base,
+    space,
+    doc,
+    update,
+    custom,
+    tab,
+    setTab,
+    applyTemplate,
+    insertBlock,
+    members,
+    stars,
+    starIds,
+    query,
+    setQuery,
+    filter,
+    setFilter,
+    preview,
+    setPreview,
+    anchor,
+    setAnchor,
+    showPreview,
+    personPicker,
+    setPersonPicker,
+    personDraft,
+    setPersonDraft,
+    personQuery,
+    setPersonQuery,
+    choices,
+    items,
+    matchesFilter,
+    filtered,
+    groups,
+    selectedPreview,
+    openPeople,
+  };
 }
 export type EditorSidebarState = ReturnType<typeof useEditorSidebarState>;

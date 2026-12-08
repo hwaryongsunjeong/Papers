@@ -1,7 +1,11 @@
+import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
 
-import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
-
-import { WorkspaceMiniTable, WorkspaceMiniColumns, WorkspaceMiniCode, WorkspaceAuthoredThumb } from '@/features/workspace/components/WorkspaceGallery';
+import {
+  WorkspaceMiniTable,
+  WorkspaceMiniColumns,
+  WorkspaceMiniCode,
+  WorkspaceAuthoredThumb,
+} from '@/features/workspace/components/WorkspaceGallery';
 import Image from 'next/image';
 import type { CSSProperties } from 'react';
 import type { EditorBlock } from '@/features/editor/components/editorSchema';
@@ -13,20 +17,23 @@ function MiniBlock({ block }: { block: EditorBlock }) {
   const children = block.children?.map((child, i) => (
     <MiniBlock key={i} block={child} />
   ));
-  if (block.type === 'heading') return <b className={catalogClassNames("miniHeading")}>{text}</b>;
+  if (block.type === 'heading')
+    return <b className={catalogClassNames('miniHeading')}>{text}</b>;
   if (block.type === 'table')
     return (
-      <WorkspaceMiniTable><table className={catalogClassNames("miniTable")}>
-        <tbody>
-          {block.content?.rows.slice(0, 5).map((row, i) => (
-            <tr key={i}>
-              {row.cells.slice(0, 6).map((cell, j) => (
-                <td key={j}>{contentText(cell).trim() || '—'}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table></WorkspaceMiniTable>
+      <WorkspaceMiniTable>
+        <table className={catalogClassNames('miniTable')}>
+          <tbody>
+            {block.content?.rows.slice(0, 5).map((row, i) => (
+              <tr key={i}>
+                {row.cells.slice(0, 6).map((cell, j) => (
+                  <td key={j}>{contentText(cell).trim() || '—'}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </WorkspaceMiniTable>
     );
   if (block.type === 'image' && block.props?.url)
     return (
@@ -34,43 +41,62 @@ function MiniBlock({ block }: { block: EditorBlock }) {
         unoptimized
         width={320}
         height={320}
-        className={catalogClassNames("miniImage")}
+        className={catalogClassNames('miniImage')}
         src={block.props?.url}
         alt=""
         loading="lazy"
       />
     );
   if (block.type === 'pbColumns')
-    return <WorkspaceMiniColumns><div className={catalogClassNames("miniColumns")}>{children}</div></WorkspaceMiniColumns>;
+    return (
+      <WorkspaceMiniColumns>
+        <div className={catalogClassNames('miniColumns')}>{children}</div>
+      </WorkspaceMiniColumns>
+    );
   if (block.type === 'pbColumn')
-    return <div className={catalogClassNames("miniColumn")}>{children}</div>;
+    return <div className={catalogClassNames('miniColumn')}>{children}</div>;
   if (block.type === 'pbPanel')
     return (
-      <div className={catalogClassNames(`miniPanel miniPanel-${block.props?.tone ?? 'info'}`)}>
+      <div
+        className={catalogClassNames(
+          `miniPanel miniPanel-${block.props?.tone ?? 'info'}`,
+        )}
+      >
         {children}
       </div>
     );
   if (block.type === 'checkListItem')
     return (
-      <div className={catalogClassNames("miniCheck")}>
+      <div className={catalogClassNames('miniCheck')}>
         <span>{block.props?.checked ? '✓' : '□'}</span>
         <span>{text}</span>
       </div>
     );
   if (block.type === 'quote')
-    return <blockquote className={catalogClassNames("miniQuote")}>{text}</blockquote>;
-  if (block.type === 'codeBlock') return <WorkspaceMiniCode><pre className={catalogClassNames("miniCode")}>{text}</pre></WorkspaceMiniCode>;
+    return (
+      <blockquote className={catalogClassNames('miniQuote')}>{text}</blockquote>
+    );
+  if (block.type === 'codeBlock')
+    return (
+      <WorkspaceMiniCode>
+        <pre className={catalogClassNames('miniCode')}>{text}</pre>
+      </WorkspaceMiniCode>
+    );
   if (block.type === 'pbStatus')
-    return <span className={catalogClassNames("miniStatus")}>{block.props?.value}</span>;
+    return (
+      <span className={catalogClassNames('miniStatus')}>
+        {block.props?.value}
+      </span>
+    );
   if (block.type === 'bulletListItem' || block.type === 'numberedListItem')
     return (
-      <div className={catalogClassNames("miniList")}>
+      <div className={catalogClassNames('miniList')}>
         {block.type === 'numberedListItem' ? '1.' : '•'} {text}
         {children}
       </div>
     );
   return (
-    <div className={catalogClassNames("miniParagraph")}>
+    <div className={catalogClassNames('miniParagraph')}>
       {text}
       {children}
     </div>
@@ -89,16 +115,18 @@ export function TemplateThumbnail({
 }) {
   const blocks = content.sections?.flatMap((section) => section.blocks) ?? [];
   return (
-    <WorkspaceAuthoredThumb><div
-      className={catalogClassNames("templateThumb authoredThumb")}
-      style={{ '--thumb-tone': tone } as CSSProperties}
-    >
-      <strong className={catalogClassNames("thumbTitle")}>{name}</strong>
-      <div className={catalogClassNames("miniDocument")}>
-        {blocks.slice(0, 12).map((block, i) => (
-          <MiniBlock key={i} block={block} />
-        ))}
+    <WorkspaceAuthoredThumb>
+      <div
+        className={catalogClassNames('templateThumb authoredThumb')}
+        style={{ '--thumb-tone': tone } as CSSProperties}
+      >
+        <strong className={catalogClassNames('thumbTitle')}>{name}</strong>
+        <div className={catalogClassNames('miniDocument')}>
+          {blocks.slice(0, 12).map((block, i) => (
+            <MiniBlock key={i} block={block} />
+          ))}
+        </div>
       </div>
-    </div></WorkspaceAuthoredThumb>
+    </WorkspaceAuthoredThumb>
   );
 }

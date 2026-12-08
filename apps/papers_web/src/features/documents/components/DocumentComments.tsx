@@ -4,7 +4,9 @@ import { DocumentError } from './DocumentReadLayout';
 import { Button } from '@/components/ui';
 import { useDocumentComments } from '../hooks/useDocumentComments';
 import { DocumentCommentEntry } from './DocumentCommentEntry';
-export function DocumentComments(props: Parameters<typeof useDocumentComments>[0]) {
+export function DocumentComments(
+  props: Parameters<typeof useDocumentComments>[0],
+) {
   const state = useDocumentComments(props);
   const {
     doc,
@@ -25,13 +27,16 @@ export function DocumentComments(props: Parameters<typeof useDocumentComments>[0
     canReply,
   } = state;
   return (
-    <aside className="flex flex-col min-w-0 h-[calc(100dvh-108px)] min-h-[360px] p-0 border-l border-(--pb-border-subtle) bg-background sticky top-0 self-start max-[901px]:static max-[901px]:h-[520px] max-[901px]:min-h-[400px] max-[901px]:border-l-0 max-[901px]:border-t min-[1101px]:static min-[1101px]:h-full min-[1101px]:min-h-0 min-[1101px]:overflow-hidden min-[1101px]:self-stretch [&>header]:flex [&>header]:shrink-0 [&>header]:items-center [&>header]:justify-between [&>header]:gap-3 [&>header]:py-5 [&>header]:px-[22px] [&>header]:h-[58px] [&>header]:border-b [&>header]:border-(--pb-border-subtle) [&>header_h2]:text-base [&>header_h2]:leading-5 [&>header_h2]:font-bold [&>header_h2]:m-0 [&>header_h2]:whitespace-nowrap max-[681px]:[&>header]:py-[18px] max-[681px]:[&>header]:px-4" aria-label="문서 정보와 코멘트">
+    <aside
+      className="flex flex-col min-w-0 h-[calc(100dvh-108px)] min-h-[360px] p-0 border-l border-(--pb-border-subtle) bg-background sticky top-0 self-start max-[901px]:static max-[901px]:h-[520px] max-[901px]:min-h-[400px] max-[901px]:border-l-0 max-[901px]:border-t min-[1101px]:static min-[1101px]:h-full min-[1101px]:min-h-0 min-[1101px]:overflow-hidden min-[1101px]:self-stretch [&>header]:flex [&>header]:shrink-0 [&>header]:items-center [&>header]:justify-between [&>header]:gap-3 [&>header]:py-5 [&>header]:px-[22px] [&>header]:h-[58px] [&>header]:border-b [&>header]:border-(--pb-border-subtle) [&>header_h2]:text-base [&>header_h2]:leading-5 [&>header_h2]:font-bold [&>header_h2]:m-0 [&>header_h2]:whitespace-nowrap max-[681px]:[&>header]:py-[18px] max-[681px]:[&>header]:px-4"
+      aria-label="문서 정보와 코멘트"
+    >
       <header>
         <h2>코멘트 {roots.length}</h2>
         <label className="flex gap-1.5 items-center text-[10px] text-[#8c8592] [&_select]:min-h-[30px] [&_select]:py-1 [&_select]:pr-5 [&_select]:pl-2 [&_select]:border [&_select]:border-[#e9e5ec] [&_select]:rounded-[7px] [&_select]:bg-white [&_select]:text-[#56505d] [&_select]:text-xs">
           <span>프리뷰</span>
           <select
-           aria-label="코멘트 작성 역할"
+            aria-label="코멘트 작성 역할"
             value={viewer}
             onChange={(e) => {
               setViewer(e.target.value);
@@ -45,15 +50,23 @@ export function DocumentComments(props: Parameters<typeof useDocumentComments>[0
           </select>
         </label>
       </header>
-      <div className="py-5 pr-[22px] pl-[21px] flex-1 min-h-0 overflow-auto overscroll-contain max-[681px]:py-[18px] max-[681px]:px-4" ref={list}>
+      <div
+        className="py-5 pr-[22px] pl-[21px] flex-1 min-h-0 overflow-auto overscroll-contain max-[681px]:py-[18px] max-[681px]:px-4"
+        ref={list}
+      >
         {roots.length ? (
           roots.map((comment) => (
-            <section className="pb-[18px] mb-[18px] border-b border-[#eeecf0] last:border-b-0" key={comment.id}>
+            <section
+              className="pb-[18px] mb-[18px] border-b border-[#eeecf0] last:border-b-0"
+              key={comment.id}
+            >
               <DocumentCommentEntry state={state} comment={comment} />
               {comments
                 .filter((c) => c.replyTo === comment.id)
                 .map((reply) => (
-                  <div key={reply.id}><DocumentCommentEntry state={state} comment={reply} reply /></div>
+                  <div key={reply.id}>
+                    <DocumentCommentEntry state={state} comment={reply} reply />
+                  </div>
                 ))}
             </section>
           ))
@@ -123,11 +136,7 @@ export function DocumentComments(props: Parameters<typeof useDocumentComments>[0
             </footer>
           </div>
         )}
-        {error && (
-          <DocumentError role="alert" >
-            {error}
-          </DocumentError>
-        )}
+        {error && <DocumentError role="alert">{error}</DocumentError>}
       </form>
     </aside>
   );

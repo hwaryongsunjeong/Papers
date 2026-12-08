@@ -1,5 +1,5 @@
 'use client';
-import { authClassNames } from "@/features/auth/components/authStyles";
+import { authClassNames } from '@/features/auth/components/authStyles';
 
 import { Motion } from '@/components/common/Motion';
 
@@ -52,59 +52,61 @@ function CodeDigits({
     if (next.every(Boolean)) void submit(next);
   }
   return (
-    <Motion preset="shake" enabled={failed && !v.verified}><div
-      className={authClassNames("otpDigits")}
-      data-invalid={failed && !v.verified}
-      data-verified={v.verified}
-      role="group"
-      aria-label="6자리 인증번호"
-      aria-describedby="otp-feedback"
-    >
-      {digits.map((digit, index) => (
-        <input
-          key={index}
-          ref={(element) => {
-            inputs.current[index] = element;
-          }}
-          aria-label={`인증번호 ${index + 1}번째 자리`}
-          aria-invalid={failed && !v.verified}
-          aria-describedby="otp-feedback"
-          type="text"
-          inputMode="numeric"
-          autoComplete={index === 0 ? 'one-time-code' : 'off'}
-          maxLength={6}
-          value={digit}
-          disabled={disabled}
-          autoFocus={index === 0}
-          onFocus={(e) => e.currentTarget.select()}
-          onClick={(e) => e.currentTarget.select()}
-          onMouseUp={(e) => e.preventDefault()}
-          onChange={(e) => insert(index, e.target.value)}
-          onPaste={(e) => {
-            e.preventDefault();
-            insert(index, e.clipboardData.getData('text'));
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    <Motion preset="shake" enabled={failed && !v.verified}>
+      <div
+        className={authClassNames('otpDigits')}
+        data-invalid={failed && !v.verified}
+        data-verified={v.verified}
+        role="group"
+        aria-label="6자리 인증번호"
+        aria-describedby="otp-feedback"
+      >
+        {digits.map((digit, index) => (
+          <input
+            key={index}
+            ref={(element) => {
+              inputs.current[index] = element;
+            }}
+            aria-label={`인증번호 ${index + 1}번째 자리`}
+            aria-invalid={failed && !v.verified}
+            aria-describedby="otp-feedback"
+            type="text"
+            inputMode="numeric"
+            autoComplete={index === 0 ? 'one-time-code' : 'off'}
+            maxLength={6}
+            value={digit}
+            disabled={disabled}
+            autoFocus={index === 0}
+            onFocus={(e) => e.currentTarget.select()}
+            onClick={(e) => e.currentTarget.select()}
+            onMouseUp={(e) => e.preventDefault()}
+            onChange={(e) => insert(index, e.target.value)}
+            onPaste={(e) => {
               e.preventDefault();
-              focus(
-                Math.max(
-                  0,
-                  Math.min(5, index + (e.key === 'ArrowLeft' ? -1 : 1)),
-                ),
-              );
-            } else if (e.key === 'Backspace' && !digit && index > 0) {
-              e.preventDefault();
-              insert(index - 1, '');
-              focus(index - 1);
-            } else if (e.key === 'Enter') {
-              e.preventDefault();
-              void submit(digits);
-            }
-          }}
-        />
-      ))}
-    </div></Motion>
+              insert(index, e.clipboardData.getData('text'));
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                focus(
+                  Math.max(
+                    0,
+                    Math.min(5, index + (e.key === 'ArrowLeft' ? -1 : 1)),
+                  ),
+                );
+              } else if (e.key === 'Backspace' && !digit && index > 0) {
+                e.preventDefault();
+                insert(index - 1, '');
+                focus(index - 1);
+              } else if (e.key === 'Enter') {
+                e.preventDefault();
+                void submit(digits);
+              }
+            }}
+          />
+        ))}
+      </div>
+    </Motion>
   );
 }
 
@@ -118,24 +120,30 @@ export function EmailVerification({
   const pending = v.proof?.state === 'pending';
   return (
     <section
-      className={authClassNames("otpForm")}
+      className={authClassNames('otpForm')}
       aria-label="이메일 인증"
       aria-busy={v.busy}
     >
       {(pending || v.verified) && (
         <CodeDigits key={v.proof?.challengeId} verification={v} />
       )}
-      <div id="otp-feedback" className={authClassNames("otpFeedback")} aria-live="polite">
+      <div
+        id="otp-feedback"
+        className={authClassNames('otpFeedback')}
+        aria-live="polite"
+      >
         {v.verified ? (
-          <span className={authClassNames("otpConfirmed")}>이메일 인증 완료</span>
+          <span className={authClassNames('otpConfirmed')}>
+            이메일 인증 완료
+          </span>
         ) : v.error ? (
           <span role="alert">
             {v.duplicate ? '이미 가입한 이메일이에요.' : v.error}
           </span>
         ) : v.busy ? (
-          <span className={authClassNames("otpChecking")}>
-            <LoaderCircle size={14} className={"animate-spin"} aria-hidden /> 확인
-            중
+          <span className={authClassNames('otpChecking')}>
+            <LoaderCircle size={14} className={'animate-spin'} aria-hidden />{' '}
+            확인 중
           </span>
         ) : pending && v.seconds <= 0 ? (
           <span>인증번호가 만료됐어요. 새 번호를 받아 주세요.</span>
@@ -147,7 +155,7 @@ export function EmailVerification({
         ) : null}
       </div>
       {!v.verified && (
-        <div className={authClassNames("otpActions")}>
+        <div className={authClassNames('otpActions')}>
           <button
             type="button"
             disabled={
@@ -174,7 +182,7 @@ export function EmailVerification({
       )}
       {!v.verified && v.proof?.delivery === 'local' && (
         <a
-          className={authClassNames("otpLocal")}
+          className={authClassNames('otpLocal')}
           href="http://127.0.0.1:4030"
           target="_blank"
           rel="noreferrer"

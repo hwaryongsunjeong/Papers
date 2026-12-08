@@ -1,5 +1,4 @@
-
-import { acceptInvitation } from "@/features/auth/api/auth";
+import { acceptInvitation } from '@/features/auth/api/auth';
 import { useState } from 'react';
 import { Button } from '@/components/ui';
 
@@ -35,13 +34,17 @@ export function InviteAccept({
         e.preventDefault();
         const data = new FormData(e.currentTarget);
         void run(async () => {
-          await acceptInvitation(token ?? "", existingEmail
-                ? { email: existingEmail }
-                : {
-                    email: data.get('email'),
-                    name: data.get('name'),
-                    password: data.get('password'),
-                  }, csrf);
+          await acceptInvitation(
+            token ?? '',
+            existingEmail
+              ? { email: existingEmail }
+              : {
+                  email: data.get('email'),
+                  name: data.get('name'),
+                  password: data.get('password'),
+                },
+            csrf,
+          );
           await done();
           setAccepted(true);
         });

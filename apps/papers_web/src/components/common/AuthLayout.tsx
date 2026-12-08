@@ -1,5 +1,4 @@
-
-import { authClassNames } from "@/features/auth/components/authStyles";
+import { authClassNames } from '@/features/auth/components/authStyles';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -12,10 +11,7 @@ export function Layout({
   ...props
 }: ComponentProps<'main'>) {
   return (
-    <main
-      {...props}
-      className={authClassNames(cn('authLayout', className))}
-    >
+    <main {...props} className={authClassNames(cn('authLayout', className))}>
       {children}
       <PageHelp />
     </main>
@@ -23,10 +19,7 @@ export function Layout({
 }
 export function Panel({ className, ...props }: ComponentProps<'aside'>) {
   return (
-    <aside
-      {...props}
-      className={authClassNames(cn('authArt', className))}
-    />
+    <aside {...props} className={authClassNames(cn('authArt', className))} />
   );
 }
 export function Right({ className, ...props }: ComponentProps<'section'>) {

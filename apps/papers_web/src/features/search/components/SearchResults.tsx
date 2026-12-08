@@ -1,7 +1,14 @@
 'use client';
-import { searchClassNames } from "@/features/search/components/searchStyles";
+import { searchClassNames } from '@/features/search/components/searchStyles';
 
-import { BarChart3, FileText, LayoutTemplate, Search as SearchIcon, UserRound, X } from 'lucide-react';
+import {
+  BarChart3,
+  FileText,
+  LayoutTemplate,
+  Search as SearchIcon,
+  UserRound,
+  X,
+} from 'lucide-react';
 
 import Link from 'next/link';
 
@@ -9,15 +16,32 @@ import { Workspace } from '@/features/workspace/components/UI';
 import { templateCatalog } from '@/features/workspace/__fixtures__/fixtures';
 
 import { moveGroupFocus } from '@/features/search/utils/discoveryKeyboard';
-import { highlight } from "@/features/search/components/SearchHighlight";
-import { kinds } from "@/features/search/__fixtures__/discovery";
+import { highlight } from '@/features/search/components/SearchHighlight';
+import { kinds } from '@/features/search/__fixtures__/discovery';
 import type { PreviewSearchState } from '../hooks/usePreviewSearchState';
 export function SearchResults(model: PreviewSearchState) {
- const { initial, router, input, q, setQ, selection, showRecent, setShowRecent, visibleSpaces, nameOfSpace, query, matches, found, recentMatches, changeFilter, submit } = model;
- return (
-<Workspace title="통합 검색">
+  const {
+    initial,
+    router,
+    input,
+    q,
+    setQ,
+    selection,
+    showRecent,
+    setShowRecent,
+    visibleSpaces,
+    nameOfSpace,
+    query,
+    matches,
+    found,
+    recentMatches,
+    changeFilter,
+    submit,
+  } = model;
+  return (
+    <Workspace title="통합 검색">
       <form
-        className={searchClassNames("discoverySearchForm")}
+        className={searchClassNames('discoverySearchForm')}
         action="/search"
         onSubmit={(event) => {
           event.preventDefault();
@@ -58,18 +82,18 @@ export function SearchResults(model: PreviewSearchState) {
           }}
         />
         <button
-          className={searchClassNames("searchClose")}
+          className={searchClassNames('searchClose')}
           type="button"
           onClick={() => router.push('/')}
         >
           <span>Esc로 닫기</span>
           <X size={16} />
         </button>
-        <button className={"sr-only"} type="submit">
+        <button className={'sr-only'} type="submit">
           검색
         </button>
         {showRecent && recentMatches.length > 0 && (
-          <div className={searchClassNames("discoveryRecent")}>
+          <div className={searchClassNames('discoveryRecent')}>
             <p>최근 검색</p>
             {recentMatches.map((term) => (
               <button
@@ -87,9 +111,9 @@ export function SearchResults(model: PreviewSearchState) {
           </div>
         )}
       </form>
-      <div className={searchClassNames("discoverySearchControls")}>
+      <div className={searchClassNames('discoverySearchControls')}>
         <div
-          className={searchClassNames("discoveryFilterChips")}
+          className={searchClassNames('discoveryFilterChips')}
           role="group"
           aria-label="검색 유형"
           onKeyDown={moveGroupFocus}
@@ -111,7 +135,7 @@ export function SearchResults(model: PreviewSearchState) {
             </button>
           ))}
         </div>
-        <div className={searchClassNames("discoverySearchFilters")}>
+        <div className={searchClassNames('discoverySearchFilters')}>
           <select
             aria-label="부서 필터"
             value={selection.space}
@@ -145,7 +169,7 @@ export function SearchResults(model: PreviewSearchState) {
         </div>
       </div>
       <section
-        className={searchClassNames("discoveryResults")}
+        className={searchClassNames('discoveryResults')}
         aria-label={'검색 결과 ' + found.length + '개'}
       >
         {found.length ? (
@@ -162,8 +186,11 @@ export function SearchResults(model: PreviewSearchState) {
                         : FileText;
                 return (
                   <li key={kind + ':' + url + ':' + title}>
-                    <Link className={searchClassNames("discoveryResult")} href={url}>
-                      <span className={searchClassNames("discoveryItemIcon")}>
+                    <Link
+                      className={searchClassNames('discoveryResult')}
+                      href={url}
+                    >
+                      <span className={searchClassNames('discoveryItemIcon')}>
                         <Icon size={17} />
                       </span>
                       <div>
@@ -172,13 +199,15 @@ export function SearchResults(model: PreviewSearchState) {
                           {kind === '템플릿' && ' 템플릿'}
                         </h2>
                         {snippet && <p>{highlight(snippet, query)}</p>}
-                        <div className={searchClassNames("discoveryResultMeta")}>
+                        <div
+                          className={searchClassNames('discoveryResultMeta')}
+                        >
                           <span>
                             {kind === '템플릿'
                               ? '템플릿'
                               : nameOfSpace(spaceId)}
                           </span>
-                          <span className={searchClassNames("discoveryStatus")}>
+                          <span className={searchClassNames('discoveryStatus')}>
                             {status ||
                               (kind === '보고서'
                                 ? '유저 반응'
@@ -206,7 +235,7 @@ export function SearchResults(model: PreviewSearchState) {
             )}
           </ul>
         ) : (
-          <div className={searchClassNames("discoveryEmpty")}>
+          <div className={searchClassNames('discoveryEmpty')}>
             <SearchIcon size={30} />
             <h2>
               {query ? `'${query}'에 맞는 결과가 없어요` : '검색 결과가 없어요'}
@@ -215,9 +244,9 @@ export function SearchResults(model: PreviewSearchState) {
           </div>
         )}
       </section>
-      <p className={searchClassNames("discoverySearchNote")}>
+      <p className={searchClassNames('discoverySearchNote')}>
         내가 볼 수 있는 부서와 문서만 검색돼요.
       </p>
     </Workspace>
- );
+  );
 }

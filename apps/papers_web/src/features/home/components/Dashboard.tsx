@@ -1,5 +1,5 @@
 'use client';
-import { homeClassNames } from "@/features/home/components/homeStyles";
+import { homeClassNames } from '@/features/home/components/homeStyles';
 
 import { AdministratorSetupNotice } from '@/features/auth/components/AdministratorSetup';
 
@@ -14,11 +14,11 @@ import { RecentDocuments } from './RecentDocuments';
 import { HomeShortcuts } from './HomeShortcuts';
 export type { HomeState } from '../hooks/useDashboard';
 export function Dashboard(props: Parameters<typeof useDashboard>[0]) {
- const model = useDashboard(props);
- const { sample, product, spaces, profile, picker, setPicker, base } = model;
+  const model = useDashboard(props);
+  const { sample, product, spaces, profile, picker, setPicker, base } = model;
   return (
     <AppFrame spaces={spaces} base={base} sample={sample} home>
-      <div className={homeClassNames("homeV3")}>
+      <div className={homeClassNames('homeV3')}>
         <h1>
           어서오세요, {product?.account.user?.name || profile.name || '이승열'}
           님
@@ -32,7 +32,7 @@ export function Dashboard(props: Parameters<typeof useDashboard>[0]) {
         )}
         {product && <AdministratorSetupNotice account={product.account} />}
         <SpaceFolders spaces={spaces} sample={sample} />
-        <div className={homeClassNames("homeV3Columns")}>
+        <div className={homeClassNames('homeV3Columns')}>
           <RecentDocuments {...model} />
           <MonthCalendar sample={sample} />
         </div>

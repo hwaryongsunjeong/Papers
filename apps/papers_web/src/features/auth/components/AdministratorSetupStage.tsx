@@ -1,20 +1,55 @@
 'use client';
-import { authClassNames } from "@/features/auth/components/authStyles";
+import { authClassNames } from '@/features/auth/components/authStyles';
 
 import { Motion } from '@/components/common/Motion';
 
-import { CalendarClock, Check, CheckCircle2, Copy, Mail, Send } from 'lucide-react';
+import {
+  CalendarClock,
+  Check,
+  CheckCircle2,
+  Copy,
+  Mail,
+  Send,
+} from 'lucide-react';
 
 import { Button, Input } from '@/components/ui';
 import { FormField } from '@/components/common/FormField';
 
 import type { AdministratorSetupFormState } from '../hooks/useAdministratorSetupFormState';
 export function AdministratorSetupStage(model: AdministratorSetupFormState) {
- const { query, email, setEmail, setEditingInvite, busy, setError, link, notice, setNotice, setConfirm, linkInput, submitButton, copyButton, emailInput, pendingButton, stageContainer, focusRequested, dialogCancelled, existingAdmin, finished, pending, stage, showError, expiry, editInvitation, createInvitation } = model;
- return (
-<Motion preset="stage" key={stage}><div
-        className={"administratorStage"}
-        
+  const {
+    query,
+    email,
+    setEmail,
+    setEditingInvite,
+    busy,
+    setError,
+    link,
+    notice,
+    setNotice,
+    setConfirm,
+    linkInput,
+    submitButton,
+    copyButton,
+    emailInput,
+    pendingButton,
+    stageContainer,
+    focusRequestedRef,
+    dialogCancelledRef,
+    existingAdmin,
+    finished,
+    pending,
+    stage,
+    showError,
+    expiry,
+    editInvitation,
+    createInvitation,
+  } = model;
+  return (
+    <Motion preset="stage" key={stage}>
+      <div
+        className={'administratorStage'}
+
         data-stage={stage}
         ref={stageContainer}
         role="group"
@@ -30,36 +65,43 @@ export function AdministratorSetupStage(model: AdministratorSetupFormState) {
       >
         {finished ? (
           <section
-            className={authClassNames("administratorInviteCard administratorComplete")}
+            className={authClassNames(
+              'administratorInviteCard administratorComplete',
+            )}
             aria-label="관리자 등록 완료"
           >
-            <span className={authClassNames("administratorStateIcon")}>
+            <span className={authClassNames('administratorStateIcon')}>
               <CheckCircle2 size={24} />
             </span>
             <h2>관리자 등록을 마쳤어요</h2>
             <p>이제 관리자와 함께 회사 업무를 시작할 수 있어요.</p>
           </section>
         ) : query.data && !query.data.canInvite ? (
-          <p role="status" className={"text-sm leading-7"}>
+          <p role="status" className={'text-sm leading-7'}>
             최초 관리자 지정은 회사를 만든 임원이 진행해요. 관리자 추가는 기존
             관리자에게 요청해 주세요.
           </p>
         ) : (
           query.data?.canInvite &&
           (stage === 'pending' ? (
-            <section className={authClassNames("administratorInviteCard")} aria-label="초대 대기">
-              <div className={authClassNames("administratorCardHeading")}>
-                <span className={authClassNames("administratorStateIcon")}>
+            <section
+              className={authClassNames('administratorInviteCard')}
+              aria-label="초대 대기"
+            >
+              <div className={authClassNames('administratorCardHeading')}>
+                <span className={authClassNames('administratorStateIcon')}>
                   <Send size={21} />
                 </span>
-                <span className={authClassNames("administratorStatus")}>초대 대기</span>
+                <span className={authClassNames('administratorStatus')}>
+                  초대 대기
+                </span>
               </div>
-              <div className={authClassNames("administratorRecipient")}>
+              <div className={authClassNames('administratorRecipient')}>
                 <h2>초대 수락을 기다리고 있어요</h2>
                 <p>{query.data.pendingEmail}</p>
               </div>
               {expiry && !Number.isNaN(expiry.getTime()) && (
-                <p className={authClassNames("administratorExpiry")}>
+                <p className={authClassNames('administratorExpiry')}>
                   <CalendarClock size={15} aria-hidden="true" />
                   <time dateTime={query.data.expiresAt}>
                     {expiry.toLocaleDateString('ko-KR', {
@@ -70,7 +112,7 @@ export function AdministratorSetupStage(model: AdministratorSetupFormState) {
                   </time>
                 </p>
               )}
-              <div className={authClassNames("administratorCardActions")}>
+              <div className={authClassNames('administratorCardActions')}>
                 <Button
                   ref={pendingButton}
                   variant="outline"
@@ -86,7 +128,7 @@ export function AdministratorSetupStage(model: AdministratorSetupFormState) {
                 e.preventDefault();
                 if (busy) return;
                 if (pending) {
-                  dialogCancelled.current = true;
+                  dialogCancelledRef.current = true;
                   setConfirm('replace');
                 } else void createInvitation();
               }}
@@ -111,14 +153,14 @@ export function AdministratorSetupStage(model: AdministratorSetupFormState) {
                   }}
                 />
               </FormField>
-              <div className={authClassNames("administratorFormActions")}>
+              <div className={authClassNames('administratorFormActions')}>
                 {pending && (
                   <Button
                     type="button"
                     variant="ghost"
                     disabled={busy}
                     onClick={() => {
-                      focusRequested.current = true;
+                      focusRequestedRef.current = true;
                       setEditingInvite(false);
                       setError(undefined);
                     }}
@@ -129,7 +171,7 @@ export function AdministratorSetupStage(model: AdministratorSetupFormState) {
                 <Button
                   ref={submitButton}
                   type="submit"
-                  className={authClassNames("administratorSubmit")}
+                  className={authClassNames('administratorSubmit')}
                   disabled={busy}
                 >
                   <Mail size={16} />
@@ -143,23 +185,25 @@ export function AdministratorSetupStage(model: AdministratorSetupFormState) {
             </form>
           ) : (
             <section
-              className={authClassNames("administratorInviteCard")}
+              className={authClassNames('administratorInviteCard')}
               aria-label="초대 링크 전달"
             >
-              <div className={authClassNames("administratorCardHeading")}>
-                <span className={authClassNames("administratorStateIcon")}>
+              <div className={authClassNames('administratorCardHeading')}>
+                <span className={authClassNames('administratorStateIcon')}>
                   <Check size={22} />
                 </span>
-                <span className={authClassNames("administratorStatus")}>전달 준비 완료</span>
+                <span className={authClassNames('administratorStatus')}>
+                  전달 준비 완료
+                </span>
               </div>
-              <div className={authClassNames("administratorRecipient")}>
+              <div className={authClassNames('administratorRecipient')}>
                 <h2>초대 링크가 준비됐어요</h2>
                 <p>{email}</p>
               </div>
-              <p className={authClassNames("administratorLinkHint")}>
+              <p className={authClassNames('administratorLinkHint')}>
                 링크를 복사해 관리자에게 전달해 주세요.
               </p>
-              <div className={authClassNames("administratorCopyRow")}>
+              <div className={authClassNames('administratorCopyRow')}>
                 <Input
                   aria-label="관리자 초대 링크"
                   ref={linkInput}
@@ -185,17 +229,17 @@ export function AdministratorSetupStage(model: AdministratorSetupFormState) {
                 </Button>
               </div>
               <p
-                className={authClassNames("administratorLinkNote")}
+                className={authClassNames('administratorLinkNote')}
                 role={notice ? 'status' : undefined}
               >
                 {notice || '화면을 나가기 전에 복사해 주세요.'}
               </p>
               {existingAdmin && (
-                <div className={authClassNames("administratorCardActions")}>
+                <div className={authClassNames('administratorCardActions')}>
                   <Button
                     variant="outline"
                     onClick={() => {
-                      dialogCancelled.current = true;
+                      dialogCancelledRef.current = true;
                       setConfirm('next');
                     }}
                   >
@@ -206,6 +250,7 @@ export function AdministratorSetupStage(model: AdministratorSetupFormState) {
             </section>
           ))
         )}
-      </div></Motion>
- );
+      </div>
+    </Motion>
+  );
 }

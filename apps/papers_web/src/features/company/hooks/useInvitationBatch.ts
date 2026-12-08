@@ -23,9 +23,15 @@ export function useInvitationBatch() {
       const completed = new Set(input.completed);
       for (const email of input.emails) {
         if (completed.has(email)) continue;
-        const result = await createLegacyInvitation(input.companyId, {
-          email, role: input.role, spaceIds: input.spaceIds,
-        }, input.csrf);
+        const result = await createLegacyInvitation(
+          input.companyId,
+          {
+            email,
+            role: input.role,
+            spaceIds: input.spaceIds,
+          },
+          input.csrf,
+        );
         completed.add(email);
         input.onCreated(email, result.token);
       }

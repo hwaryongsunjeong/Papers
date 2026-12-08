@@ -10,13 +10,13 @@ import { useBoardDocuments } from '@/features/documents/hooks/useBoardDocuments'
 
 import { customTemplateSearchEntries } from '@/features/catalog/utils/customTemplateSearch';
 
-import { customLibrarySnapshot } from "@/features/search/utils/customLibrarySnapshot";
-import { emptyCustomLibrary } from "@/features/search/__fixtures__/discovery";
-import { entries } from "@/features/search/__fixtures__/discovery";
-import { snippets } from "@/features/search/__fixtures__/discovery";
-import { metadata } from "@/features/search/__fixtures__/discovery";
-import { kinds } from "@/features/search/__fixtures__/discovery";
-import { Selection } from "@/features/search/__fixtures__/discovery";
+import { customLibrarySnapshot } from '@/features/search/utils/customLibrarySnapshot';
+import { emptyCustomLibrary } from '@/features/search/__fixtures__/discovery';
+import { entries } from '@/features/search/__fixtures__/discovery';
+import { snippets } from '@/features/search/__fixtures__/discovery';
+import { metadata } from '@/features/search/__fixtures__/discovery';
+import { kinds } from '@/features/search/__fixtures__/discovery';
+import { Selection } from '@/features/search/__fixtures__/discovery';
 export function usePreviewSearchState({
   initial,
   filters = {},
@@ -177,7 +177,39 @@ export function usePreviewSearchState({
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, []);
-  
- return { initial, filters, router, input, q, setQ, selection, setSelection, recent, setRecent, showRecent, setShowRecent, demo, puzzle, prototype, local, customRaw, customLibrary, visibleSpaces, nameOfSpace, docSets, query, source, from, to, matches, found, recentMatches, urlFor, changeFilter, submit };
+
+  return {
+    initial,
+    filters,
+    router,
+    input,
+    q,
+    setQ,
+    selection,
+    setSelection,
+    recent,
+    setRecent,
+    showRecent,
+    setShowRecent,
+    demo,
+    puzzle,
+    prototype,
+    local,
+    customRaw,
+    customLibrary,
+    visibleSpaces,
+    nameOfSpace,
+    docSets,
+    query,
+    source,
+    from,
+    to,
+    matches,
+    found,
+    recentMatches,
+    urlFor,
+    changeFilter,
+    submit,
+  };
 }
 export type PreviewSearchState = ReturnType<typeof usePreviewSearchState>;

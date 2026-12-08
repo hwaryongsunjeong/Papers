@@ -1,13 +1,21 @@
 'use client';
 import type { ZodType } from 'zod';
 import { resourceOptions, resourceListOptions } from '../api/resources';
-import { profileSchema, preferencesSchema, spaceSettingsSchema } from '@/features/account/schemas/settings';
+import {
+  profileSchema,
+  preferencesSchema,
+  spaceSettingsSchema,
+} from '@/features/account/schemas/settings';
 import { memberSchema } from '@/features/auth/schemas/session';
 import { notificationSchema } from '@/features/search/schemas/notification';
 import { documentSchema } from '@/features/documents/schemas/document';
 import { eventSchema } from '@/features/home/schemas/calendar';
 import { catalogItemSchema } from '@/features/catalog/schemas/catalog';
-import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import {
+  useQueries,
+  useQuery,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { ApiError, type Account, type Service } from '@/lib/api/client';
 import { apiKey } from '@/lib/api/query-client';
 
@@ -58,22 +66,42 @@ export function useProductResources(
   const membership = /\/(members|board|docs)(\/|$)/.test(path);
   const companyRoster = path.includes('/members');
   const active = enabled && !!account?.user;
-  function options<T>(service: Service, url: string, schema: ZodType<T>, needed = true) {
-    return resourceOptions(service, url, schema, key(service, url), active && needed);
+  function options<T>(
+    service: Service,
+    url: string,
+    schema: ZodType<T>,
+    needed = true,
+  ) {
+    return resourceOptions(
+      service,
+      url,
+      schema,
+      key(service, url),
+      active && needed,
+    );
   }
-  function listOptions<T>(service: Service, url: string, schema: ZodType<T>, needed = true) {
-    return resourceListOptions(service, url, schema, key(service, url), active && needed);
+  function listOptions<T>(
+    service: Service,
+    url: string,
+    schema: ZodType<T>,
+    needed = true,
+  ) {
+    return resourceListOptions(
+      service,
+      url,
+      schema,
+      key(service, url),
+      active && needed,
+    );
   }
-  const profile = useQuery(options('identity', '/account/profile', profileSchema));
+  const profile = useQuery(
+    options('identity', '/account/profile', profileSchema),
+  );
   const preferences = useQuery(
     options('identity', '/account/preferences', preferencesSchema),
   );
   const notifications = useQuery({
-    ...listOptions(
-      'document',
-      '/notifications?limit=100',
-        notificationSchema,
-    ),
+    ...listOptions('document', '/notifications?limit=100', notificationSchema),
     refetchInterval: 30000,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: 'always',
@@ -110,7 +138,7 @@ export function useProductResources(
     listOptions(
       'identity',
       `/companies/${selected?.companyId}/members?limit=100&spaceId=${selected?.id}`,
-        memberSchema,
+      memberSchema,
       membership && !!selected,
     ),
   );
@@ -118,7 +146,7 @@ export function useProductResources(
     listOptions(
       'identity',
       `/companies/${selected?.companyId}/members?limit=100`,
-        memberSchema,
+      memberSchema,
       companyRoster && !!selected,
     ),
   );

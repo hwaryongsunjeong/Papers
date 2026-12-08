@@ -1,7 +1,25 @@
 'use client';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-export function useLibraryNavigation({ chosen, filtered, draft, select, tab, query }: {
- chosen: string; filtered: string[]; draft: unknown; select: (value: string) => void; tab: string; query: string;
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+export function useLibraryNavigation({
+  chosen,
+  filtered,
+  draft,
+  select,
+  tab,
+  query,
+}: {
+  chosen: string;
+  filtered: string[];
+  draft: unknown;
+  select: (value: string) => void;
+  tab: string;
+  query: string;
 }) {
   const gallery = useRef<HTMLDivElement>(null);
   const filters = useRef<HTMLDivElement>(null);
@@ -37,7 +55,7 @@ export function useLibraryNavigation({ chosen, filtered, draft, select, tab, que
     };
     document.addEventListener('keydown', onEscape);
     return () => document.removeEventListener('keydown', onEscape);
-  }, [chosen, draft, focusSelection]);
+  }, [chosen, draft, focusSelection, select]);
   const [pageWindow, setPageWindow] = useState({ key: '', count: 15 });
   const pageKey = tab + '/' + query;
   const visibleCount = pageWindow.key === pageKey ? pageWindow.count : 15;
@@ -58,5 +76,16 @@ export function useLibraryNavigation({ chosen, filtered, draft, select, tab, que
     observer.observe(target);
     return () => observer.disconnect();
   }, [pageKey, visibleCount, filtered.length]);
-  return { gallery, filters, searchInput, previousSelection, focusSelection, pageWindow, setPageWindow, pageKey, visibleCount, sentinel };
+  return {
+    gallery,
+    filters,
+    searchInput,
+    previousSelection,
+    focusSelection,
+    pageWindow,
+    setPageWindow,
+    pageKey,
+    visibleCount,
+    sentinel,
+  };
 }

@@ -3,7 +3,11 @@ import { useRef } from 'react';
 import { Search, Users } from 'lucide-react';
 import { Button, Input } from '@/components/ui';
 import { useEnter } from '@/lib/motion/use-enter';
-import type { Option, Person, RosterMode } from '@/features/company/schemas/roster';
+import type {
+  Option,
+  Person,
+  RosterMode,
+} from '@/features/company/schemas/roster';
 import type { EditAction, RosterFilter } from '@/features/company/utils/roster';
 import { CompanyEmpty, companySelect, roundIcon } from './CompanyUi';
 import { RosterRow } from './RosterRow';

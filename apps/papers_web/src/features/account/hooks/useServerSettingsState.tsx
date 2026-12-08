@@ -1,8 +1,13 @@
 'use client';
-import { changePassword, saveProfile as saveProfileRequest, saveSpaceSettings, deleteSpace as deleteSpaceRequest } from '../api/settings';
+import {
+  changePassword,
+  saveProfile as saveProfileRequest,
+  saveSpaceSettings,
+  deleteSpace as deleteSpaceRequest,
+} from '../api/settings';
 import { useApiMutation } from '@/lib/api/use-api-mutation';
 import { toast } from '@/store/toast-store';
-import { removeSpaceQueries } from "@/lib/api/query-client";
+import { removeSpaceQueries } from '@/lib/api/query-client';
 
 import { canManageCompany } from '@/features/company/utils/permissions';
 
@@ -14,7 +19,13 @@ import { useRouter } from 'next/navigation';
 
 import { type Account } from '@/lib/api/client';
 
-import { emptyPasswords, profileBody, spaceBody, type Profile, type SpaceSettings } from '@/features/account/utils/settingsModel';
+import {
+  emptyPasswords,
+  profileBody,
+  spaceBody,
+  type Profile,
+  type SpaceSettings,
+} from '@/features/account/utils/settingsModel';
 export function useServerSettingsState({
   account,
   spaceId,
@@ -55,12 +66,17 @@ export function useServerSettingsState({
           ? '알림'
           : '프로필',
   );
-  const mutation = useApiMutation({ mutationFn: (action: () => Promise<void>) => action(), errorToast: false });
+  const mutation = useApiMutation({
+    mutationFn: (action: () => Promise<void>) => action(),
+    errorToast: false,
+  });
   const busy = mutation.isPending;
   const busyRef = useRef(false);
   const [error, setError] = useState('');
   const notice = '';
-  const setNotice = (message: string) => { if (message) toast.success(message); };
+  const setNotice = (message: string) => {
+    if (message) toast.success(message);
+  };
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmName, setConfirmName] = useState('');
   const [deleteError, setDeleteError] = useState('');
@@ -102,18 +118,24 @@ export function useServerSettingsState({
       if (tab === '보안') {
         if (passwords.next !== passwords.confirm)
           throw new Error('새 비밀번호가 일치하지 않습니다.');
-        await changePassword({
+        await changePassword(
+          {
             currentPassword: passwords.current,
             newPassword: passwords.next,
-          }, account.csrfToken);
+          },
+          account.csrfToken,
+        );
         setPasswords(emptyPasswords);
         setNotice('비밀번호를 변경하고 다른 기기에서 로그아웃했어요.');
         return;
       }
       if (profile) {
-        const result = await saveProfileRequest(tab === '알림'
-              ? { notifications: profile.notifications }
-              : profileBody(profile), account.csrfToken);
+        const result = await saveProfileRequest(
+          tab === '알림'
+            ? { notifications: profile.notifications }
+            : profileBody(profile),
+          account.csrfToken,
+        );
         saveProfile(result);
         queryClient.setQueryData(
           apiKey(account.user!.id, 'identity', '/account/profile'),
@@ -132,7 +154,11 @@ export function useServerSettingsState({
             : result,
         );
       } else if (space && spaceId) {
-        const result = await saveSpaceSettings(spaceId, tab === '일반' ? spaceBody(space) : { report: space.report }, account.csrfToken);
+        const result = await saveSpaceSettings(
+          spaceId,
+          tab === '일반' ? spaceBody(space) : { report: space.report },
+          account.csrfToken,
+        );
         saveSpace(result);
         queryClient.setQueryData(
           apiKey(
@@ -197,27 +223,70 @@ export function useServerSettingsState({
     savedSpace?.name ?? savedProfile?.name ?? account.user?.name ?? '';
   const photo = space?.avatar ?? profile?.avatar;
   const loaded = spaceId ? !!space : !!profile;
-  
- const deleteSpaceDialogOnSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-            e.preventDefault();
-            void run(async () => {
-              await deleteSpaceRequest(spaceId!, confirmName, account.csrfToken);
-              await removeSpaceQueries(queryClient, account.user!.id, spaceId!);
-              queryClient.setQueryData<Account>(sessionKey, (current) =>
-                current
-                  ? {
-                      ...current,
-                      spaces: current.spaces?.filter(
-                        (item) => item.id !== spaceId,
-                      ),
-                    }
-                  : current,
-              );
-              setDeleted(true);
-              setDeleteOpen(false);
-              router.replace('/');
-            }, true);
-          };
- return { account, spaceId, initialTab, initialProfile, initialSpace, router, queryClient, profile, setProfile, savedProfile, saveProfile, space, setSpace, savedSpace, saveSpace, passwords, setPasswords, tabs, tab, setTab, busy, busyRef, error, setError, notice, setNotice, deleteOpen, setDeleteOpen, confirmName, setConfirmName, deleteError, setDeleteError, deleted, setDeleted, canEdit, dirty, run, submit, cancel, company, displayName, photo, loaded, deleteSpaceDialogOnSubmit };
+
+  const deleteSpaceDialogOnSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void run(async () => {
+      await deleteSpaceRequest(spaceId!, confirmName, account.csrfToken);
+      await removeSpaceQueries(queryClient, account.user!.id, spaceId!);
+      queryClient.setQueryData<Account>(sessionKey, (current) =>
+        current
+          ? {
+              ...current,
+              spaces: current.spaces?.filter((item) => item.id !== spaceId),
+            }
+          : current,
+      );
+      setDeleted(true);
+      setDeleteOpen(false);
+      router.replace('/');
+    }, true);
+  };
+  return {
+    account,
+    spaceId,
+    initialTab,
+    initialProfile,
+    initialSpace,
+    router,
+    queryClient,
+    profile,
+    setProfile,
+    savedProfile,
+    saveProfile,
+    space,
+    setSpace,
+    savedSpace,
+    saveSpace,
+    passwords,
+    setPasswords,
+    tabs,
+    tab,
+    setTab,
+    busy,
+    busyRef,
+    error,
+    setError,
+    notice,
+    setNotice,
+    deleteOpen,
+    setDeleteOpen,
+    confirmName,
+    setConfirmName,
+    deleteError,
+    setDeleteError,
+    deleted,
+    setDeleted,
+    canEdit,
+    dirty,
+    run,
+    submit,
+    cancel,
+    company,
+    displayName,
+    photo,
+    loaded,
+    deleteSpaceDialogOnSubmit,
+  };
 }
 export type ServerSettingsState = ReturnType<typeof useServerSettingsState>;

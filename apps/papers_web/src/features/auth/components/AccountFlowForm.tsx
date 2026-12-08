@@ -1,5 +1,5 @@
 'use client';
-import { authClassNames } from "@/features/auth/components/authStyles";
+import { authClassNames } from '@/features/auth/components/authStyles';
 
 import { Motion } from '@/components/common/Motion';
 
@@ -13,9 +13,27 @@ import { FormField } from '@/components/common/FormField';
 import { InvitationCard } from '@/features/auth/components/AccountFlowSupport';
 import type { AccountFlowState } from '../hooks/useAccountFlowState';
 export function AccountFlowForm(model: AccountFlowState) {
- const { token, ready, preview, signedIn, serverError, invite, reset, expired, done, busy, values, errors, agreed, setAgreed, title, fieldProps, submit } = model;
- return (
-<Layout>
+  const {
+    token,
+    ready,
+    preview,
+    signedIn,
+    serverError,
+    invite,
+    reset,
+    expired,
+    done,
+    busy,
+    values,
+    errors,
+    agreed,
+    setAgreed,
+    title,
+    fieldProps,
+    submit,
+  } = model;
+  return (
+    <Layout>
       <Panel>
         <h2>
           {invite ? '초대장이' : reset ? '새 비밀번호로' : '비밀번호는'}
@@ -40,20 +58,28 @@ export function AccountFlowForm(model: AccountFlowState) {
       </Panel>
       <Right>
         <div
-          className={authClassNames('accountFlow' + (invite ? ' authInvite' : ''))}
+          className={authClassNames(
+            'accountFlow' + (invite ? ' authInvite' : ''),
+          )}
         >
           <AuthBrand />
-          {expired && <Clock3 className={authClassNames("expired-icon")} size={24} aria-hidden />}
+          {expired && (
+            <Clock3
+              className={authClassNames('expired-icon')}
+              size={24}
+              aria-hidden
+            />
+          )}
           <h1>{title}</h1>
           {expired ? (
             <>
-              <p className={authClassNames("authDescription")}>
+              <p className={authClassNames('authDescription')}>
                 {invite
                   ? '이 링크로는 더 이상 참여할 수 없어요. 스페이스 관리자에게 초대를 다시 보내 달라고 요청해 주세요.'
                   : '새 비밀번호 재설정 링크를 요청해 주세요.'}
               </p>
               {invite && preview && <InvitationCard />}
-              <div className={authClassNames("authExpiredActions")}>
+              <div className={authClassNames('authExpiredActions')}>
                 <Button asChild>
                   <Link href={invite ? '/contact' : '/forgot-password'}>
                     {invite ? '관리자에게 재초대 요청하기' : '재설정 링크 요청'}
@@ -64,20 +90,20 @@ export function AccountFlowForm(model: AccountFlowState) {
                 </Button>
               </div>
               {invite && (
-                <p className={authClassNames("authFootnote")}>
+                <p className={authClassNames('authFootnote')}>
                   재초대가 필요하면 관리자에게 문의해 주세요.
                 </p>
               )}
             </>
           ) : done ? (
             <>
-              <p className={authClassNames("notice")} role="status">
+              <p className={authClassNames('notice')} role="status">
                 등록된 이메일이라면 재설정 안내를 받을 수 있어요.
               </p>
             </>
           ) : (
             <>
-              <p className={authClassNames("authDescription")}>
+              <p className={authClassNames('authDescription')}>
                 {invite
                   ? signedIn
                     ? '초대 정보를 확인하고 스페이스에 참여해 주세요.'
@@ -88,12 +114,14 @@ export function AccountFlowForm(model: AccountFlowState) {
               </p>
               {invite && preview && <InvitationCard />}
               {serverError && (
-                <p role="alert" className={authClassNames("notice")}>
+                <p role="alert" className={authClassNames('notice')}>
                   {serverError}
                 </p>
               )}
               {!preview && !invite && (
-                <p className={authClassNames("notice")}>이메일 재설정 기능은 준비 중이에요.</p>
+                <p className={authClassNames('notice')}>
+                  이메일 재설정 기능은 준비 중이에요.
+                </p>
               )}
               <form method="post" noValidate onSubmit={submit}>
                 {!reset && !(invite && signedIn) && (
@@ -152,7 +180,10 @@ export function AccountFlowForm(model: AccountFlowState) {
                         autoComplete="new-password"
                       />
                     </FormField>
-                    <ul className={authClassNames("passwordRules")} aria-label="비밀번호 규칙">
+                    <ul
+                      className={authClassNames('passwordRules')}
+                      aria-label="비밀번호 규칙"
+                    >
                       {[
                         ['8자 이상', values.password.length >= 8],
                         [
@@ -177,7 +208,7 @@ export function AccountFlowForm(model: AccountFlowState) {
                   </>
                 )}
                 {invite && !signedIn && (
-                  <label className={authClassNames("authAgreement")}>
+                  <label className={authClassNames('authAgreement')}>
                     <input
                       type="checkbox"
                       checked={agreed}
@@ -214,7 +245,12 @@ export function AccountFlowForm(model: AccountFlowState) {
                   aria-busy={busy}
                 >
                   {busy && (
-                    <Motion preset="spin"><span className={authClassNames("loginSpinner")} aria-hidden /></Motion>
+                    <Motion preset="spin">
+                      <span
+                        className={authClassNames('loginSpinner')}
+                        aria-hidden
+                      />
+                    </Motion>
                   )}
                   {invite
                     ? '참여하기'
@@ -244,5 +280,5 @@ export function AccountFlowForm(model: AccountFlowState) {
         </div>
       </Right>
     </Layout>
- );
+  );
 }

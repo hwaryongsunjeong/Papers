@@ -4,7 +4,14 @@ import { api, ApiError } from '@/lib/api/client';
 import { followCursor, withParam } from '@/lib/api/pagination';
 import { apiKey } from '@/lib/api/query-client';
 import { privateQueryOptions } from '@/lib/api/query-options';
-import { companySpacesSchema, rosterPageSchema, type MemberForm, type Person, type Roster, type RosterMode } from '@/features/company/schemas/roster';
+import {
+  companySpacesSchema,
+  rosterPageSchema,
+  type MemberForm,
+  type Person,
+  type Roster,
+  type RosterMode,
+} from '@/features/company/schemas/roster';
 import { isExpired, rosterPath } from '@/features/company/utils/roster';
 
 /** 구성원과 초대는 커서가 따로 있어서, 첫 페이지 뒤로 각각 끝까지 따라간다. */

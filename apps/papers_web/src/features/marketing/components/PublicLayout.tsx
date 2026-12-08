@@ -1,5 +1,5 @@
 'use client';
-import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 
 import { WorkspacePrimary } from '@/features/workspace/components/WorkspacePrimitives';
 
@@ -43,13 +43,19 @@ export function Public({
               {n}
             </Link>
           ))}
-          <WorkspacePrimary><Link className={marketingClassNames("btn primary")} href="/signup">
-            시작하기
-          </Link></WorkspacePrimary>
+          <WorkspacePrimary>
+            <Link className={marketingClassNames('btn primary')} href="/signup">
+              시작하기
+            </Link>
+          </WorkspacePrimary>
         </nav>
       </header>
-      <div className={marketingClassNames(wide ? undefined : 'wrap')}>{children}</div>
-      <footer className={marketingClassNames(lightFooter ? 'lightFooter' : undefined)}>
+      <div className={marketingClassNames(wide ? undefined : 'wrap')}>
+        {children}
+      </div>
+      <footer
+        className={marketingClassNames(lightFooter ? 'lightFooter' : undefined)}
+      >
         © 2026 Papers
         <nav>
           <Link href="/terms">이용약관</Link>

@@ -40,7 +40,7 @@ export function useMarketingShellState({ children }: { children: ReactNode }) {
     }, root);
     return () => context.revert();
   }, [path]);
-  
- return { children, root, path, guide };
+
+  return { children, root, path, guide };
 }
 export type MarketingShellState = ReturnType<typeof useMarketingShellState>;

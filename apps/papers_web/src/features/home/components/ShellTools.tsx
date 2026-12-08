@@ -1,5 +1,5 @@
 'use client';
-import { homeClassNames } from "@/features/home/components/homeStyles";
+import { homeClassNames } from '@/features/home/components/homeStyles';
 
 import { ActionTooltip as ShellTooltip } from '@/components/common/ActionTooltip';
 import { useProduct } from '@/providers/ProductProvider';
@@ -9,12 +9,23 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Popover } from 'radix-ui';
 
-import { ArrowUpToLine, BarChart3, Bell, CircleHelp, Moon, Undo2, UserRound } from 'lucide-react';
+import {
+  ArrowUpToLine,
+  BarChart3,
+  Bell,
+  CircleHelp,
+  Moon,
+  Undo2,
+  UserRound,
+} from 'lucide-react';
 import { OmokChat } from '@/features/assistant/components/OmokChat';
 import { Rail } from '@/components/common/AppLayout';
 import { useStored } from '@/features/workspace/hooks/useStored';
 import { usePageGuide } from '@/features/home/hooks/usePageGuide';
-import { notificationCatalog, initialReadNotifications } from '@/features/workspace/utils/notificationCatalog';
+import {
+  notificationCatalog,
+  initialReadNotifications,
+} from '@/features/workspace/utils/notificationCatalog';
 
 const notices = [0, 1, 3].map((id, index) => {
   const item = notificationCatalog.find((notice) => notice.id === id)!;
@@ -66,7 +77,7 @@ export function ShellTools({
           <Popover.Trigger asChild>
             <button
               type="button"
-              className={homeClassNames("tool notificationTool")}
+              className={homeClassNames('tool notificationTool')}
               aria-label="알림"
               data-unread={unread > 0}
             >
@@ -75,7 +86,7 @@ export function ShellTools({
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Content
-              className={homeClassNames("shellNotifications")}
+              className={homeClassNames('shellNotifications')}
               side="left"
               align="start"
               sideOffset={18}
@@ -96,13 +107,17 @@ export function ShellTools({
                     <Link
                       key={n.id}
                       href="/notifications"
-                      className={homeClassNames("notificationPreviewRow")}
+                      className={homeClassNames('notificationPreviewRow')}
                       data-read={!!n.readAt}
                     >
-                      <span className={homeClassNames("notificationPreviewIcon")}>
+                      <span
+                        className={homeClassNames('notificationPreviewIcon')}
+                      >
                         <Bell size={17} />
                       </span>
-                      <span className={homeClassNames("notificationPreviewCopy")}>
+                      <span
+                        className={homeClassNames('notificationPreviewCopy')}
+                      >
                         <small>{notificationLabels[n.kind]}</small>
                         <b>{n.title || '제목 없음'}</b>
                       </span>
@@ -114,17 +129,27 @@ export function ShellTools({
                     <Link
                       key={id}
                       href={href}
-                      className={homeClassNames("notificationPreviewRow")}
+                      className={homeClassNames('notificationPreviewRow')}
                       data-read={read.includes(id)}
                       onClick={() =>
                         markRead((current) => [...new Set([...current, id])])
                       }
                     >
-                      <span className={homeClassNames('notificationPreviewIcon ' + tone)}>
+                      <span
+                        className={homeClassNames(
+                          'notificationPreviewIcon ' + tone,
+                        )}
+                      >
                         <Icon size={17} />
                       </span>
-                      <span className={homeClassNames("notificationPreviewCopy")}>
-                        <span className={homeClassNames("notificationPreviewHeading")}>
+                      <span
+                        className={homeClassNames('notificationPreviewCopy')}
+                      >
+                        <span
+                          className={homeClassNames(
+                            'notificationPreviewHeading',
+                          )}
+                        >
                           <small>{kind}</small>
                           <time>{time}</time>
                         </span>
@@ -134,9 +159,14 @@ export function ShellTools({
                   ),
                 )
               ) : (
-                <p className={homeClassNames("notificationPreviewEmpty")}>새 알림이 없어요</p>
+                <p className={homeClassNames('notificationPreviewEmpty')}>
+                  새 알림이 없어요
+                </p>
               )}
-              <Link className={homeClassNames("allNotifications")} href="/notifications">
+              <Link
+                className={homeClassNames('allNotifications')}
+                href="/notifications"
+              >
                 모든 알림 보기
               </Link>
             </Popover.Content>
@@ -145,16 +175,16 @@ export function ShellTools({
         <ShellTooltip label="오목이 AI 챗봇">
           <button
             type="button"
-            className={homeClassNames("tool brand")}
+            className={homeClassNames('tool brand')}
             onClick={() => setChat(true)}
             aria-label="오목이 AI 챗봇"
           >
-            <span className={homeClassNames("mascot")} aria-hidden />
+            <span className={homeClassNames('mascot')} aria-hidden />
           </button>
         </ShellTooltip>
         <ShellTooltip label="알아보기">
           <button
-            className={homeClassNames("tool")}
+            className={homeClassNames('tool')}
             type="button"
             aria-label="알아보기"
             onClick={startGuide}
@@ -164,7 +194,7 @@ export function ShellTools({
         </ShellTooltip>
         <ShellTooltip label="테마 변경">
           <button
-            className={homeClassNames("tool")}
+            className={homeClassNames('tool')}
             type="button"
             aria-label="테마 변경"
             onClick={showComingSoon}
@@ -174,7 +204,7 @@ export function ShellTools({
         </ShellTooltip>
 
         <button
-          className={homeClassNames("toTop")}
+          className={homeClassNames('toTop')}
           type="button"
           aria-label="맨 위로"
           onClick={scrollToTop}
@@ -189,7 +219,7 @@ export function ShellTools({
         space={base}
       />
       {toast && (
-        <div className={homeClassNames("shellToast")} role="status">
+        <div className={homeClassNames('shellToast')} role="status">
           준비 중이에요
         </div>
       )}

@@ -1,5 +1,5 @@
 'use client';
-import { searchClassNames } from "@/features/search/components/searchStyles";
+import { searchClassNames } from '@/features/search/components/searchStyles';
 
 import { useProduct } from '@/providers/ProductProvider';
 import { ServerNotifications } from '@/features/search/components/ServerDiscovery';
@@ -11,10 +11,13 @@ import Link from 'next/link';
 
 import { Workspace } from '@/features/workspace/components/UI';
 
-import { initialReadNotifications, notificationCatalog } from '@/features/workspace/utils/notificationCatalog';
+import {
+  initialReadNotifications,
+  notificationCatalog,
+} from '@/features/workspace/utils/notificationCatalog';
 import { moveGroupFocus } from '@/features/search/utils/discoveryKeyboard';
 
-import { notificationIcons } from "@/features/search/__fixtures__/discovery";
+import { notificationIcons } from '@/features/search/__fixtures__/discovery';
 
 export function PreviewNotifications() {
   const [read, setRead] = useStored<number[]>('read', initialReadNotifications);
@@ -30,7 +33,7 @@ export function PreviewNotifications() {
   );
   return (
     <Workspace title="알림">
-      <div className={searchClassNames("notificationHeading")}>
+      <div className={searchClassNames('notificationHeading')}>
         <div>
           <small>계정</small>
           <h2>알림</h2>
@@ -57,7 +60,7 @@ export function PreviewNotifications() {
         </div>
       </div>
       <div
-        className={searchClassNames("discoveryFilterChips notificationFilters")}
+        className={searchClassNames('discoveryFilterChips notificationFilters')}
         role="group"
         aria-label="알림 유형"
         onKeyDown={moveGroupFocus}
@@ -81,7 +84,10 @@ export function PreviewNotifications() {
           </button>
         ))}
       </div>
-      <section className={searchClassNames("notificationList")} aria-label="알림 목록">
+      <section
+        className={searchClassNames('notificationList')}
+        aria-label="알림 목록"
+      >
         {shown.length ? (
           ['오늘', '이번 주', '지난주'].map((group) => {
             const items = shown.filter((item) => item.group === group);
@@ -95,7 +101,7 @@ export function PreviewNotifications() {
                     return (
                       <li key={item.id}>
                         <Link
-                          className={searchClassNames("notificationRow")}
+                          className={searchClassNames('notificationRow')}
                           data-read={read.includes(item.id)}
                           href={item.href}
                           onClick={(event) => {
@@ -107,12 +113,20 @@ export function PreviewNotifications() {
                               event.preventDefault();
                           }}
                         >
-                          <span className={searchClassNames('notificationIcon ' + item.tone)}>
+                          <span
+                            className={searchClassNames(
+                              'notificationIcon ' + item.tone,
+                            )}
+                          >
                             <Icon size={18} />
                           </span>
-                          <div className={searchClassNames("notificationCopy")}>
+                          <div className={searchClassNames('notificationCopy')}>
                             <div>
-                              <span className={searchClassNames('notificationKind ' + item.tone)}>
+                              <span
+                                className={searchClassNames(
+                                  'notificationKind ' + item.tone,
+                                )}
+                              >
                                 {item.kind}
                               </span>
                               <time>{item.time}</time>
@@ -121,12 +135,16 @@ export function PreviewNotifications() {
                             <p>{item.description}</p>
                           </div>
                           {item.action && (
-                            <span className={searchClassNames("notificationActionLabel")}>
+                            <span
+                              className={searchClassNames(
+                                'notificationActionLabel',
+                              )}
+                            >
                               {item.action}
                             </span>
                           )}
                           <span
-                            className={searchClassNames("notificationUnread")}
+                            className={searchClassNames('notificationUnread')}
                             aria-label={
                               read.includes(item.id) ? '읽음' : '읽지 않음'
                             }
@@ -140,7 +158,7 @@ export function PreviewNotifications() {
             );
           })
         ) : (
-          <div className={searchClassNames("discoveryEmpty")}>
+          <div className={searchClassNames('discoveryEmpty')}>
             <Bell size={30} />
             <h2>새 알림이 없어요</h2>
             <p>새로운 소식이 생기면 알려드릴게요.</p>

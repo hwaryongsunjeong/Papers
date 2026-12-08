@@ -1,6 +1,14 @@
 import type { z } from 'zod';
-import type { companyPermissionsSchema, spaceSchema, accountSchema, memberSchema } from '@/features/auth/schemas/session';
-import type { contentSchema, documentSchema } from '@/features/documents/schemas/document';
+import type {
+  companyPermissionsSchema,
+  spaceSchema,
+  accountSchema,
+  memberSchema,
+} from '@/features/auth/schemas/session';
+import type {
+  contentSchema,
+  documentSchema,
+} from '@/features/documents/schemas/document';
 import type { catalogItemSchema } from '@/features/catalog/schemas/catalog';
 export type CompanyPermissions = z.infer<typeof companyPermissionsSchema>;
 export type Space = z.infer<typeof spaceSchema>;

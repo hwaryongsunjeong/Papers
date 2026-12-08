@@ -1,5 +1,5 @@
 'use client';
-import { logout as requestLogout } from "@/features/auth/api/logout";
+import { logout as requestLogout } from '@/features/auth/api/logout';
 
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -12,7 +12,10 @@ import { useApiMutation } from '@/lib/api/use-api-mutation';
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
 import { AuthBrand } from '@/features/auth/components/AuthControls';
 import { Button } from '@/components/ui';
-import { inviteOptions, claimAdministratorInvitation } from '../api/invitations';
+import {
+  inviteOptions,
+  claimAdministratorInvitation,
+} from '../api/invitations';
 import { CompanyEmpty, CompanyError, roundIcon } from './CompanyUi';
 
 export function AdminInviteAccept() {

@@ -7,8 +7,16 @@ import { useRouter } from 'next/navigation';
 import { save } from '@/features/workspace/__fixtures__/fixtures';
 import { createDocument } from '@/features/documents/__fixtures__/createDocument';
 
-import { documentContent, legacyBlocks } from '@/features/editor/utils/editorContent';
-import { exampleRequest, mapOmokDraft, omokTemplates, type OmokTemplate } from '@/features/assistant/utils/omokDrafts';
+import {
+  documentContent,
+  legacyBlocks,
+} from '@/features/editor/utils/editorContent';
+import {
+  exampleRequest,
+  mapOmokDraft,
+  omokTemplates,
+  type OmokTemplate,
+} from '@/features/assistant/utils/omokDrafts';
 
 import { Turn } from '@/features/assistant/utils/OmokSupport';
 export function usePreviewOmokState({
@@ -94,7 +102,33 @@ export function usePreviewOmokState({
     const id = persist();
     if (id) router.push(base + '/docs/' + id + '/edit');
   }
-  
- return { base, space, loading, text, setText, turns, setTurns, step, setStep, choice, setChoice, saveError, setSaveError, saved, setSaved, draftId, input, router, last, busy, draft, selected, send, persist, startDocument };
+
+  return {
+    base,
+    space,
+    loading,
+    text,
+    setText,
+    turns,
+    setTurns,
+    step,
+    setStep,
+    choice,
+    setChoice,
+    saveError,
+    setSaveError,
+    saved,
+    setSaved,
+    draftId,
+    input,
+    router,
+    last,
+    busy,
+    draft,
+    selected,
+    send,
+    persist,
+    startDocument,
+  };
 }
 export type PreviewOmokState = ReturnType<typeof usePreviewOmokState>;

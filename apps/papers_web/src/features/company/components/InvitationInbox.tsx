@@ -1,5 +1,5 @@
 'use client';
-import { companyClassNames } from "@/features/company/components/companyStyles";
+import { companyClassNames } from '@/features/company/components/companyStyles';
 
 import { Motion } from '@/components/common/Motion';
 
@@ -10,8 +10,19 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { Mail } from 'lucide-react';
 
 import { refreshSession } from '@/features/auth/api/session';
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui';
-import { pendingInvitationsOptions, pendingInvitationsKey, acceptPendingInvitation, type PendingInvitation } from '../api/invitations';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui';
+import {
+  pendingInvitationsOptions,
+  pendingInvitationsKey,
+  acceptPendingInvitation,
+  type PendingInvitation,
+} from '../api/invitations';
 import { InvitationLetter } from './InvitationLetter';
 import { openLetter } from '../utils/openLetter';
 
@@ -31,15 +42,22 @@ export function InvitationInbox({
 }) {
   const client = useQueryClient(),
     router = useRouter();
-  const query = useQuery({ ...pendingInvitationsOptions(userId), staleTime: 0, refetchOnWindowFocus: true });
+  const query = useQuery({
+    ...pendingInvitationsOptions(userId),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  });
   const [seen, setSeen] = useState(() => readSeen(userId));
   const [picked, setPicked] = useState<PendingInvitation | null>(null);
   const [accepted, setAccepted] = useState(false);
   const mutation = useMutation({
     mutationFn: (id: string) => acceptPendingInvitation(id, csrf),
     retry: false,
-    onSuccess: () => { setAccepted(true); },
-    onSettled: () => client.invalidateQueries({ queryKey: pendingInvitationsKey(userId) }),
+    onSuccess: () => {
+      setAccepted(true);
+    },
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: pendingInvitationsKey(userId) }),
   });
   const busy = mutation.isPending;
   const [error, setError] = useState('');
@@ -78,14 +96,13 @@ export function InvitationInbox({
       setError(
         error instanceof Error ? error.message : '초대를 수락하지 못했어요.',
       );
-
     }
   }
 
   return (
     <>
       {query.isError && !invitations.length && (
-        <div className={companyClassNames("inviteAlarm")} role="alert">
+        <div className={companyClassNames('inviteAlarm')} role="alert">
           <span>받은 초대를 확인하지 못했어요.</span>
           <Button variant="outline" onClick={() => void query.refetch()}>
             다시 확인
@@ -93,7 +110,7 @@ export function InvitationInbox({
         </div>
       )}
       {withdrawn && (
-        <div className={companyClassNames("inviteAlarm")} role="alert">
+        <div className={companyClassNames('inviteAlarm')} role="alert">
           <span>취소되었거나 만료된 초대예요.</span>
           <Button variant="outline" onClick={() => setPicked(null)}>
             확인
@@ -101,10 +118,12 @@ export function InvitationInbox({
         </div>
       )}
       {invitations.map((invite) => (
-        <div className={companyClassNames("inviteAlarm")} key={invite.id}>
-          <Motion preset="ring"><span className={companyClassNames("inviteAlarmIcon")} aria-hidden>
-            <Mail size={20} />
-          </span></Motion>
+        <div className={companyClassNames('inviteAlarm')} key={invite.id}>
+          <Motion preset="ring">
+            <span className={companyClassNames('inviteAlarmIcon')} aria-hidden>
+              <Mail size={20} />
+            </span>
+          </Motion>
           <p>
             <b>초대장이 도착했어요</b>
             <small>{invite.company} 관리자 초대</small>
@@ -125,12 +144,12 @@ export function InvitationInbox({
           <DialogContent
             showCloseButton={false}
             onPointerDownOutside={(event) => event.preventDefault()}
-            className={companyClassNames("inviteDialog")}
+            className={companyClassNames('inviteDialog')}
           >
-            <DialogTitle className={"sr-only"}>
+            <DialogTitle className={'sr-only'}>
               {open.company} 관리자 초대장
             </DialogTitle>
-            <DialogDescription className={"sr-only"}>
+            <DialogDescription className={'sr-only'}>
               초대를 수락하면 회사의 관리자로 합류합니다.
             </DialogDescription>
             <InvitationLetter

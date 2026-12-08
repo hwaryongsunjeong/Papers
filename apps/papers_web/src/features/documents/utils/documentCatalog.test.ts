@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest';
-import { decodeDocumentId, seedDocuments } from '@/features/documents/utils/documentCatalog';
+import {
+  decodeDocumentId,
+  seedDocuments,
+} from '@/features/documents/utils/documentCatalog';
 
 it('보드 링크의 인코딩된 한글 ID로 같은 검토 문서를 연다', () => {
   const docs = seedDocuments('demo');

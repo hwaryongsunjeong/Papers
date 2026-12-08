@@ -1,5 +1,4 @@
-
-import { catalogClassNames } from "@/features/catalog/components/catalogStyles";
+import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
 import { useState } from 'react';
 import { canWorkInSpace } from '@/features/company/utils/permissions';
 import { saveCatalogItem, deleteCatalogItem } from '../api/catalog';
@@ -60,8 +59,8 @@ export function ConnectedCatalog({
     });
   };
   return (
-    <section className={"space-y-4"}>
-      <div className={"flex flex-wrap items-center gap-2"}>
+    <section className={'space-y-4'}>
+      <div className={'flex flex-wrap items-center gap-2'}>
         <Button
           variant={catalogTab === 'templates' ? 'secondary' : 'ghost'}
           onClick={() => {
@@ -83,10 +82,10 @@ export function ConnectedCatalog({
           블록
         </Button>
       </div>
-      <div className={"flex flex-wrap gap-3"}>
+      <div className={'flex flex-wrap gap-3'}>
         <input
           type="search"
-          className={"min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm"}
+          className={'min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm'}
           aria-label="서버 양식 검색"
           placeholder="양식 이름·설명 검색"
           value={query}
@@ -96,8 +95,10 @@ export function ConnectedCatalog({
           새 {catalogTab === 'templates' ? '템플릿' : '블록'}
         </Button>
       </div>
-      <div className={"grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"}>
-        <div className={"grid grid-cols-2 gap-3 xl:grid-cols-3"}>
+      <div
+        className={'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]'}
+      >
+        <div className={'grid grid-cols-2 gap-3 xl:grid-cols-3'}>
           {catalog
             .filter((item) =>
               [item.name, item.description].join(' ').includes(query.trim()),
@@ -105,24 +106,33 @@ export function ConnectedCatalog({
             .map((item) => (
               <button
                 key={item.id}
-                className={"min-w-0 overflow-hidden rounded-xl border bg-white text-left hover:border-primary"}
+                className={
+                  'min-w-0 overflow-hidden rounded-xl border bg-white text-left hover:border-primary'
+                }
                 onClick={() => setPreview(item)}
               >
-                <div className={"h-32 overflow-hidden bg-muted p-3"} aria-hidden>
+                <div
+                  className={'h-32 overflow-hidden bg-muted p-3'}
+                  aria-hidden
+                >
                   <TemplateThumbnail
                     name={item.name}
                     tone="#7a1f2e"
                     content={documentContent(item.content.blocks)}
                   />
                 </div>
-                <strong className={"block p-3 text-sm"}>{item.name}</strong>
+                <strong className={'block p-3 text-sm'}>{item.name}</strong>
               </button>
             ))}
         </div>
         {preview && (
-          <aside className={catalogClassNames("libraryPreview min-w-0 rounded-xl border bg-white p-4")}>
-            <div className={"flex items-center justify-between gap-2"}>
-              <h2 className={"font-bold"}>{preview.name}</h2>
+          <aside
+            className={catalogClassNames(
+              'libraryPreview min-w-0 rounded-xl border bg-white p-4',
+            )}
+          >
+            <div className={'flex items-center justify-between gap-2'}>
+              <h2 className={'font-bold'}>{preview.name}</h2>
               <Button
                 size="icon"
                 variant="ghost"
@@ -133,7 +143,7 @@ export function ConnectedCatalog({
               </Button>
             </div>
             {writable && (
-              <div className={"mt-3 flex gap-2"}>
+              <div className={'mt-3 flex gap-2'}>
                 <Button
                   size="sm"
                   variant="outline"
@@ -154,7 +164,15 @@ export function ConnectedCatalog({
                     )
                       return;
                     void state.run(async () => {
-                      await deleteCatalogItem({ space: state.space!.id, kind: catalogTab, id: preview.id, version: preview.version }, state.csrf!);
+                      await deleteCatalogItem(
+                        {
+                          space: state.space!.id,
+                          kind: catalogTab,
+                          id: preview.id,
+                          version: preview.version,
+                        },
+                        state.csrf!,
+                      );
                       setPreview(null);
                       await state.loadSpace(state.space!);
                       state.setNotice('양식을 삭제했어요.');
@@ -165,10 +183,10 @@ export function ConnectedCatalog({
                 </Button>
               </div>
             )}
-            <p className={"my-3 text-sm text-muted-foreground"}>
+            <p className={'my-3 text-sm text-muted-foreground'}>
               {preview.description}
             </p>
-            <div className={"max-h-[60vh] overflow-auto"}>
+            <div className={'max-h-[60vh] overflow-auto'}>
               <DynamicEditor
                 key={preview.id}
                 {...documentContent(preview.content.blocks)}
@@ -176,7 +194,7 @@ export function ConnectedCatalog({
             </div>
             {catalogTab === 'templates' ? (
               <Button
-                className={"mt-4"}
+                className={'mt-4'}
                 disabled={busy || !canWorkInSpace(state.space)}
                 onClick={() => createDocument(preview.id)}
               >
@@ -184,7 +202,7 @@ export function ConnectedCatalog({
               </Button>
             ) : (
               <Button
-                className={"mt-4"}
+                className={'mt-4'}
                 disabled={busy || !canEdit}
                 onClick={() => insertBlock(preview.content.blocks)}
               >
@@ -208,13 +226,21 @@ export function ConnectedCatalog({
               schemaVersion: 1 as const,
               blocks: draft.sections?.flatMap((s) => s.blocks) ?? [],
             };
-            const saved = await saveCatalogItem({ space: state.space!.id, kind: catalogTab, id: editingItem?.id, body: {
+            const saved = await saveCatalogItem(
+              {
+                space: state.space!.id,
+                kind: catalogTab,
+                id: editingItem?.id,
+                body: {
                   name: draft.name,
                   description: draft.description,
                   category: editingItem?.category || '사용자 양식',
                   content,
                   ...(editingItem ? { version: editingItem.version } : {}),
-                } }, state.csrf!);
+                },
+              },
+              state.csrf!,
+            );
             setPreview(saved);
             try {
               await state.loadSpace(state.space);

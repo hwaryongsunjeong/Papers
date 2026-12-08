@@ -1,5 +1,5 @@
 'use client';
-import { reportsClassNames } from "@/features/reports/components/reportsStyles";
+import { reportsClassNames } from '@/features/reports/components/reportsStyles';
 
 import { useProduct } from '@/providers/ProductProvider';
 import { ServicePending } from '@/features/workspace/components/ServicePending';
@@ -13,23 +13,46 @@ import { Button } from '@/components/ui';
 import { sampleName } from '@/features/home/__fixtures__/sample';
 import { AppFrame } from '@/features/home/components/AppFrame';
 
-
 import { weekDate } from '../utils/reportLabels';
 import { usePreviewReports } from '../hooks/usePreviewReports';
 import { ReportList } from './ReportList';
 import { ReportComparison } from './ReportComparison';
 import { ReportDetails } from './ReportDetails';
 function PreviewReports(props: Parameters<typeof usePreviewReports>[0]) {
- const model = usePreviewReports(props);
- const { selected, scores, counts, list, compare, week, dialogOpen, setDialogOpen, quoteError, negativeChange, returnWeek, title, quoteReport, base, space, id } = model;
+  const model = usePreviewReports(props);
+  const {
+    selected,
+    scores,
+    counts,
+    list,
+    compare,
+    week,
+    dialogOpen,
+    setDialogOpen,
+    quoteError,
+    negativeChange,
+    returnWeek,
+    title,
+    quoteReport,
+    base,
+    space,
+    id,
+  } = model;
   return (
     <AppFrame
       spaces={selected ? [selected] : []}
       base={base}
       sample={!!selected}
     >
-      <div className={reportsClassNames('reportsPage' + (!id ? ' reportListPage' : ''))}>
-        <nav className={reportsClassNames("reportBreadcrumb")} aria-label="현재 경로">
+      <div
+        className={reportsClassNames(
+          'reportsPage' + (!id ? ' reportListPage' : ''),
+        )}
+      >
+        <nav
+          className={reportsClassNames('reportBreadcrumb')}
+          aria-label="현재 경로"
+        >
           {id ? (
             <>
               <Link href={list}>전달받은 보고서</Link>
@@ -39,7 +62,7 @@ function PreviewReports(props: Parameters<typeof usePreviewReports>[0]) {
             '문서'
           )}
         </nav>
-        <header className={reportsClassNames("reportPageHeading")}>
+        <header className={reportsClassNames('reportPageHeading')}>
           <div>
             <h1>{title}</h1>
             <p>
@@ -50,16 +73,19 @@ function PreviewReports(props: Parameters<typeof usePreviewReports>[0]) {
                   : '팀이 공유한 문서와 유저 반응 보고서를 한곳에서 확인하세요.'}
             </p>
           </div>
-          <div className={reportsClassNames("reportPageActions")}>
+          <div className={reportsClassNames('reportPageActions')}>
             {compare ? (
-              <Link className={reportsClassNames("reportButton")} href={list + '/' + returnWeek}>
+              <Link
+                className={reportsClassNames('reportButton')}
+                href={list + '/' + returnWeek}
+              >
                 <ArrowLeft size={15} />
                 보고서로 돌아가기
               </Link>
             ) : id ? (
               <>
                 <Link
-                  className={reportsClassNames("reportButton")}
+                  className={reportsClassNames('reportButton')}
                   href={`${list}/compare?a=${week}&b=${week === 2 ? 1 : 2}&from=week${week}`}
                 >
                   과거 주차 비교
@@ -86,7 +112,6 @@ function PreviewReports(props: Parameters<typeof usePreviewReports>[0]) {
           <ReportComparison {...model} />
         ) : (
           <ReportDetails {...model} />
-
         )}
       </div>
       {id && !compare && (

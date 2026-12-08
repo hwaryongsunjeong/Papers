@@ -1,6 +1,5 @@
 'use client';
-import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
-
+import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 
 import Link from 'next/link';
 import { ArrowRight, Check, LoaderCircle, X } from 'lucide-react';
@@ -9,10 +8,26 @@ import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog
 import { Button } from '@/components/ui';
 import type { ContactState } from '../hooks/useContactState';
 export function ContactForm(model: ContactState) {
- const { kind, setKind, state, setState, file, setFile, fileError, setFileError, drag, setDrag, guide, setGuide, input, timer, chooseFile } = model;
- return (
-<MarketingShell>
-      <div className={marketingClassNames("contactPage")}>
+  const {
+    kind,
+    setKind,
+    state,
+    setState,
+    file,
+    setFile,
+    fileError,
+    setFileError,
+    drag,
+    setDrag,
+    guide,
+    setGuide,
+    input,
+    timerRef,
+    chooseFile,
+  } = model;
+  return (
+    <MarketingShell>
+      <div className={marketingClassNames('contactPage')}>
         <section>
           <h1>문의하기</h1>
           <p>
@@ -27,7 +42,10 @@ export function ContactForm(model: ContactState) {
               <b>응답 시간</b> · 평일 10:00–18:00
             </p>
           </aside>
-          <button className={marketingClassNames("contactGuide")} onClick={() => setGuide(true)}>
+          <button
+            className={marketingClassNames('contactGuide')}
+            onClick={() => setGuide(true)}
+          >
             먼저 사용 가이드에서 찾아보기 <ArrowRight size={15} />
           </button>
         </section>
@@ -45,11 +63,11 @@ export function ContactForm(model: ContactState) {
               return;
             }
             setState('sending');
-            timer.current = setTimeout(() => setState('done'), 700);
+            timerRef.current = setTimeout(() => setState('done'), 700);
           }}
         >
           {state === 'done' ? (
-            <div className={marketingClassNames("contactDone")} role="status">
+            <div className={marketingClassNames('contactDone')} role="status">
               <Check size={32} />
               <h2>문의 내용을 확인했어요</h2>
               <p>화면 미리보기에서는 실제로 전송되지 않아요.</p>
@@ -67,9 +85,9 @@ export function ContactForm(model: ContactState) {
           ) : (
             <fieldset
               disabled={state === 'sending'}
-              className={marketingClassNames("contactFormFields")}
+              className={marketingClassNames('contactFormFields')}
             >
-              <fieldset className={marketingClassNames("contactTypeChoices")}>
+              <fieldset className={marketingClassNames('contactTypeChoices')}>
                 <legend>문의 유형</legend>
                 {[
                   '사용 방법',
@@ -119,7 +137,7 @@ export function ContactForm(model: ContactState) {
                 />
               </label>
               <div
-                className={marketingClassNames("contactAttachment")}
+                className={marketingClassNames('contactAttachment')}
                 data-dragging={drag}
                 onDragOver={(event) => {
                   event.preventDefault();
@@ -136,7 +154,7 @@ export function ContactForm(model: ContactState) {
                   ref={input}
                   type="file"
                   accept="image/png,image/jpeg"
-                  className={"sr-only"}
+                  className={'sr-only'}
                   tabIndex={-1}
                   aria-label="스크린샷 첨부"
                   onChange={(event) => {
@@ -169,7 +187,7 @@ export function ContactForm(model: ContactState) {
                   {fileError}
                 </p>
               )}
-              <label className={marketingClassNames("contactAgreement")}>
+              <label className={marketingClassNames('contactAgreement')}>
                 <input
                   name="agreement"
                   type="checkbox"
@@ -184,10 +202,13 @@ export function ContactForm(model: ContactState) {
                   에 동의해요
                 </span>
               </label>
-              <Button type="submit" className={marketingClassNames("contactSubmit")}>
+              <Button
+                type="submit"
+                className={marketingClassNames('contactSubmit')}
+              >
                 {state === 'sending' && (
                   <LoaderCircle
-                    className={"animate-spin motion-reduce:animate-none"}
+                    className={'animate-spin motion-reduce:animate-none'}
                     size={18}
                   />
                 )}
@@ -199,12 +220,12 @@ export function ContactForm(model: ContactState) {
       </div>
       <WorkspaceDialog open={guide} onOpenChange={setGuide} title="사용 가이드">
         <p>화면에서 기능을 직접 확인해 보세요.</p>
-        <div className={"grid gap-3 mt-5"}>
+        <div className={'grid gap-3 mt-5'}>
           <Link href="/onboarding/space">스페이스 만들기</Link>
           <Link href="/spaces/demo/templates">템플릿으로 문서 시작하기</Link>
           <Link href="/spaces/demo/board">문서 검토 흐름 보기</Link>
         </div>
       </WorkspaceDialog>
     </MarketingShell>
- );
+  );
 }

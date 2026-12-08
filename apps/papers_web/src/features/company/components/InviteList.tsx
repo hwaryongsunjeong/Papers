@@ -6,7 +6,12 @@ import type { Invite } from '@/features/company/schemas/roster';
 import { inviteStatusLabels, parseUtc } from '@/features/company/utils/roster';
 import { Pill, roundIcon } from './CompanyUi';
 import { useEnter } from '@/lib/motion/use-enter';
-import { rosterBox, rosterEnter, rosterHeading, rosterToolbar } from './RosterSection';
+import {
+  rosterBox,
+  rosterEnter,
+  rosterHeading,
+  rosterToolbar,
+} from './RosterSection';
 
 /** 보낸 관리자 초대 목록 */
 export function InviteList({

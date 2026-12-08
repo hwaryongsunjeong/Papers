@@ -1,5 +1,9 @@
 import type { z } from 'zod';
-import type { notificationsSchema, profileSchema, spaceSettingsSchema } from '../schemas/settings';
+import type {
+  notificationsSchema,
+  profileSchema,
+  spaceSettingsSchema,
+} from '../schemas/settings';
 export type Notifications = z.infer<typeof notificationsSchema>;
 export type Profile = z.infer<typeof profileSchema>;
 export type SpaceSettings = z.infer<typeof spaceSettingsSchema>;

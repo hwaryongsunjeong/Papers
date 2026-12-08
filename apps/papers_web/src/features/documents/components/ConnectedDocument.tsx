@@ -119,7 +119,11 @@ export function ConnectedDocument({
                 onClick={() => {
                   if (!window.confirm('이 초안을 삭제할까요?')) return;
                   void run(async () => {
-                    await state.deleteDocumentMutation({ spaceId: space.id, id: doc.id, version: doc.version });
+                    await state.deleteDocumentMutation({
+                      spaceId: space.id,
+                      id: doc.id,
+                      version: doc.version,
+                    });
                     discardComment();
                     setDoc(null);
                     setDirty(false);
@@ -149,7 +153,7 @@ export function ConnectedDocument({
                 >
                   <input
                     name="reason"
-                   aria-label="반려 사유"
+                    aria-label="반려 사유"
                     required
                     maxLength={4000}
                     placeholder="반려 사유"

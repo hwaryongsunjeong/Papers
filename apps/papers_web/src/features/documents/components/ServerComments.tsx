@@ -1,4 +1,3 @@
-
 import { Button } from '@/components/ui';
 import { readDocumentComments } from '../api/documents';
 import { useServerComments } from '../hooks/useServerComments';
@@ -90,10 +89,7 @@ export function ServerComments({ state }: { state: ConnectedState }) {
             );
           })}
       </div>
-      <form
-        className="space-y-2"
-        onSubmit={submit}
-      >
+      <form className="space-y-2" onSubmit={submit}>
         {uncertain && (
           <div role="alert" className="rounded-lg bg-amber-50 p-3 text-sm">
             등록 결과를 확인하지 못했어요. 중복 등록을 막기 위해 전송을 잠시
@@ -177,7 +173,7 @@ export function ServerComments({ state }: { state: ConnectedState }) {
           onChange={(e) => setCommentBody(e.target.value)}
           required
           maxLength={8000}
-         aria-label="코멘트"
+          aria-label="코멘트"
           className={inputClass}
         />
         <Button

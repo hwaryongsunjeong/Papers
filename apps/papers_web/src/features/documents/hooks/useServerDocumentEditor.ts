@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 import type { DocumentSession } from '../utils/documentSession';
-export function useServerDocumentEditor(state: DocumentSession, onBack: () => void) {
+export function useServerDocumentEditor(
+  state: DocumentSession,
+  onBack: () => void,
+) {
   const {
     account,
     members,
@@ -71,7 +74,11 @@ export function useServerDocumentEditor(state: DocumentSession, onBack: () => vo
   function removeDraft() {
     if (!window.confirm('이 초안을 삭제할까요?')) return;
     void run(async () => {
-      await state.deleteDocumentMutation({ spaceId: space.id, id: doc.id, version: doc.version });
+      await state.deleteDocumentMutation({
+        spaceId: space.id,
+        id: doc.id,
+        version: doc.version,
+      });
       discardComment();
       setDoc(null);
       setDirty(false);
@@ -79,6 +86,35 @@ export function useServerDocumentEditor(state: DocumentSession, onBack: () => vo
       onBack();
     });
   }
-  return { state, onBack, doc, space, account, busy, dirty, conflict, canEdit, save, update, openDocument, transition, editorActions, history, name, reviewing, templateName, others, showThread, tab, setTab, dialog, setDialog, reason, setReason, leave, removeDraft };
+  return {
+    state,
+    onBack,
+    doc,
+    space,
+    account,
+    busy,
+    dirty,
+    conflict,
+    canEdit,
+    save,
+    update,
+    openDocument,
+    transition,
+    editorActions,
+    history,
+    name,
+    reviewing,
+    templateName,
+    others,
+    showThread,
+    tab,
+    setTab,
+    dialog,
+    setDialog,
+    reason,
+    setReason,
+    leave,
+    removeDraft,
+  };
 }
 export type ServerEditorState = ReturnType<typeof useServerDocumentEditor>;

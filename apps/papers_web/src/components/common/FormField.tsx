@@ -1,5 +1,4 @@
-
-import { authClassNames } from "@/features/auth/components/authStyles";
+import { authClassNames } from '@/features/auth/components/authStyles';
 import { Children, isValidElement, type ReactNode } from 'react';
 
 export function FormField({
@@ -24,11 +23,11 @@ export function FormField({
         isValidElement<{ required?: boolean }>(child) && child.props.required,
     );
   return (
-    <div className={authClassNames("formField")}>
+    <div className={authClassNames('formField')}>
       <label htmlFor={id}>
         {label}
         {required && (
-          <span className={authClassNames("authRequired")} aria-hidden>
+          <span className={authClassNames('authRequired')} aria-hidden>
             {' '}
             *
           </span>

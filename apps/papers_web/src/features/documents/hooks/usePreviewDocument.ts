@@ -10,7 +10,10 @@ import { useRouter } from 'next/navigation';
 import { useEditorDraft } from '@/features/editor/hooks/useEditorDraft';
 import { useReadReports } from '@/features/reports/hooks/useReadReports';
 import { useStored } from '@/features/workspace/hooks/useStored';
-import { initialReviewMembers, type ReviewMember } from '@/features/documents/__fixtures__/reviewMembers';
+import {
+  initialReviewMembers,
+  type ReviewMember,
+} from '@/features/documents/__fixtures__/reviewMembers';
 export function usePreviewDocument({
   base,
   space,
@@ -118,6 +121,38 @@ export function usePreviewDocument({
     document.addEventListener('click', guardLink, true);
     return () => document.removeEventListener('click', guardLink, true);
   }, [edit, draft.dirty]);
-  return { base, space, edit, params, profile, requestError, setRequestError, custom, id, href, router, leaveTo, setLeaveTo, draft, doc, validReviewer, tab, setTab, candidate, setCandidate, reason, setReason, comment, setComment, message, setMessage, editorActions, dialog, setDialog, update, move };
+  return {
+    base,
+    space,
+    edit,
+    params,
+    profile,
+    requestError,
+    setRequestError,
+    custom,
+    id,
+    href,
+    router,
+    leaveTo,
+    setLeaveTo,
+    draft,
+    doc,
+    validReviewer,
+    tab,
+    setTab,
+    candidate,
+    setCandidate,
+    reason,
+    setReason,
+    comment,
+    setComment,
+    message,
+    setMessage,
+    editorActions,
+    dialog,
+    setDialog,
+    update,
+    move,
+  };
 }
 export type PreviewDocumentState = ReturnType<typeof usePreviewDocument>;

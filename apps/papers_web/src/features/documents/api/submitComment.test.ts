@@ -5,7 +5,14 @@ it('POST 성공 후 목록 오류가 나도 입력은 먼저 비우고 POST를 �
   const accepted = vi.fn();
   const fetcher = vi
     .fn()
-    .mockResolvedValueOnce(Response.json({ id: 'saved', authorId: 'author', parentId: null, body: 'hello' }))
+    .mockResolvedValueOnce(
+      Response.json({
+        id: 'saved',
+        authorId: 'author',
+        parentId: null,
+        body: 'hello',
+      }),
+    )
     .mockImplementationOnce(() => {
       expect(accepted).toHaveBeenCalledTimes(1);
       return Promise.reject(new Error('offline'));

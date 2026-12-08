@@ -8,10 +8,12 @@ import { useServerSettingsState } from '../hooks/useServerSettingsState';
 import { SettingsIdentityCard } from './SettingsIdentityCard';
 import { SettingsFormPanel } from './SettingsFormPanel';
 import { DeleteSpaceDialog } from './DeleteSpaceDialog';
-export function ServerSettings(props: Parameters<typeof useServerSettingsState>[0]) {
- const model = useServerSettingsState(props);
- const { spaceId, busy, dirty, company } = model;
- return (
+export function ServerSettings(
+  props: Parameters<typeof useServerSettingsState>[0],
+) {
+  const model = useServerSettingsState(props);
+  const { spaceId, busy, dirty, company } = model;
+  return (
     <section
       // data-page: 셸 main의 여백을 없애는 home.css 규칙이 찾는다
       data-page="account-settings"

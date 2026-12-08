@@ -2,7 +2,10 @@ import { findTemplate } from '@/features/catalog/utils/templateCatalog';
 import { useStored } from '@/features/workspace/hooks/useStored';
 import { useEffect } from 'react';
 import { useCustomTemplates } from '@/features/catalog/hooks/useCustomTemplates';
-import { normalizeTemplates, type CustomTemplate } from '@/features/catalog/utils/customTemplates';
+import {
+  normalizeTemplates,
+  type CustomTemplate,
+} from '@/features/catalog/utils/customTemplates';
 import { load, save } from '@/features/workspace/__fixtures__/fixtures';
 import type { Doc } from '../utils/document';
 import { createDocument } from '../__fixtures__/createDocument';

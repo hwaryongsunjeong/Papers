@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { editTitle, filterPeople, inviteResultNotice, isExpired, mergeEmails, rosterPath } from './roster';
-import { inviteEmailsSchema, personSchema, readMemberForm } from '@/features/company/schemas/roster';
+import {
+  editTitle,
+  filterPeople,
+  inviteResultNotice,
+  isExpired,
+  mergeEmails,
+  rosterPath,
+} from './roster';
+import {
+  inviteEmailsSchema,
+  personSchema,
+  readMemberForm,
+} from '@/features/company/schemas/roster';
 import { memberRequest } from '@/features/company/api/roster';
 
 const person = personSchema.parse({

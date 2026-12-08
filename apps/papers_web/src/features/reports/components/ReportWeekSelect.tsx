@@ -1,15 +1,23 @@
 'use client';
-import { reportsClassNames } from "@/features/reports/components/reportsStyles";
-
+import { reportsClassNames } from '@/features/reports/components/reportsStyles';
 
 import { ChevronDown } from 'lucide-react';
 
-
 import { weeks } from '../__fixtures__/reportData';
 import { weekName, weekDate } from '../utils/reportLabels';
-export function ReportWeekSelect({ value, change, other, label }: { value: number; change: (n: number) => void; other: number; label: string }) {
- return (
-    <label className={reportsClassNames("reportWeekSelect")}>
+export function ReportWeekSelect({
+  value,
+  change,
+  other,
+  label,
+}: {
+  value: number;
+  change: (n: number) => void;
+  other: number;
+  label: string;
+}) {
+  return (
+    <label className={reportsClassNames('reportWeekSelect')}>
       <span>{label}</span>
       <div>
         <select
@@ -26,5 +34,5 @@ export function ReportWeekSelect({ value, change, other, label }: { value: numbe
         <ChevronDown size={15} />
       </div>
     </label>
- );
+  );
 }

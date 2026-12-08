@@ -11,12 +11,28 @@ import { useStored } from '@/features/workspace/hooks/useStored';
 import { useEffect, useState } from 'react';
 import { useLibraryNavigation } from './useLibraryNavigation';
 
-import { findTemplate, templateId, templateSearchText } from '@/features/catalog/utils/templateCatalog';
-import { blockGroups, blockSamples, blocks, templateCatalog } from '@/features/workspace/__fixtures__/fixtures';
+import {
+  findTemplate,
+  templateId,
+  templateSearchText,
+} from '@/features/catalog/utils/templateCatalog';
+import {
+  blockGroups,
+  blockSamples,
+  blocks,
+  templateCatalog,
+} from '@/features/workspace/__fixtures__/fixtures';
 import { useCustomTemplates } from '@/features/catalog/hooks/useCustomTemplates';
-import { customTemplate, libraryContent, type CustomTemplate } from '@/features/catalog/utils/customTemplates';
+import {
+  customTemplate,
+  libraryContent,
+  type CustomTemplate,
+} from '@/features/catalog/utils/customTemplates';
 
-import { blockContent, documentContent } from '@/features/editor/utils/editorContent';
+import {
+  blockContent,
+  documentContent,
+} from '@/features/editor/utils/editorContent';
 export function useLibraryState({
   base,
   space,
@@ -32,9 +48,18 @@ export function useLibraryState({
 
   const template = kind === 'templates';
   const product = useProduct();
-  const invalidate = () => product?.account.user ? [['private', product.account.user.id]] : [];
-  const saveMutation = useApiMutation({ mutationFn: saveCatalogItem, invalidate, errorToast: false });
-  const deleteMutation = useApiMutation({ mutationFn: deleteCatalogItem, invalidate, errorToast: false });
+  const invalidate = () =>
+    product?.account.user ? [['private', product.account.user.id]] : [];
+  const saveMutation = useApiMutation({
+    mutationFn: saveCatalogItem,
+    invalidate,
+    errorToast: false,
+  });
+  const deleteMutation = useApiMutation({
+    mutationFn: deleteCatalogItem,
+    invalidate,
+    errorToast: false,
+  });
   const deleting = deleteMutation.isPending;
   const [localCustom, saveLocal] = useCustomTemplates(space, kind);
   const remoteItems = product ? product[kind] : [];
@@ -56,11 +81,20 @@ export function useLibraryState({
       ]);
     const existing = remoteItems.find((entry) => entry.id === item.id);
     const saved = await saveMutation.mutateAsync({
-      space, kind, id: existing?.id,
-      body: { name: item.name, description: item.description,
+      space,
+      kind,
+      id: existing?.id,
+      body: {
+        name: item.name,
+        description: item.description,
         category: existing?.category ?? '공통 업무',
-        content: { schemaVersion: 1, blocks: item.sections?.flatMap(section => section.blocks) ?? [] },
-        ...(existing ? { version: item.serverVersion ?? existing.version } : {}),
+        content: {
+          schemaVersion: 1,
+          blocks: item.sections?.flatMap((section) => section.blocks) ?? [],
+        },
+        ...(existing
+          ? { version: item.serverVersion ?? existing.version }
+          : {}),
       },
     });
     select(saved.id);
@@ -176,7 +210,18 @@ export function useLibraryState({
         .toLocaleLowerCase()
         .includes(query) && inTab(id, tab),
   );
-  const { gallery, filters, searchInput, previousSelection, focusSelection, pageWindow, setPageWindow, pageKey, visibleCount, sentinel } = useLibraryNavigation({ chosen, filtered, draft, select, tab, query });
+  const {
+    gallery,
+    filters,
+    searchInput,
+    previousSelection,
+    focusSelection,
+    pageWindow,
+    setPageWindow,
+    pageKey,
+    visibleCount,
+    sentinel,
+  } = useLibraryNavigation({ chosen, filtered, draft, select, tab, query });
   const toggleStar = (id: string) => {
     if (product) {
       void product.savePreferences((current) => ({
@@ -254,38 +299,108 @@ export function useLibraryState({
         '게임 업무',
         '즐겨찾기',
       ];
-  
- const libraryOnUse = () => {
-              if (product)
-                void product.savePreferences((current) => ({
-                  recent: [
-                    { spaceId: space, kind, id: previewId },
-                    ...current.recent.filter(
-                      (e) =>
-                        !(
-                          e.spaceId === space &&
-                          e.kind === kind &&
-                          e.id === previewId
-                        ),
-                    ),
-                  ].slice(0, 50),
-                }));
-              else
-                setRecentUsed((current) =>
-                  [
-                    previewId,
-                    ...current.filter((id) => id !== previewId),
-                  ].slice(0, 10),
-                );
-            };
- async function removeSelected() {
-   if (deleting || !window.confirm('이 양식을 삭제할까요? 이미 작성한 문서의 본문은 유지됩니다.')) return;
-   const item = remoteItems.find(entry => entry.id === previewId);
-   if (!item) return;
-   setMutationError('');
-   try { await deleteMutation.mutateAsync({ space, kind, id: item.id, version: item.version }); closePreview(); }
-   catch (error) { setMutationError(error instanceof Error ? error.message : '삭제하지 못했어요.'); }
- }
- return { base, space, kind, initialQuery, mutationError, setMutationError, deleting, removeSelected, template, product, localCustom, saveLocal, remoteItems, custom, saveItem, draft, setDraft, q, setQ, search, setSearch, tab, setTab, chosen, select, initialSelection, setInitialSelection, initialCustom, localStars, setStars, stars, starIds, items, localRecent, setRecentUsed, recentUsed, previewId, chosenCustom, nameOf, query, inTab, filtered, gallery, filters, searchInput, previousSelection, focusSelection, pageWindow, setPageWindow, pageKey, visibleCount, sentinel, toggleStar, choose, closePreview, newTemplate, duplicate, tabs, libraryOnUse };
+
+  const libraryOnUse = () => {
+    if (product)
+      void product.savePreferences((current) => ({
+        recent: [
+          { spaceId: space, kind, id: previewId },
+          ...current.recent.filter(
+            (e) =>
+              !(e.spaceId === space && e.kind === kind && e.id === previewId),
+          ),
+        ].slice(0, 50),
+      }));
+    else
+      setRecentUsed((current) =>
+        [previewId, ...current.filter((id) => id !== previewId)].slice(0, 10),
+      );
+  };
+  async function removeSelected() {
+    if (
+      deleting ||
+      !window.confirm(
+        '이 양식을 삭제할까요? 이미 작성한 문서의 본문은 유지됩니다.',
+      )
+    )
+      return;
+    const item = remoteItems.find((entry) => entry.id === previewId);
+    if (!item) return;
+    setMutationError('');
+    try {
+      await deleteMutation.mutateAsync({
+        space,
+        kind,
+        id: item.id,
+        version: item.version,
+      });
+      closePreview();
+    } catch (error) {
+      setMutationError(
+        error instanceof Error ? error.message : '삭제하지 못했어요.',
+      );
+    }
+  }
+  return {
+    base,
+    space,
+    kind,
+    initialQuery,
+    mutationError,
+    setMutationError,
+    deleting,
+    removeSelected,
+    template,
+    product,
+    localCustom,
+    saveLocal,
+    remoteItems,
+    custom,
+    saveItem,
+    draft,
+    setDraft,
+    q,
+    setQ,
+    search,
+    setSearch,
+    tab,
+    setTab,
+    chosen,
+    select,
+    initialSelection,
+    setInitialSelection,
+    initialCustom,
+    localStars,
+    setStars,
+    stars,
+    starIds,
+    items,
+    localRecent,
+    setRecentUsed,
+    recentUsed,
+    previewId,
+    chosenCustom,
+    nameOf,
+    query,
+    inTab,
+    filtered,
+    gallery,
+    filters,
+    searchInput,
+    previousSelection,
+    focusSelection,
+    pageWindow,
+    setPageWindow,
+    pageKey,
+    visibleCount,
+    sentinel,
+    toggleStar,
+    choose,
+    closePreview,
+    newTemplate,
+    duplicate,
+    tabs,
+    libraryOnUse,
+  };
 }
 export type LibraryState = ReturnType<typeof useLibraryState>;

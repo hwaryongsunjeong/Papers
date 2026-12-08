@@ -13,10 +13,10 @@ export function useContactState({
   const [drag, setDrag] = useState(false);
   const [guide, setGuide] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
-      if (timer.current) clearTimeout(timer.current);
+      if (timerRef.current) clearTimeout(timerRef.current);
     },
     [],
   );
@@ -31,7 +31,24 @@ export function useContactState({
     setFileError(error);
     if (!error) setFile(next);
   }
-  
- return { initialKind, kind, setKind, state, setState, file, setFile, fileError, setFileError, drag, setDrag, guide, setGuide, input, timer, chooseFile };
+
+  return {
+    initialKind,
+    kind,
+    setKind,
+    state,
+    setState,
+    file,
+    setFile,
+    fileError,
+    setFileError,
+    drag,
+    setDrag,
+    guide,
+    setGuide,
+    input,
+    timerRef,
+    chooseFile,
+  };
 }
 export type ContactState = ReturnType<typeof useContactState>;

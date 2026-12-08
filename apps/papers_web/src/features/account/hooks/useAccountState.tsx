@@ -1,17 +1,24 @@
 'use client';
 
-import { saveSpace } from "@/features/spaces/utils/spacePreview";
+import { saveSpace } from '@/features/spaces/utils/spacePreview';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { useRouter } from 'next/navigation';
 
 import { useStored, subscribe } from '@/features/workspace/hooks/useStored';
-import { readSpace, readSpaces, type Color } from '@/features/spaces/utils/spacePreview';
+import {
+  readSpace,
+  readSpaces,
+  type Color,
+} from '@/features/spaces/utils/spacePreview';
 
 import { sampleName } from '@/features/home/__fixtures__/sample';
 
-import { emptyPasswords, abbreviate } from '@/features/account/utils/AccountSupport';
+import {
+  emptyPasswords,
+  abbreviate,
+} from '@/features/account/utils/AccountSupport';
 export function useAccountState({
   space,
   initialTab,
@@ -147,98 +154,151 @@ export function useAccountState({
     setSaveError('');
     M('');
   };
-  
- const accountOnSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-                  e.preventDefault();
-                  setSaveError('');
-                  if (tab === '보안') {
-                    const next: Record<string, string> = {};
-                    if (!passwords.current)
-                      next.current = '현재 비밀번호를 입력해 주세요.';
-                    if (
-                      passwords.password.length < 8 ||
-                      !/[A-Za-z]/.test(passwords.password) ||
-                      !/\d/.test(passwords.password)
-                    )
-                      next.password =
-                        '영문과 숫자를 포함해 8자 이상 입력해 주세요.';
-                    if (
-                      passwords.confirmation !== passwords.password ||
-                      !passwords.confirmation
-                    )
-                      next.confirmation = '새 비밀번호가 일치하지 않아요.';
-                    E(next);
-                    const first = Object.keys(next)[0];
-                    if (first) {
-                      e.currentTarget
-                        .querySelector<HTMLInputElement>(
-                          '[name="' + first + '"]',
-                        )
-                        ?.focus();
-                      return;
-                    }
-                    P(emptyPasswords);
-                    M(
-                      '변경 입력을 확인했어요. 미리보기에서는 실제 비밀번호가 변경되지 않아요.',
-                    );
-                    return;
-                  }
-                  if ((tab === '프로필' || tab === '일반') && !name.trim()) {
-                    E({ name: '이름을 입력해 주세요.' });
-                    e.currentTarget
-                      .querySelector<HTMLInputElement>('[name="account-name"]')
-                      ?.focus();
-                    return;
-                  }
-                  const changes =
-                    tab === '프로필'
-                      ? {
-                          name: name.trim(),
-                          photo: photo ?? saved.photo,
-                          job: job ?? saved.job,
-                        }
-                      : tab === '일반'
-                        ? {
-                            name: name.trim(),
-                            abbreviation,
-                            color,
-                            photo: currentPhoto,
-                            description: description ?? saved.description,
-                          }
-                        : { notices, language };
-                  try {
-                    const local = tab === '일반' && getLocalSpace();
-                    if (local)
-                      saveSpace({
-                        ...local,
-                        name: name.trim(),
-                        color,
-                        avatar: currentPhoto,
-                      });
-                    if (!persist((current) => ({ ...current, ...changes }))) {
-                      if (local) saveSpace(local);
-                      setSaveError('저장하지 못했어요. 다시 시도해 주세요.');
-                      return;
-                    }
-                  } catch {
-                    setSaveError('저장하지 못했어요. 다시 시도해 주세요.');
-                    return;
-                  }
-                  if (tab === '프로필') {
-                    N(null);
-                    setPhoto(null);
-                    setJob(null);
-                  } else if (tab === '일반') {
-                    N(null);
-                    setPhoto(null);
-                    setColor(null);
-                    setDescription(null);
-                  } else {
-                    S(null);
-                    L(null);
-                  }
-                  M('저장했어요.');
-                };
- return { space, initialTab, getLocalSpace, localPhoto, localName, localColor, profile, key, tabs, saved, persist, tab, T, pendingTab, setPendingTab, editedName, N, photo, setPhoto, job, setJob, description, setDescription, editedColor, setColor, editedNotices, S, editedLanguage, L, passwords, P, errors, E, confirm, C, msg, M, saveError, setSaveError, dialogOpen, setDialogOpen, formRef, router, name, color, abbreviation, currentPhoto, notices, language, profileDirty, generalDirty, reportDirty, dirty, switchTab, cancel, accountOnSubmit };
+
+  const accountOnSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSaveError('');
+    if (tab === '보안') {
+      const next: Record<string, string> = {};
+      if (!passwords.current) next.current = '현재 비밀번호를 입력해 주세요.';
+      if (
+        passwords.password.length < 8 ||
+        !/[A-Za-z]/.test(passwords.password) ||
+        !/\d/.test(passwords.password)
+      )
+        next.password = '영문과 숫자를 포함해 8자 이상 입력해 주세요.';
+      if (
+        passwords.confirmation !== passwords.password ||
+        !passwords.confirmation
+      )
+        next.confirmation = '새 비밀번호가 일치하지 않아요.';
+      E(next);
+      const first = Object.keys(next)[0];
+      if (first) {
+        e.currentTarget
+          .querySelector<HTMLInputElement>('[name="' + first + '"]')
+          ?.focus();
+        return;
+      }
+      P(emptyPasswords);
+      M(
+        '변경 입력을 확인했어요. 미리보기에서는 실제 비밀번호가 변경되지 않아요.',
+      );
+      return;
+    }
+    if ((tab === '프로필' || tab === '일반') && !name.trim()) {
+      E({ name: '이름을 입력해 주세요.' });
+      e.currentTarget
+        .querySelector<HTMLInputElement>('[name="account-name"]')
+        ?.focus();
+      return;
+    }
+    const changes =
+      tab === '프로필'
+        ? {
+            name: name.trim(),
+            photo: photo ?? saved.photo,
+            job: job ?? saved.job,
+          }
+        : tab === '일반'
+          ? {
+              name: name.trim(),
+              abbreviation,
+              color,
+              photo: currentPhoto,
+              description: description ?? saved.description,
+            }
+          : { notices, language };
+    try {
+      const local = tab === '일반' && getLocalSpace();
+      if (local)
+        saveSpace({
+          ...local,
+          name: name.trim(),
+          color,
+          avatar: currentPhoto,
+        });
+      if (!persist((current) => ({ ...current, ...changes }))) {
+        if (local) saveSpace(local);
+        setSaveError('저장하지 못했어요. 다시 시도해 주세요.');
+        return;
+      }
+    } catch {
+      setSaveError('저장하지 못했어요. 다시 시도해 주세요.');
+      return;
+    }
+    if (tab === '프로필') {
+      N(null);
+      setPhoto(null);
+      setJob(null);
+    } else if (tab === '일반') {
+      N(null);
+      setPhoto(null);
+      setColor(null);
+      setDescription(null);
+    } else {
+      S(null);
+      L(null);
+    }
+    M('저장했어요.');
+  };
+  return {
+    space,
+    initialTab,
+    getLocalSpace,
+    localPhoto,
+    localName,
+    localColor,
+    profile,
+    key,
+    tabs,
+    saved,
+    persist,
+    tab,
+    T,
+    pendingTab,
+    setPendingTab,
+    editedName,
+    N,
+    photo,
+    setPhoto,
+    job,
+    setJob,
+    description,
+    setDescription,
+    editedColor,
+    setColor,
+    editedNotices,
+    S,
+    editedLanguage,
+    L,
+    passwords,
+    P,
+    errors,
+    E,
+    confirm,
+    C,
+    msg,
+    M,
+    saveError,
+    setSaveError,
+    dialogOpen,
+    setDialogOpen,
+    formRef,
+    router,
+    name,
+    color,
+    abbreviation,
+    currentPhoto,
+    notices,
+    language,
+    profileDirty,
+    generalDirty,
+    reportDirty,
+    dirty,
+    switchTab,
+    cancel,
+    accountOnSubmit,
+  };
 }
 export type AccountState = ReturnType<typeof useAccountState>;

@@ -1,16 +1,34 @@
 'use client';
 import { WorkspacePapersEditor } from '@/features/workspace/components/WorkspacePrimitives2';
 
-import { getDefaultReactSlashMenuItems, SuggestionMenuController, useCreateBlockNote, BlockNoteViewEditor } from '@blocknote/react';
-import { filterSuggestionItems, insertOrUpdateBlockForSlashMenu } from '@blocknote/core/extensions';
+import {
+  getDefaultReactSlashMenuItems,
+  SuggestionMenuController,
+  useCreateBlockNote,
+  BlockNoteViewEditor,
+} from '@blocknote/react';
+import {
+  filterSuggestionItems,
+  insertOrUpdateBlockForSlashMenu,
+} from '@blocknote/core/extensions';
 import { BlockNoteView } from '@blocknote/shadcn';
 import { ko } from '@blocknote/core/locales';
-import { editorSchema, type EditorBlock as PartialBlock } from '@/features/editor/components/editorSchema';
-import { blocks, blockGroups } from '@/features/workspace/__fixtures__/fixtures';
+import {
+  editorSchema,
+  type EditorBlock as PartialBlock,
+} from '@/features/editor/components/editorSchema';
+import {
+  blocks,
+  blockGroups,
+} from '@/features/workspace/__fixtures__/fixtures';
 import { Blocks } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import '@blocknote/shadcn/style.css';
-import { legacyBlocks, documentContent, blockContent } from '@/features/editor/utils/editorContent';
+import {
+  legacyBlocks,
+  documentContent,
+  blockContent,
+} from '@/features/editor/utils/editorContent';
 import type { Doc } from '@/features/documents/utils/document';
 import { EditorToolbar } from '@/features/editor/components/EditorToolbar';
 
@@ -125,54 +143,56 @@ export default function RichEditor({
     />
   );
   return (
-    <WorkspacePapersEditor><div className="papers-editor" aria-label="문서 본문">
-      <BlockNoteView
-        editor={editor}
-        theme="light"
-        editable={editable}
-        slashMenu={false}
-        renderEditor={!toolbar}
-        formattingToolbar={!toolbar}
-        onChange={() => {
-          if (applying.current || !editable) return;
-          const value = documentContent(editor.document);
-          if (onChange?.(value)) {
-            lastValue.current = JSON.stringify(value);
-            setSaveFailed(false);
-            return;
-          }
-          const saved = JSON.parse(lastValue.current) as Pick<
-            Doc,
-            'body' | 'sections'
-          >;
-          const blocks = saved.sections?.flatMap((section) => section.blocks);
-          applying.current = true;
-          editor.transact((transaction) => {
-            transaction.setMeta('addToHistory', false);
-            editor.replaceBlocks(
-              editor.document,
-              blocks?.length ? blocks : legacyBlocks(saved.body),
-            );
-          });
-          applying.current = false;
-          setSaveFailed(true);
-        }}
-      >
-        {toolbar ? (
-          <>
-            <EditorToolbar insert={insert} />
-            <BlockNoteViewEditor>{suggestionMenu}</BlockNoteViewEditor>
-          </>
-        ) : (
-          suggestionMenu
+    <WorkspacePapersEditor>
+      <div className="papers-editor" aria-label="문서 본문">
+        <BlockNoteView
+          editor={editor}
+          theme="light"
+          editable={editable}
+          slashMenu={false}
+          renderEditor={!toolbar}
+          formattingToolbar={!toolbar}
+          onChange={() => {
+            if (applying.current || !editable) return;
+            const value = documentContent(editor.document);
+            if (onChange?.(value)) {
+              lastValue.current = JSON.stringify(value);
+              setSaveFailed(false);
+              return;
+            }
+            const saved = JSON.parse(lastValue.current) as Pick<
+              Doc,
+              'body' | 'sections'
+            >;
+            const blocks = saved.sections?.flatMap((section) => section.blocks);
+            applying.current = true;
+            editor.transact((transaction) => {
+              transaction.setMeta('addToHistory', false);
+              editor.replaceBlocks(
+                editor.document,
+                blocks?.length ? blocks : legacyBlocks(saved.body),
+              );
+            });
+            applying.current = false;
+            setSaveFailed(true);
+          }}
+        >
+          {toolbar ? (
+            <>
+              <EditorToolbar insert={insert} />
+              <BlockNoteViewEditor>{suggestionMenu}</BlockNoteViewEditor>
+            </>
+          ) : (
+            suggestionMenu
+          )}
+        </BlockNoteView>
+        {saveFailed && (
+          <p role="alert">
+            본문을 저장하지 못해 마지막 저장 상태로 복원했어요. 저장 공간을
+            확인한 뒤 다시 편집해 주세요.
+          </p>
         )}
-      </BlockNoteView>
-      {saveFailed && (
-        <p role="alert">
-          본문을 저장하지 못해 마지막 저장 상태로 복원했어요. 저장 공간을 확인한
-          뒤 다시 편집해 주세요.
-        </p>
-      )}
-    </div></WorkspacePapersEditor>
+      </div>
+    </WorkspacePapersEditor>
   );
 }

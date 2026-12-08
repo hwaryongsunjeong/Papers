@@ -1,4 +1,7 @@
-import { contentText, legacyBlocks } from '@/features/editor/utils/editorContent';
+import {
+  contentText,
+  legacyBlocks,
+} from '@/features/editor/utils/editorContent';
 import type { Doc } from '@/features/documents/utils/document';
 
 /** Read-only annotations never change the saved body or editor undo history. */

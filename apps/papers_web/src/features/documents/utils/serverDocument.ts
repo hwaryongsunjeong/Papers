@@ -20,4 +20,3 @@ export function startedAt(value?: string) {
     }).format(date) + ' 작성 시작'
   );
 }
-

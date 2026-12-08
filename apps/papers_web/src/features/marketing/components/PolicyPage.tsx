@@ -1,5 +1,4 @@
-
-import { marketingClassNames } from "@/features/marketing/components/marketingStyles";
+import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 import Link from 'next/link';
 import { MarketingShell } from '@/features/marketing/components/MarketingShell';
 export function PolicyPage({
@@ -11,13 +10,18 @@ export function PolicyPage({
 }) {
   return (
     <MarketingShell>
-      <header className={marketingClassNames("policyHero")}>
-        <span className={marketingClassNames("marketEyebrow")}>PAPERS / LEGAL</span>
+      <header className={marketingClassNames('policyHero')}>
+        <span className={marketingClassNames('marketEyebrow')}>
+          PAPERS / LEGAL
+        </span>
         <h1>{title}</h1>
         <p>최종 수정 2026년 12월 1일 · 검토용 초안</p>
       </header>
-      <div className={marketingClassNames("policyLayout")}>
-        <nav className={marketingClassNames("policyNav")} aria-label="조항 목차">
+      <div className={marketingClassNames('policyLayout')}>
+        <nav
+          className={marketingClassNames('policyNav')}
+          aria-label="조항 목차"
+        >
           <b>CONTENTS</b>
           {sections.map(([heading], i) => (
             <a key={heading} href={'#clause-' + (i + 1)}>
@@ -25,7 +29,10 @@ export function PolicyPage({
             </a>
           ))}
         </nav>
-        <article className={marketingClassNames("policyBody")} data-policy={title}>
+        <article
+          className={marketingClassNames('policyBody')}
+          data-policy={title}
+        >
           <aside>
             현재 문서는 서비스 준비를 위한 검토용 예시입니다. 실제 이용에 적용할
             확정 정책은 출시 전에 별도로 안내합니다.
@@ -40,7 +47,7 @@ export function PolicyPage({
               <p>{text}</p>
             </section>
           ))}
-          <Link href="/contact" className={marketingClassNames("policyEnd")}>
+          <Link href="/contact" className={marketingClassNames('policyEnd')}>
             정책 관련 문의하기 →
           </Link>
         </article>

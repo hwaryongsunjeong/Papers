@@ -6,7 +6,8 @@ import type { QueryClient } from '@tanstack/react-query';
 export const sessionOptions = () =>
   queryOptions({
     queryKey: sessionKey,
-    queryFn: ({ signal }) => api('identity', '/auth/me', { signal, schema: accountSchema }),
+    queryFn: ({ signal }) =>
+      api('identity', '/auth/me', { signal, schema: accountSchema }),
     staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: true,
@@ -28,4 +29,5 @@ export function useSession(enabled = true) {
   };
 }
 
-export const readSession = () => api('identity', '/auth/me', { schema: accountSchema });
+export const readSession = () =>
+  api('identity', '/auth/me', { schema: accountSchema });
