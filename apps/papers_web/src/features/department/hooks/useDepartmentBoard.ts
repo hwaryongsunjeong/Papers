@@ -8,10 +8,9 @@ import { stages, type Stage } from '../schemas/board';
 import type { DepartmentKey } from '../utils/identity';
 const tones = [
   'text-[#8178bd]',
-  'text-[#4c91a0]',
   'text-[#c39540]',
-  'text-[#a26d9e]',
   'text-[#418f7b]',
+  'text-[#bd6d55]',
 ];
 export function useDepartmentBoard(department: DepartmentKey) {
   const repository = useDepartmentDocuments();
@@ -59,6 +58,9 @@ export function useDepartmentBoard(department: DepartmentKey) {
     setAuthor,
     creating,
     setCreating,
+    reports: [...filtered].sort((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt),
+    ),
     total: docs.length,
     found: filtered.length,
     authors: [...new Set(docs.map((d) => d.author))],
