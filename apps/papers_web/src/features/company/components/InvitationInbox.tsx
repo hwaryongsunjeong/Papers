@@ -1,5 +1,5 @@
 'use client';
-import { readJson, writeJson } from '@/lib/storage/preview-store';
+import { readJson, writeJson } from '@/store/preview-store';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';

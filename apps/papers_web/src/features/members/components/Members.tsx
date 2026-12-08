@@ -1,5 +1,5 @@
 'use client';
-import { writeRawMany } from '@/lib/storage/preview-store';
+import { writeRawMany } from '@/store/preview-store';
 import {
   useProduct,
   roleLabel,

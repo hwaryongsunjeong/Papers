@@ -1,7 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import { cva } from 'class-variance-authority';
-import { useToastStore, type Toast } from './toast-store';
+import { useToastStore, type Toast } from '@/store/toast-store';
 
 const toastVariants = cva(
   'pointer-events-auto w-max max-w-[calc(100vw-2rem)] rounded-xl px-4 py-3 text-[13px] text-white shadow-lg',

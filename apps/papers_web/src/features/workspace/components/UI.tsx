@@ -1,5 +1,5 @@
 'use client';
-import { useSaveFailed } from '@/lib/storage/preview-store';
+import { useSaveFailed } from '@/store/preview-store';
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import {
   Tabs as TabRoot,

@@ -3,7 +3,7 @@ import {
   storedKeys,
   writeRaw,
   writeRawMany,
-} from '@/lib/storage/preview-store';
+} from '@/store/preview-store';
 // Keep persisted color keys stable; use a single light palette in every form.
 export const colors = {
   차콜: '#d9dee7',

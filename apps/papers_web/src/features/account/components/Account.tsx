@@ -1,5 +1,5 @@
 'use client';
-import { writeRaw } from '@/lib/storage/preview-store';
+import { writeRaw } from '@/store/preview-store';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';

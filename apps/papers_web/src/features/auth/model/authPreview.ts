@@ -1,4 +1,4 @@
-import { usePreviewRaw, writeRaw } from '@/lib/storage/preview-store';
+import { usePreviewRaw, writeRaw } from '@/store/preview-store';
 
 const key = 'pb-signup-preview';
 type SignupPreview = { name: string; email: string; agreements: boolean[] };

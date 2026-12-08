@@ -3,9 +3,9 @@ import {
   subscribePreview,
   usePreviewRaw,
   writeJson,
-} from '@/lib/storage/preview-store';
+} from '@/store/preview-store';
 
-/** 프리뷰 저장소 변경 구독. useSyncExternalStore와 함께 쓴다 (lib/storage/preview-store). */
+/** 프리뷰 저장소 변경 구독. useSyncExternalStore와 함께 쓴다 (store/preview-store). */
 export function subscribe(listener: () => void) {
   return subscribePreview(listener);
 }

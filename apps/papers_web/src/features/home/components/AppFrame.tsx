@@ -56,7 +56,7 @@ import {
   roleName,
   type NavIcon,
 } from '@/features/department/model/identity';
-import { useMediaQuery } from '@/lib/hooks/use-media-query';
+import { useMediaQuery } from '@/features/home/hooks/use-media-query';
 import { usePreviewIdentity } from '@/features/department/model/usePreviewIdentity';
 
 const compactQuery = '(max-width: 1440px)';

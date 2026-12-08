@@ -1,4 +1,4 @@
-import { readJson, writeJson } from '@/lib/storage/preview-store';
+import { readJson, writeJson } from '@/store/preview-store';
 import { reusableBlocks } from '@/features/catalog/model/reusableBlocks';
 import { templateCatalog } from '@/features/catalog/model/templateCatalog';
 export { templateCatalog };
@@ -67,7 +67,7 @@ Steam 추천 비율이 82%로 지난주보다 4%p 떨어졌다. 최적화와 버
 export function load<T>(key: string, fallback: T): T {
   return readJson('pb-ui-' + key, fallback);
 }
-/** 저장 실패는 스토어의 saveFailed로 알려진다 (lib/storage/preview-store). */
+/** 저장 실패는 스토어의 saveFailed로 알려진다 (store/preview-store). */
 export function save(key: string, value: unknown) {
   return writeJson('pb-ui-' + key, value);
 }

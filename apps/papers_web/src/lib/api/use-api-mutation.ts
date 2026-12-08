@@ -5,7 +5,7 @@ import {
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
-import { toast } from '@/components/common/toast-store';
+import { toast } from '@/store/toast-store';
 import { useSession } from '@/features/auth/api/session';
 import { ApiError } from './client';
 

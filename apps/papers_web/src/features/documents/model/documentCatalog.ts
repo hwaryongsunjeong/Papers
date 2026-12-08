@@ -1,4 +1,4 @@
-import { readRaw, storedKeys } from '@/lib/storage/preview-store';
+import { readRaw, storedKeys } from '@/store/preview-store';
 import { documents, sampleIds } from '@/features/home/model/sample';
 import { useSyncExternalStore } from 'react';
 import { subscribe } from '@/features/workspace/model/useStored';

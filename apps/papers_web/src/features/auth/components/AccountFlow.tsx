@@ -1,5 +1,5 @@
 'use client';
-import { readRaw, writeRawMany } from '@/lib/storage/preview-store';
+import { readRaw, writeRawMany } from '@/store/preview-store';
 
 import {
   useState,
