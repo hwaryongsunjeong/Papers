@@ -1,47 +1,35 @@
 'use client';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { emailAction, emailStatus, isEmailVerified, type EmailProof } from '@/features/auth/api/emailVerification';
 import { ApiError } from '@/lib/api/client';
 
 export function useEmailVerification(email?: string, fallbackEmail = '') {
-  const [proof, setProof] = useState<EmailProof | null>(null);
+  const client = useQueryClient();
+  const key = ['signup-email-proof'] as const;
+  const mutation = useMutation({ mutationFn: (work: () => Promise<EmailProof | undefined>) => work(), retry: false, gcTime: 0 });
+  const busy = mutation.isPending;
+  const status = useQuery<EmailProof | null>({
+    queryKey: key, queryFn: () => emailStatus(), enabled: !busy,
+    staleTime: Infinity, gcTime: 0, retry: false, refetchOnWindowFocus: 'always',
+  });
+  const proof = status.data ?? null;
+  const setProof = (value: EmailProof | null) => client.setQueryData(key, value);
   const [error, setError] = useState('');
   const [statusError, setStatusError] = useState('');
   const [duplicate, setDuplicate] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const [now, setNow] = useState(0);
   const revision = useRef({ value: 0 });
   const locked = useRef(false);
   useEffect(() => {
-    let active = true;
     const requestState = revision.current;
-    const refresh = () => {
-      const rev = revision.current.value;
-      void emailStatus()
-        .then((value) => {
-          if (active && rev === revision.current.value && !locked.current) {
-            setProof(value);
-            setStatusError('');
-          }
-        })
-        .catch(() => {
-          if (active && rev === revision.current.value && !locked.current)
-            setStatusError(
-              '인증 상태를 확인하지 못했어요. 상태를 다시 확인해 주세요.',
-            );
-        });
-    };
-    refresh();
     const tick = () => setNow(Date.now());
     tick();
     const timer = window.setInterval(tick, 1000);
-    window.addEventListener('focus', refresh);
     return () => {
-      active = false;
       requestState.value++;
       window.clearInterval(timer);
-      window.removeEventListener('focus', refresh);
     };
   }, []);
   const effectiveEmail = email ?? proof?.email ?? fallbackEmail;
@@ -53,11 +41,12 @@ export function useEmailVerification(email?: string, fallbackEmail = '') {
   ) {
     if (locked.current) return;
     locked.current = true;
-    setBusy(true);
+    await client.cancelQueries({ queryKey: key });
     setError('');
     setStatusError('');
     setDuplicate(false);
     const rev = ++revision.current.value;
+    return mutation.mutateAsync(async () => {
     let operation = kind === 'begin' ? 'status' : kind;
     try {
       let result: EmailProof;
@@ -127,8 +116,9 @@ export function useEmailVerification(email?: string, fallbackEmail = '') {
       }
     } finally {
       locked.current = false;
-      setBusy(false);
+
     }
+    }).finally(() => mutation.reset());
   }
   function reset() {
     revision.current.value++;
@@ -140,7 +130,7 @@ export function useEmailVerification(email?: string, fallbackEmail = '') {
   }
   return {
     proof: current,
-    error: error || statusError,
+    error: error || statusError || (status.isError ? '인증 상태를 확인하지 못했어요. 상태를 다시 확인해 주세요.' : ''),
     duplicate,
     busy,
     code,

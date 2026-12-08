@@ -1,4 +1,5 @@
 'use client';
+import { useMutation } from '@tanstack/react-query';
 import { readSession } from "@/features/auth/api/session";
 import { acceptInvitation } from "@/features/auth/api/auth";
 
@@ -17,6 +18,8 @@ export function useAccountFlowState({
   kind: 'forgot' | 'reset' | 'invite';
   token?: string;
 }) {
+  const mutation = useMutation({ mutationFn: (work: () => Promise<void>) => work(), retry: false, gcTime: 0 });
+  const busy = mutation.isPending;
   const ready = useSyncExternalStore(
     subscribe,
     () => true,
@@ -34,8 +37,7 @@ export function useAccountFlowState({
   const invite = kind === 'invite',
     reset = kind === 'reset';
   const expired = kind !== 'forgot' && (!token || token === 'expired');
-  const [done, setDone] = useState(false),
-    [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
   const [values, setValues] = useState({
     email: invite && preview ? 'jiho@raongames.io' : '',
     name: '',
@@ -112,7 +114,8 @@ export function useAccountFlowState({
       return;
     }
     if (invite && !signedIn && !agreed) return;
-    setBusy(true);
+    
+    await mutation.mutateAsync(async () => {
     if (!preview) {
       setServerError('');
       try {
@@ -134,12 +137,12 @@ export function useAccountFlowState({
       } catch (e) {
         setServerError(e instanceof Error ? e.message : '참여하지 못했어요.');
       } finally {
-        setBusy(false);
+        
       }
       return;
     }
     await new Promise((resolve) => setTimeout(resolve, 300));
-    setBusy(false);
+    
     if (invite) {
       // Only preview navigation depends on this form; a failed write is ignored.
       writeRawMany([
@@ -152,8 +155,9 @@ export function useAccountFlowState({
       setValues((old) => ({ ...old, password: '', confirm: '' }));
       router.push('/login?reset=preview');
     } else setDone(true);
+    }).finally(() => mutation.reset());
   }
   
- return { kind, token, ready, preview, session, previewSignedIn, signedIn, serverError, setServerError, invite, reset, expired, done, setDone, busy, setBusy, values, setValues, errors, setErrors, agreed, setAgreed, router, title, validate, fieldProps, submit };
+ return { kind, token, ready, preview, session, previewSignedIn, signedIn, serverError, setServerError, invite, reset, expired, done, setDone, busy, values, setValues, errors, setErrors, agreed, setAgreed, router, title, validate, fieldProps, submit };
 }
 export type AccountFlowState = ReturnType<typeof useAccountFlowState>;

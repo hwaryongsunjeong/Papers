@@ -1,4 +1,5 @@
 'use client';
+import { useMutation } from '@tanstack/react-query';
 import { createLegacyInvitation } from '@/features/company/api/invitations';
 
 import { useState, useRef, useCallback, useLayoutEffect } from 'react';
@@ -14,11 +15,13 @@ export function useAdministratorSetupFormState({
   session: ReturnType<typeof useSession>;
   company: NonNullable<Account['companies']>[number] | undefined;
 }) {
+  const mutation = useMutation({ mutationFn: (work: () => Promise<void>) => work(), retry: false, gcTime: 0 });
+  const busy = mutation.isPending;
   const account = session.account;
   const query = useSetup(account, company?.id, true);
   const [email, setEmail] = useState('');
   const [editingInvite, setEditingInvite] = useState(false);
-  const [busy, setBusy] = useState(false);
+
   const inFlight = useRef(false);
   const [error, setError] = useState<{
     message: string;
@@ -96,10 +99,11 @@ export function useAdministratorSetupFormState({
     inFlight.current = true;
     focusRequested.current = true;
     dialogCancelled.current = false;
-    setBusy(true);
+    
     setConfirm(null);
     setError(undefined);
     setNotice('');
+    await mutation.mutateAsync(async () => {
     try {
       const result = await createLegacyInvitation(company.id, {
             email,
@@ -120,10 +124,11 @@ export function useAdministratorSetupFormState({
       });
     } finally {
       inFlight.current = false;
-      setBusy(false);
+      
     }
+    }).finally(() => mutation.reset());
   }
   
- return { session, company, account, query, email, setEmail, editingInvite, setEditingInvite, busy, setBusy, inFlight, error, setError, link, setLink, notice, setNotice, confirm, setConfirm, linkInput, submitButton, copyButton, cancelButton, emailInput, pendingButton, stageContainer, focusRequested, dialogCancelled, complete, existingAdmin, finished, pending, stage, step, showError, expiry, focusStage, editInvitation, createInvitation };
+ return { session, company, account, query, email, setEmail, editingInvite, setEditingInvite, busy, inFlight, error, setError, link, setLink, notice, setNotice, confirm, setConfirm, linkInput, submitButton, copyButton, cancelButton, emailInput, pendingButton, stageContainer, focusRequested, dialogCancelled, complete, existingAdmin, finished, pending, stage, step, showError, expiry, focusStage, editInvitation, createInvitation };
 }
 export type AdministratorSetupFormState = ReturnType<typeof useAdministratorSetupFormState>;

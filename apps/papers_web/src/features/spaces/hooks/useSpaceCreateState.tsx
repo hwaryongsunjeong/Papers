@@ -1,4 +1,5 @@
 'use client';
+import { useMutation } from '@tanstack/react-query';
 import { createSpace } from "@/features/spaces/api/spaces";
 import { saveSpaceSettings } from "@/features/account/api/settings";
 
@@ -15,6 +16,8 @@ import { type PreviewGame } from '@/features/auth/components/AuthGamePicker';
 
 import { steamId, type Color } from '@/features/spaces/utils/spacePreview';
 export function useSpaceCreateState({ first = false }: { first?: boolean }) {
+  const mutation = useMutation({ mutationFn: (work: () => Promise<void>) => work(), retry: false, gcTime: 0 });
+  const busy = mutation.isPending;
   const router = useRouter();
   const params = useSearchParams();
   const preview = params.get('preview') === '1';
@@ -26,7 +29,7 @@ export function useSpaceCreateState({ first = false }: { first?: boolean }) {
   const session = useSession();
   const account = session.account;
   const accountError = session.error?.message;
-  const [busy, setBusy] = useState(false);
+
   const submitting = useRef(false);
   const savedId = useRef<string | null>(null);
   const [link, setLink] = useState('');
@@ -84,7 +87,8 @@ export function useSpaceCreateState({ first = false }: { first?: boolean }) {
             return;
           }
           submitting.current = true;
-          setBusy(true);
+          
+          await mutation.mutateAsync(async () => {
           try {
             if (company && !savedId.current) {
               const created = await createSpace(company.id, {
@@ -124,14 +128,15 @@ export function useSpaceCreateState({ first = false }: { first?: boolean }) {
             return;
           } finally {
             submitting.current = false;
-            setBusy(false);
+            
           }
           if (account.user) await session.refresh();
           router.push(
             '/onboarding/invite' +
               (savedId.current ? '?space=' + savedId.current : '?preview=1'),
           );
+          }).finally(() => mutation.reset());
         };
- return { first, router, params, preview, companyChoice, setCompanyChoice, name, setName, avatar, setAvatar, session, account, accountError, busy, setBusy, submitting, savedId, link, setLink, color, setColor, linkError, setLinkError, saveError, setSaveError, nameError, setNameError, selected, setSelected, validateGame, spaceCreateFormOnSubmit };
+ return { first, router, params, preview, companyChoice, setCompanyChoice, name, setName, avatar, setAvatar, session, account, accountError, busy, submitting, savedId, link, setLink, color, setColor, linkError, setLinkError, saveError, setSaveError, nameError, setNameError, selected, setSelected, validateGame, spaceCreateFormOnSubmit };
 }
 export type SpaceCreateState = ReturnType<typeof useSpaceCreateState>;
