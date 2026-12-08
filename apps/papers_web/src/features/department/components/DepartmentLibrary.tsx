@@ -1,5 +1,5 @@
 'use client';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Library } from '@/features/catalog/components/Library';
 import { useDepartmentDocuments } from '../hooks/useDepartmentDocuments';
@@ -12,6 +12,7 @@ export function DepartmentLibrary({
 }) {
   const repository = useDepartmentDocuments();
   const router = useRouter();
+  const params = useSearchParams();
   if (
     repository.identity.role === 'CEO' ||
     repository.identity.department !== department
@@ -26,7 +27,7 @@ export function DepartmentLibrary({
       space={department}
       base={`/departments/${department}/documents`}
       kind={kind}
-      initialQuery=""
+      initialQuery={params.get('template') ?? ''}
       onCreateDocument={(name, content, templateId) => {
         const id = repository.create(name, content.body, {
           sections: content.sections,

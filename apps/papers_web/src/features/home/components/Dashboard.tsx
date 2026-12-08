@@ -1,4 +1,6 @@
 'use client';
+import { EmployeeHome } from './EmployeeHome';
+import { usePreviewIdentity } from '@/features/department/hooks/usePreviewIdentity';
 import { homeClassNames } from '@/features/home/components/homeStyles';
 
 import { AdministratorSetupNotice } from '@/features/auth/components/AdministratorSetup';
@@ -15,7 +17,9 @@ import { HomeShortcuts } from './HomeShortcuts';
 export type { HomeState } from '../hooks/useDashboard';
 export function Dashboard(props: Parameters<typeof useDashboard>[0]) {
   const model = useDashboard(props);
+  const { identity } = usePreviewIdentity();
   const { sample, product, spaces, profile, picker, setPicker, base } = model;
+  if (!product && identity.role !== 'CEO') return <EmployeeHome />;
   return (
     <AppFrame spaces={spaces} base={base} sample={sample} home>
       <div className={homeClassNames('homeV3')}>
