@@ -20,7 +20,7 @@
 - GitHub 앱 승인 후 연결이 `AVAILABLE` 상태인 것을 확인했다.
 - CodeBuild에는 실행 확인용 state 접근을 적용했다. AWS 리소스별 조회·변경 권한은 아직 부여하지 않아 기본 역할만으로 foundation을 생성할 수 없다.
 - 초기 IAM과 저장소 state를 각각 S3의 `bootstrap-identity/terraform.tfstate`, `bootstrap-storage/terraform.tfstate`에 복사했다. 기존 로컬 원본도 보존한다. 이관 후 리소스 내용은 같고 원격 lineage·serial은 새 값으로 바뀌었다. 두 root의 원격 state로 실행한 plan은 변경 없음이었다. 로컬 state를 다시 사용하거나 덮어쓰지 않는다.
-- GitHub Actions 웹 이미지 게시 변경과 인프라 변경은 각각 별도 PR을 통해 `main`에 반영해야 한다. 이후 `execution-check`의 저장 plan 생성·apply와 웹 이미지 게시를 확인한다. `main` 반영 전에는 새로운 CodeBuild 실행기가 사용되지 않는다.
+- `main`의 `execution-check`를 CodeBuild로 plan·apply했고, 같은 설정의 다음 plan은 변경 없음이었다. 이 확인은 별도 S3 state를 사용하며 AWS 업무 리소스를 만들지 않는다. 웹 이미지 게시 경로는 웹 검사 통과 및 게시 확인이 남아 있다.
 - EKS 관리자 역할과 조회 권한은 코드에 반영했으며 클러스터 생성·접근 검증은 아직 하지 않았다.
 
 각 root의 README에 Terraform 실행 명령, 입력과 순서를 정리했다. state·plan 파일에는 민감한 정보가 포함될 수 있으므로 Git에 추가하지 않는다.
