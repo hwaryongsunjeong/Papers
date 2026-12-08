@@ -36,6 +36,8 @@ class TextFilterTest(unittest.TestCase):
     def test_tone(self):
         self.assertEqual(clean_tone("## 결론\n**모델 B**가 빨라요~ 좋아요!!!! 🐦"), "결론\n모델 B가 빨라요 좋아요!")
         self.assertEqual(clean_tone("10~20건이에요"), "10~20건이에요")
+        # NFKC를 쓰면 x²→x2, ½→1⁄2로 바뀐다(바둑이 실측에서 발견).
+        self.assertEqual(clean_tone("x² + ½ = ①번이에요"), "x² + ½ = ①번이에요")
 
     def test_personal_data_masking(self):
         masked = mask_personal("주민번호 900101-1234567, 카드 4111 1111 1111 1111, 계좌번호: 110-123-456789, "
