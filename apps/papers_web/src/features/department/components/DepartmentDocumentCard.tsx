@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRef } from 'react';
-import { FileText, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { Badge } from '@/components/ui';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { useCardMotion } from '@/lib/motion/use-card-motion';
@@ -18,20 +18,17 @@ export function DepartmentDocumentCard({ doc }: { doc: DepartmentDocument }) {
       className="group grid shrink-0 gap-3 rounded-xl bg-white p-[15px] text-foreground no-underline shadow-none outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       <div className="flex min-h-5 items-center justify-between gap-2 text-muted-foreground">
-        {doc.kind === 'general' ? (
-          <FileText size={16} aria-hidden />
-        ) : (
-          <Badge variant="secondary" className="bg-[#f6e7ea] text-primary">
+        {doc.kind !== 'general' && (
+          <Badge
+            variant="secondary"
+            className="bg-[#f6e7ea] text-[10px] text-primary"
+          >
             {kindLabels[doc.kind]}
           </Badge>
         )}
-        <ArrowUpRight
-          size={15}
-          aria-hidden
-          className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
-        />
+        <ArrowUpRight size={15} aria-hidden className="ml-auto shrink-0" />
       </div>
-      <h3 className="text-sm leading-relaxed font-semibold [overflow-wrap:anywhere]">
+      <h3 className="my-0 text-sm leading-relaxed font-semibold [overflow-wrap:anywhere]">
         {doc.title}
       </h3>
       <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
@@ -43,9 +40,9 @@ export function DepartmentDocumentCard({ doc }: { doc: DepartmentDocument }) {
           <p className="mt-1 line-clamp-2">{doc.reason}</p>
         </div>
       )}
-      <footer className="flex items-center justify-between gap-2 border-t border-border/50 pt-3 text-[11px] text-muted-foreground">
+      <footer className="flex items-center justify-between gap-2 border-t border-border/50 pt-3 text-[10px] text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <UserAvatar name={doc.author} size="stack" />
+          <UserAvatar name={doc.author} size="list" />
           {doc.author}
         </span>
         <time dateTime={doc.updatedAt}>

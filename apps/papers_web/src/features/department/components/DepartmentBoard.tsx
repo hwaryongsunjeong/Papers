@@ -3,7 +3,7 @@ import { Plus, Search, Inbox } from 'lucide-react';
 import { Button, Input, OptionSelect } from '@/components/ui';
 import { BoardLane } from '@/features/board/components/BoardLane';
 import { useDepartmentBoard } from '../hooks/useDepartmentBoard';
-import { departmentName, type DepartmentKey } from '../utils/identity';
+import { type DepartmentKey } from '../utils/identity';
 import { kindLabels } from '../schemas/board';
 import { DepartmentDocumentCard } from './DepartmentDocumentCard';
 import { DepartmentReportGrid } from './DepartmentReportGrid';
@@ -19,12 +19,9 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="mb-1 text-xs text-muted-foreground">
-            {departmentName[department]} · 문서
-          </p>
           <h1
             id="department-board-title"
-            className="text-[28px] font-bold tracking-tight mb-0"
+            className="my-0 text-[28px] font-bold tracking-tight"
           >
             {board.identity.role === 'CEO' ? '보고받은 문서' : '칸반 보드'}
           </h1>
