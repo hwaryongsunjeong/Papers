@@ -46,7 +46,7 @@ export function BoardCard({
       data-dragging={dragging}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
-      className="group/card relative min-w-0 shrink-0 gap-2.5 rounded-[18px] border-0 p-[15px] shadow-[0_2px_5px_#18181b05] transition-[box-shadow,border-color] duration-250 ease-[ease] [&:hover]:shadow-[0_9px_24px_#21182112] data-[dragging=true]:opacity-55 motion-reduce:transition-none"
+      className="group/card relative min-w-0 shrink-0 gap-2.5 rounded-xl border-0 p-[15px] shadow-none transition-colors duration-250 ease-[ease] data-[dragging=true]:opacity-55 motion-reduce:transition-none"
     >
       <div className="flex items-center justify-between gap-2 text-[11px] text-[#676774]">
         <span
@@ -76,7 +76,7 @@ export function BoardCard({
           onClick={onNavigate}
           aria-label={doc.displayTitle + ' ' + doc.status}
           className={cn(
-            'min-h-6 min-w-0 grow text-[14px] leading-[21px] font-semibold text-inherit no-underline! [overflow-wrap:anywhere] after:absolute after:inset-0 after:z-[1] after:rounded-[18px] after:content-[""]',
+            'min-h-6 min-w-0 grow text-[14px] leading-[21px] font-semibold text-inherit no-underline! [overflow-wrap:anywhere] after:absolute after:inset-0 after:z-[1] after:rounded-xl after:content-[""]',
             !doc.title.trim() && 'min-h-11',
           )}
           href={doc.href}

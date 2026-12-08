@@ -15,7 +15,7 @@ function ReportCard({ doc }: { doc: DepartmentDocument }) {
       href={`/documents/${doc.id}`}
       aria-label={`${doc.title} 보고 문서 열기`}
       draggable={false}
-      className="group flex min-h-[360px] flex-col overflow-hidden rounded-[20px] border border-[#e6e0d8] bg-white text-foreground no-underline shadow-[0_4px_18px_#30251b08] outline-none transition-shadow hover:shadow-[0_14px_36px_#30251b16] focus-visible:ring-2 focus-visible:ring-primary"
+      className="group flex min-h-[360px] flex-col overflow-hidden rounded-xl border border-[#e6e0d8] bg-white text-foreground no-underline shadow-none outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       <div className="relative flex min-h-[210px] flex-col gap-5 border-b border-[#e9e1d6] bg-[#f7f3ec] p-6">
         <div className="flex items-center justify-between gap-3">
@@ -79,7 +79,7 @@ export function DepartmentReportGrid({
 }) {
   if (!documents.length)
     return (
-      <div className="grid min-h-[320px] place-content-center justify-items-center gap-3 rounded-[24px] border border-dashed border-border bg-[#faf8f4] text-center">
+      <div className="grid min-h-[320px] place-content-center justify-items-center gap-3 rounded-xl border border-dashed border-border bg-[#faf8f4] text-center">
         <Inbox size={32} className="text-[#a18b77]" />
         <h2 className="text-lg font-semibold">
           {filtered

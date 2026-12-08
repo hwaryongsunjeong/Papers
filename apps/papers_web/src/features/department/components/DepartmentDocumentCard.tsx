@@ -15,7 +15,7 @@ export function DepartmentDocumentCard({ doc }: { doc: DepartmentDocument }) {
       href={`/documents/${doc.id}`}
       aria-label={`${doc.title} 문서 열기`}
       draggable={false}
-      className="group grid shrink-0 gap-3 rounded-[18px] bg-white p-[15px] text-foreground no-underline shadow-[0_2px_5px_#18181b05] outline-none hover:shadow-[0_9px_24px_#21182112] focus-visible:ring-2 focus-visible:ring-primary"
+      className="group grid shrink-0 gap-3 rounded-xl bg-white p-[15px] text-foreground no-underline shadow-none outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       <div className="flex min-h-5 items-center justify-between gap-2 text-muted-foreground">
         {doc.kind === 'general' ? (
