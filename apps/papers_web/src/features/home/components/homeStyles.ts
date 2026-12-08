@@ -18,7 +18,7 @@ const homeStyles: Record<string, string> = {
     '[[data-app-side]_&]:ml-auto [[data-app-side]_&]:[flex:none] [[data-app-side]_&]:text-[#a1a1aa]',
   homeV3:
     '[[data-app-main]_>_&]:[flex-shrink:0] [&]:flex [&]:flex-col [&]:gap-5 [&]:min-h-[calc(100dvh_-_104px)] [&]:pb-3 [&]:pt-0 min-[1101px]:[&]:min-h-0 [&_>_h1]:text-[28px] [&_>_h1]:font-[750] [&_>_h1]:leading-[1.4] [&_>_h1]:mt-0 [&_>_h1]:mr-0 [&_>_h1]:mb-0 [&_>_h1]:ml-0 max-[701px]:[&_>_h1]:text-[23px] min-[1500px]:[&_>_h1]:leading-[1.15] [&_a]:no-underline',
-  tool: '[[data-app-rail]_&]:[background:var(--pb-surface-rail)] [[data-app-rail]_&]:w-12 [[data-app-rail]_&]:h-12 [[data-app-rail]_&]:[border:0] [[data-app-rail]_&]:rounded-[14px] [[data-app-rail]_&]:grid [[data-app-rail]_&]:place-items-center [[data-app-rail]_&]:text-[length:var(--pb-font-18)] [[data-app-rail]_&:hover]:[background:#303034]',
+  tool: '[[data-app-rail]_&]:[background:var(--pb-surface-rail)] [[data-app-rail]_&]:w-8 [[data-app-rail]_&]:h-8 [[data-app-rail]_&]:[border:0] [[data-app-rail]_&]:rounded-[10px] [[data-app-rail]_&]:grid [[data-app-rail]_&]:place-items-center [[data-app-rail]_&]:text-[length:var(--pb-font-18)] [[data-app-rail]_&:hover]:[background:#303034]',
   toTop:
     '[[data-app-rail]_&]:mt-auto [[data-app-rail]_&:hover]:[background:#303034]',
   notificationTool:
