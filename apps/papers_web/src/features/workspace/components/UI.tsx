@@ -114,7 +114,7 @@ export function Tabs({
               key={t}
               value={t}
               className={
-                'rounded-full px-4 text-sm data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold'
+                'rounded-full px-3 text-[12px] data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold'
               }
             >
               {label?.(t) ?? t}

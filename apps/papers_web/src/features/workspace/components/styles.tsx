@@ -13,7 +13,7 @@ export function Surface({ className, ...props }: ComponentProps<'div'>) {
         "[&:is([data-view='통합_검색'],_[data-view='알림'])]:pt-6 [&:is([data-view='통합_검색'],_[data-view='알림'])]:pr-9 [&:is([data-view='통합_검색'],_[data-view='알림'])]:pb-10 [&:is([data-view='통합_검색'],_[data-view='알림'])]:pl-9 [&:is([data-view='통합_검색'],_[data-view='알림'])_>_h1]:hidden [&:is([data-view='통합_검색'],_[data-view='알림'])_button:focus-visible]:[outline:2px_solid_#18181b] [&:is([data-view='통합_검색'],_[data-view='알림'])_button:focus-visible]:[outline-offset:2px] [&:is([data-view='통합_검색'],_[data-view='알림'])_a:focus-visible]:[outline:2px_solid_#18181b] [&:is([data-view='통합_검색'],_[data-view='알림'])_a:focus-visible]:[outline-offset:2px]",
         assistantSurfaceClassName,
         managementSurfaceClassName,
-        '[&:is([data-view=템플릿],[data-view=블록])>h1]:mt-0 [&:is([data-view=템플릿],[data-view=블록])>h1]:mx-2 [&:is([data-view=템플릿],[data-view=블록])>h1]:mb-2',
+        '[&:is([data-view=템플릿],[data-view=블록])>h1]:mt-0 [&:is([data-view=템플릿],[data-view=블록])>h1]:mx-0 [&:is([data-view=템플릿],[data-view=블록])>h1]:mb-2',
         '[:where(&)]:min-w-0 [:where(&)]:block',
         "[:where(&[data-view='문서_작성'])]:mt-[-32px] [:where(&[data-view='문서_작성'])]:mr-[-32px] [:where(&[data-view='문서_작성'])]:mb-[-32px] [:where(&[data-view='문서_작성'])]:ml-[-32px]",
         "max-[1101px]:[:where(&[data-view='문서_작성'])]:[margin:0]",

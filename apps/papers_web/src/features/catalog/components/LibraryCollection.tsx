@@ -1,22 +1,9 @@
 'use client';
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 
 import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
 
-import {
-  WorkspaceLibraryHead,
-  WorkspacePanel,
-  WorkspacePrimary,
-  WorkspaceButton,
-  WorkspaceToolbar,
-} from '@/features/workspace/components/WorkspacePrimitives';
-import { WorkspaceTemplateBanner } from '@/features/workspace/components/WorkspacePrimitives2';
-import {
-  WorkspaceGallery,
-  WorkspaceTemplates,
-  WorkspaceBlocks,
-  WorkspaceNewTemplate,
-} from '@/features/workspace/components/WorkspaceGallery';
+import { LibraryAssistantBanner } from './LibraryAssistantBanner';
+import { WorkspaceNewTemplate } from '@/features/workspace/components/WorkspaceGallery';
 
 import { Button } from '@/components/ui';
 
@@ -76,37 +63,36 @@ export function LibraryCollection(model: LibraryState) {
   } = model;
   return (
     <div className={catalogClassNames('libraryCollection')}>
-      <WorkspaceLibraryHead>
-        <div className={catalogClassNames('libraryHead')}>
-          <p>
-            {template
-              ? '양식을 고르면 오른쪽에서 미리 볼 수 있어요'
-              : '블록을 고르면 오른쪽에서 미리 볼 수 있어요'}
-          </p>
-          <div>
-            <label className={catalogClassNames('librarySearch')}>
-              <Search size={16} aria-hidden />
-              <input
-                ref={searchInput}
-                className={'border-0 bg-transparent'}
-                aria-label="검색"
-                placeholder={template ? '템플릿 이름 검색' : '블록 이름 검색'}
-                value={search}
-                onChange={(e) => {
-                  setInitialSelection('');
-                  setSearch(e.target.value);
-                }}
-              />
-            </label>
-            {(template || product) && (
-              <Button variant="outline" onClick={newTemplate}>
-                <Plus size={16} />
-                {template ? '새 템플릿' : '새 블록'}
-              </Button>
-            )}
-          </div>
+      <div className={catalogClassNames('libraryHead')}>
+        <p>
+          {template
+            ? '양식을 고르면 오른쪽에서 미리 볼 수 있어요'
+            : '블록을 고르면 오른쪽에서 미리 볼 수 있어요'}
+        </p>
+        <div>
+          <label className={catalogClassNames('librarySearch')}>
+            <Search size={16} aria-hidden />
+            <input
+              ref={searchInput}
+              className={'border-0 bg-transparent'}
+              aria-label="검색"
+              placeholder={template ? '템플릿 이름 검색' : '블록 이름 검색'}
+              value={search}
+              onChange={(e) => {
+                setInitialSelection('');
+                setSearch(e.target.value);
+              }}
+            />
+          </label>
+          {(template || product) && (
+            <Button variant="outline" onClick={newTemplate}>
+              <Plus size={16} />
+              {template ? '새 템플릿' : '새 블록'}
+            </Button>
+          )}
         </div>
-      </WorkspaceLibraryHead>
+      </div>
+
       {draft && (
         <TemplateEditorDialog
           key={draft.id}
@@ -126,163 +112,123 @@ export function LibraryCollection(model: LibraryState) {
           }}
         />
       )}
-      {template && !base.startsWith('/departments/') && (
-        <WorkspacePanel>
-          <WorkspaceTemplateBanner>
-            <Link
-              className={catalogClassNames(
-                'panel templateBanner libraryBanner',
-              )}
-              href={
-                base.startsWith('/departments/')
-                  ? base + '/templates'
-                  : base + '/omok'
-              }
-            >
-              <h2>오목이에게 어떤 글이 필요한지 말해 보세요</h2>
-              <WorkspacePrimary>
-                <WorkspaceButton>
-                  <span
-                    className={marketingClassNames(
-                      catalogClassNames('primary button'),
-                    )}
-                  >
-                    요청하기 <ArrowRight size={16} />
-                  </span>
-                </WorkspaceButton>
-              </WorkspacePrimary>
-            </Link>
-          </WorkspaceTemplateBanner>
-        </WorkspacePanel>
-      )}
-      <WorkspaceToolbar>
-        <div
-          ref={filters}
-          className={catalogClassNames('toolbar libraryFilters')}
-        >
-          <Tabs
-            items={tabs}
-            value={tab}
-            onChange={(value) => {
-              setInitialSelection('');
-              setTab(value);
-            }}
-            label={(value) => (
-              <>
-                {value === '즐겨찾기' ? '즐겨찾기' : value}{' '}
-                <span className={'libraryFilterCount'}>
-                  {items.filter((id) => inTab(id, value)).length}
-                </span>
-              </>
-            )}
-          />
-        </div>
-      </WorkspaceToolbar>
+      <LibraryAssistantBanner space={base} />
+
+      <div ref={filters} className={catalogClassNames('libraryFilters')}>
+        <Tabs
+          items={tabs}
+          value={tab}
+          onChange={(value) => {
+            setInitialSelection('');
+            setTab(value);
+          }}
+          label={(value) => (
+            <>
+              {value === '즐겨찾기' ? '즐겨찾기' : value}{' '}
+              <span className={'libraryFilterCount'}>
+                {items.filter((id) => inTab(id, value)).length}
+              </span>
+            </>
+          )}
+        />
+      </div>
+
       <div className={catalogClassNames('libraryLayout')}>
-        <WorkspaceGallery>
-          <WorkspaceTemplates>
-            <WorkspaceBlocks>
-              <div
-                ref={gallery}
-                style={{
-                  gridTemplateColumns:
-                    'repeat(var(--library-columns), minmax(0, 1fr))',
-                }}
-                className={catalogClassNames(
-                  (template ? 'gallery templates' : 'gallery blocks') +
-                    ' [--library-columns:1] min-[540px]:[--library-columns:2] min-[1000px]:[--library-columns:3] min-[1500px]:[--library-columns:5]',
-                )}
-              >
-                {filtered.slice(0, visibleCount).map((id) => (
-                  <GalleryCard
-                    id={id}
-                    content={
-                      template
-                        ? libraryContent(id, custom)
-                        : (customTemplate(custom, id) ??
-                          documentContent(blockContent(id)))
-                    }
-                    name={nameOf(id)}
-                    metadata={
-                      product
-                        ? {
-                            category:
+        <div
+          ref={gallery}
+          style={{
+            gridTemplateColumns:
+              'repeat(var(--library-columns), minmax(0, 1fr))',
+          }}
+          className={catalogClassNames(
+            'grid gap-3 [--library-columns:2] min-[1000px]:[--library-columns:3] min-[1500px]:[--library-columns:5]',
+          )}
+        >
+          {filtered.slice(0, visibleCount).map((id) => (
+            <GalleryCard
+              id={id}
+              content={
+                template
+                  ? libraryContent(id, custom)
+                  : (customTemplate(custom, id) ??
+                    documentContent(blockContent(id)))
+              }
+              name={nameOf(id)}
+              metadata={
+                product
+                  ? {
+                      category:
+                        remoteItems.find((item) => item.id === id)?.category ??
+                        '양식',
+                      author: remoteItems.find((item) => item.id === id)
+                        ?.readOnly
+                        ? 'Papers'
+                        : (product.members.find(
+                            (m) =>
+                              m.id ===
                               remoteItems.find((item) => item.id === id)
-                                ?.category ?? '양식',
-                            author: remoteItems.find((item) => item.id === id)
-                              ?.readOnly
-                              ? 'Papers'
-                              : (product.members.find(
-                                  (m) =>
-                                    m.id ===
-                                    remoteItems.find((item) => item.id === id)
-                                      ?.authorId,
-                                )?.name ?? '회사 양식'),
-                          }
-                        : undefined
+                                ?.authorId,
+                          )?.name ?? '회사 양식'),
                     }
-                    template={template}
-                    index={items.indexOf(id)}
-                    key={id}
-                    choose={() => choose(id)}
-                    selected={chosen === id}
-                    starred={starIds.includes(id)}
-                    toggleStar={() => toggleStar(id)}
-                  />
-                ))}
-                {template &&
-                  !q &&
-                  tab === 'All' &&
-                  visibleCount >= filtered.length && (
-                    <WorkspaceNewTemplate>
-                      <Button
-                        variant="outline"
-                        className={catalogClassNames(
-                          'newTemplate h-full border-dashed shadow-none',
-                        )}
-                        onClick={newTemplate}
-                      >
-                        <span className={catalogClassNames('newTemplateIcon')}>
-                          <Plus size={20} />
-                        </span>
-                        <span>새 템플릿 만들기</span>
-                      </Button>
-                    </WorkspaceNewTemplate>
+                  : undefined
+              }
+              template={template}
+              index={items.indexOf(id)}
+              key={id}
+              choose={() => choose(id)}
+              selected={chosen === id}
+              starred={starIds.includes(id)}
+              toggleStar={() => toggleStar(id)}
+            />
+          ))}
+          {template &&
+            !q &&
+            tab === 'All' &&
+            visibleCount >= filtered.length && (
+              <WorkspaceNewTemplate>
+                <Button
+                  variant="outline"
+                  className={catalogClassNames(
+                    'newTemplate h-full border-dashed shadow-none',
                   )}
-                {!filtered.length && (
-                  <div className={catalogClassNames('libraryEmpty')}>
-                    <p>
-                      {template ? '맞는 템플릿이 없어요' : '맞는 블록이 없어요'}
-                    </p>
-                    {template ? (
-                      <Link
-                        href={
-                          base.startsWith('/departments/')
-                            ? base + '/templates'
-                            : base + '/omok'
-                        }
-                      >
-                        오목이에게 필요한 양식을 요청해 보세요{' '}
-                        <ArrowRight size={16} />
-                      </Link>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          setSearch('');
-                          setQ('');
-                          setTab('전체');
-                        }}
-                      >
-                        전체 블록 보기
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-            </WorkspaceBlocks>
-          </WorkspaceTemplates>
-        </WorkspaceGallery>
+                  onClick={newTemplate}
+                >
+                  <span className={catalogClassNames('newTemplateIcon')}>
+                    <Plus size={20} />
+                  </span>
+                  <span>새 템플릿 만들기</span>
+                </Button>
+              </WorkspaceNewTemplate>
+            )}
+          {!filtered.length && (
+            <div className={catalogClassNames('libraryEmpty')}>
+              <p>{template ? '맞는 템플릿이 없어요' : '맞는 블록이 없어요'}</p>
+              {template ? (
+                <Link
+                  href={
+                    base.startsWith('/departments/')
+                      ? base + '/templates'
+                      : base + '/omok'
+                  }
+                >
+                  오목이에게 필요한 양식을 요청해 보세요{' '}
+                  <ArrowRight size={16} />
+                </Link>
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSearch('');
+                    setQ('');
+                    setTab('전체');
+                  }}
+                >
+                  전체 블록 보기
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
       {visibleCount < filtered.length && (
         <div ref={sentinel} className={catalogClassNames('libraryLoadMore')}>
