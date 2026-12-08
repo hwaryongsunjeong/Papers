@@ -1,7 +1,8 @@
 version: 0.2
 
 # papers-terraform-destroy 전용 buildspec.
-# 프로젝트 고정 환경변수: EXPECTED_ACCOUNT_ID, STATE_BUCKET, TF_ROOT, IS_DESTROY
+# 프로젝트 고정 환경변수: EXPECTED_ACCOUNT_ID, STATE_BUCKET
+# 실행 시 override 입력: TF_ROOT (cluster | platform), IS_DESTROY=true
 env:
   shell: bash
   variables:
@@ -17,6 +18,8 @@ phases:
       - |
         set -euo pipefail
         umask 077
+
+        # 고정 버전 Terraform 바이너리를 내려받고 SHA256 해시로 무결성을 검증한다.
         export WORK_DIR=$(mktemp -d)
         curl --fail --silent --show-error --location \
           "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_${TERRAFORM_PLATFORM}.zip" \
@@ -24,11 +27,14 @@ phases:
         echo "${TERRAFORM_SHA256}  ${WORK_DIR}/terraform.zip" | sha256sum --check >/dev/null
         unzip -q "${WORK_DIR}/terraform.zip" -d "${WORK_DIR}/bin"
         export TERRAFORM_BIN="${WORK_DIR}/bin/terraform"
+
   pre_build:
     commands:
       - |
         set -euo pipefail
         umask 077
+
+        # 1. 필수 입력값과 삭제 승인 플래그(IS_DESTROY=true), 허용 root(cluster/platform)를 확인한다.
         : "${CODEBUILD_RESOLVED_SOURCE_VERSION:?}" "${CODEBUILD_SRC_DIR:?}" "${CODEBUILD_BUILD_ID:?}"
         : "${TF_ROOT:?}" "${EXPECTED_ACCOUNT_ID:?}" "${STATE_BUCKET:?}"
         [[ "${CODEBUILD_BUILD_ID%%:*}" == "papers-terraform-destroy" ]] || { echo "Unexpected CodeBuild project" >&2; exit 1; }
@@ -37,6 +43,8 @@ phases:
         [[ "$EXPECTED_ACCOUNT_ID" =~ ^[0-9]{12}$ ]] || { echo "Invalid account ID" >&2; exit 1; }
         [[ "${IS_DESTROY:-false}" == "true" ]] || { echo "Destroy requires IS_DESTROY=true" >&2; exit 1; }
         case "$TF_ROOT" in cluster|platform) ;; *) echo "Destroy is limited to platform and cluster roots" >&2; exit 1 ;; esac
+
+        # 2. 도쿄 리전·실제 AWS 계정·원격 main HEAD 커밋 일치 여부를 검증한다.
         [[ "${AWS_REGION:-$EXPECTED_REGION}" == "$EXPECTED_REGION" ]] || { echo "Unexpected AWS_REGION" >&2; exit 1; }
         [[ "${AWS_DEFAULT_REGION:-$EXPECTED_REGION}" == "$EXPECTED_REGION" ]] || { echo "Unexpected AWS_DEFAULT_REGION" >&2; exit 1; }
         export AWS_REGION="$EXPECTED_REGION" AWS_DEFAULT_REGION="$EXPECTED_REGION"
@@ -46,6 +54,8 @@ phases:
         remote_head=$(git ls-remote https://github.com/hwaryongsunjeong/Papers.git refs/heads/main)
         [[ "${remote_head%%[[:space:]]*}" == "$APPROVED_COMMIT" ]] || { echo "Commit is not the current main head" >&2; exit 1; }
         [[ "$(aws sts get-caller-identity --query Account --output text)" == "$EXPECTED_ACCOUNT_ID" ]] || { echo "Account mismatch" >&2; exit 1; }
+
+        # 3. 외부 CLI 인자·워크스페이스 주입을 차단하고 소스를 고정 경로로 복사해 init한다.
         [[ "${TF_WORKSPACE:-default}" == "default" ]] || { echo "Unexpected Terraform workspace" >&2; exit 1; }
         for variable in ${!TF_CLI_ARGS@}; do unset "$variable"; done
         unset TF_CLI_CONFIG_FILE TF_PLUGIN_CACHE_DIR
@@ -58,10 +68,13 @@ phases:
         "$TERRAFORM_BIN" -chdir="$TF_ROOT_DIR" init -no-color -lockfile=readonly \
           -backend-config="bucket=$STATE_BUCKET" \
           -backend-config="allowed_account_ids=[\"$EXPECTED_ACCOUNT_ID\"]"
+
   build:
     commands:
       - |
         set -euo pipefail
+
+        # 4. 삭제 계획을 생성해 CloudWatch Logs에 출력한 뒤 대상 root 리소스를 삭제한다.
         "$TERRAFORM_BIN" -chdir="$TF_ROOT_DIR" plan -destroy -no-color -out="${EXECUTION_DIR}/destroy.tfplan"
         "$TERRAFORM_BIN" -chdir="$TF_ROOT_DIR" show -no-color "${EXECUTION_DIR}/destroy.tfplan"
         "$TERRAFORM_BIN" -chdir="$TF_ROOT_DIR" apply -no-color "${EXECUTION_DIR}/destroy.tfplan"
