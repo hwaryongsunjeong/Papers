@@ -79,6 +79,35 @@ export function useDocumentComments({
     viewer === '작성자' &&
     !!selected &&
     !comments.some((c) => c.replyTo === selected.id);
+  const canEdit = (comment: DocComment) =>
+    !currentViewer?.readOnly &&
+    !!actor &&
+    comment.author === actor &&
+    comment.role === viewer &&
+    comment.kind !== 'rejection';
+  function updateComment(id: string, value: string) {
+    const comment = comments.find((item) => item.id === id);
+    if (!comment || !canEdit(comment) || !value.trim()) return false;
+    if (value.trim() === comment.text) return true;
+    if (
+      !save(
+        comments.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                text: value.trim(),
+                updatedAt: new Date().toISOString(),
+              }
+            : item,
+        ),
+      )
+    ) {
+      setError('수정 내용을 저장하지 못했어요. 다시 시도해 주세요.');
+      return false;
+    }
+    setError('');
+    return true;
+  }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!text.trim()) return;
@@ -141,6 +170,8 @@ export function useDocumentComments({
     selected,
     canReply,
     submit,
+    canEdit,
+    updateComment,
   };
 }
 export type DocumentCommentsState = ReturnType<typeof useDocumentComments>;

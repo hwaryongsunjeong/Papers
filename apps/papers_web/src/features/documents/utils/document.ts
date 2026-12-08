@@ -5,6 +5,7 @@ export type DocComment = {
   role: string;
   text: string;
   createdAt?: string;
+  updatedAt?: string;
   replyTo?: string;
   kind?: 'rejection';
 };

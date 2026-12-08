@@ -65,25 +65,18 @@ export function ServerComments({ state }: { state: ConnectedState }) {
                     </p>
                   </div>
                 ))}
-                <div className="mt-3 flex justify-end">
-                  {replies.length ? (
-                    <small className="text-muted-foreground">
-                      작성자 답글 완료
-                    </small>
-                  ) : doc.authorId === account.user!.id ? (
+                <div className="mt-3 flex justify-start">
+                  {!replies.length && doc.authorId === account.user!.id ? (
                     <Button
                       size="sm"
+                      className="h-auto p-0 text-xs"
                       variant="ghost"
                       disabled={busy || !!uncertain}
                       onClick={() => setReplyTo(c.id)}
                     >
                       답글
                     </Button>
-                  ) : (
-                    <small className="text-muted-foreground">
-                      작성자만 답글을 남길 수 있어요
-                    </small>
-                  )}
+                  ) : null}
                 </div>
               </article>
             );

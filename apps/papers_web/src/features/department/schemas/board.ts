@@ -42,6 +42,7 @@ const documentFields = draftSchema.extend({
         role: z.string(),
         text: z.string(),
         createdAt: z.string().optional(),
+        updatedAt: z.string().optional(),
         replyTo: z.string().optional(),
         kind: z.literal('rejection').optional(),
       }),
