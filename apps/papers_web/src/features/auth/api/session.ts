@@ -1,11 +1,12 @@
+import { accountSchema } from '../schemas/session';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type Account } from '@/lib/api/client';
+import { api } from '@/lib/api/client';
 import { clearPrivateQueries, sessionKey } from '@/lib/api/query-client';
 import type { QueryClient } from '@tanstack/react-query';
 export const sessionOptions = () =>
   queryOptions({
     queryKey: sessionKey,
-    queryFn: ({ signal }) => api<Account>('identity', '/auth/me', { signal }),
+    queryFn: ({ signal }) => api('identity', '/auth/me', { signal, schema: accountSchema }),
     staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: true,
@@ -26,3 +27,5 @@ export function useSession(enabled = true) {
     refresh: () => refreshSession(client),
   };
 }
+
+export const readSession = () => api('identity', '/auth/me', { schema: accountSchema });

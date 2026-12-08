@@ -1,4 +1,9 @@
 'use client';
+import type { z } from 'zod';
+import type { preferenceEntrySchema, preferencesSchema } from '@/features/account/schemas/settings';
+import type { eventSchema } from '@/features/home/schemas/calendar';
+import type { notificationSchema } from '@/features/search/schemas/notification';
+import { readPreferences, savePreferences as savePreferencesRequest } from '@/features/account/api/settings';
 import { createContext, useContext, useState, useRef, type ReactNode } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -24,38 +29,10 @@ export const roleLabel: Record<string, string> = {
   member: '직원',
 };
 export const serverId = (id: string) => /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id);
-export type PreferenceEntry = {
-  spaceId: string;
-  id: string;
-  kind: 'templates' | 'blocks';
-};
-export type Preferences = {
-  version: number;
-  pinnedSpaces: string[];
-  favorites: PreferenceEntry[];
-  recent: PreferenceEntry[];
-  compact: boolean | null;
-};
-export type ServerEvent = {
-  id: string;
-  spaceId: string;
-  authorId: string;
-  title: string;
-  startsAt: string;
-  endsAt: string;
-  kind: 'report' | 'review' | 'team';
-  documentId: string | null;
-  version: number;
-};
-export type ServerNotification = {
-  id: string;
-  spaceId: string;
-  documentId: string;
-  title: string;
-  kind: 'review-request' | 'approve' | 'reject' | 'comment';
-  createdAt: string;
-  readAt: string | null;
-};
+export type PreferenceEntry = z.infer<typeof preferenceEntrySchema>;
+export type Preferences = z.infer<typeof preferencesSchema>;
+export type ServerEvent = z.infer<typeof eventSchema>;
+export type ServerNotification = z.infer<typeof notificationSchema>;
 export type ProductSpace = Space & { avatar?: string; docs: ServerDocument[] };
 export type ProductData = {
   loading: boolean;
@@ -162,10 +139,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
                 client.getQueryData<Account>(sessionKey)?.user?.id !== user.id
               )
                 throw new Error('계정이 변경됐어요. 다시 로그인해 주세요.');
-              const current = await api<Preferences>(
-                'identity',
-                '/account/preferences',
-              );
+              const current = await readPreferences();
               const allowed = new Set(account.spaces?.map((s) => s.id));
               const patch = change({
                 ...current,
@@ -177,15 +151,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
                 ),
                 recent: current.recent.filter((e) => allowed.has(e.spaceId)),
               });
-              const saved = await api<Preferences>(
-                'identity',
-                '/account/preferences',
-                {
-                  method: 'PATCH',
-                  csrf: account.csrfToken,
-                  body: { ...patch, version: current.version },
-                },
-              );
+              const saved = await savePreferencesRequest({ ...patch, version: current.version }, account.csrfToken);
               client.setQueryData(resources.preferenceKey, saved);
               return true;
             } catch (error) {

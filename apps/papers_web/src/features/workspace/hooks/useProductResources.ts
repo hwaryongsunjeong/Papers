@@ -1,10 +1,17 @@
 'use client';
+import type { ZodType } from 'zod';
+import { resourceOptions, resourceListOptions } from '../api/resources';
+import { profileSchema, preferencesSchema, spaceSettingsSchema } from '@/features/account/schemas/settings';
+import { memberSchema } from '@/features/auth/schemas/session';
+import { notificationSchema } from '@/features/search/schemas/notification';
+import { documentSchema } from '@/features/documents/schemas/document';
+import { eventSchema } from '@/features/home/schemas/calendar';
+import { catalogItemSchema } from '@/features/catalog/schemas/catalog';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
-import { api, ApiError, type Account, type CatalogItem, type Member, type ServerDocument, type Service } from '@/lib/api/client';
+import { ApiError, type Account, type Service } from '@/lib/api/client';
 import { apiKey } from '@/lib/api/query-client';
-import { readAllPages } from '@/lib/api/pagination';
-import type { Profile, SpaceSettings } from '@/features/account/utils/settingsModel';
-import type { Preferences, ProductSpace, ServerEvent, ServerNotification } from '@/providers/ProductProvider';
+
+import type { Preferences, ProductSpace } from '@/providers/ProductProvider';
 
 // Retain last successful data only on transport/server failures, never after
 // access revocation. A denied secondary resource must not unmount the editor.
@@ -51,33 +58,21 @@ export function useProductResources(
   const membership = /\/(members|board|docs)(\/|$)/.test(path);
   const companyRoster = path.includes('/members');
   const active = enabled && !!account?.user;
-  function options<T>(
-    service: Service,
-    url: string,
-    needed = true,
-    list = false,
-  ) {
-    return {
-      queryKey: key(service, url),
-      enabled: active && needed,
-      staleTime: 30000,
-      queryFn: async ({ signal }: { signal: AbortSignal }): Promise<T> =>
-        list
-          ? ((await readAllPages(url, (page) => api(service, page, { signal })))
-              .items as T)
-          : api<T>(service, url, { signal }),
-    };
+  function options<T>(service: Service, url: string, schema: ZodType<T>, needed = true) {
+    return resourceOptions(service, url, schema, key(service, url), active && needed);
   }
-  const profile = useQuery(options<Profile>('identity', '/account/profile'));
+  function listOptions<T>(service: Service, url: string, schema: ZodType<T>, needed = true) {
+    return resourceListOptions(service, url, schema, key(service, url), active && needed);
+  }
+  const profile = useQuery(options('identity', '/account/profile', profileSchema));
   const preferences = useQuery(
-    options<Preferences>('identity', '/account/preferences'),
+    options('identity', '/account/preferences', preferencesSchema),
   );
   const notifications = useQuery({
-    ...options<ServerNotification[]>(
+    ...listOptions(
       'document',
       '/notifications?limit=100',
-      true,
-      true,
+        notificationSchema,
     ),
     refetchInterval: 30000,
     refetchIntervalInBackground: false,
@@ -85,67 +80,67 @@ export function useProductResources(
   });
   const settings = useQueries({
     queries: granted.map((s) =>
-      options<SpaceSettings>('identity', `/spaces/${s.id}/settings`),
+      options('identity', `/spaces/${s.id}/settings`, spaceSettingsSchema),
     ),
   });
   const documents = useQueries({
     queries: granted.map((s) =>
-      options<ServerDocument[]>(
+      listOptions(
         'document',
         `/spaces/${s.id}/documents?limit=100`,
+        documentSchema,
         s.role !== 'admin' &&
           (home ||
             search ||
             (selected?.id === s.id && /\/(board|docs)(\/|$)/.test(path))),
-        true,
       ),
     ),
   });
   const events = useQueries({
     queries: granted.map((s) =>
-      options<ServerEvent[]>(
+      listOptions(
         'document',
         `/spaces/${s.id}/events?limit=100`,
+        eventSchema,
         calendar,
-        true,
       ),
     ),
   });
   const members = useQuery(
-    options<Member[]>(
+    listOptions(
       'identity',
       `/companies/${selected?.companyId}/members?limit=100&spaceId=${selected?.id}`,
+        memberSchema,
       membership && !!selected,
-      true,
     ),
   );
   const companyMembers = useQuery(
-    options<Member[]>(
+    listOptions(
       'identity',
       `/companies/${selected?.companyId}/members?limit=100`,
+        memberSchema,
       companyRoster && !!selected,
-      true,
     ),
   );
   // Search spans granted spaces without changing the navigation selection.
   const catalogSpaces = search ? granted : selected ? [selected] : [];
   const templates = useQueries({
     queries: catalogSpaces.map((s) =>
-      options<CatalogItem[]>(
+      listOptions(
         'document',
         `/spaces/${s.id}/templates?limit=100`,
+        catalogItemSchema,
         catalog,
-        true,
       ),
     ),
   });
   const blocks = useQueries({
     queries: catalogSpaces.map((s) =>
-      options<CatalogItem[]>(
+      listOptions(
         'document',
         `/spaces/${s.id}/blocks?limit=100`,
+        catalogItemSchema,
         catalog,
-        true,
       ),
     ),
   });

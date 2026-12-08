@@ -1,4 +1,5 @@
 'use client';
+import { changePassword, saveProfile as saveProfileRequest, saveSpaceSettings, deleteSpace as deleteSpaceRequest } from '../api/settings';
 import { useApiMutation } from '@/lib/api/use-api-mutation';
 import { toast } from '@/store/toast-store';
 import { removeSpaceQueries } from "@/lib/api/query-client";
@@ -11,7 +12,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { apiKey, invalidateSpace, sessionKey } from '@/lib/api/query-client';
 import { useRouter } from 'next/navigation';
 
-import { api, type Account } from '@/lib/api/client';
+import { type Account } from '@/lib/api/client';
 
 import { emptyPasswords, profileBody, spaceBody, type Profile, type SpaceSettings } from '@/features/account/utils/settingsModel';
 export function useServerSettingsState({
@@ -101,27 +102,18 @@ export function useServerSettingsState({
       if (tab === '보안') {
         if (passwords.next !== passwords.confirm)
           throw new Error('새 비밀번호가 일치하지 않습니다.');
-        await api('identity', '/account/password', {
-          method: 'POST',
-          csrf: account.csrfToken,
-          body: {
+        await changePassword({
             currentPassword: passwords.current,
             newPassword: passwords.next,
-          },
-        });
+          }, account.csrfToken);
         setPasswords(emptyPasswords);
         setNotice('비밀번호를 변경하고 다른 기기에서 로그아웃했어요.');
         return;
       }
       if (profile) {
-        const result = await api<Profile>('identity', '/account/profile', {
-          method: 'PATCH',
-          csrf: account.csrfToken,
-          body:
-            tab === '알림'
+        const result = await saveProfileRequest(tab === '알림'
               ? { notifications: profile.notifications }
-              : profileBody(profile),
-        });
+              : profileBody(profile), account.csrfToken);
         saveProfile(result);
         queryClient.setQueryData(
           apiKey(account.user!.id, 'identity', '/account/profile'),
@@ -140,15 +132,7 @@ export function useServerSettingsState({
             : result,
         );
       } else if (space && spaceId) {
-        const result = await api<SpaceSettings>(
-          'identity',
-          '/spaces/' + spaceId + '/settings',
-          {
-            method: 'PATCH',
-            csrf: account.csrfToken,
-            body: tab === '일반' ? spaceBody(space) : { report: space.report },
-          },
-        );
+        const result = await saveSpaceSettings(spaceId, tab === '일반' ? spaceBody(space) : { report: space.report }, account.csrfToken);
         saveSpace(result);
         queryClient.setQueryData(
           apiKey(
@@ -217,11 +201,7 @@ export function useServerSettingsState({
  const deleteSpaceDialogOnSubmit = (e: React.FormEvent<HTMLFormElement>) => {
             e.preventDefault();
             void run(async () => {
-              await api('identity', '/spaces/' + spaceId, {
-                method: 'DELETE',
-                csrf: account.csrfToken,
-                body: { confirmName },
-              });
+              await deleteSpaceRequest(spaceId!, confirmName, account.csrfToken);
               await removeSpaceQueries(queryClient, account.user!.id, spaceId!);
               queryClient.setQueryData<Account>(sessionKey, (current) =>
                 current

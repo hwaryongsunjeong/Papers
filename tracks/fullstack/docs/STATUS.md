@@ -4,6 +4,8 @@
 
 ## 2026-12-08 papers_web 기반 공사 (`refactor/fullstack/web-foundation`, 진행 중)
 
+- **API 조회/설정 표준화:** 세션·권한·부서·구성원·프로필·선호·알림 응답 스키마를 추가하고 공용 전송 타입을 스키마에서 추론하도록 변경했다. useProductResources의 as T 목록 캐스팅을 제거하고 스키마 기반 단건/커서 Query 옵션을 사용한다. 설정 조회/저장/삭제·선호 저장 요청은 account/api로 이동했으며 기존 캐시 키/저장 큐/권한 상실 처리와 폼 상태는 유지한다. 검증 보류.
+
 - **마커/중복 레시피 정리:** pb-* 스타일 레시피 키를 역할 이름으로 정리하고 문맥 의존성이 없는 마커는 DOM 클래스에서 제거했다. 공통 resolveStyles로 유틸리티 중복을 제거하고, 해당 도메인 레시피를 사용하지 않는 정적 className의 불필요한 래퍼 호출을 없앴다. 저장소 키·디자인 토큰 및 Driver.js 외부 클래스는 호환성을 위해 유지한다. 색상 피커의 오래된 래퍼 선택자를 실제 data-space-color-picker 경계로 연결했다. 검증 보류.
 
 - **marketing/company/shared 구현:** 공개 셸·소개 섹션·요금제·문의 폼을 분해했다. marketing.css/marketing-pages.css/contact.css/public.css와 invitation.css를 삭제했다. FAQ 펼침은 공용 Disclosure, 장식 부유·404 등장·초대 알람은 공용 Motion/GSAP로 이동했다. ConnectedWorkspace는 사이드바/본문, Account는 별도 폼으로 추가 분리했다. workspace/department model을 hooks/utils/__fixtures__로 정리하고 앱 의존성 공급자인 ProductProvider를 providers로 이동했다.

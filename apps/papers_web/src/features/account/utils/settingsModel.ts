@@ -1,25 +1,8 @@
-import type { Space } from '@/lib/api/client';
-export type Notifications = {
-  documentStatus: boolean;
-  reportArrival: boolean;
-  comments: boolean;
-};
-export type Profile = {
-  id: string;
-  name: string;
-  job: string;
-  bio: string;
-  focus: string;
-  hours: string;
-  timezone: string;
-  avatar: string;
-  notifications: Notifications;
-};
-export type SpaceSettings = Space & {
-  description: string;
-  avatar: string;
-  report: { enabled: boolean; notify: boolean; language: 'all' | 'ko' | 'en' };
-};
+import type { z } from 'zod';
+import type { notificationsSchema, profileSchema, spaceSettingsSchema } from '../schemas/settings';
+export type Notifications = z.infer<typeof notificationsSchema>;
+export type Profile = z.infer<typeof profileSchema>;
+export type SpaceSettings = z.infer<typeof spaceSettingsSchema>;
 export { colors as spaceColors } from '@/features/spaces/utils/spacePreview';
 export function profileBody(p: Profile) {
   const { name, job, bio, focus, hours, timezone, avatar } = p;

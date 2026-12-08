@@ -1,12 +1,13 @@
 'use client';
+import { settingsOptions } from '../api/settings';
 import { AppFrame } from '@/features/home/components/AppFrame';
 import { useProduct } from '@/providers/ProductProvider';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/features/auth/api/session';
-import { apiKey } from '@/lib/api/query-client';
+
 import type { Profile, SpaceSettings } from '@/features/account/utils/settingsModel';
 import Link from 'next/link';
-import { api, type Account as AccountData } from '@/lib/api/client';
+import { type Account as AccountData } from '@/lib/api/client';
 import { Account } from '@/features/account/components/Account';
 import { ServerSettings } from '@/features/account/components/ServerSettings';
 import { Button } from '@/components/ui';
@@ -71,12 +72,7 @@ function SettingsLoader({
   const path = spaceId
     ? '/spaces/' + spaceId + '/settings'
     : '/account/profile';
-  const query = useQuery({
-    queryKey: apiKey(account.user!.id, 'identity', path),
-    queryFn: ({ signal }) =>
-      api<Profile | SpaceSettings>('identity', path, { signal }),
-    staleTime: 0,
-  });
+  const query = useQuery(settingsOptions(account.user!.id, spaceId));
   if (!query.data)
     return (
       <main className="mx-auto max-w-xl space-y-4 p-8">
