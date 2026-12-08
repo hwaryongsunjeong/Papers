@@ -143,7 +143,18 @@ export function useLibraryState({
     ? remoteItems.map((item) => item.id)
     : template
       ? [
-          ...templateCatalog.map((item) => item.id),
+          ...templateCatalog
+            .filter(
+              (item) =>
+                item.scope === '공통' ||
+                item.scope ===
+                  (space === 'lab'
+                    ? 'LAB팀'
+                    : space === 'service'
+                      ? '서비스팀'
+                      : item.scope),
+            )
+            .map((item) => item.id),
           ...custom.map((item) => item.id),
         ]
       : [...blocks, ...custom.map((item) => item.id)];
@@ -156,7 +167,7 @@ export function useLibraryState({
         .filter((item) => item.spaceId === space && item.kind === kind)
         .map((item) => item.id)
     : localRecent;
-  const previewId = chosen || (template ? 'weekly-report' : blocks[0]);
+  const previewId = chosen || (template ? items[0] : blocks[0]);
   const chosenCustom = customTemplate(custom, previewId);
   const nameOf = (id: string) =>
     template
@@ -181,6 +192,7 @@ export function useLibraryState({
     if (template && !['All', 'My Templates', '즐겨찾기'].includes(selected))
       return (
         (remoteItems.find((item) => item.id === id)?.category ??
+          findTemplate(id)?.label ??
           findIndustryTemplate(id)?.category ??
           '공통 업무') === selected
       );
@@ -280,25 +292,8 @@ export function useLibraryState({
     });
   }
   const tabs = template
-    ? [
-        'All',
-        'My Templates',
-        '즐겨찾기',
-        '게임 기획',
-        '개발·QA',
-        '라이브 운영',
-        '공통 업무',
-        '인사·운영',
-      ]
-    : [
-        '전체',
-        '패널',
-        '작업·상태',
-        '표·레이아웃',
-        '텍스트',
-        '게임 업무',
-        '즐겨찾기',
-      ];
+    ? ['All', 'My Templates', '즐겨찾기', '공통', '서비스팀', 'LAB팀']
+    : ['전체', ...new Set(blockGroups), '즐겨찾기'];
 
   const libraryOnUse = () => {
     if (product)

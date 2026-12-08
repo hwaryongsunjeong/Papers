@@ -1,4 +1,5 @@
 'use client';
+import { templateDocument } from '@/features/editor/utils/editorContent';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from '@/store/toast-store';
@@ -90,8 +91,14 @@ export function useDepartmentBoard(department: DepartmentKey) {
     toggleCollapse: (stage: Stage) =>
       setCollapsed((items) => toggle(items, stage)),
     toggleSort: (stage: Stage) => setSorted((items) => toggle(items, stage)),
-    createDocument: (title: string, body: string) => {
-      const id = repository.create(title, body);
+    createDocument: (title: string, body: string, templateId?: string) => {
+      const id = repository.create(
+        title,
+        body,
+        templateId
+          ? { sections: templateDocument(templateId).sections, templateId }
+          : undefined,
+      );
       if (id) {
         setCreating(false);
         toast.success('문서를 만들었어요.');

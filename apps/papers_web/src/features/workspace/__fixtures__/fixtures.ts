@@ -1,5 +1,5 @@
 import { readJson, writeJson } from '@/store/preview-store';
-import { reusableBlocks } from '@/features/catalog/utils/reusableBlocks';
+import { educationBlocks } from '@/features/catalog/utils/educationSeed';
 import { templateCatalog } from '@/features/catalog/utils/templateCatalog';
 export { templateCatalog };
 export const templates = templateCatalog.map((item) => item.name);
@@ -16,7 +16,7 @@ export const blocks = [
   '펼치기',
   '인용',
   '코드 블록',
-  ...reusableBlocks.map((item) => item.name),
+  ...educationBlocks.map((item) => item.name),
 ];
 export const blockGroups = [
   '패널',
@@ -31,22 +31,22 @@ export const blockGroups = [
   '표·레이아웃',
   '텍스트',
   '텍스트',
-  ...reusableBlocks.map((item) => item.group),
+  ...educationBlocks.map((item) => item.group),
 ];
 export const blockSamples = [
   '이번 주 배포는 12/1 점검 이후 진행돼요.',
-  '출시 일정은 확정 전이라 변동될 수 있어요.',
-  '겨울 이벤트 참여율이 목표를 넘었어요.',
-  '결제 오류 핫픽스 전까지 결제 문의가 늘 수 있어요.',
+  '강좌 공개 일정은 확정 전이라 변동될 수 있어요.',
+  '강좌 완료율이 목표를 넘었어요.',
+  '학습 서비스 장애로 수강 문의가 늘 수 있어요.',
   '진행 중　검토대기　완료　반려',
   '☑ 점검 공지 초안　☐ QA 2차 확인',
-  '결정　시즌 패스 가격은 현행 유지',
+  '결정　콘텐츠 검수 후 강좌 공개',
   '항목　　담당　　상태',
   '문제 상황　　　　개선 결과',
   '상세 로그 보기',
-  '저사양 기기에서 프레임이 많이 떨어져요.',
+  '영상 자막을 더 읽기 쉽게 개선해 주세요.',
   '// 서버 점검 로그',
-  ...reusableBlocks.map((item) => item.description),
+  ...educationBlocks.map((item) => item.description),
 ];
 export const people = ['이승열', '정하린', '김지훈', '안유진', '박서준'];
 export const defaultBody = `1. 이번 주 요약

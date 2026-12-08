@@ -87,24 +87,38 @@ export function ShellSidebar(model: AppFrameState) {
           const Icon = navIcons[item.icon];
           const active = isActive(item.href);
           return (
-            <ShellTooltip
-              key={item.id}
-              label={item.label}
-              disabled={!compact}
-              side="right"
-            >
-              <Link
-                href={item.href}
-                aria-label={item.label}
-                className={homeClassNames(
-                  active ? 'navitem active' : 'navitem',
-                )}
-                aria-current={active ? 'page' : undefined}
-              >
-                <Icon size={18} />
-                <span className={homeClassNames('wide')}>{item.label}</span>
-              </Link>
-            </ShellTooltip>
+            <div key={item.id}>
+              <ShellTooltip label={item.label} disabled={!compact} side="right">
+                <Link
+                  href={item.href}
+                  aria-label={item.label}
+                  className={homeClassNames(
+                    active ? 'navitem active' : 'navitem',
+                  )}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  <Icon size={18} />
+                  <span className={homeClassNames('wide')}>{item.label}</span>
+                </Link>
+              </ShellTooltip>
+              {!compact && item.children && (
+                <div
+                  className="ml-9 grid gap-1 border-l border-white/15 pl-3 pb-2"
+                  aria-label="문서 메뉴"
+                >
+                  {item.children.map((child) => (
+                    <Link
+                      key={child.href}
+                      href={child.href}
+                      aria-current={isActive(child.href) ? 'page' : undefined}
+                      className="rounded-lg px-3 py-2 text-sm text-white/70 hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
+                    >
+                      {child.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           );
         })}
       </nav>

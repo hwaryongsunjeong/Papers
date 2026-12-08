@@ -68,7 +68,18 @@ export function useEditorSidebarState({
       ? members.filter((m) => m.role === '팀장')
       : members;
   const items = [
-    ...templateCatalog.map((item) => ({ ...item, custom: false })),
+    ...templateCatalog
+      .filter(
+        (item) =>
+          item.scope === '공통' ||
+          item.scope ===
+            (space === 'lab'
+              ? 'LAB팀'
+              : space === 'service'
+                ? '서비스팀'
+                : item.scope),
+      )
+      .map((item) => ({ ...item, custom: false })),
     ...custom.map((item) => ({
       ...item,
       kind: '내 템플릿',

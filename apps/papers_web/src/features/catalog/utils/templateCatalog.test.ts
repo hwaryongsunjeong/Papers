@@ -6,7 +6,6 @@ import {
 } from '@/features/catalog/utils/templateCatalog';
 
 it.each([
-  ['회의록', '라이브 회의록'],
   ['회고', '패치 회고'],
   ['주간 보고', '주간 보고'],
   ['유저 반응 모니터링', '유저 반응 보고서'],
@@ -21,4 +20,9 @@ it.each([
 
 it('사용자 템플릿 이름은 그대로 보존한다', () => {
   expect(templateId('나의 출시 계획')).toBe('나의 출시 계획');
+});
+
+it('교육 회사 회의록을 활성 양식으로 제공하며 이전 ID도 복원한다', () => {
+  expect(findTemplate('회의록')?.id).toBe('education-meeting');
+  expect(findTemplate('live-meeting')?.name).toBe('라이브 회의록');
 });

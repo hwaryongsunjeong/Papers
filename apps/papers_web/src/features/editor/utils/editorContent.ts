@@ -1,3 +1,7 @@
+import {
+  educationBlockContent,
+  educationTemplateContent,
+} from '@/features/catalog/utils/educationSeed';
 import { authoredTemplates } from '@/features/catalog/utils/authoredTemplates';
 import { reusableBlockContent } from '@/features/catalog/utils/reusableBlocks';
 import { industryContent } from '@/features/catalog/utils/industryContent';
@@ -10,6 +14,8 @@ import {
 } from '@/features/workspace/__fixtures__/fixtures';
 
 export function blockContent(name: string): PartialBlock[] {
+  const education = educationBlockContent(name);
+  if (education) return education;
   const reusable = reusableBlockContent(name);
   if (reusable) return reusable;
   const text = blockSamples[blocks.indexOf(name)] || name;
@@ -18,10 +24,10 @@ export function blockContent(name: string): PartialBlock[] {
       return [
         {
           type: 'checkListItem',
-          content: '점검 공지 초안',
+          content: '콘텐츠 검수',
           props: { checked: true },
         },
-        { type: 'checkListItem', content: 'QA 2차 확인' },
+        { type: 'checkListItem', content: '퀴즈 정답·해설 확인' },
         { type: 'checkListItem', content: '리뷰어에게 제출' },
       ];
     case '표':
@@ -32,8 +38,8 @@ export function blockContent(name: string): PartialBlock[] {
             type: 'tableContent',
             rows: [
               { cells: ['항목', '담당', '상태'] },
-              { cells: ['이벤트 오픈', '정하린', '완료'] },
-              { cells: ['로딩 개선', '안지호', '검토'] },
+              { cells: ['강좌 공개', '정하린', '완료'] },
+              { cells: ['학습 화면 개선', '안지호', '검토'] },
             ],
           },
         },
@@ -52,7 +58,9 @@ export function blockContent(name: string): PartialBlock[] {
         },
       ];
     case '결정 사항':
-      return [{ type: 'pbDecision', content: '시즌 패스 가격은 현행 유지' }];
+      return [
+        { type: 'pbDecision', content: '콘텐츠 검수 후 강좌를 공개한다' },
+      ];
     case '상태 라벨':
       return [{ type: 'pbStatus', props: { value: '진행 중' } }];
     case '인용':
@@ -242,7 +250,8 @@ export function documentContent(blocks: PartialBlock[]) {
 
 export function templateDocument(name: string) {
   return documentContent(
-    industryContent(name) ??
+    educationTemplateContent(name) ??
+      industryContent(name) ??
       authoredTemplates[findTemplate(name)?.id ?? name]?.() ??
       legacyBlocks(templateContent(name)),
   );

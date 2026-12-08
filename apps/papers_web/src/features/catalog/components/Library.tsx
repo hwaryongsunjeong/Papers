@@ -27,7 +27,15 @@ import {
 } from '@/features/editor/utils/editorContent';
 import { useLibraryState } from '../hooks/useLibraryState';
 import { LibraryCollection } from './LibraryCollection';
-export function Library(props: Parameters<typeof useLibraryState>[0]) {
+export function Library(
+  props: Parameters<typeof useLibraryState>[0] & {
+    onCreateDocument?: (
+      name: string,
+      content: import('@/features/catalog/utils/customTemplates').TemplateContent,
+      templateId?: string,
+    ) => void;
+  },
+) {
   const model = useLibraryState(props);
   const {
     base,
@@ -58,7 +66,10 @@ export function Library(props: Parameters<typeof useLibraryState>[0]) {
   return (
     <Workspace title={template ? '템플릿' : '블록'} space={space}>
       {mutationError && <p role="alert">{mutationError}</p>}
-      <div className={catalogClassNames('libraryCanvas')}>
+      <div
+        data-catalog-scope={space}
+        className={catalogClassNames('libraryCanvas')}
+      >
         <LibraryCollection {...model} />
         {!chosen ? (
           <aside className={catalogClassNames('libraryPreview libraryIntro')}>
@@ -101,6 +112,18 @@ export function Library(props: Parameters<typeof useLibraryState>[0]) {
         ) : (
           <LibraryPreview
             onUse={libraryOnUse}
+            onCreate={
+              props.onCreateDocument
+                ? () =>
+                    props.onCreateDocument?.(
+                      nameOf(previewId),
+                      template
+                        ? libraryContent(previewId, custom)
+                        : documentContent(blockContent(previewId)),
+                      template ? previewId : undefined,
+                    )
+                : undefined
+            }
             name={nameOf(previewId)}
             label={
               template

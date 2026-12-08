@@ -55,6 +55,7 @@ export type NavIcon =
   | 'users'
   | 'search';
 export type NavItem = {
+  children?: { label: string; href: string }[];
   id: string;
   label: string;
   href: string;
@@ -88,6 +89,19 @@ export function navItems(identity: PreviewIdentity): NavItem[] {
       label: '칸반 보드',
       href: `/departments/${department}/board`,
       icon: 'board',
+    });
+    items.push({
+      id: 'document-library',
+      label: '문서',
+      href: `/departments/${department}/documents`,
+      icon: 'documents',
+      children: [
+        {
+          label: '템플릿',
+          href: `/departments/${department}/documents/templates`,
+        },
+        { label: '블록', href: `/departments/${department}/documents/blocks` },
+      ],
     });
     if (department === 'service')
       items.push({

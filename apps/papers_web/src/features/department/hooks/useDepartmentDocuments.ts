@@ -41,7 +41,11 @@ export function useDepartmentDocuments() {
   return {
     documents,
     identity,
-    create(title: string, body: string) {
+    create(
+      title: string,
+      body: string,
+      extra?: Pick<DepartmentDocument, 'sections' | 'templateId'>,
+    ) {
       if (identity.role === 'CEO' || !identity.department) return null;
       const id = `v8-${crypto.randomUUID()}`;
       const doc: DepartmentDocument = {
@@ -54,6 +58,7 @@ export function useDepartmentDocuments() {
         author: identity.role === 'LEAD' ? '김민서' : '이서준',
         updatedAt: new Date().toISOString(),
         reason: '',
+        ...extra,
       };
       return persist((current) => [...current, doc]) ? id : null;
     },

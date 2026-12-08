@@ -12,6 +12,7 @@ import type { TemplateContent } from '@/features/catalog/utils/customTemplates';
 export function LibraryPreview({
   name,
   onUse,
+  onCreate,
   description,
   content,
   template,
@@ -30,6 +31,7 @@ export function LibraryPreview({
 }: {
   name: string;
   onUse?: () => void;
+  onCreate?: () => void;
   description: string;
   content: TemplateContent;
   template: boolean;
@@ -115,7 +117,16 @@ export function LibraryPreview({
           </p>
         ) : (
           <Button asChild>
-            <Link href={href} onClick={onUse}>
+            <Link
+              href={href}
+              onClick={(e) => {
+                if (onCreate) {
+                  e.preventDefault();
+                  onCreate();
+                }
+                onUse?.();
+              }}
+            >
               {template ? '템플릿 사용' : '블록 사용'}
             </Link>
           </Button>

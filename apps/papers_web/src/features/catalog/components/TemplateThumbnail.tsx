@@ -17,6 +17,23 @@ function MiniBlock({ block }: { block: EditorBlock }) {
   const children = block.children?.map((child, i) => (
     <MiniBlock key={i} block={child} />
   ));
+  if (block.type === 'educationMetric')
+    return (
+      <div className="my-2 rounded-lg border border-border p-2">
+        <b>{block.props?.label}</b>
+        <span className="float-right">
+          {block.props?.value ?? 0}
+          {block.props?.mode === 'score' ? '점' : '%'}
+        </span>
+        {block.props?.mode !== 'score' && (
+          <progress
+            className="mt-1 h-1 w-full accent-primary"
+            max={100}
+            value={block.props?.value ?? 0}
+          />
+        )}
+      </div>
+    );
   if (block.type === 'heading')
     return <b className={catalogClassNames('miniHeading')}>{text}</b>;
   if (block.type === 'table')

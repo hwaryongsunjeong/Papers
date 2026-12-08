@@ -126,14 +126,18 @@ export function LibraryCollection(model: LibraryState) {
           }}
         />
       )}
-      {template && (
+      {template && !base.startsWith('/departments/') && (
         <WorkspacePanel>
           <WorkspaceTemplateBanner>
             <Link
               className={catalogClassNames(
                 'panel templateBanner libraryBanner',
               )}
-              href={base + '/omok'}
+              href={
+                base.startsWith('/departments/')
+                  ? base + '/templates'
+                  : base + '/omok'
+              }
             >
               <h2>오목이에게 어떤 글이 필요한지 말해 보세요</h2>
               <WorkspacePrimary>
@@ -246,7 +250,13 @@ export function LibraryCollection(model: LibraryState) {
                       {template ? '맞는 템플릿이 없어요' : '맞는 블록이 없어요'}
                     </p>
                     {template ? (
-                      <Link href={base + '/omok'}>
+                      <Link
+                        href={
+                          base.startsWith('/departments/')
+                            ? base + '/templates'
+                            : base + '/omok'
+                        }
+                      >
                         오목이에게 필요한 양식을 요청해 보세요{' '}
                         <ArrowRight size={16} />
                       </Link>

@@ -1,4 +1,7 @@
 'use client';
+import { usePreviewIdentity } from '../hooks/usePreviewIdentity';
+import { templatesForDepartment } from '@/features/catalog/utils/educationSeed';
+import { templateDocument } from '@/features/editor/utils/editorContent';
 import { useState } from 'react';
 import {
   Button,
@@ -17,8 +20,10 @@ export function CreateDepartmentDocument({
 }: {
   open: boolean;
   onClose: () => void;
-  onCreate: (title: string, body: string) => void;
+  onCreate: (title: string, body: string, templateId?: string) => void;
 }) {
+  const { identity } = usePreviewIdentity();
+  const [templateId, setTemplateId] = useState('');
   const [title, setTitle] = useState('');
   const [error, setError] = useState('');
   return (
@@ -32,7 +37,7 @@ export function CreateDepartmentDocument({
         <DialogHeader>
           <DialogTitle>새 문서 만들기</DialogTitle>
           <DialogDescription>
-            제목을 정하고 빈 문서를 만들어 보세요.
+            빈 문서 또는 공통·내 부서 양식으로 문서를 만드세요.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -44,7 +49,11 @@ export function CreateDepartmentDocument({
               setError(result.error.issues[0].message);
               return;
             }
-            onCreate(result.data.title, result.data.body);
+            onCreate(
+              result.data.title,
+              templateId ? templateDocument(templateId).body : '',
+              templateId || undefined,
+            );
           }}
         >
           <label className="grid gap-2 text-sm">
@@ -56,6 +65,23 @@ export function CreateDepartmentDocument({
               maxLength={120}
               aria-invalid={!!error}
             />
+          </label>
+          <label className="grid gap-2 text-sm">
+            양식
+            <select
+              className="rounded-xl border border-input bg-background p-3"
+              value={templateId}
+              onChange={(e) => setTemplateId(e.target.value)}
+            >
+              <option value="">빈 문서</option>
+              {templatesForDepartment(identity.department ?? 'service').map(
+                (t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.scope} · {t.name}
+                  </option>
+                ),
+              )}
+            </select>
           </label>
           {error && (
             <p role="alert" className="text-sm text-destructive">

@@ -8,6 +8,7 @@ import {
   EditorStatus,
 } from '@/features/editor/components/EditorBlocks';
 import { BlockNoteSchema } from '@blocknote/core';
+import { educationMetric } from './EducationMetric';
 import { createReactBlockSpec } from '@blocknote/react';
 import { CircleCheck, FileText, Info, TriangleAlert } from 'lucide-react';
 
@@ -157,7 +158,7 @@ const status = createReactBlockSpec(
     propSchema: {
       value: {
         default: '진행 중',
-        values: ['진행 중', '검토대기', '완료', '반려'],
+        values: ['진행 중', '완료', '보류', '검토대기', '반려'],
       },
     },
   },
@@ -179,7 +180,7 @@ const status = createReactBlockSpec(
                 })
               }
             >
-              {['진행 중', '검토대기', '완료', '반려'].map((value) => (
+              {['진행 중', '완료', '보류', '검토대기', '반려'].map((value) => (
                 <option key={value}>{value}</option>
               ))}
             </select>
@@ -194,6 +195,7 @@ const status = createReactBlockSpec(
 
 export const editorSchema = BlockNoteSchema.create().extend({
   blockSpecs: {
+    educationMetric: educationMetric(),
     pbPanel: panel(),
     pbColumns: columns(),
     pbColumn: column(),

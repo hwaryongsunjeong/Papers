@@ -1,3 +1,4 @@
+import { educationTemplates } from './educationSeed';
 import { industryTemplates } from '@/features/catalog/utils/industryTemplates';
 const categoryColors: Record<string, [string, string]> = {
   '게임 기획': ['#6E44E0', '#F1ECFE'],
@@ -6,7 +7,7 @@ const categoryColors: Record<string, [string, string]> = {
   '공통 업무': ['#52525B', '#F2F2F4'],
   '인사·운영': ['#9A6700', '#FEF6E4'],
 };
-export const templateCatalog = [
+export const legacyTemplateCatalog = [
   {
     id: 'weekly-report',
     name: '주간 보고',
@@ -168,8 +169,10 @@ export const templateCatalog = [
   })),
 ];
 
+export const templateCatalog = educationTemplates;
+
 export function findTemplate(value: string) {
-  return templateCatalog.find(
+  return [...templateCatalog, ...legacyTemplateCatalog].find(
     (item) =>
       item.id === value || item.name === value || item.aliases.includes(value),
   );
