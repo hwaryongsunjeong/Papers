@@ -1,5 +1,5 @@
 'use client';
-import { Plus, Search, X, Inbox } from 'lucide-react';
+import { Plus, Search, Inbox } from 'lucide-react';
 import { Button, Input, OptionSelect } from '@/components/ui';
 import { BoardLane } from '@/features/board/components/BoardLane';
 import { useDepartmentBoard } from '../hooks/useDepartmentBoard';
@@ -39,10 +39,10 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
             <Inbox size={22} />
             <div>
               <p className="text-xs text-muted-foreground">확정 보고 문서</p>
-              <p className="text-2xl font-semibold">
+              <strong className="block text-2xl font-semibold">
                 {board.total}
                 <span className="ml-1 text-sm font-normal">건</span>
-              </p>
+              </strong>
             </div>
           </div>
         )}
@@ -80,21 +80,14 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
             ...board.authors.map((value) => ({ value, label: value })),
           ]}
         />
-        {(board.query || board.kind !== 'all' || board.author !== 'all') && (
-          <Button variant="ghost" size="sm" onClick={board.resetFilters}>
-            <X size={14} />
-            초기화
-          </Button>
-        )}
         {board.identity.role !== 'CEO' && (
-          <Button onClick={() => board.setCreating(true)}>
+          <Button
+            className="ml-auto shrink-0"
+            onClick={() => board.setCreating(true)}
+          >
             <Plus size={16} />새 문서
           </Button>
         )}
-        //{' '}
-        <span className="ml-auto text-xs text-muted-foreground" role="status">
-          // {board.found}개 문서 / 전체 {board.total}개 //{' '}
-        </span>
       </div>
       {board.identity.role === 'CEO' ? (
         <DepartmentReportGrid
