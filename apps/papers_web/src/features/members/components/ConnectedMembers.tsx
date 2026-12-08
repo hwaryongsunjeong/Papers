@@ -1,7 +1,9 @@
 'use client';
 import { updateMember, membersOptions, type Person } from "@/features/members/api/members";
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useApiMutation } from '@/lib/api/use-api-mutation';
+import { apiKey } from '@/lib/api/query-client';
 import { useState } from 'react';
 import { type Account } from '@/lib/api/client';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
@@ -23,7 +25,6 @@ export function ConnectedMembers({
   onChanged: () => Promise<unknown>;
 }) {
   const [error, E] = useState(''),
-    [busy, B] = useState(false),
     [pending, S] = useState<{
       person: Person;
       role?: string;
@@ -32,6 +33,17 @@ export function ConnectedMembers({
   const admin =
     account.companies?.find((c) => c.id === companyId)?.role === 'admin';
   const query = useQuery(membersOptions(account.user!.id, companyId));
+  const client = useQueryClient();
+  const mutation = useApiMutation({
+    mutationFn: (input: { id: string; role?: string; status?: string }, csrf) => updateMember(companyId, input.id, { role: input.role, status: input.status }, csrf),
+    errorToast: false,
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: apiKey(account.user!.id, 'identity', `/companies/${companyId}/members`) }, { throwOnError: true });
+      S(null);
+      await onChanged();
+    },
+  });
+  const busy = mutation.isPending;
   const people = query.isError ? [] : (query.data ?? []);
   if (account.companies?.find((c) => c.id === companyId)?.policyVersion === 2)
     return (
@@ -146,20 +158,14 @@ export function ConnectedMembers({
             disabled={busy}
             onClick={async () => {
               if (!pending || busy) return;
-              B(true);
               E('');
               try {
-                await updateMember(companyId, pending.person.id, {
+                await mutation.mutateAsync({ id: pending.person.id,
                       ...(pending.role ? { role: pending.role } : {}),
                       ...(pending.status ? { status: pending.status } : {}),
-                    }, account.csrfToken);
-                await query.refetch({ throwOnError: true });
-                S(null);
-                await onChanged();
+                    });
               } catch (e) {
                 E(e instanceof Error ? e.message : '변경하지 못했어요.');
-              } finally {
-                B(false);
               }
             }}
           >

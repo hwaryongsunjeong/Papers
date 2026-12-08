@@ -4,6 +4,8 @@
 
 ## 2026-12-08 papers_web 기반 공사 (`refactor/fullstack/web-foundation`, 진행 중)
 
+- **mutation 후속 정리:** 로그인·초대함 수락·연결형 구성원 변경·워크스페이스 작업 실행의 busy 상태를 TanStack mutation으로 옮겼다. 구성원 변경은 사용자별 목록 키를 무효화하고, 초대함은 수락 편지를 유지한 뒤 목록을 무효화한다. 공통 useApiMutation은 비동기 onSuccess까지 기다린다. 워크스페이스의 중복 실행 잠금·미저장 초안·권한 오류 처리는 유지했다. 가입/관리자 초대/일괄 초대의 복구 및 부분 성공 상태, 선호 저장 큐와 일부 온보딩 busy 상태는 추가 통합 대상으로 남는다. 검사 일체 보류.
+
 - **API 전송 계층 정리:** 인증·이메일 인증·회사 생성·초대·멤버 변경·부서 생성·알림 읽음을 각 도메인의 api로 모았다. 사용 응답에 Zod 스키마를 연결하고 연결형 워크스페이스의 커서 조회에도 스키마를 전달한다. 새/기존 양식의 POST/PATCH 구분, 초대 부분 성공, 가입 복구 및 회사 생성 requestId는 유지한다. mutation 상태 통합은 후속 묶음이며 검증은 사용자 요청으로 보류했다.
 
 - **API 조회/설정 표준화:** 세션·권한·부서·구성원·프로필·선호·알림 응답 스키마를 추가하고 공용 전송 타입을 스키마에서 추론하도록 변경했다. useProductResources의 as T 목록 캐스팅을 제거하고 스키마 기반 단건/커서 Query 옵션을 사용한다. 설정 조회/저장/삭제·선호 저장 요청은 account/api로 이동했으며 기존 캐시 키/저장 큐/권한 상실 처리와 폼 상태는 유지한다. 검증 보류.
@@ -11,7 +13,7 @@
 - **마커/중복 레시피 정리:** pb-* 스타일 레시피 키를 역할 이름으로 정리하고 문맥 의존성이 없는 마커는 DOM 클래스에서 제거했다. 공통 resolveStyles로 유틸리티 중복을 제거하고, 해당 도메인 레시피를 사용하지 않는 정적 className의 불필요한 래퍼 호출을 없앴다. 저장소 키·디자인 토큰 및 Driver.js 외부 클래스는 호환성을 위해 유지한다. 색상 피커의 오래된 래퍼 선택자를 실제 data-space-color-picker 경계로 연결했다. 검증 보류.
 
 - **marketing/company/shared 구현:** 공개 셸·소개 섹션·요금제·문의 폼을 분해했다. marketing.css/marketing-pages.css/contact.css/public.css와 invitation.css를 삭제했다. FAQ 펼침은 공용 Disclosure, 장식 부유·404 등장·초대 알람은 공용 Motion/GSAP로 이동했다. ConnectedWorkspace는 사이드바/본문, Account는 별도 폼으로 추가 분리했다. workspace/department model을 hooks/utils/__fixtures__로 정리하고 앱 의존성 공급자인 ProductProvider를 providers로 이동했다.
-- **현재 CSS 상태:** src/styles에는 tokens.css만 남는다. 앱 전용 전역 규칙은 Tailwind로 이전했으며 tokens에는 토큰·기본 규칙·BlockNote/Driver.js 연동 규칙을 유지한다. 의미 클래스와 일부 pb-* 선택자, Tailwind 레시피의 중복 정리는 후속 과제이며 CSS 파일 삭제를 그 과제까지 완료한 것으로 보지 않는다.
+- **현재 CSS 상태:** src/styles에는 tokens.css만 남는다. 앱 전용 전역 규칙은 Tailwind로 이전했으며 tokens에는 토큰·기본 규칙·BlockNote/Driver.js 연동 규칙을 유지한다. 문맥 선택자용 의미 클래스는 유지한다. pb-* 레시피 마커와 중복 유틸리티 확장은 후속 정리했으며, 유사 화면의 공용 컴포넌트 추출까지 모두 완료한 것으로 보지 않는다.
 - **검증 상태:** 이번 도메인 전환 전체에 대해 typecheck/lint/test/format/build/브라우저 비교는 사용자 지시로 보류했다. 커밋은 구현 체크포인트이며 검증 통과 표시가 아니다. 기존 API 요청을 보존한 영역의 API/Zod/mutation 통일, 전역 CSS에서 유틸리티로 옮기며 달라질 수 있는 우선순위, 반응형·GSAP·접근성은 후속 확인 대상이다.
 
 - **auth 구현:** 계정 폼·상태 훅, 관리자 등록 단계·확인창·단계 번호를 분리했다. 이메일 인증 페이지 본문은 feature로 이동했다. auth.css/administrator-setup.css를 제거하고 인증번호·성공 표시·단계 효과를 ref 기반 공용 Motion/GSAP로 옮겼다. model 파일은 hooks/utils로 이동했다. 기존 인증 요청 흐름과 권한 분기를 유지했으며 전체 API/Zod 표준화는 후속 데이터 계층 작업이다. 검증 보류.

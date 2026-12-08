@@ -6,12 +6,12 @@ import { Motion } from '@/components/common/Motion';
 import { readJson, writeJson } from '@/store/preview-store';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { Mail } from 'lucide-react';
 
 import { refreshSession } from '@/features/auth/api/session';
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui';
-import { pendingInvitationsOptions, acceptPendingInvitation, type PendingInvitation } from '../api/invitations';
+import { pendingInvitationsOptions, pendingInvitationsKey, acceptPendingInvitation, type PendingInvitation } from '../api/invitations';
 import { InvitationLetter } from './InvitationLetter';
 import { openLetter } from '../utils/openLetter';
 
@@ -35,7 +35,13 @@ export function InvitationInbox({
   const [seen, setSeen] = useState(() => readSeen(userId));
   const [picked, setPicked] = useState<PendingInvitation | null>(null);
   const [accepted, setAccepted] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const mutation = useMutation({
+    mutationFn: (id: string) => acceptPendingInvitation(id, csrf),
+    retry: false,
+    onSuccess: () => { setAccepted(true); },
+    onSettled: () => client.invalidateQueries({ queryKey: pendingInvitationsKey(userId) }),
+  });
+  const busy = mutation.isPending;
   const [error, setError] = useState('');
   const invitations = query.data?.invitations ?? [];
   const open = openLetter(invitations, {
@@ -63,21 +69,16 @@ export function InvitationInbox({
   }
   async function accept(invite: PendingInvitation) {
     if (busy) return;
-    setBusy(true);
     setError('');
     // Keep this letter on screen even after the pending list drops it.
     setPicked(invite);
     try {
-      await acceptPendingInvitation(invite.id, csrf);
-      setAccepted(true);
-      void query.refetch();
+      await mutation.mutateAsync(invite.id);
     } catch (error) {
       setError(
         error instanceof Error ? error.message : '초대를 수락하지 못했어요.',
       );
-      void query.refetch();
-    } finally {
-      setBusy(false);
+
     }
   }
 

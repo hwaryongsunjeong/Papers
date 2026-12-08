@@ -1,4 +1,5 @@
 'use client';
+import { useMutation } from '@tanstack/react-query';
 import { readSession } from "@/features/auth/api/session";
 import { login } from "@/features/auth/api/auth";
 
@@ -28,7 +29,15 @@ export function useLoginState({
     email: preview === 'invalid' ? '이메일 주소를 확인해 주세요.' : '',
     password: '',
   });
-  const [busy, setBusy] = useState(preview === 'loading');
+  const mutation = useMutation({
+    mutationFn: async (input: { email: string; password: string }) => {
+      const current = await readSession();
+      await login(input, current.csrfToken);
+      await session.refresh();
+    },
+    retry: false,
+  });
+  const busy = preview === 'loading' || mutation.isPending;
   const [failed, setFailed] = useState(preview === 'server');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,16 +55,13 @@ export function useLoginState({
       (next.email ? email : password).focus();
       return;
     }
-    setBusy(true);
     setServerError('');
     try {
       if (preview) {
         if (preview === 'server' || preview === 'invalid') setFailed(true);
         return;
       }
-      const current = await readSession();
-      await login({ email: email.value.trim(), password: password.value }, current.csrfToken);
-      await session.refresh();
+      await mutation.mutateAsync({ email: email.value.trim(), password: password.value });
       password.value = '';
       router.push(
         adminInvitation
@@ -70,11 +76,10 @@ export function useLoginState({
           ? error.message
           : '로그인하지 못했어요. 다시 시도해 주세요.',
       );
-    } finally {
-      setBusy(false);
+
     }
   }
   
- return { preview, invitation, adminInvitation, resetPreview, ready, router, session, serverError, setServerError, errors, setErrors, busy, setBusy, failed, setFailed, submit };
+ return { preview, invitation, adminInvitation, resetPreview, ready, router, session, serverError, setServerError, errors, setErrors, busy, failed, setFailed, submit };
 }
 export type LoginState = ReturnType<typeof useLoginState>;

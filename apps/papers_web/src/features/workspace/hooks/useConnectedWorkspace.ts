@@ -5,7 +5,7 @@ import { memberSchema } from '@/features/auth/schemas/session';
 import { useDocumentMutations } from '@/features/documents/hooks/useDocumentMutations';
 import { documentQuery, readDocumentComments, readDocumentHistory } from '@/features/documents/api/documents';
 import { useWorkspaceDrafts, type UncertainComment } from '@/providers/DraftProvider';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession, refreshSession } from '@/features/auth/api/session';
 import { readAllPages } from '@/lib/api/pagination';
 import { readApi, clearPrivateQueries } from '@/lib/api/query-client';
@@ -54,7 +54,6 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
     [doc, account?.user, drafts],
   );
   const [error, setError] = useState(''),
-    [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(''),
     [dirty, setDirtyState] = useState(restored?.dirty ?? false),
     [conflict, setConflict] = useState(false),
@@ -131,15 +130,18 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
     readInviteHash,
     () => '',
   );
+  // This coordinator also runs reads; retain its lock and draft-aware errors.
+  const actionMutation = useMutation({ mutationFn: (action: () => Promise<void>) => action(), retry: false });
+  const executeAction = actionMutation.mutateAsync;
+  const busy = actionMutation.isPending;
   const run = useCallback(
     async (action: () => Promise<void>) => {
       if (lock.current) return;
       lock.current = true;
-      setBusy(true);
       setError('');
       setNotice('');
       try {
-        await action();
+        await executeAction(action);
       } catch (e) {
         setError(
           e instanceof Error ? e.message : '요청을 처리하지 못했습니다.',
@@ -156,10 +158,9 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
           setConflict(true);
       } finally {
         lock.current = false;
-        setBusy(false);
       }
     },
-    [queryClient],
+    [queryClient, executeAction],
   );
   useEffect(() => {
     const handler = (event: BeforeUnloadEvent) => {

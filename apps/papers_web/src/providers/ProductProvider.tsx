@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import { useProductResources } from '@/features/workspace/hooks/useProductResources';
 import { useSession } from '@/features/auth/api/session';
-import { api, type Account, type Space, type ServerDocument, type Member, type CatalogItem } from '@/lib/api/client';
+import { type Account, type Space, type ServerDocument, type Member, type CatalogItem } from '@/lib/api/client';
 import { sessionKey } from '@/lib/api/query-client';
 import type { Profile } from '@/features/account/utils/settingsModel';
 import { Button } from '@/components/ui';
