@@ -73,14 +73,12 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
                 role="status"
                 className="self-center text-xs text-muted-foreground"
               >
-                {model.dirty || model.error ? '저장 확인 필요' : '자동 저장됨'}
+                {model.dirty ? '저장하지 않은 변경사항' : '저장됨'}
               </span>
-              {model.error && (
-                <Button variant="outline" onClick={model.retry}>
-                  다시 저장
-                </Button>
-              )}
-              <Button onClick={model.finish}>편집 마치기</Button>
+              <Button onClick={model.save}>저장</Button>
+              <Button variant="outline" onClick={model.finish}>
+                편집 마치기
+              </Button>
             </>
           ) : (
             <>
@@ -173,6 +171,34 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
           />
         </DocumentReadLayout>
       )}
+      <Dialog
+        open={model.navigation.open}
+        onOpenChange={(open) => {
+          if (!open) model.navigation.cancel();
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>저장하지 않은 내용이 있습니다.</DialogTitle>
+            <DialogDescription>저장하시겠습니까?</DialogDescription>
+          </DialogHeader>
+          {model.error && <p role="alert">{model.error}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={model.navigation.cancel}>
+              계속 수정
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => model.navigation.leave(false)}
+            >
+              저장하지 않고 나가기
+            </Button>
+            <Button onClick={() => model.navigation.leave(true)}>
+              저장 후 나가기
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={model.rejecting} onOpenChange={model.setRejecting}>
         <DialogContent className="rounded-xl">
           <DialogHeader>

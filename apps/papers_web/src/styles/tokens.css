@@ -409,20 +409,7 @@
   font-size: var(--pb-font-15);
   line-height: 1.8;
 }
-[data-workspace][data-view='문서 작성']
-  .papers-editor
-  .bn-editor[contenteditable='true']
-  > .bn-block-group
-  > .bn-block-outer:last-child
-  > .bn-block
-  > .bn-block-content[data-content-type='paragraph']
-  > .bn-inline-content:has(> br:only-child)::before {
-  content: '/ 를 눌러 블록을 추가해 보세요';
-  position: absolute;
-  color: #a1a1aa;
-  pointer-events: none;
-  font-size: var(--pb-font-14);
-}
+
 [data-workspace][data-view='문서 작성']
   .papers-editor
   .bn-block-content[data-content-type='table'] {

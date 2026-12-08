@@ -13,7 +13,6 @@ import type { EditorActions } from '@/features/editor/components/RichEditor';
 import { EditorSidebar } from '@/features/editor/components/EditorSidebar';
 import { EditorSidebarFrame } from '@/features/editor/components/EditorLayout';
 import {
-  WorkspaceSplit,
   WorkspaceEditorSplit,
   WorkspaceDocumentStage,
   WorkspacePaper,
@@ -49,78 +48,71 @@ export function DepartmentDocumentEditor({
     ...doc,
     title: model.title,
     ...model.content,
-    priority: doc.priority ?? '보통',
-    reviewer: doc.reviewer ?? '',
-    cc: doc.cc ?? [],
+    ...model.properties,
     comments: [],
   };
   const name =
-    customTemplate(custom, doc.templateId ?? '')?.name ||
-    findTemplate(doc.templateId ?? '')?.name ||
+    customTemplate(custom, model.properties.templateId ?? '')?.name ||
+    findTemplate(model.properties.templateId ?? '')?.name ||
     '템플릿 없음';
   return (
     <>
-      <WorkspaceSplit>
-        <WorkspaceEditorSplit>
-          <div className="split editorSplit">
-            <WorkspaceDocumentStage>
-              <div className="documentStage">
-                <WorkspaceDocumentToolbar>
-                  <div id="document-toolbar" />
-                </WorkspaceDocumentToolbar>
-                <WorkspacePaper>
-                  <article className="paper">
-                    <WorkspacePaperMeta>
-                      <small className="paperMeta">
-                        <span>{name}</span>
-                        {doc.author}
-                      </small>
-                    </WorkspacePaperMeta>
-                    <Field name="제목">
-                      <input
-                        placeholder="제목 없음"
-                        value={model.title}
-                        onChange={(e) => model.setTitle(e.target.value)}
-                      />
-                    </Field>
-                    <DynamicEditor
-                      body={model.content.body}
-                      sections={model.content.sections}
-                      editable
-                      toolbar
-                      onChange={model.setContent}
-                      actionsRef={actions}
+      <WorkspaceEditorSplit>
+        <div className="editorSplit grid">
+          <WorkspaceDocumentStage>
+            <div className="documentStage">
+              <WorkspaceDocumentToolbar>
+                <div id="document-toolbar" />
+              </WorkspaceDocumentToolbar>
+              <WorkspacePaper>
+                <article className="paper">
+                  <WorkspacePaperMeta>
+                    <small className="paperMeta">
+                      <span>{name}</span>
+                      {doc.author}
+                    </small>
+                  </WorkspacePaperMeta>
+                  <Field name="제목">
+                    <input
+                      placeholder="제목 없음"
+                      value={model.title}
+                      onChange={(e) => model.setTitle(e.target.value)}
                     />
-                  </article>
-                </WorkspacePaper>
-              </div>
-            </WorkspaceDocumentStage>
-            <WorkspacePanel>
-              <EditorSidebarFrame>
-                <aside
-                  className="panel writeSidebar"
-                  aria-label="문서 작성 도구"
-                >
-                  <EditorSidebar
-                    overviewLabel="개요"
-                    base={`/spaces/${doc.department}`}
-                    space={doc.department}
-                    doc={editorDoc}
-                    update={model.updateProperties}
-                    custom={custom}
-                    tab={tab}
-                    setTab={setTab}
-                    applyTemplate={setCandidate}
-                    insertBlock={(name) =>
-                      actions.current?.insert(blockContent(name))
-                    }
+                  </Field>
+                  <DynamicEditor
+                    body={model.content.body}
+                    sections={model.content.sections}
+                    editable
+                    toolbar
+                    onChange={model.setContent}
+                    actionsRef={actions}
                   />
-                </aside>
-              </EditorSidebarFrame>
-            </WorkspacePanel>
-          </div>
-        </WorkspaceEditorSplit>
-      </WorkspaceSplit>
+                </article>
+              </WorkspacePaper>
+            </div>
+          </WorkspaceDocumentStage>
+          <WorkspacePanel>
+            <EditorSidebarFrame>
+              <aside className="panel writeSidebar" aria-label="문서 작성 도구">
+                <EditorSidebar
+                  overviewLabel="개요"
+                  base={`/departments/${doc.department}/documents`}
+                  space={doc.department}
+                  doc={editorDoc}
+                  update={model.updateProperties}
+                  custom={custom}
+                  tab={tab}
+                  setTab={setTab}
+                  applyTemplate={setCandidate}
+                  insertBlock={(name) =>
+                    actions.current?.insert(blockContent(name))
+                  }
+                />
+              </aside>
+            </EditorSidebarFrame>
+          </WorkspacePanel>
+        </div>
+      </WorkspaceEditorSplit>
       <Dialog
         open={!!candidate}
         onOpenChange={(open) => {

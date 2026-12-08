@@ -9,7 +9,6 @@ import {
   EditorTemplateRow,
   EditorTemplateIcon,
   EditorApplied,
-  EditorBlockChoices,
   EditorBlockPreviewLink,
 } from '@/features/editor/components/EditorLibrary';
 
@@ -193,35 +192,44 @@ export function EditorLibraryBrowser(model: EditorSidebarState) {
               누르면 커서가 있는 곳에 블록이 들어가요.
             </p>
           </EditorPanelHint>
-          <EditorBlockChoices>
-            <div className="writeBlockChoices" onScroll={() => setPreview('')}>
-              {blocks
-                .filter((name) =>
-                  [name, blockSamples[blocks.indexOf(name)]]
-                    .join(' ')
-                    .toLocaleLowerCase()
-                    .includes(query.trim().toLocaleLowerCase()),
-                )
-                .map((name) => {
-                  const Icon = blockIcons[blocks.indexOf(name)] ?? FileText;
-                  return (
-                    <button
-                      type="button"
-                      key={name}
-                      onMouseEnter={(e) => showPreview(name, e)}
-                      onMouseLeave={() => setPreview('')}
-                      onFocus={(e) => showPreview(name, e)}
-                      onBlur={() => setPreview('')}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => insertBlock(name)}
-                    >
-                      <Icon size={15} />
-                      {name}
-                    </button>
-                  );
-                })}
-            </div>
-          </EditorBlockChoices>
+          <div
+            className="writeBlockChoices grid min-h-0 flex-1 auto-rows-max content-start gap-2 overflow-auto"
+            onScroll={() => setPreview('')}
+          >
+            {blocks
+              .filter((name) =>
+                [name, blockSamples[blocks.indexOf(name)]]
+                  .join(' ')
+                  .toLocaleLowerCase()
+                  .includes(query.trim().toLocaleLowerCase()),
+              )
+              .map((name) => {
+                const Icon = blockIcons[blocks.indexOf(name)] ?? FileText;
+                return (
+                  <button
+                    type="button"
+                    key={name}
+                    className="group flex min-h-20 w-full shrink-0 items-center justify-start gap-3 rounded-xl border border-border bg-background p-3 text-left transition-colors hover:border-primary/40 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-primary"
+                    onMouseEnter={(e) => showPreview(name, e)}
+                    onMouseLeave={() => setPreview('')}
+                    onFocus={(e) => showPreview(name, e)}
+                    onBlur={() => setPreview('')}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => insertBlock(name)}
+                  >
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-primary">
+                      <Icon size={18} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium">{name}</span>
+                      <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+                        {blockSamples[blocks.indexOf(name)]}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+          </div>
           {!blocks.some((name) =>
             [name, blockSamples[blocks.indexOf(name)]]
               .join(' ')
