@@ -71,7 +71,7 @@ export function EditorDecision({
       data-editor-block="decision"
       className={cn(
         'w-full flex gap-2.5 items-baseline pt-3 pr-3 pb-3 pl-3 [border:1px_solid_var(--pb-border)] rounded-[10px]',
-        '[&_>_span]:text-white [&_>_span]:bg-primary [&_>_span]:rounded-[5px] [&_>_span]:pt-0.5 [&_>_span]:pr-2 [&_>_span]:pb-0.5 [&_>_span]:pl-2 [&_>_span]:whitespace-nowrap [&_>_span]:text-[12px]',
+        '[&_>_span]:text-white [&_>_span]:bg-primary [&_>_span]:rounded-[5px] [&_>_span]:pt-0.5 [&_>_span]:pr-2 [&_>_span]:pb-0.5 [&_>_span]:pl-2 [&_>_span]:whitespace-nowrap [&_>_span]:text-[length:var(--pb-font-12)]',
         '[&_>_div]:[flex:1] [&_>_div]:min-w-0',
         className,
       )}

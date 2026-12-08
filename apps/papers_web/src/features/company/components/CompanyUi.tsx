@@ -59,7 +59,7 @@ export function CompanyEmpty({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        'grid justify-items-center gap-3.5 px-6 py-[52px] text-center leading-[1.6] [&_h2]:text-[17px] [&_h2]:font-[650] [&_h3]:text-[17px] [&_h3]:font-[650] [&_p]:max-w-[360px] [&_p]:text-[13px] [&_p]:text-[#777581]',
+        'grid justify-items-center gap-3.5 px-6 py-[52px] text-center leading-[1.6] [&_h2]:text-[length:var(--pb-font-17)] [&_h2]:font-[650] [&_h3]:text-[length:var(--pb-font-17)] [&_h3]:font-[650] [&_p]:max-w-[360px] [&_p]:text-[length:var(--pb-font-13)] [&_p]:text-[#777581]',
         className,
       )}
       {...props}

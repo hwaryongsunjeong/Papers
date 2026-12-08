@@ -41,7 +41,7 @@ export function WorkspacePaperMeta({
     <Slot.Root
       {...props}
       className={cn(
-        '[[data-workspace]_.documentStage_&.paperMeta]:text-[12px] [[data-workspace]_.documentStage_&.paperMeta]:text-muted-foreground',
+        '[[data-workspace]_.documentStage_&.paperMeta]:text-[length:var(--pb-font-12)] [[data-workspace]_.documentStage_&.paperMeta]:text-muted-foreground',
         "in-[[data-view='문서_작성']]:[&.paperMeta]:flex in-[[data-view='문서_작성']]:[&.paperMeta]:items-center in-[[data-view='문서_작성']]:[&.paperMeta]:gap-2.5 in-[[data-view='문서_작성']]:[&.paperMeta]:text-[12px] in-[[data-view='문서_작성']]:[&.paperMeta]:text-[#a1a1aa]",
         "max-[601px]:in-[[data-view='문서_작성']]:[&.paperMeta]:gap-2 max-[601px]:in-[[data-view='문서_작성']]:[&.paperMeta]:text-[11px] max-[601px]:in-[[data-view='문서_작성']]:[&.paperMeta]:flex-wrap",
         "in-[[data-view='문서_작성']]:[&.paperMeta_>_span]:[background:#f2f2f4] in-[[data-view='문서_작성']]:[&.paperMeta_>_span]:text-muted-foreground in-[[data-view='문서_작성']]:[&.paperMeta_>_span]:pt-1 in-[[data-view='문서_작성']]:[&.paperMeta_>_span]:pr-2.5 in-[[data-view='문서_작성']]:[&.paperMeta_>_span]:pb-1 in-[[data-view='문서_작성']]:[&.paperMeta_>_span]:pl-2.5 in-[[data-view='문서_작성']]:[&.paperMeta_>_span]:rounded-[999px] in-[[data-view='문서_작성']]:[&.paperMeta_>_span]:text-[11px]",

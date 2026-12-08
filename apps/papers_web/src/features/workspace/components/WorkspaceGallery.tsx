@@ -26,8 +26,8 @@ export function WorkspaceSnippet({
     <Slot.Root
       {...props}
       className={cn(
-        '[[data-gallery-card]_&.snippet]:self-center [[data-gallery-card]_&.snippet]:w-full [[data-gallery-card]_&.snippet]:flex [[data-gallery-card]_&.snippet]:gap-2 [[data-gallery-card]_&.snippet]:items-center [[data-gallery-card]_&.snippet]:pt-3 [[data-gallery-card]_&.snippet]:pr-3 [[data-gallery-card]_&.snippet]:pb-3 [[data-gallery-card]_&.snippet]:pl-3 [[data-gallery-card]_&.snippet]:rounded-[6px] [[data-gallery-card]_&.snippet]:text-[12px]',
-        '[[data-workspace]_.gallery.blocks_&.snippet]:text-[13px] [[data-workspace]_.gallery.blocks_&.snippet]:pt-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pr-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pb-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pl-3.5',
+        '[[data-gallery-card]_&.snippet]:self-center [[data-gallery-card]_&.snippet]:w-full [[data-gallery-card]_&.snippet]:flex [[data-gallery-card]_&.snippet]:gap-2 [[data-gallery-card]_&.snippet]:items-center [[data-gallery-card]_&.snippet]:pt-3 [[data-gallery-card]_&.snippet]:pr-3 [[data-gallery-card]_&.snippet]:pb-3 [[data-gallery-card]_&.snippet]:pl-3 [[data-gallery-card]_&.snippet]:rounded-[6px] [[data-gallery-card]_&.snippet]:text-[length:var(--pb-font-12)]',
+        '[[data-workspace]_.gallery.blocks_&.snippet]:text-[length:var(--pb-font-13)] [[data-workspace]_.gallery.blocks_&.snippet]:pt-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pr-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pb-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pl-3.5',
         className,
       )}
     />
