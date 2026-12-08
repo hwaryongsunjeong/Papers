@@ -4,6 +4,8 @@
 
 ## 2026-12-08 papers_web 기반 공사 (`refactor/fullstack/web-foundation`, 진행 중)
 
+- **auth 구현:** 계정 폼·상태 훅, 관리자 등록 단계·확인창·단계 번호를 분리했다. 이메일 인증 페이지 본문은 feature로 이동했다. auth.css/administrator-setup.css를 제거하고 인증번호·성공 표시·단계 효과를 ref 기반 공용 Motion/GSAP로 옮겼다. model 파일은 hooks/utils로 이동했다. 기존 인증 요청 흐름과 권한 분기를 유지했으며 전체 API/Zod 표준화는 후속 데이터 계층 작업이다. 검증 보류.
+
 - **assistant 구현:** 오목이 프리뷰 대화·추천 작업 영역과 상태 훅을 분리했다. omok.css/omok-chat.css를 삭제하고 대기 카드 효과는 ref 기반 GSAP 공용 PulsePlaceholder로 이전했다. 기존 오목이 대기/프로필 GSAP는 유지했다. 검증 보류.
 
 - **search 구현:** 검색 상태 훅·결과 화면·알림 화면·하이라이트·프리뷰 fixture를 분리하고 discovery.css를 삭제했다. 키보드 탐색과 서버/프리뷰 분기는 유지했다. 검증 보류.

@@ -1,9 +1,5 @@
 import { api, ApiError, type Account } from '@/lib/api/client';
-import {
-  emailStatus,
-  isEmailVerified,
-  type EmailProof,
-} from './emailVerification';
+import { emailStatus, isEmailVerified, type EmailProof } from './emailVerification';
 
 type Signup = {
   name: string;

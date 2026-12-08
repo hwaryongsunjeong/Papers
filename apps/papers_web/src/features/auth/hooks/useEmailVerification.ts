@@ -1,11 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import {
-  emailAction,
-  emailStatus,
-  isEmailVerified,
-  type EmailProof,
-} from '../api/emailVerification';
+import { emailAction, emailStatus, isEmailVerified, type EmailProof } from '@/features/auth/api/emailVerification';
 import { ApiError } from '@/lib/api/client';
 
 export function useEmailVerification(email?: string, fallbackEmail = '') {

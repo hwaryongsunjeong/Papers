@@ -1,0 +1,136 @@
+'use client';
+
+import { useState, useRef, useCallback, useLayoutEffect } from 'react';
+
+import { useSession } from '@/features/auth/api/session';
+import { api, type Account } from '@/lib/api/client';
+
+import { Setup, useSetup } from '@/features/auth/components/AdministratorSetupSupport';
+export function useAdministratorSetupFormState({
+  session,
+  company,
+}: {
+  session: ReturnType<typeof useSession>;
+  company: NonNullable<Account['companies']>[number] | undefined;
+}) {
+  const account = session.account;
+  const query = useSetup(account, company?.id, true);
+  const [email, setEmail] = useState('');
+  const [editingInvite, setEditingInvite] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+  const [error, setError] = useState<{
+    message: string;
+    state?: Setup['state'];
+  }>();
+  const [link, setLink] = useState('');
+  const [notice, setNotice] = useState('');
+  const [confirm, setConfirm] = useState<'replace' | 'next' | null>(null);
+  const linkInput = useRef<HTMLInputElement>(null);
+  const submitButton = useRef<HTMLButtonElement>(null);
+  const copyButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const emailInput = useRef<HTMLInputElement>(null);
+  const pendingButton = useRef<HTMLButtonElement>(null);
+  const stageContainer = useRef<HTMLDivElement>(null);
+  const focusRequested = useRef(false);
+  const dialogCancelled = useRef(true);
+  const complete = query.data?.state === 'complete';
+  const existingAdmin = company?.role === 'admin';
+  const finished = complete && !existingAdmin;
+  const pending = query.data?.state === 'invited';
+  const stage = finished
+    ? 'complete'
+    : link
+      ? 'link'
+      : pending && !editingInvite && !busy
+        ? 'pending'
+        : 'form';
+  const step = finished || stage === 'pending' ? 3 : stage === 'link' ? 2 : 1;
+  const showError = error && error.state === query.data?.state && !finished;
+  const expiry = query.data?.expiresAt ? new Date(query.data.expiresAt) : null;
+
+  // Radix closes after its exit animation. Restore again there as well as
+  // after React commits the request result; never focus a disabled/unmounted
+  // form control. Background queries alone must not move the user's focus.
+  const focusStage = useCallback(
+    (returnToSubmit = false) => {
+      const target = finished
+        ? stageContainer.current
+        : stage === 'link'
+          ? copyButton.current
+          : busy
+            ? stageContainer.current
+            : stage === 'pending'
+              ? pendingButton.current
+              : returnToSubmit
+                ? submitButton.current
+                : emailInput.current;
+      target?.focus();
+    },
+    [busy, finished, stage],
+  );
+  useLayoutEffect(() => {
+    if (!focusRequested.current || (confirm && !finished)) return;
+    focusStage();
+    if (!busy || stage === 'link' || finished) focusRequested.current = false;
+  }, [focusStage, confirm, finished, busy, stage]);
+
+  function editInvitation() {
+    focusRequested.current = true;
+    setEmail(query.data?.pendingEmail ?? '');
+    setError(undefined);
+    setNotice('');
+    setEditingInvite(true);
+  }
+  async function createInvitation(replacePending = false) {
+    if (
+      inFlight.current ||
+      !account ||
+      !company ||
+      !query.data?.canInvite ||
+      finished
+    )
+      return;
+    inFlight.current = true;
+    focusRequested.current = true;
+    dialogCancelled.current = false;
+    setBusy(true);
+    setConfirm(null);
+    setError(undefined);
+    setNotice('');
+    try {
+      const result = await api<{ token: string }>(
+        'identity',
+        '/companies/' + company.id + '/invites',
+        {
+          method: 'POST',
+          csrf: account.csrfToken,
+          body: {
+            email,
+            role: 'admin',
+            ...(replacePending ? { replacePending: true } : {}),
+          },
+        },
+      );
+      setLink(window.location.origin + '/invite/' + result.token);
+      setEditingInvite(false);
+      await query.refetch();
+    } catch (e) {
+      // Reconcile a possible concurrent invitation, but keep the failed action
+      // visible until editing resumes or the server advances to completion.
+      const latest = await query.refetch();
+      setError({
+        message:
+          e instanceof Error ? e.message : '초대 링크를 만들지 못했어요.',
+        state: latest.data?.state,
+      });
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+  
+ return { session, company, account, query, email, setEmail, editingInvite, setEditingInvite, busy, setBusy, inFlight, error, setError, link, setLink, notice, setNotice, confirm, setConfirm, linkInput, submitButton, copyButton, cancelButton, emailInput, pendingButton, stageContainer, focusRequested, dialogCancelled, complete, existingAdmin, finished, pending, stage, step, showError, expiry, focusStage, editInvitation, createInvitation };
+}
+export type AdministratorSetupFormState = ReturnType<typeof useAdministratorSetupFormState>;

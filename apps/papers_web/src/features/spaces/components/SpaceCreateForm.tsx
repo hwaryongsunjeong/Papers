@@ -1,4 +1,6 @@
 'use client';
+import { authClassNames } from "@/features/auth/components/authStyles";
+
 
 import { spaceColors } from '@/features/account/utils/settingsModel';
 import { SpaceAvatarPicker } from '@/components/common/SpaceAvatarPicker';
@@ -16,7 +18,7 @@ export function SpaceCreateForm(model: SpaceCreateState) {
         noValidate
         onSubmit={spaceCreateFormOnSubmit}
       >
-        <fieldset disabled={busy} className="contents">
+        <fieldset disabled={busy} className={authClassNames("contents")}>
           {account?.user &&
             (account.companies?.filter(
               (c) => c.isAdministrator || c.role === 'admin',
@@ -47,7 +49,7 @@ export function SpaceCreateForm(model: SpaceCreateState) {
             onChange={setAvatar}
             fallback={
               <span
-                className="grid size-full place-items-center font-bold text-[#303036]"
+                className={authClassNames("grid size-full place-items-center font-bold text-[#303036]")}
                 style={{ background: spaceColors[color] }}
               >
                 {Array.from(name.trim() || '새 공간')
@@ -122,7 +124,7 @@ export function SpaceCreateForm(model: SpaceCreateState) {
                 : '스페이스 만들기'}
           </Button>
           <button
-            className="pb-space-page-skip"
+            className={authClassNames("pb-space-page-skip")}
             type="button"
             onClick={() => router.push('/')}
           >

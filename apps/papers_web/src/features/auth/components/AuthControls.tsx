@@ -1,21 +1,15 @@
 'use client';
+import { authClassNames } from "@/features/auth/components/authStyles";
 
 import { useEffect, useState, type ComponentProps } from 'react';
 import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 import { Brand } from '@/components/common/AuthLayout';
-import {
-  Input,
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-  Button,
-} from '@/components/ui';
+import { Input, Dialog, DialogContent, DialogTitle, DialogDescription, Button } from '@/components/ui';
 
 export function AuthBrand(props: Omit<ComponentProps<typeof Link>, 'href'>) {
   return (
-    <Link href="/" className="authBrand" aria-label="Papers 홈" {...props}>
+    <Link href="/" className={authClassNames("authBrand")} aria-label="Papers 홈" {...props}>
       <Brand />
     </Link>
   );
@@ -25,7 +19,7 @@ export function PasswordInput(props: ComponentProps<typeof Input>) {
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
   return (
-    <div className="authPassword">
+    <div className={authClassNames("authPassword")}>
       <Input {...props} type={visible ? 'text' : 'password'} />
       <button
         type="button"
@@ -47,7 +41,7 @@ export function AuthToast({ message }: { message: string }) {
     return () => window.clearTimeout(timer);
   }, []);
   return visible ? (
-    <p className="authToast" role="status">
+    <p className={authClassNames("authToast")} role="status">
       {message}
     </p>
   ) : null;
@@ -87,7 +81,7 @@ export function AuthLeaveDialog({
         <DialogDescription>
           저장하지 않은 회사 정보는 사라져요.
         </DialogDescription>
-        <div className="flex justify-end gap-2">
+        <div className={authClassNames("flex justify-end gap-2")}>
           <Button
             type="button"
             variant="outline"

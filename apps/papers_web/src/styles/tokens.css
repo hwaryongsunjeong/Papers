@@ -5,7 +5,6 @@
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import 'tw-animate-css';
 @source '../../node_modules/@blocknote/shadcn';
-@import './auth.css';
 @import './public.css';
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

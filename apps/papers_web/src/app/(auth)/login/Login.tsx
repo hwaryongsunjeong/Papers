@@ -1,4 +1,8 @@
 'use client';
+import { authClassNames } from "@/features/auth/components/authStyles";
+
+import { Motion } from '@/components/common/Motion';
+
 import { api, type Account } from '@/lib/api/client';
 import { useSession } from '@/features/auth/api/session';
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
@@ -107,7 +111,7 @@ export function Login({
       </Panel>
       <Right>
         <form
-          className="pb-login-login-form"
+          className={authClassNames("pb-login-login-form")}
           method="post"
           noValidate
           onSubmit={submit}
@@ -118,12 +122,12 @@ export function Login({
             <p>회사 이메일로 로그인해 주세요.</p>
           </header>
           {serverError && (
-            <p className="pb-login-login-errortext" role="alert">
+            <p className={authClassNames("pb-login-login-errortext")} role="alert">
               {serverError}
             </p>
           )}
           {failed && (
-            <p className="pb-login-login-errortext" role="alert">
+            <p className={authClassNames("pb-login-login-errortext")} role="alert">
               이메일 또는 비밀번호가 맞지 않아요
             </p>
           )}
@@ -171,14 +175,14 @@ export function Login({
               </FormField>
             );
           })}
-          <div className="pb-login-login-options">
+          <div className={authClassNames("pb-login-login-options")}>
             <Checkbox label="로그인 상태 유지" defaultChecked />
             <TextLink href="/forgot-password">비밀번호를 잊으셨나요?</TextLink>
           </div>
           <Button type="submit" disabled={!ready || busy} aria-busy={busy}>
             {busy ? (
               <>
-                <span className="pb-login-login-spinner" /> 로그인 중
+                <Motion preset="spin"><span className={authClassNames("pb-login-login-spinner")} /></Motion> 로그인 중
               </>
             ) : (
               '로그인'

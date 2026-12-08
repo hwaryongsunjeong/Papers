@@ -1,8 +1,12 @@
 'use client';
+import { authClassNames } from "@/features/auth/components/authStyles";
+
+import { Motion } from '@/components/common/Motion';
+
 import { useRef, useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { emailError } from './AuthControls';
-import type { useEmailVerification } from '../model/useEmailVerification';
+import type { useEmailVerification } from '@/features/auth/hooks/useEmailVerification';
 
 function CodeDigits({
   verification: v,
@@ -48,8 +52,8 @@ function CodeDigits({
     if (next.every(Boolean)) void submit(next);
   }
   return (
-    <div
-      className="pb-otp-digits"
+    <Motion preset="shake" enabled={failed && !v.verified}><div
+      className={authClassNames("pb-otp-digits")}
       data-invalid={failed && !v.verified}
       data-verified={v.verified}
       role="group"
@@ -100,7 +104,7 @@ function CodeDigits({
           }}
         />
       ))}
-    </div>
+    </div></Motion>
   );
 }
 
@@ -114,23 +118,23 @@ export function EmailVerification({
   const pending = v.proof?.state === 'pending';
   return (
     <section
-      className="pb-otp-form"
+      className={authClassNames("pb-otp-form")}
       aria-label="이메일 인증"
       aria-busy={v.busy}
     >
       {(pending || v.verified) && (
         <CodeDigits key={v.proof?.challengeId} verification={v} />
       )}
-      <div id="otp-feedback" className="pb-otp-feedback" aria-live="polite">
+      <div id="otp-feedback" className={authClassNames("pb-otp-feedback")} aria-live="polite">
         {v.verified ? (
-          <span className="pb-otp-confirmed">이메일 인증 완료</span>
+          <span className={authClassNames("pb-otp-confirmed")}>이메일 인증 완료</span>
         ) : v.error ? (
           <span role="alert">
             {v.duplicate ? '이미 가입한 이메일이에요.' : v.error}
           </span>
         ) : v.busy ? (
-          <span className="pb-otp-checking">
-            <LoaderCircle size={14} className="animate-spin" aria-hidden /> 확인
+          <span className={authClassNames("pb-otp-checking")}>
+            <LoaderCircle size={14} className={authClassNames("animate-spin")} aria-hidden /> 확인
             중
           </span>
         ) : pending && v.seconds <= 0 ? (
@@ -143,7 +147,7 @@ export function EmailVerification({
         ) : null}
       </div>
       {!v.verified && (
-        <div className="pb-otp-actions">
+        <div className={authClassNames("pb-otp-actions")}>
           <button
             type="button"
             disabled={
@@ -170,7 +174,7 @@ export function EmailVerification({
       )}
       {!v.verified && v.proof?.delivery === 'local' && (
         <a
-          className="pb-otp-local"
+          className={authClassNames("pb-otp-local")}
           href="http://127.0.0.1:4030"
           target="_blank"
           rel="noreferrer"

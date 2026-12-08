@@ -1,0 +1,166 @@
+'use client';
+
+import { writeRawMany } from '@/store/preview-store';
+import { useState, useSyncExternalStore, type FormEvent, type ChangeEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useSession } from '@/features/auth/api/session';
+import { api, type Account } from '@/lib/api/client';
+
+import { emailError, passwordError } from '@/features/auth/components/AuthControls';
+
+import { subscribe, previewSession, Field } from '@/features/auth/components/AccountFlowSupport';
+export function useAccountFlowState({
+  kind,
+  token,
+}: {
+  kind: 'forgot' | 'reset' | 'invite';
+  token?: string;
+}) {
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+  const preview = useSearchParams().get('preview') === '1';
+  const session = useSession(!preview);
+  const previewSignedIn = useSyncExternalStore(
+    subscribe,
+    previewSession,
+    () => false,
+  );
+  const signedIn = preview ? previewSignedIn : !!session.account?.user;
+  const [serverError, setServerError] = useState('');
+  const invite = kind === 'invite',
+    reset = kind === 'reset';
+  const expired = kind !== 'forgot' && (!token || token === 'expired');
+  const [done, setDone] = useState(false),
+    [busy, setBusy] = useState(false);
+  const [values, setValues] = useState({
+    email: invite && preview ? 'jiho@raongames.io' : '',
+    name: '',
+    password: '',
+    confirm: '',
+  });
+  const [errors, setErrors] = useState<Record<Field, string>>({
+    email: '',
+    name: '',
+    password: '',
+    confirm: '',
+  });
+  const [agreed, setAgreed] = useState(true);
+  const router = useRouter();
+  const title = invite
+    ? expired
+      ? '초대 링크가 만료됐어요'
+      : '스페이스에 초대받았어요'
+    : reset
+      ? expired
+        ? '재설정 링크가 만료됐어요'
+        : '새 비밀번호 정하기'
+      : done
+        ? '재설정 안내를 확인해 주세요'
+        : '비밀번호를 잊으셨나요?';
+
+  function validate(field: Field) {
+    if (field === 'email') return emailError(values.email);
+    if (field === 'name')
+      return values.name.trim() ? '' : '이름을 입력해 주세요.';
+    if (field === 'password')
+      return preview
+        ? passwordError(values.password)
+        : values.password.length >= 12 && values.password.length <= 128
+          ? ''
+          : '비밀번호는 12~128자로 입력해 주세요.';
+    return values.confirm && values.confirm === values.password
+      ? ''
+      : '비밀번호가 일치하지 않아요.';
+  }
+  function fieldProps(field: Field) {
+    return {
+      id: field,
+      name: field,
+      value: values[field],
+      disabled: !ready || busy,
+      'aria-invalid': !!errors[field],
+      'aria-describedby': errors[field] ? field + '-message' : undefined,
+      onBlur: () => setErrors((old) => ({ ...old, [field]: validate(field) })),
+      onChange: (event: ChangeEvent<HTMLInputElement>) => {
+        setValues((old) => ({ ...old, [field]: event.target.value }));
+        setErrors((old) => ({ ...old, [field]: '' }));
+      },
+    };
+  }
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !ready) return;
+    const fields: Field[] = invite
+      ? signedIn
+        ? []
+        : ['email', 'name', 'password']
+      : reset
+        ? ['password', 'confirm']
+        : ['email'];
+    const next = { email: '', name: '', password: '', confirm: '' };
+    for (const field of fields) next[field] = validate(field);
+    setErrors(next);
+    const invalid = fields.find((field) => next[field]);
+    if (invalid) {
+      (
+        event.currentTarget.elements.namedItem(invalid) as HTMLInputElement
+      )?.focus();
+      return;
+    }
+    if (invite && !signedIn && !agreed) return;
+    setBusy(true);
+    if (!preview) {
+      setServerError('');
+      try {
+        if (!invite)
+          throw new Error(
+            '이메일을 통한 비밀번호 재설정은 아직 준비 중이에요. 로그인한 계정의 보안 설정에서는 비밀번호를 변경할 수 있어요.',
+          );
+        const current = await api<Account>('identity', '/auth/me');
+        await api(
+          'identity',
+          '/invites/' + encodeURIComponent(token ?? '') + '/accept',
+          {
+            method: 'POST',
+            csrf: current.csrfToken,
+            body: current.user
+              ? { email: current.user.email }
+              : {
+                  email: values.email,
+                  name: values.name,
+                  password: values.password,
+                },
+          },
+        );
+        setValues((old) => ({ ...old, password: '', confirm: '' }));
+        await session.refresh();
+        router.push('/');
+      } catch (e) {
+        setServerError(e instanceof Error ? e.message : '참여하지 못했어요.');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    setBusy(false);
+    if (invite) {
+      // Only preview navigation depends on this form; a failed write is ignored.
+      writeRawMany([
+        ['pb-auth-preview-signed-in', 'true'],
+        ['pb-auth-preview-invite', token || ''],
+      ]);
+      setValues((old) => ({ ...old, password: '', confirm: '' }));
+      router.push('/');
+    } else if (reset) {
+      setValues((old) => ({ ...old, password: '', confirm: '' }));
+      router.push('/login?reset=preview');
+    } else setDone(true);
+  }
+  
+ return { kind, token, ready, preview, session, previewSignedIn, signedIn, serverError, setServerError, invite, reset, expired, done, setDone, busy, setBusy, values, setValues, errors, setErrors, agreed, setAgreed, router, title, validate, fieldProps, submit };
+}
+export type AccountFlowState = ReturnType<typeof useAccountFlowState>;
