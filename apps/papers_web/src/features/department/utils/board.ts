@@ -16,7 +16,7 @@ export function canEditDocument(
     identity.role !== 'CEO' &&
     identity.department === doc.department &&
     doc.kind === 'general' &&
-    ['작성중', '작성완료'].includes(doc.status)
+    ['작성', '반려'].includes(doc.status)
   );
 }
 export function canTransition(
@@ -30,11 +30,10 @@ export function canTransition(
     doc.kind !== 'general'
   )
     return false;
-  if (doc.status === '작성중' && target === '작성완료') return true;
-  if (doc.status === '작성완료' && target === '검토대기') return true;
+  if (['작성', '반려'].includes(doc.status) && target === '검토') return true;
   return (
     identity.role === 'LEAD' &&
-    ((doc.status === '검토대기' && target === '검토중') ||
-      (doc.status === '검토중' && ['확정', '작성중'].includes(target)))
+    doc.status === '검토' &&
+    ['확정', '반려'].includes(target)
   );
 }

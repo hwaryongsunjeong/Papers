@@ -37,7 +37,7 @@ export function DepartmentDocumentCard({ doc }: { doc: DepartmentDocument }) {
       <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
         {doc.body.replace(/#+\s*/g, '').replace(/\n/g, ' ')}
       </p>
-      {doc.reason && (
+      {doc.status === '반려' && doc.reason && (
         <div className="rounded-xl bg-[#fdf1ea] p-2.5 text-xs text-[#994016]">
           <b>반려 사유</b>
           <p className="mt-1 line-clamp-2">{doc.reason}</p>

@@ -44,7 +44,7 @@ export function useDepartmentDocuments() {
         id,
         department: identity.department,
         kind: 'general',
-        status: '작성중',
+        status: '작성',
         title,
         body,
         author: identity.role === 'LEAD' ? '김민서' : '이서준',
@@ -74,7 +74,7 @@ export function useDepartmentDocuments() {
         if (
           !doc ||
           !canTransition(identity, doc, target) ||
-          (target === '작성중' && !reason.trim())
+          (target === '반려' && !reason.trim())
         )
           return current;
         return current.map((d) =>
@@ -82,7 +82,7 @@ export function useDepartmentDocuments() {
             ? {
                 ...d,
                 status: target,
-                reason: target === '작성중' ? reason.trim() : '',
+                reason: target === '반려' ? reason.trim() : d.reason,
                 updatedAt: new Date().toISOString(),
               }
             : d,

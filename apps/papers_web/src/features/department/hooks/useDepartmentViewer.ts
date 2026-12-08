@@ -5,15 +5,19 @@ import { toast } from '@/store/toast-store';
 import { draftSchema, type Stage } from '../schemas/board';
 import { canEditDocument, canReadDocument } from '../utils/board';
 import { useDepartmentDocuments } from './useDepartmentDocuments';
+type Content = Pick<Doc, 'body' | 'sections'>;
 export function useDepartmentViewer(id: string) {
   const repository = useDepartmentDocuments();
   const found = repository.documents.find((d) => d.id === id);
   const doc =
     found && canReadDocument(repository.identity, found) ? found : undefined;
   const [editing, setEditing] = useState(false);
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState<Pick<Doc, 'body' | 'sections'>>({
+  const [title, updateTitle] = useState('');
+  const [content, updateContent] = useState<Content>({ body: '' });
+  const draftRef = useRef({
+    title: '',
     body: '',
+    sections: undefined as Doc['sections'],
   });
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
@@ -22,33 +26,35 @@ export function useDepartmentViewer(id: string) {
   const dirty =
     editing &&
     !!doc &&
-    (title !== doc.title ||
+    (title.trim() !== doc.title ||
       content.body !== doc.body ||
       JSON.stringify(content.sections) !== JSON.stringify(doc.sections));
-  const reviewAttemptRef = useRef('');
-  useEffect(() => {
+  // Local persistence is synchronous: each edit is committed before navigation.
+  // Invalid titles or storage failures keep the draft visible and warn on leaving.
+  function autosave() {
+    const parsed = draftSchema.safeParse(draftRef.current);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0].message);
+      return false;
+    }
     if (
-      !doc ||
-      repository.identity.role !== 'LEAD' ||
-      doc.status !== '검토대기'
-    )
-      return;
-    const key = `${doc.id}:${doc.updatedAt}`;
-    if (reviewAttemptRef.current === key) return;
-    reviewAttemptRef.current = key;
-    repository.transition(doc.id, '검토중');
-  }, [doc, repository]);
+      !repository.edit(id, { ...draftRef.current, title: parsed.data.title })
+    ) {
+      setError('자동 저장하지 못했어요. 내용을 확인하고 다시 시도해 주세요.');
+      return false;
+    }
+    setError('');
+    return true;
+  }
   useEffect(() => {
     if (!dirty) return;
-    const unload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
+    const unload = (event: BeforeUnloadEvent) => event.preventDefault();
     const navigate = (event: MouseEvent) => {
       const anchor =
         event.target instanceof Element
           ? event.target.closest('a[href]')
           : null;
-      if (anchor && !window.confirm('저장하지 않은 변경을 버리고 나갈까요?')) {
+      if (anchor && !window.confirm('저장되지 않은 변경이 있어요. 나갈까요?')) {
         event.preventDefault();
         event.stopPropagation();
       }
@@ -66,42 +72,41 @@ export function useDepartmentViewer(id: string) {
     editing: editing && canEdit,
     canEdit,
     title,
-    setTitle,
     content,
-    setContent,
     rejecting,
     setRejecting,
     reason,
     setReason,
     error,
+    dirty,
+    setTitle(value: string) {
+      draftRef.current.title = value;
+      updateTitle(value);
+      autosave();
+    },
+    setContent(value: Content) {
+      draftRef.current = { ...draftRef.current, ...value };
+      updateContent(value);
+      return autosave();
+    },
     beginEdit() {
       if (!doc || !canEdit) return;
-      setTitle(doc.title);
-      setContent({ body: doc.body, sections: doc.sections });
+      draftRef.current = {
+        title: doc.title,
+        body: doc.body,
+        sections: doc.sections,
+      };
+      updateTitle(doc.title);
+      updateContent({ body: doc.body, sections: doc.sections });
       setError('');
       setEditing(true);
     },
-    cancel() {
-      if (!dirty || window.confirm('저장하지 않은 변경을 버릴까요?')) {
-        setEditing(false);
-        setError('');
-      }
+    finish() {
+      if (autosave()) setEditing(false);
     },
-    save() {
-      if (!doc) return;
-      const parsed = draftSchema.safeParse({ title, body: content.body });
-      if (!parsed.success) {
-        setError(parsed.error.issues[0].message);
-        return;
-      }
-      if (repository.edit(id, { ...content, title: parsed.data.title })) {
-        setEditing(false);
-        setError('');
-        toast.success('문서를 저장했어요.');
-      }
-    },
+    retry: autosave,
     changeStatus(target: Stage) {
-      if (target === '작성중' && !reason.trim()) {
+      if (target === '반려' && !reason.trim()) {
         setError('반려 사유를 입력해 주세요.');
         return;
       }
@@ -110,8 +115,8 @@ export function useDepartmentViewer(id: string) {
         setReason('');
         setError('');
         toast.success(
-          target === '작성중'
-            ? '반려했어요. 작성중으로 돌아갔어요.'
+          target === '반려'
+            ? '사유와 함께 반려했어요.'
             : `${target} 상태로 변경했어요.`,
         );
       }

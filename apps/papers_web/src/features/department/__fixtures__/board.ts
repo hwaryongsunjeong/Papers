@@ -28,7 +28,10 @@ export const departmentDocuments: DepartmentDocument[] = (
       title: titles[i],
       author: i % 2 ? '김민서' : '이서준',
       updatedAt: '2026-12-08T09:00:00+09:00',
-      reason: '',
+      reason:
+        status === '반려'
+          ? '대상 기간과 담당자별 후속 일정을 보완해 주세요.'
+          : '',
       body: `## 개요\n${titles[i]}에 대한 진행 내용을 정리합니다.\n\n## 논의 사항\n담당자별 진행 상황과 확인이 필요한 항목을 공유합니다.\n\n## 다음 할 일\n검토 의견을 반영하고 다음 회의에서 결과를 공유합니다.`,
     })),
     {

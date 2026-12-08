@@ -36,15 +36,24 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
           className="inline-flex items-center gap-2 text-sm text-muted-foreground"
         >
           <ArrowLeft size={16} />
-          {departmentName[doc.department]} 칸반
+          {departmentName[doc.department]}{' '}
+          {identity.role === 'CEO' ? '보고함' : '칸반'}
         </Link>
         <div className="flex flex-wrap gap-2">
           {model.editing ? (
             <>
-              <Button variant="outline" onClick={model.cancel}>
-                취소
-              </Button>
-              <Button onClick={model.save}>저장</Button>
+              <span
+                role="status"
+                className="self-center text-xs text-muted-foreground"
+              >
+                {model.dirty || model.error ? '저장 확인 필요' : '자동 저장됨'}
+              </span>
+              {model.error && (
+                <Button variant="outline" onClick={model.retry}>
+                  다시 저장
+                </Button>
+              )}
+              <Button onClick={model.finish}>편집 마치기</Button>
             </>
           ) : (
             <>
@@ -63,21 +72,14 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
               )}
               {identity.role !== 'CEO' &&
                 doc.kind === 'general' &&
-                doc.status === '작성중' && (
-                  <Button onClick={() => model.changeStatus('작성완료')}>
-                    작성 완료
-                  </Button>
-                )}
-              {identity.role !== 'CEO' &&
-                doc.kind === 'general' &&
-                doc.status === '작성완료' && (
-                  <Button onClick={() => model.changeStatus('검토대기')}>
-                    제출
+                ['작성', '반려'].includes(doc.status) && (
+                  <Button onClick={() => model.changeStatus('검토')}>
+                    {doc.status === '반려' ? '다시 검토 요청' : '검토 요청'}
                   </Button>
                 )}
               {identity.role === 'LEAD' &&
                 doc.kind === 'general' &&
-                doc.status === '검토중' && (
+                doc.status === '검토' && (
                   <>
                     <Button
                       variant="outline"
@@ -119,7 +121,7 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
         </p>
         {doc.reason && (
           <aside className="mb-6 rounded-xl bg-[#fdf1ea] p-4 text-sm text-[#994016]">
-            <b>반려 사유</b>
+            <b>{doc.status === '반려' ? '반려 사유' : '이전 반려 사유'}</b>
             <p className="mt-1 whitespace-pre-wrap">{doc.reason}</p>
           </aside>
         )}
@@ -135,8 +137,7 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
           editable={model.editing}
           toolbar={model.editing}
           onChange={(change) => {
-            model.setContent(change);
-            return true;
+            return model.setContent(change);
           }}
         />
       </article>
@@ -145,14 +146,15 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
           <DialogHeader>
             <DialogTitle>문서를 반려할까요?</DialogTitle>
             <DialogDescription>
-              작성자가 보완할 내용을 알려 주세요. 문서는 작성중으로 돌아갑니다.
+              작성자가 보완할 내용을 알려 주세요. 문서는 반려 칸으로 이동하며
+              사유가 함께 전달됩니다.
             </DialogDescription>
           </DialogHeader>
           <form
             className="grid gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              model.changeStatus('작성중');
+              model.changeStatus('반려');
             }}
           >
             <label className="grid gap-2 text-sm">
