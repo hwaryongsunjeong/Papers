@@ -2,6 +2,14 @@
 
 # fullstack STATUS
 
+## 2026-12-08 papers_web 기반 공사 최종 정리
+
+사용자 요청에 따라 남은 Zustand persist, Query/mutation, Zod, 컴포넌트·스타일 정리를 진행하고 최종 검사를 실행했다. **[완료 목록·측정·검증 범위](design/2026-12-08-web-foundation-completion.md)**가 최신 기준이다. 아래의 진행 중/검증 보류 기록은 당시 상태를 보존한 것이다.
+
+- CSS는 tokens.css 1개(810줄), JSX 기존 pb-* 클래스 0개, 300줄 초과 컴포넌트 0개. 로컬 폼 상태·프리뷰 및 외부 라이브러리 CSS 연동은 보존.
+- typecheck/lint/format/build 통과, Vitest 37개 파일 152개 통과. production에서 mock 응답으로 27개 경로를 두 폭에서 로딩 확인했다. 실제 백엔드 통합·전 화면 전수 시각 검증과 독립 검증은 미실행이다.
+- 작업별 커밋을 남겼으며 push/PR/merge는 하지 않았다. backend/contracts/공통 하네스는 수정하지 않았다.
+
 ## 2026-12-08 papers_web 기반 공사 (`refactor/fullstack/web-foundation`, 진행 중)
 
 - **선호 저장 큐 정리:** Provider의 저장 로직을 account/hooks/usePreferencesQueue로 분리했다. 조회→권한 필터→버전 포함 PATCH→캐시 반영 전체를 직렬 mutation으로 처리하며 Promise<boolean> 계약과 실패 후 다음 작업 진행을 유지한다. 실행 전·조회 후·응답 후 세션 사용자를 확인하고, 큐 등록 당시 사용자/캐시 키를 유지해 계정 전환 시 이전 결과와 오류를 새 계정에 반영하지 않는다. 자동 재시도 및 검증은 하지 않았다.
@@ -32,7 +40,7 @@
 
 - **members/account 구현:** 구성원 조직도·명단·권한 대화상자와 계정 설정의 신원 카드·설정 폼·삭제 대화상자를 분리했다. 화면 상태/긴 제출 핸들러를 hooks로 이동하고 서버 설정·구성원 변경의 대기 상태는 mutation으로 연결했다. management.css와 directory.css를 삭제하고 두 도메인이 공유하는 Tailwind 규칙을 common/ManagementStyles로 이동했다. 프리뷰와 기존 권한 분기는 유지한다. 검증 보류. 나머지 API 응답 스키마·mutation 통일은 후속 데이터 계층 정리가 필요하다.
 
-- **reports 구현:** 목록·주차 비교·상세·주 선택을 분리하고 프리뷰 상태를 usePreviewReports, 샘플 지표를 __fixtures__, 라벨/PDF 처리를 utils로 이동했다. reports.css를 정적 Tailwind 레시피로 이전해 삭제했다. 실제 분석 서비스 미연결 안내 및 프리뷰 저장 동작은 유지했다. 사용자 지시로 검증 보류.
+- **reports 구현:** 목록·주차 비교·상세·주 선택을 분리하고 프리뷰 상태를 usePreviewReports, 샘플 지표를 **fixtures**, 라벨/PDF 처리를 utils로 이동했다. reports.css를 정적 Tailwind 레시피로 이전해 삭제했다. 실제 분석 서비스 미연결 안내 및 프리뷰 저장 동작은 유지했다. 사용자 지시로 검증 보류.
 
 - **4단계 home (구현 반영, 검증 보류)**
   - AppFrame을 셸·사이드바·프로필 메뉴·모바일 메뉴와 상태 훅으로 분해했다. Dashboard는 최근 문서·바로가기·공간 폴더 카드로, CalendarPage는 월 달력·선택일 상세·일정 대화상자로 나눴다.

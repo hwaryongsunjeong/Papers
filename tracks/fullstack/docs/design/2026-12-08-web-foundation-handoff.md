@@ -1,5 +1,7 @@
 # papers_web 기반 공사 인계 문서
 
+> 최신 구현·검증 결과는 [완료 목록](2026-12-08-web-foundation-completion.md)을 따른다. 아래는 작업 중 작성한 인계 이력이다.
+
 > 이 문서만 읽고 다른 에이전트(Codex/GPT 포함)가 공사를 이어받을 수 있도록 쓴다. Claude 세션의 토큰이 떨어지면 팀장 지시에 따라 `/codex`(Orca Codex 워커)로 넘긴다. 마지막 갱신은 문서 끝의 "현재 위치"를 본다.
 
 ## 1. 먼저 읽을 것
@@ -117,7 +119,6 @@ Papers 웹 기반 공사 이어받기. 먼저 tracks/fullstack/docs/design/2026-
 - Board 작업 중 다른 변경으로 나타난 루트 `claude_message.md` 삭제는 Board 커밋에 포함하지 않는다.
 - 다음: §6의 2번 documents
 
-
 ## 10. documents 작업 인계 — 검증 보류 (2026-12-08)
 
 사용자가 "너무 오래 걸리니까 우선 검증 절차는 나중에"라고 지시했다. 이후 documents 작업에는 typecheck/lint/test/format/build/브라우저 비교를 실행하지 않았다. 위의 단계별 자동 검증 지시보다 이 최신 지시가 우선한다. 새로 검증을 요청받기 전에는 자동 재개하지 않는다.
@@ -136,7 +137,6 @@ Papers 웹 기반 공사 이어받기. 먼저 tracks/fullstack/docs/design/2026-
 
 후속 검증 시 유의: 문서 편집 테스트는 mutation 훅 때문에 QueryClientProvider로 감쌌다. 서버 응답 fixture는 새 Zod 스키마가 요구하는 실제 응답 필드를 포함해야 한다. 수동 브라우저 스크립트는 `.docViewPaper` 대신 `[data-document-paper=read]`를 사용한다. 공유 workspace hook의 문서 query key는 `editor-document`를 덧붙여 Board의 축약 응답 캐시와 분리한다.
 
-
 ## 11. editor.css·workspace.css 추가 전환 (검증 보류)
 
 사용자가 남은 두 공유 CSS도 바로 이전하라고 지시했다. §10의 해당 파일 유지 메모는 이 추가 작업으로 대체한다.
@@ -148,7 +148,6 @@ Papers 웹 기반 공사 이어받기. 먼저 tracks/fullstack/docs/design/2026-
   - `Surface`에 전역 CSS 클래스 대신 `data-workspace`와 Tailwind 기본 스타일을 적용했다. 남은 도메인 CSS의 스코프도 이 마커로 연결했다. 사용자 정의 에디터 블록은 `data-editor-block`·`data-tone`·`data-ratio`를 사용한다.
   - BlockNote가 만드는 본문·표·드래그 핸들·사이드 메뉴 규칙만 `tokens.css`에 유지했다. 미사용 이전 부품의 CSS와 소비되지 않는 생성 부품은 제거했다. 기존 우선순위가 필요했던 important 규칙 일부는 유틸리티로 이전했으며 전체 제거를 완료했다고 보지 않는다.
   - 이 기록은 구현 범위이며 화면 동일성 확인 결과가 아니다. 사용자의 검증 보류 지시에 따라 typecheck/lint/test/format/build 및 브라우저 비교를 실행하지 않았다. 반응형 경계, 다른 도메인 CSS와의 우선순위, 편집기 포털·키보드 조작·저장 흐름 검증은 후속 작업이다. 커밋·push하지 않았다.
-
 
 ## 12. home 분해·Tailwind 전환 (검증 보류)
 
@@ -162,7 +161,6 @@ Papers 웹 기반 공사 이어받기. 먼저 tracks/fullstack/docs/design/2026-
   - 사용자의 지시로 typecheck/lint/test/format/build/브라우저 비교는 실행하지 않았다. CSS 우선순위·반응형·포털·GSAP 정리·일정 저장/삭제·로그아웃 및 기존 테스트의 이전 import/선택자는 추후 검증 대상이다. 커밋·push하지 않았다.
 
 현재 작업 트리가 최신 상태다. §9의 다음 작업 및 CSS 개수는 당시 기록이며 이 절과 §10–11로 갱신된다. 기존 사용자 변경과 미추적 AGENTS/apps/web 파일은 계속 보존한다.
-
 
 ## 13. 나머지 도메인 전환·작업별 커밋 (검증 보류)
 
