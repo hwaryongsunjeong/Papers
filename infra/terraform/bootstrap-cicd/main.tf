@@ -1,11 +1,11 @@
 locals {
-  projects           = toset(["plan", "apply", "destroy"])
-  terraform_roots    = ["foundation", "cluster", "platform", "execution-check"]
-  state_bucket_arn   = "arn:aws:s3:::${var.state_bucket_name}"
-  plan_bucket_arn    = "arn:aws:s3:::${var.plan_bucket_name}"
-  state_objects = [for root in local.terraform_roots : "${local.state_bucket_arn}/${root}/terraform.tfstate"]
-  state_locks   = [for root in local.terraform_roots : "${local.state_bucket_arn}/${root}/terraform.tfstate.tflock"]
-  plan_objects  = [for root in local.terraform_roots : "${local.plan_bucket_arn}/${root}/*.tfplan"]
+  projects         = toset(["plan", "apply", "destroy"])
+  terraform_roots  = ["foundation", "cluster", "platform", "execution-check"]
+  state_bucket_arn = "arn:aws:s3:::${var.state_bucket_name}"
+  plan_bucket_arn  = "arn:aws:s3:::${var.plan_bucket_name}"
+  state_objects    = [for root in local.terraform_roots : "${local.state_bucket_arn}/${root}/terraform.tfstate"]
+  state_locks      = [for root in local.terraform_roots : "${local.state_bucket_arn}/${root}/terraform.tfstate.tflock"]
+  plan_objects     = [for root in local.terraform_roots : "${local.plan_bucket_arn}/${root}/*.tfplan"]
 
   project_environment_variables = {
     plan = {
