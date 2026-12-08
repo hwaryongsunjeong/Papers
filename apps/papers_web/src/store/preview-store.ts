@@ -2,18 +2,9 @@
 import { useSyncExternalStore } from 'react';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
+import { persist, type PersistStorage } from 'zustand/middleware';
 
-/**
- * 브라우저 세션 저장소(`pb-*` 키)에 닿는 유일한 모듈 (웹 기반 공사 2단계).
- *
- * 서버가 없는 프리뷰·초안 데이터는 세션 저장소에 남는다. 컴포넌트와 모델은 저장소를 직접
- * 만지지 않고 이 Zustand 스토어를 거친다. 스토어는 키별 원문(JSON 문자열)을 들고 있고,
- * 쓸 때 세션 저장소에 바로 써 넣는다(write-through).
- *
- * persist 미들웨어 대신 직접 쓰는 이유: 기존 키 형식(`pb-ui-*`, `pb-spaces` …)과
- * 저장 실패를 화면에 알리는 동작을 그대로 지키기 위해서다. persist는 상태를 키 하나에
- * 묶어 저장해 기존 세션 데이터·키 스캔(문서 목록)과 맞지 않는다.
- */
+/** Zustand persist adapter preserves legacy per-key storage and atomic failure reporting. */
 type PreviewState = {
   /** 세션 저장소의 `pb-*` 키와 원문. */
   values: Record<string, string>;
@@ -38,10 +29,41 @@ function readAll(): Record<string, string> {
   }
 }
 
-export const previewStore = createStore<PreviewState>(() => ({
-  values: readAll(),
-  saveFailed: false,
-}));
+type PersistedPreview = Pick<PreviewState, 'values'>;
+let persistedValues = readAll();
+let skipPersistence = false;
+const storage: PersistStorage<PersistedPreview> = {
+  getItem: () => ({ state: { values: persistedValues }, version: 0 }),
+  setItem: (_name, value) => {
+    if (skipPersistence) return;
+    const next = value.state.values;
+    const before = persistedValues;
+    const changed = [...new Set([...Object.keys(before), ...Object.keys(next)])]
+      .filter((key) => before[key] !== next[key]);
+    const done: string[] = [];
+    try {
+      for (const key of changed) {
+        if (next[key] === undefined) sessionStorage.removeItem(key);
+        else sessionStorage.setItem(key, next[key]);
+        done.push(key);
+      }
+    } catch (error) {
+      for (const key of done.reverse()) {
+        try {
+          if (before[key] === undefined) sessionStorage.removeItem(key);
+          else sessionStorage.setItem(key, before[key]);
+        } catch { /* Keep the in-memory snapshot and report the failed write. */ }
+      }
+      throw error;
+    }
+    persistedValues = next;
+  },
+  removeItem: () => storage.setItem('preview', { state: { values: {} }, version: 0 }),
+};
+export const previewStore = createStore<PreviewState>()(persist(
+  () => ({ values: persistedValues, saveFailed: false }),
+  { name: 'preview', storage, partialize: ({ values }) => ({ values }) },
+));
 
 /** 원문을 읽는다. 없으면 null. */
 export function readRaw(key: string): string | null {
@@ -63,31 +85,24 @@ export function readJson<T>(key: string, fallback: T): T {
  * 여러 키를 한 번에 쓴다(null은 삭제). 하나라도 실패하면 이미 쓴 키를 되돌리고 false.
  */
 export function writeRawMany(entries: [string, string | null][]): boolean {
-  const before = previewStore.getState().values;
-  const done: string[] = [];
-  try {
-    for (const [key, raw] of entries) {
-      if (raw === null) sessionStorage.removeItem(key);
-      else sessionStorage.setItem(key, raw);
-      done.push(key);
-    }
-  } catch {
-    try {
-      for (const key of done)
-        if (before[key] === undefined) sessionStorage.removeItem(key);
-        else sessionStorage.setItem(key, before[key]);
-    } catch {
-      // 되돌리기도 실패하면 스토어는 이전 값을 유지하고 실패만 알린다.
-    }
-    previewStore.setState({ saveFailed: true });
-    return false;
-  }
-  const values = { ...before };
+  const values = { ...previewStore.getState().values };
   for (const [key, raw] of entries)
     if (raw === null) delete values[key];
     else values[key] = raw;
-  previewStore.setState({ values, saveFailed: false });
-  return true;
+  // Persist before notifying subscribers, so a failed transaction never exposes
+  // optimistic values to another screen. The middleware skips only this replay.
+  let saved = false;
+  try {
+    storage.setItem('preview', { state: { values }, version: 0 });
+    saved = true;
+  } catch { /* Report through the same store as successful writes. */ }
+  skipPersistence = true;
+  try {
+    previewStore.setState(saved ? { values, saveFailed: false } : { saveFailed: true });
+  } finally {
+    skipPersistence = false;
+  }
+  return saved;
 }
 
 export function writeRaw(key: string, raw: string | null): boolean {
