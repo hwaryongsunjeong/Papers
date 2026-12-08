@@ -78,6 +78,7 @@ export function ProfileFields({
   return (
     <div className="flex flex-col gap-7">
       <SpaceAvatarPicker
+        density="compact"
         value={p.avatar}
         onChange={(avatar) => change({ ...p, avatar })}
         title="프로필 이미지 자르기"
@@ -174,6 +175,7 @@ export function SpaceFields({
   return (
     <div className="flex flex-col gap-7">
       <SpaceAvatarPicker
+        density="compact"
         value={s.avatar}
         onChange={(avatar) => change({ ...s, avatar })}
         fallback={

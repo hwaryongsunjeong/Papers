@@ -1,7 +1,6 @@
 'use client';
 import { canManageCompany } from '@/features/company/model/permissions';
 
-import '@/styles/account-settings.css';
 import { spaceTextColor } from '@/features/spaces/model/spaceAppearance';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
@@ -236,7 +235,9 @@ export function ServerSettings({
   const loaded = spaceId ? !!space : !!profile;
   return (
     <section
-      className="serverSettings min-w-0 bg-muted text-foreground"
+      // data-page: 셸 main의 여백을 없애는 home.css 규칙이 찾는다
+      data-page="account-settings"
+      className="min-h-full min-w-0 bg-muted pb-8 text-foreground [&_textarea]:min-h-24 [&_[data-slot=button]]:h-auto [&_[data-slot=button]]:min-h-9 [&_[data-slot=button]]:px-3.5 [&_[data-slot=button]]:py-2 [&_[data-slot=button]]:text-caption [&_[data-slot=button]]:leading-5"
       onClickCapture={(e) => {
         const link =
           e.target instanceof Element ? e.target.closest('a[href]') : null;
@@ -263,7 +264,7 @@ export function ServerSettings({
           Papers · {company?.name ?? '내 계정'}
         </span>
       </header>
-      <div className="serverSettingsContent mx-auto w-full max-w-[1160px] p-5 md:p-8">
+      <div className="mx-auto w-full max-w-[1160px] p-5 max-[680px]:px-4 max-[400px]:px-3 max-[400px]:py-4 md:p-8">
         <div className="mb-7">
           <p className="mb-2 text-xs text-muted-foreground">
             계정과 스페이스 관리
@@ -272,8 +273,8 @@ export function ServerSettings({
             {spaceId ? '스페이스 설정' : '내 프로필'}
           </h1>
         </div>
-        <div className="serverSettingsGrid grid items-start gap-6 lg:grid-cols-[224px_minmax(0,1fr)]">
-          <aside className="serverSettingsSummary min-w-0 rounded-2xl border border-border bg-background p-5">
+        <div className="grid items-start gap-6 max-[680px]:gap-4 lg:grid-cols-[224px_minmax(0,1fr)]">
+          <aside className="min-w-0 rounded-2xl border border-border bg-background p-5 max-[680px]:p-4">
             <div className="flex items-center gap-4 lg:block">
               <div
                 className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-primary text-2xl font-bold text-white lg:mb-5"
@@ -351,7 +352,7 @@ export function ServerSettings({
               </nav>
             </div>
           </aside>
-          <section className="serverSettingsPanel min-w-0 rounded-2xl border border-border bg-background p-5 md:p-7">
+          <section className="min-w-0 rounded-2xl border border-border bg-background p-5 max-[680px]:p-4 md:p-7">
             {!loaded ? (
               <div className="space-y-4 py-8">
                 {error ? (

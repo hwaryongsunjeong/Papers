@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ImagePlus, ZoomIn, ZoomOut } from 'lucide-react';
-import '@/styles/space-appearance.css';
+import { cva } from 'class-variance-authority';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -10,6 +10,33 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
+
+// compact: 계정 설정처럼 폼이 좁은 화면에서 쓰는 작은 판
+const upload = cva(
+  'flex items-center border border-[#e8e5e7] bg-[linear-gradient(120deg,#faf7f8,#fff)] max-[400px]:flex-col',
+  {
+    variants: {
+      density: {
+        default:
+          'gap-5 rounded-[18px] p-5 max-[500px]:items-start max-[500px]:gap-3.5 max-[500px]:p-4 max-[400px]:items-stretch max-[400px]:p-3.5',
+        compact: 'gap-4 rounded-xl p-4 max-[680px]:items-start',
+      },
+    },
+  },
+);
+const thumbnail = cva(
+  'grid flex-none place-items-center overflow-hidden border-4 border-white bg-[#ede7eb] text-[#61515a] shadow-[0_4px_12px_#30202b0a] outline outline-[#e6e1e4]',
+  {
+    variants: {
+      density: {
+        default:
+          'size-22 rounded-[22px] max-[500px]:size-16 max-[500px]:rounded-[18px]',
+        compact: 'size-[68px] rounded-[18px] max-[680px]:size-13',
+      },
+    },
+  },
+);
 export function SpaceAvatarPicker({
   value,
   onChange,
@@ -17,7 +44,9 @@ export function SpaceAvatarPicker({
   title = '스페이스 이미지 자르기',
   label = '스페이스 이미지',
   description = '팀을 표현하는 이미지를 골라보세요.',
+  density = 'default',
 }: {
+  density?: 'default' | 'compact';
   value: string;
   fallback?: ReactNode;
   title?: string;
@@ -78,9 +107,10 @@ export function SpaceAvatarPicker({
     draw(img, z, { x, y });
   }
   return (
+    // spaceAvatarPicker: management.css·motion.css·페이지 안내(usePageGuide)가 찾는 이름
     <div className="spaceAvatarPicker">
-      <div className="spaceAvatarUpload">
-        <div className="spaceAvatarThumbnail">
+      <div className={upload({ density })}>
+        <div className={thumbnail({ density })}>
           {value ? (
             <Image
               unoptimized
@@ -94,11 +124,13 @@ export function SpaceAvatarPicker({
             fallback || <ImagePlus className="text-muted-foreground" />
           )}
         </div>
-        <div className="spaceAvatarDetails">
-          <strong>{label}</strong>
-          <p>{description}</p>
-          <div className="spaceAvatarActions">
-            <label className="spaceAvatarUploadButton">
+        <div className="min-w-0 flex-1 max-[400px]:w-full">
+          <strong className="block text-[14px] text-[#27272a]">{label}</strong>
+          <p className="mt-[5px] text-caption leading-[1.6] text-muted-foreground">
+            {description}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <label className="inline-flex min-h-[34px] cursor-pointer items-center justify-center rounded-lg border border-[#d9cbd0] bg-white px-3 py-1.5 text-caption font-semibold text-primary focus-within:outline-2 focus-within:outline-offset-3 focus-within:outline-primary">
               {value ? '이미지 변경' : '이미지 업로드'}
               <input
                 className="sr-only"
@@ -141,7 +173,14 @@ export function SpaceAvatarPicker({
               </Button>
             )}
           </div>
-          <small>PNG, JPG, WebP · 최대 10MB · 업로드 후 자르기</small>
+          <small
+            className={cn(
+              'mt-2 block leading-[1.6] text-muted-foreground',
+              density === 'compact' ? 'text-[11px]' : 'text-[10px]',
+            )}
+          >
+            PNG, JPG, WebP · 최대 10MB · 업로드 후 자르기
+          </small>
         </div>
       </div>
       {error && <p role="alert">{error}</p>}

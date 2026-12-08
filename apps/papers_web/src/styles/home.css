@@ -1493,3 +1493,15 @@ a[href],
     animation: none;
   }
 }
+
+/* 계정 설정은 셸의 스크롤 영역을 그대로 쓰고, 폼 높이만큼 늘어난다.
+   (account-settings.css에서 옮김 — home.css를 Tailwind로 옮길 때 함께 정리한다) */
+.pb-home-styles-main:has(> [data-page='account-settings']) {
+  display: block;
+  padding: 0;
+}
+@media (max-width: 680px) {
+  .pb-home-styles-main:has(> [data-page='account-settings']) > .menuToggle {
+    margin: 16px 16px 0;
+  }
+}
