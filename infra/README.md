@@ -1,6 +1,6 @@
 # 인프라
 
-Papers는 AWS 도쿄(`ap-northeast-1`)에서 운영한다. Terraform·CodeBuild가 AWS 기반과 EKS를 관리하고, GitHub Actions가 이미지를 ECR에 게시하며 Argo CD가 `main`의 선언을 배포한다. 외부 요청 경로는 CloudFront VPC origin → 사설 NLB → Istio Ingress Gateway다. Argo CD·Grafana도 이 경로로 공개하고 각 제품의 사용자 이름·비밀번호 로그인을 사용한다. 워크로드 간 통신은 Istio Ambient mTLS로 보호한다. [v8 인프라 아키텍처](../tracks/infra/docs/architecture-v8.md) · [SPEC](../docs/SPEC.md)
+Papers는 AWS 도쿄(`ap-northeast-1`)에서 운영한다. Terraform·CodeBuild가 AWS 기반과 EKS를 관리하고, GitHub Actions가 이미지를 ECR에 게시하며 Argo CD가 `main`의 선언을 배포한다. 외부 요청 경로는 CloudFront VPC origin → 사설 NLB → Istio Ingress Gateway다. Argo CD·Grafana도 이 경로로 공개하고 각 제품의 사용자 이름·비밀번호 로그인을 사용한다. 워크로드 간 통신은 Istio Ambient mTLS로 보호한다. GPU Spot 노드는 Karpenter로 관리하고 KEDA는 필요한 워크로드에 선택적으로 적용한다. [v8 인프라 아키텍처](../tracks/infra/docs/architecture-v8.md) · [SPEC](../docs/SPEC.md)
 
 Kubernetes 네임스페이스는 `argocd`, `velero`, `kube-system`, `istio-system`, `external-secrets`, `papers`, `lms`, `omoki`, `ailab`, `observability`로 구성한다. 상세 워크로드 배치는 [인프라 아키텍처](../tracks/infra/docs/architecture-v8.md#kubernetes-네임스페이스)를 따른다.
 
