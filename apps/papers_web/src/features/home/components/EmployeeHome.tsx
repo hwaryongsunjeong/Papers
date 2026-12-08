@@ -1,45 +1,84 @@
 'use client';
 import Link from 'next/link';
-import { Tile, HomeDocumentList } from './EmployeeHomeParts';
 import { useRef, useState } from 'react';
 import {
   ArrowUpRight,
-  FileText,
   Search,
-  ArrowRight,
-  Plus,
-  Sparkles,
+  CheckCheck,
   MessageSquare,
-  Clock3,
+  LayoutGrid,
+  Blocks,
+  FlaskConical,
+  ChartNoAxesCombined,
+  CircleAlert,
+  FilePenLine,
+  ScanEye,
+  FileCheck2,
+  Undo2,
 } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { Tile, HomeDocumentList } from './EmployeeHomeParts';
+import { HomeMiniCalendar } from './HomeMiniCalendar';
 import { useDepartmentDocuments } from '@/features/department/hooks/useDepartmentDocuments';
 import { useStored } from '@/features/workspace/hooks/useStored';
 import { useEnter } from '@/lib/motion/use-enter';
-import { educationTemplates } from '@/features/catalog/utils/educationSeed';
-import type { DepartmentDocument } from '@/features/department/schemas/board';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui';
 
+const stages = [
+  {
+    name: '작성',
+    label: '작성 중인 문서',
+    icon: FilePenLine,
+    color: '#7a1f2e',
+    background: '#f6e7ea',
+  },
+  {
+    name: '검토',
+    label: '검토를 기다려요',
+    icon: ScanEye,
+    color: '#5273a4',
+    background: '#edf2fa',
+  },
+  {
+    name: '반려',
+    label: '수정이 필요해요',
+    icon: Undo2,
+    color: '#b67a36',
+    background: '#fcf3e5',
+  },
+  {
+    name: '확정',
+    label: '확정된 문서',
+    icon: FileCheck2,
+    color: '#48836d',
+    background: '#edf6f1',
+  },
+];
 export function EmployeeHome() {
   const { documents, identity } = useDepartmentDocuments();
-  const department = identity.department ?? 'service';
-  const name = identity.role === 'LEAD' ? '김민서' : '이서준';
-  const base = `/departments/${department}`;
+  const department = identity.department ?? 'service',
+    name = identity.role === 'LEAD' ? '김민서' : '이서준',
+    base = `/departments/${department}`;
   const docs = documents
     .filter((d) => d.department === department)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const own = docs.filter((d) => d.author === name);
   const [stars, setStars] = useStored<string[]>('employee-home-stars', []);
-  const [query, setQuery] = useState('');
-  const container = useRef<HTMLDivElement>(null);
-  useEnter(container, { y: 12, duration: 0.45 });
-  const rows = (items: DepartmentDocument[], empty: string) => (
-    <HomeDocumentList
-      items={items}
-      empty={empty}
-      stars={stars}
-      setStars={setStars}
-    />
-  );
+  const [tab, setTab] = useState('최근 문서');
+  const root = useRef<HTMLDivElement>(null);
+  useEnter(root, { y: 8, duration: 0.4 });
+  const shown =
+    tab === '즐겨찾기'
+      ? docs.filter((d) => stars.includes(d.id))
+      : tab === '검토 대기'
+        ? docs.filter((d) => d.status === '검토')
+        : docs;
+  const attention = docs
+    .filter(
+      (d) =>
+        (d.status === '반려' && d.author === name) ||
+        (identity.role === 'LEAD' && d.status === '검토'),
+    )
+    .slice(0, 2);
   const conversations = docs
     .flatMap((d) =>
       (d.comments ?? [])
@@ -49,249 +88,214 @@ export function EmployeeHome() {
         )
         .map((c) => ({ d, c })),
     )
-    .slice(-3)
+    .slice(-2)
     .reverse();
+  const tools = [
+    {
+      title: '템플릿',
+      description: '우리 팀의 문서 양식',
+      href: `${base}/documents/templates`,
+      icon: LayoutGrid,
+    },
+    {
+      title: '블록',
+      description: '자주 쓰는 문서 구성',
+      href: `${base}/documents/blocks`,
+      icon: Blocks,
+    },
+    {
+      title: department === 'lab' ? 'AI LAB' : '학습 로그',
+      description:
+        department === 'lab' ? '바둑이 후보 모델 비교' : '학습 기록과 보고서',
+      href: department === 'lab' ? '/ai-lab' : '/dashboard/learning',
+      icon: department === 'lab' ? FlaskConical : ChartNoAxesCombined,
+    },
+  ];
   return (
     <div
-      ref={container}
-      className="mx-auto w-full max-w-[1600px] space-y-7 pb-6"
+      ref={root}
       data-workspace
-      data-view="직원 홈"
       data-employee-home
+      data-view="직원 홈"
+      className="flex w-full min-w-0 flex-col gap-3"
     >
-      <header className="flex flex-wrap items-end justify-between gap-4 pt-3">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-[.18em] text-muted-foreground">
-            YOUR DAILY POST
+          <p className="mb-1 text-[10px] font-medium tracking-[.12em] text-muted-foreground">
+            {department === 'service' ? 'SERVICE TEAM' : 'LAB TEAM'} / OVERVIEW
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight">
-            좋은 하루예요, {name}님
+          <h1 className="m-0 text-[25px] leading-tight font-semibold tracking-tight">
+            좋은 하루예요, {name}님<span className="ml-2 text-primary">.</span>
           </h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            오늘의 문서와 대화, 필요한 일부터 차근차근.
-          </p>
         </div>
-        <Link
-          href={`${base}/documents/templates`}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-medium text-white"
+        <form
+          action="/search"
+          className="flex h-9 w-full items-center gap-2 rounded-lg border border-border px-3 sm:w-60"
         >
-          <Plus size={16} />
-          문서 작성
-        </Link>
+          <Search size={14} className="shrink-0 text-muted-foreground" />
+          <input
+            name="q"
+            aria-label="홈 문서 검색"
+            placeholder="필요한 문서를 찾아보세요"
+            className="w-full min-w-0 border-0 bg-transparent text-[11px] outline-none"
+          />
+          <button
+            aria-label="문서 검색"
+            className="grid size-6 shrink-0 place-items-center border-0 bg-muted p-0 text-muted-foreground"
+          >
+            <ArrowUpRight size={13} />
+          </button>
+        </form>
       </header>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
-        <section className="relative overflow-hidden rounded-2xl bg-[#242936] p-7 text-white md:col-span-2 xl:col-span-8">
-          <div className="relative z-10">
-            <div className="flex items-center justify-between">
-              <span className="text-xs tracking-widest text-white/60">
-                MY WORKSPACE
-              </span>
-              <Link
-                href={`${base}/board`}
-                className="flex items-center gap-1 text-xs text-white/70"
-              >
-                {department === 'service' ? '서비스팀' : 'LAB팀'} 칸반{' '}
-                <ArrowUpRight size={15} />
-              </Link>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {stages.map(({ name: stage, label, icon: Icon, color, background }) => (
+          <Link
+            href={`${base}/board`}
+            key={stage}
+            className="relative flex min-w-0 items-center justify-between gap-3 overflow-hidden rounded-xl border border-border/80 p-4 text-foreground transition-colors hover:bg-muted/40"
+          >
+            <div>
+              <span className="text-[11px] text-muted-foreground">{label}</span>
+              <div className="mt-1 flex items-baseline gap-1.5">
+                <strong className="text-[28px] leading-none font-semibold tracking-tight">
+                  {own
+                    .filter((d) => d.status === stage)
+                    .length.toString()
+                    .padStart(2, '0')}
+                </strong>
+                <span className="text-[10px] text-muted-foreground">건</span>
+              </div>
             </div>
-            <h2 className="mt-5 text-2xl font-medium">
-              오늘도 한 장씩, 앞으로.
-            </h2>
-            <p className="mt-2 text-sm text-white/60">
-              내 문서의 흐름을 한눈에 살펴보세요.
-            </p>
-            <div className="mt-8 grid grid-cols-4 gap-3">
-              {['작성', '검토', '반려', '확정'].map((stage, i) => (
-                <Link
-                  href={`${base}/board`}
-                  key={stage}
-                  className="border-l border-white/20 pl-4 text-white"
+            <span
+              style={{ color, background }}
+              className="grid size-9 shrink-0 place-items-center rounded-xl"
+            >
+              <Icon size={17} strokeWidth={1.6} />
+            </span>
+            <span
+              className="absolute inset-x-4 bottom-0 h-0.5 rounded-full opacity-55"
+              style={{ background: color }}
+            />
+          </Link>
+        ))}
+      </div>
+      <div className="grid items-stretch gap-3 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <section className="min-w-0 rounded-xl border border-border/80 p-4">
+          <header className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="m-0 text-[14px] font-semibold">문서 보관함</h2>
+            <Link
+              href={`${base}/board`}
+              className="flex items-center gap-1 text-[10px] text-muted-foreground"
+            >
+              칸반으로 이동 <ArrowUpRight size={13} />
+            </Link>
+          </header>
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList className="mb-1 h-8 bg-muted/70 p-0.5">
+              {['최근 문서', '즐겨찾기', '검토 대기'].map((item) => (
+                <TabsTrigger
+                  key={item}
+                  value={item}
+                  className="px-3 text-[12px]"
                 >
-                  <span className="text-xs text-white/60">{stage}</span>
-                  <strong
-                    className={`mt-2 block text-3xl font-medium ${i === 2 ? 'text-orange-200' : ''}`}
-                  >
-                    {own.filter((d) => d.status === stage).length}
-                    <span className="ml-1 text-xs font-normal text-white/40">
-                      건
+                  {item}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <HomeDocumentList
+            items={shown}
+            empty="아직 이곳에 모인 문서가 없어요."
+            stars={stars}
+            setStars={setStars}
+          />
+          <footer className="mt-2 flex items-center justify-between border-t border-border/60 pt-3 text-[10px] text-muted-foreground">
+            <span>
+              {tab} {shown.length}개
+            </span>
+            <span>최근 수정 순</span>
+          </footer>
+        </section>
+        <HomeMiniCalendar />
+      </div>
+      <div className="grid gap-3 md:grid-cols-3">
+        <Tile title="지금 확인할 일" href={`${base}/board`}>
+          {attention.length ? (
+            <div className="space-y-2">
+              {attention.map((d) => (
+                <Link
+                  href={`/documents/${d.id}`}
+                  key={d.id}
+                  className="flex items-start gap-2 rounded-lg bg-orange-50/70 p-2.5 text-foreground"
+                >
+                  <CircleAlert
+                    size={14}
+                    className="mt-0.5 shrink-0 text-orange-600"
+                  />
+                  <div className="min-w-0">
+                    <span className="block truncate text-[11px] font-medium">
+                      {d.title}
                     </span>
-                  </strong>
+                    <span className="mt-1 line-clamp-1 block text-[10px] text-muted-foreground">
+                      {d.reason || '검토를 기다리고 있어요.'}
+                    </span>
+                  </div>
                 </Link>
               ))}
             </div>
-          </div>
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-14 -top-20 size-72 rounded-full border-[35px] border-white/[.025]"
-          />
-        </section>
-        <Tile
-          title="수정이 필요한 문서"
-          subtitle="반려 사유를 확인하고 다시 시작해요"
-          className="bg-orange-50/50! xl:col-span-4"
-          href={`${base}/board`}
-        >
-          {own.filter((d) => d.status === '반려').length ? (
-            own
-              .filter((d) => d.status === '반려')
-              .slice(0, 2)
-              .map((d) => (
-                <Link
-                  key={d.id}
-                  href={`/documents/${d.id}`}
-                  className="mb-3 block rounded-xl bg-white/80 p-4 text-foreground"
-                >
-                  <strong className="text-sm">{d.title}</strong>
-                  <p className="mt-2 line-clamp-2 text-xs leading-5 text-orange-800">
-                    {d.reason}
-                  </p>
-                </Link>
-              ))
           ) : (
-            <div className="py-7">
-              <Sparkles size={25} className="mb-4 text-orange-400" />
-              <p className="text-sm">수정 요청이 없어요.</p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                차분히 다음 문서를 준비해 보세요.
-              </p>
+            <div className="flex items-center gap-3 py-3 text-[11px] text-muted-foreground">
+              <CheckCheck size={22} className="text-emerald-600" />
+              급한 요청을 모두 확인했어요.
             </div>
           )}
         </Tile>
-        <Tile
-          title="이어서 작성하기"
-          subtitle="최근 편집한 내 문서"
-          className="xl:col-span-7"
-          href={`${base}/board`}
-        >
-          {rows(
-            own.filter((d) => ['작성', '반려'].includes(d.status)),
-            '아직 작성 중인 문서가 없어요.',
-          )}
-        </Tile>
-        <Tile
-          title="새 코멘트 · 답글"
-          subtitle="내 문서와 참여한 대화의 최근 소식"
-          className="xl:col-span-5"
-        >
+        <Tile title="최근 대화">
           {conversations.length ? (
             conversations.map(({ d, c }) => (
               <Link
                 href={`/documents/${d.id}#comment-${c.id}`}
                 key={c.id}
-                className="mb-4 flex gap-3 text-foreground"
+                className="mb-2 flex items-start gap-2 text-foreground"
               >
                 <MessageSquare
-                  size={17}
-                  className="mt-1 shrink-0 text-slate-400"
+                  size={14}
+                  className="mt-1 shrink-0 text-muted-foreground"
                 />
                 <div className="min-w-0">
-                  <p className="truncate text-sm">{c.text}</p>
-                  <p className="mt-1 truncate text-xs text-muted-foreground">
+                  <span className="block truncate text-[11px]">{c.text}</span>
+                  <span className="mt-1 block truncate text-[10px] text-muted-foreground">
                     {c.author} · {d.title}
-                  </p>
+                  </span>
                 </div>
               </Link>
             ))
           ) : (
-            <p className="py-6 text-sm text-muted-foreground">
-              새로운 대화가 생기면 여기서 이어가세요.
+            <p className="py-3 text-[11px] text-muted-foreground">
+              새 코멘트와 답글이 여기에 도착해요.
             </p>
           )}
         </Tile>
-        <Tile
-          title="검토 진행 상황"
-          className="xl:col-span-4"
-          href={`${base}/board`}
-        >
-          {rows(
-            own.filter((d) => d.status === '검토'),
-            '검토를 기다리는 문서가 없어요.',
-          )}
-        </Tile>
-        <Tile
-          title="최근 확정 문서"
-          className="xl:col-span-4"
-          href={`${base}/board`}
-        >
-          {rows(
-            docs.filter((d) => d.status === '확정'),
-            '확정된 문서가 아직 없어요.',
-          )}
-        </Tile>
-        <Tile
-          title="즐겨찾는 문서"
-          subtitle="문서 옆 별을 눌러 모아두세요"
-          className="xl:col-span-4"
-        >
-          {rows(
-            docs.filter((d) => stars.includes(d.id)),
-            '자주 찾는 문서를 여기에 모아보세요.',
-          )}
-        </Tile>
-        <Tile
-          title="자주 쓰는 양식"
-          className="xl:col-span-5"
-          href={`${base}/documents/templates`}
-        >
-          <div className="grid grid-cols-2 gap-2">
-            {educationTemplates
-              .filter((t) => t.scope === '공통')
-              .slice(0, 4)
-              .map((t) => (
-                <Link
-                  key={t.id}
-                  href={`${base}/documents/templates?template=${t.id}`}
-                  className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs text-foreground hover:bg-slate-100"
-                >
-                  <FileText size={15} className="shrink-0 text-slate-400" />
-                  {t.name}
-                </Link>
-              ))}
+        <Tile title="우리 팀 작업실">
+          <div className="space-y-1.5">
+            {tools.map(({ title, description, href, icon: Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                className="flex items-center gap-2.5 rounded-lg px-1 py-1 text-foreground hover:bg-muted"
+              >
+                <Icon size={15} className="shrink-0 text-muted-foreground" />
+                <strong className="text-[11px] font-medium">{title}</strong>
+                <span className="ml-auto hidden text-[10px] text-muted-foreground min-[1500px]:inline">
+                  {description}
+                </span>
+                <ArrowUpRight
+                  size={12}
+                  className="ml-auto shrink-0 text-muted-foreground min-[1500px]:ml-0"
+                />
+              </Link>
+            ))}
           </div>
-        </Tile>
-        <Tile
-          title={
-            department === 'service'
-              ? '학습 로그 · 보고서'
-              : 'AI LAB · 평가 결과'
-          }
-          subtitle="우리 부서의 전용 작업 공간"
-          className="xl:col-span-3"
-        >
-          <Clock3 size={24} className="mb-4 text-teal-600" />
-          <p className="text-sm leading-6 text-muted-foreground">
-            {department === 'service'
-              ? '학습 기록을 살펴보고 보고서를 준비하세요.'
-              : '같은 질문으로 후보 모델을 비교해 보세요.'}
-          </p>
-          <Link
-            href={department === 'service' ? '/dashboard/learning' : '/ai-lab'}
-            className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-foreground"
-          >
-            작업 공간 열기 <ArrowRight size={15} />
-          </Link>
-        </Tile>
-        <Tile
-          title="오목이에게 문서 찾기"
-          subtitle="내가 볼 수 있는 문서 안에서 찾아요"
-          className="bg-slate-50! xl:col-span-4"
-        >
-          <form action="/search" className="space-y-4">
-            <label className="flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-3">
-              <Search size={16} className="text-muted-foreground" />
-              <input
-                name="q"
-                aria-label="문서 검색"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="어떤 문서를 찾고 있나요?"
-                className="w-full min-w-0 border-0 bg-transparent text-sm outline-none"
-              />
-            </label>
-            <Button type="submit" variant="outline" className="w-full">
-              문서 검색 <ArrowUpRight size={15} />
-            </Button>
-          </form>
         </Tile>
       </div>
     </div>
