@@ -1,4 +1,8 @@
 'use client';
+import { companyClassNames } from "@/features/company/components/companyStyles";
+
+import { Motion } from '@/components/common/Motion';
+
 import { readJson, writeJson } from '@/store/preview-store';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -19,7 +23,6 @@ import {
 } from '../api/invitations';
 import { InvitationLetter } from './InvitationLetter';
 import { openLetter } from '../utils/openLetter';
-import '@/styles/invitation.css';
 
 // The letter flies in once per tab; afterwards the home alarm reopens it.
 const seenKey = (userId: string) => 'pb-invitation-seen:' + userId;
@@ -104,7 +107,7 @@ export function InvitationInbox({
   return (
     <>
       {query.isError && !invitations.length && (
-        <div className="inviteAlarm" role="alert">
+        <div className={companyClassNames("inviteAlarm")} role="alert">
           <span>받은 초대를 확인하지 못했어요.</span>
           <Button variant="outline" onClick={() => void query.refetch()}>
             다시 확인
@@ -112,7 +115,7 @@ export function InvitationInbox({
         </div>
       )}
       {withdrawn && (
-        <div className="inviteAlarm" role="alert">
+        <div className={companyClassNames("inviteAlarm")} role="alert">
           <span>취소되었거나 만료된 초대예요.</span>
           <Button variant="outline" onClick={() => setPicked(null)}>
             확인
@@ -120,10 +123,10 @@ export function InvitationInbox({
         </div>
       )}
       {invitations.map((invite) => (
-        <div className="inviteAlarm" key={invite.id}>
-          <span className="inviteAlarmIcon" aria-hidden>
+        <div className={companyClassNames("inviteAlarm")} key={invite.id}>
+          <Motion preset="ring"><span className={companyClassNames("inviteAlarmIcon")} aria-hidden>
             <Mail size={20} />
-          </span>
+          </span></Motion>
           <p>
             <b>초대장이 도착했어요</b>
             <small>{invite.company} 관리자 초대</small>
@@ -144,12 +147,12 @@ export function InvitationInbox({
           <DialogContent
             showCloseButton={false}
             onPointerDownOutside={(event) => event.preventDefault()}
-            className="inviteDialog"
+            className={companyClassNames("inviteDialog")}
           >
-            <DialogTitle className="sr-only">
+            <DialogTitle className={companyClassNames("sr-only")}>
               {open.company} 관리자 초대장
             </DialogTitle>
-            <DialogDescription className="sr-only">
+            <DialogDescription className={companyClassNames("sr-only")}>
               초대를 수락하면 회사의 관리자로 합류합니다.
             </DialogDescription>
             <InvitationLetter
