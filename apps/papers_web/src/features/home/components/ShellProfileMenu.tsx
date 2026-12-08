@@ -50,8 +50,7 @@ export function ShellProfileMenu(model: AppFrameState) {
       >
         {[
           ['프로필', '/me'],
-          ['계정 설정', '/me'],
-          ['계정 전환', '/login'],
+          ['계정 설정', '/account/settings'],
         ].map(([label, href]) => (
           <DropdownMenuItem
             key={label}

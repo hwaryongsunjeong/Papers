@@ -97,9 +97,13 @@ export function useAppFrame({
     (product ? product.preferences.compact : preferredCompact) ?? narrow;
   const [opened, setOpened] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [savedProfile] = useStored(
+    `v8-profile-${identity.role}-${identity.department}`,
+    { name: '', email: '' },
+  );
   const profile = product?.account.user ?? {
-    name: roleName[identity.role],
-    email: `${previewEmail[identity.role]}@example.com`,
+    name: savedProfile.name || roleName[identity.role],
+    email: savedProfile.email || `${previewEmail[identity.role]}@example.com`,
   };
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
