@@ -1,4 +1,5 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import { api } from './client';
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -115,4 +116,39 @@ it('AbortSignal.any가 없는 브라우저에서도 요청과 취소를 처리�
   } finally {
     if (original) Object.defineProperty(AbortSignal, 'any', original);
   }
+});
+
+describe('schema 검증 (웹 기반 공사 1단계)', () => {
+  const account = z.object({ csrfToken: z.string(), user: z.null() });
+  it('스키마에 맞는 응답은 검증된 값으로 돌려준다', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json({ csrfToken: 'c', user: null, extra: 1 }),
+        ),
+    );
+    await expect(
+      api('identity', '/auth/me', { schema: account }),
+    ).resolves.toEqual({ csrfToken: 'c', user: null });
+  });
+  it('스키마와 다른 응답은 INVALID_RESPONSE로 거부한다', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ csrfToken: 3 })),
+    );
+    await expect(
+      api('identity', '/auth/me', { schema: account }),
+    ).rejects.toMatchObject({ code: 'INVALID_RESPONSE', status: 200 });
+  });
+  it('스키마가 없으면 기존처럼 동작한다', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ anything: true })),
+    );
+    await expect(api('identity', '/auth/me')).resolves.toEqual({
+      anything: true,
+    });
+  });
 });

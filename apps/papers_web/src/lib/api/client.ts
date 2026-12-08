@@ -6,6 +6,7 @@ export type {
   CatalogItem,
   Member,
 } from './types';
+import type { ZodType } from 'zod';
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -27,11 +28,16 @@ export type RequestOptions = {
   signal?: AbortSignal;
   timeoutMs?: number;
 };
+/**
+ * 응답 스키마. 주면 응답을 safeParse로 검증하고, 맞지 않으면 INVALID_RESPONSE를 던진다.
+ * 새 코드는 스키마를 넘겨 `as T` 단언 없이 타입을 얻는다. 스키마 없는 기존 호출은 그대로 동작한다.
+ */
+export type ApiOptions<T> = RequestOptions & { schema?: ZodType<T> };
 /** Transport only: no retries or persistent cache, especially for mutations. */
 export async function api<T>(
   service: Service,
   path: string,
-  options: RequestOptions = {},
+  options: ApiOptions<T> = {},
 ): Promise<T> {
   const method = (options.method ?? 'GET').toUpperCase();
   if (!path.startsWith('/') || path.startsWith('//') || path.includes('://'))
@@ -101,6 +107,17 @@ export async function api<T>(
         'INVALID_RESPONSE',
         '서버 응답이 비어 있습니다.',
       );
+    if (options.schema) {
+      const parsed = options.schema.safeParse(data);
+      if (!parsed.success)
+        throw new ApiError(
+          response.status,
+          'INVALID_RESPONSE',
+          '서버 응답 형식이 올바르지 않습니다. 다시 시도해 주세요.',
+        );
+      return parsed.data;
+    }
+    // 스키마 없는 기존 호출만 이 단언을 쓴다. 새 코드는 schema를 넘긴다.
     return data as T;
   } catch (error) {
     if (options.signal?.aborted)
