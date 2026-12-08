@@ -79,6 +79,7 @@ export function GalleryCard({
         <WorkspaceCard>
           <button
             data-library-id={id ?? name}
+            style={{ height: '100%', minHeight: 260, borderRadius: 12 }}
             className={marketingClassNames(catalogClassNames('card'))}
             onClick={choose}
             aria-pressed={selected}

@@ -1,7 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { DocumentLibrary } from '@/features/catalog/components/DocumentLibrary';
+import { Library } from '@/features/catalog/components/Library';
 import { useDepartmentDocuments } from '../hooks/useDepartmentDocuments';
 export function DepartmentLibrary({
   department,
@@ -22,7 +22,7 @@ export function DepartmentLibrary({
       </p>
     );
   return (
-    <DocumentLibrary
+    <Library
       space={department}
       base={`/departments/${department}/documents`}
       kind={kind}

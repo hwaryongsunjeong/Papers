@@ -119,7 +119,8 @@ export function Library(
                       nameOf(previewId),
                       template
                         ? libraryContent(previewId, custom)
-                        : documentContent(blockContent(previewId)),
+                        : (customTemplate(custom, previewId) ??
+                            documentContent(blockContent(previewId))),
                       template ? previewId : undefined,
                     )
                 : undefined

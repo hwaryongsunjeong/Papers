@@ -184,6 +184,10 @@ export function LibraryCollection(model: LibraryState) {
             <WorkspaceBlocks>
               <div
                 ref={gallery}
+                style={{
+                  gridTemplateColumns:
+                    'repeat(auto-fill, minmax(min(100%, 200px), 1fr))',
+                }}
                 className={catalogClassNames(
                   template ? 'gallery templates' : 'gallery blocks',
                 )}
