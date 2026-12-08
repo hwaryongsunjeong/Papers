@@ -4,6 +4,8 @@
 
 ## 2026-12-08 papers_web 기반 공사 (`refactor/fullstack/web-foundation`, 진행 중)
 
+- **search 구현:** 검색 상태 훅·결과 화면·알림 화면·하이라이트·프리뷰 fixture를 분리하고 discovery.css를 삭제했다. 키보드 탐색과 서버/프리뷰 분기는 유지했다. 검증 보류.
+
 - **catalog/editor/spaces 정리:** library.css 삭제, 라이브러리 저장·삭제를 API/Zod/mutation으로 이동. 공용 FavoriteStar의 GSAP 효과로 갤러리·미리보기 즐겨찾기를 통합했다. catalog/editor/spaces model은 hooks/utils/__fixtures__로 이동했다. 편집기 속성·라이브러리 탐색·사람 선택, 공간 생성 폼 분리를 유지하며 관련 import를 갱신했다. 검증 보류.
 
 - **members/account 구현:** 구성원 조직도·명단·권한 대화상자와 계정 설정의 신원 카드·설정 폼·삭제 대화상자를 분리했다. 화면 상태/긴 제출 핸들러를 hooks로 이동하고 서버 설정·구성원 변경의 대기 상태는 mutation으로 연결했다. management.css와 directory.css를 삭제하고 두 도메인이 공유하는 Tailwind 규칙을 common/ManagementStyles로 이동했다. 프리뷰와 기존 권한 분기는 유지한다. 검증 보류. 나머지 API 응답 스키마·mutation 통일은 후속 데이터 계층 정리가 필요하다.
