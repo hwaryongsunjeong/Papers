@@ -164,6 +164,22 @@ export function ServerComments({ state }: { state: ConnectedState }) {
         )}
         <textarea
           ref={commentInput}
+          onKeyDown={(event) => {
+            if (
+              event.key === 'Enter' &&
+              (event.metaKey || event.ctrlKey) &&
+              !event.nativeEvent.isComposing
+            ) {
+              event.preventDefault();
+              if (
+                !busy &&
+                !uncertain &&
+                commentBody.trim() &&
+                !(doc.authorId === account.user?.id && !replyTo)
+              )
+                event.currentTarget.form?.requestSubmit();
+            }
+          }}
           readOnly={
             !!uncertain || (doc.authorId === account.user.id && !replyTo)
           }
@@ -176,15 +192,20 @@ export function ServerComments({ state }: { state: ConnectedState }) {
           aria-label="코멘트"
           className={inputClass}
         />
-        <Button
-          disabled={
-            busy ||
-            !!uncertain ||
-            (doc.authorId === account.user.id && !replyTo)
-          }
-        >
-          {replyTo ? '답글 등록' : '코멘트 등록'}
-        </Button>
+        <div className="flex items-center justify-end gap-3">
+          <span className="text-xs text-muted-foreground">
+            ⌘ / Ctrl + Enter로 등록
+          </span>
+          <Button
+            disabled={
+              busy ||
+              !!uncertain ||
+              (doc.authorId === account.user.id && !replyTo)
+            }
+          >
+            {replyTo ? '답글 등록' : '코멘트 등록'}
+          </Button>
+        </div>
         {commentBody && (
           <div className="flex flex-wrap gap-2">
             <Button

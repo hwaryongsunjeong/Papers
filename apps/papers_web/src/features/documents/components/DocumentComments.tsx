@@ -114,6 +114,17 @@ export function DocumentComments(
               </label>
               <textarea
                 id="document-comment"
+                onKeyDown={(event) => {
+                  if (
+                    event.key === 'Enter' &&
+                    (event.metaKey || event.ctrlKey) &&
+                    !event.nativeEvent.isComposing
+                  ) {
+                    event.preventDefault();
+                    if (text.trim() && (selected ? canReply : canComment))
+                      event.currentTarget.form?.requestSubmit();
+                  }
+                }}
                 ref={input}
                 value={text}
                 onChange={(e) => {
@@ -131,6 +142,9 @@ export function DocumentComments(
                 <small>
                   {actor} · {viewer}
                 </small>
+                <span className="ml-auto whitespace-nowrap text-[10px] text-muted-foreground">
+                  ⌘ / Ctrl + Enter로 등록
+                </span>
                 <Button
                   type="submit"
                   variant="outline"
