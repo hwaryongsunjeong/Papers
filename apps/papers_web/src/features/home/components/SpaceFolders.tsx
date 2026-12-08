@@ -1,4 +1,4 @@
-import { canManageCompany } from '@/features/company/model/permissions';
+import { canManageCompany } from '@/features/company/utils/permissions';
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import Link from 'next/link';
 import { lightFolderColor } from '@/features/spaces/model/spaceAppearance';

@@ -21,9 +21,10 @@ src/
   store/                여러 도메인이 같이 쓰는 Zustand 스토어   ← 팀장 결정
   lib/
     api/                전송 계층(client.ts), query-client.ts, 공용 query·mutation 헬퍼
+    motion/             GSAP 공통 애니메이션 훅 (useEnter 등)   ← 팀장 결정
     utils.ts            cn() 등
   providers/            QueryProvider 등
-  styles/               tokens.css, motion.css만
+  styles/               tokens.css만 (motion.css는 GSAP·tw-animate로 옮겨 없앤다)
 ```
 
 ## 무엇을 어디에 두는가

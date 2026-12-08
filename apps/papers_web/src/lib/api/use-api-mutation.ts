@@ -35,7 +35,7 @@ export function mutationErrorMessage(error: unknown) {
  * 쓰기 요청의 표준 래퍼 (웹 기반 공사 1단계).
  * - 세션의 CSRF 토큰을 mutationFn에 넘긴다. 없으면 요청 전에 막는다.
  * - 성공하면 `invalidate`가 돌려준 키들을 무효화한다 (refetch를 직접 부르지 않는다).
- * - 실패하면 오류 토스트를 띄운다. `errorToast: false`면 화면이 직접 처리한다.
+ * - 실패하면 오류 토스트를 띄운다. `errorToast: false`면 화면이 직접 처리한다(`onError`·반환값의 error).
  * busy·error 상태는 반환값의 isPending·error를 쓴다.
  */
 export function useApiMutation<TVariables, TData = unknown>({
@@ -44,12 +44,14 @@ export function useApiMutation<TVariables, TData = unknown>({
   errorToast = true,
   successToast,
   onSuccess,
+  onError,
 }: {
   mutationFn: (variables: TVariables, csrf: string) => Promise<TData>;
   invalidate?: (data: TData, variables: TVariables) => QueryKey[];
   errorToast?: boolean;
   successToast?: string;
   onSuccess?: (data: TData, variables: TVariables) => void;
+  onError?: (error: Error, variables: TVariables) => void;
 }) {
   const client = useQueryClient();
   const session = useSession(false);
@@ -62,8 +64,9 @@ export function useApiMutation<TVariables, TData = unknown>({
       if (successToast) toast.success(successToast);
       onSuccess?.(data, variables);
     },
-    onError: (error) => {
+    onError: (error, variables) => {
       if (errorToast) toast.error(mutationErrorMessage(error));
+      onError?.(error, variables);
     },
   });
 }

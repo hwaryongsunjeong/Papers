@@ -8,6 +8,8 @@
 2. **전역 요소 선택자**: `.pb-home-styles-shell button {color: inherit}`, `.pb-workspace-styles-surface button {…}`처럼 셸 안의 모든 요소를 건드리는 components 레이어 규칙이 있다. 예전에는 이 규칙들이 컴포넌트 클래스(0,1,0)를 이겼지만, 유틸리티로 바꾸면 유틸리티가 이긴다. 그래서 놓이는 화면마다 모양이 달라진다. 예전 결과를 cva 변형(예: `OptionSelect`의 `surface`)이나 호출하는 곳의 `className`으로 드러낸다.
 3. **다른 파일의 덮어쓰기**: 한 컴포넌트의 클래스를 다른 화면의 CSS가 후손 선택자로 덮어쓰는 경우가 많다(account-settings → SpaceAvatarPicker, auth.css → 가입 약관 링크). 옮기는 컴포넌트의 클래스 이름을 `src/styles` 전체에서 검색해 모두 찾는다.
 
+4. **motion.css**: 레이어가 없어서, 그 안의 전역 버튼 전환(`:where(button…)`)은 어떤 유틸리티도 이긴다. 예전 CSS(레이어 없음, 명시도 높음)가 덮던 전환은 `!`(important)로 옮긴다(예: `CompanyUi`의 `buttonTransition`).
+
 또 `import`한 전역 CSS는 그 라우트에서 항상 로드된다. 예를 들어 Documents 라우트는 ServerDocumentEditor를 통해 server-document.css를 로드하므로, 이 파일의 규칙이 프리뷰 화면 DocumentView에도 적용된다.
 
 ## 절차
@@ -16,17 +18,21 @@
 2. **매칭 규칙 덤프**: 기준 서버에서 대상 요소에 실제로 매칭되는 규칙을 레이어와 함께 뽑는다. 이때 Chrome DevTools Protocol의 `CSS.getMatchedStylesForNode`를 쓴다. 옮길 파일 밖의 규칙이 이기고 있는 속성은 결과로 함께 옮긴다.
 3. **옮기기**
    - 반복되는 값은 `tokens.css`의 `@theme` 토큰을 쓴다. 없으면 추가한다(`text-caption`, `brand-*`, 브레이크포인트 `compact`·`narrow`).
+   - **미디어쿼리 경계**: 기존 `max-width: 700px`는 700px을 포함하지만 Tailwind `max-*`는 `width < N`이다. 그래서 브레이크포인트는 +1px로 두고(`--breakpoint-narrow: 701px` → `max-narrow:`), 임의 폭도 `max-[681px]:`처럼 +1px로 쓴다. `[@media(max-width:…)]:` 같은 임의 미디어 variant는 Tailwind가 폭 순서로 정렬하지 못하므로 쓰지 않는다.
+   - 한 선택자가 여러 요소에 걸리는지 본다(예: `.companyBoardHeader > div`는 제목 묶음과 버튼 묶음 둘 다).
+   - 원래 hex 색은 비슷한 Tailwind 팔레트 색으로 바꾸지 않는다(예: `#c2410c` ≠ `orange-700`).
    - 한 번만 쓰는 값만 임의값(`[…]`)으로 쓴다.
    - 변형은 cva로 만들고, 상태는 `data-*`·`aria-*` variant를 쓴다.
    - `font-size`만 바꾸던 규칙은 `text-sm` 대신 `text-[14px]`처럼 쓴다. `text-sm`은 line-height도 함께 바꾼다.
    - 셸 `main`처럼 아직 옮기지 않은 부모에 걸린 예외 규칙은 해당 CSS로 옮긴다. 이때 컴포넌트 클래스 대신 `data-page`/`data-view`로 찾게 하고, 그 화면을 옮길 때 정리한다.
    - 다른 CSS나 페이지 안내(usePageGuide)가 찾는 클래스 이름은 남기고, 그 이유를 주석으로 적는다.
-4. **화면 비교**: 기준 서버(`main` 워크트리)와 현재 서버를 같은 경로·폭으로 캡처해 픽셀 차이를 낸다.
-   - 폭은 1600·1300·600과, 해당 파일의 미디어쿼리 경계 바로 아래를 함께 쓴다.
+4. **화면 비교**: 기준 서버(`main` 워크트리)와 현재 서버를 같은 경로·폭으로 띄워, **페이지의 모든 요소의 계산 스타일**을 DOM 순서대로 비교한다. 픽셀 비교만으로는 부족하다. 실제로 1600px에서 4픽셀 차이를 안티앨리어싱으로 잘못 보고 넘긴 적이 있는데, 실제로는 글자 크기·색 차이였다.
+   - 보이지 않는 차이는 정규화해서 무시한다: 두께 0인 테두리의 색·스타일, 50%와 rounded-full, 투명 0 그림자 레이어, 개발 서버의 `<script>`.
+   - 폭은 1600·1300·600과, 해당 파일의 미디어쿼리 경계값과 경계값+1을 함께 쓴다(예: 700·701).
    - 열림 상태(Select·메뉴)는 직접 열어서 캡처한다.
    - 서버 응답이 필요한 화면은 Playwright `route`로 같은 가짜 응답을 기준·현재 양쪽에 넣는다.
    - 차이가 있으면 계산 스타일을 기준·현재로 비교해 원인 속성을 찾는다.
-   - 글자 가장자리의 몇 픽셀 차이는 다시 캡처해 재현되는지 확인한다. 재현되지 않으면 안티앨리어싱으로 본다.
+   - 대화상자·빈 목록·오류 상태처럼 처음 화면에 없는 상태도 직접 열어 비교한다.
 5. **검사와 커밋**: typecheck·lint·test·format을 실행하고(이 공사 한정 예외), 통과하면 CSS 삭제와 함께 커밋한다.
 
 ## 주의

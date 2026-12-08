@@ -1,5 +1,5 @@
 'use client';
-import { canManageCompany } from '@/features/company/model/permissions';
+import { canManageCompany } from '@/features/company/utils/permissions';
 
 import Link from 'next/link';
 import { useSession } from '@/features/auth/api/session';

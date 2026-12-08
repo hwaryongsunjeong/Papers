@@ -77,7 +77,7 @@ const metrics = [
   ['useState', count(/\buseState\b(?=[<(])/g)],
   ['useReducer', count(/\buseReducer\b(?=[<(])/g)],
   ['useQuery·useInfiniteQuery', count(/\buse(?:Infinite)?Query\b(?=[<(])/g)],
-  ['useMutation', count(/\buseMutation\b(?=[<(])/g)],
+  ['useMutation·useApiMutation', count(/\buse(?:Api)?Mutation\b(?=[<(])/g)],
   ['await api(', count(/await api(?:<[^>]*>)?\(/g)],
   [
     'localStorage·sessionStorage 직접 접근',

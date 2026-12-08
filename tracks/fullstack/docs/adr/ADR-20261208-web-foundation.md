@@ -16,6 +16,7 @@
 3. **런타임 검증**: 웹 앱에 `zod`를 추가한다. `api()`는 `schema` 옵션을 받아 `safeParse`로 검증하고 실패하면 `INVALID_RESPONSE`를 던진다. 새 코드는 `as T`를 쓰지 않는다. 백엔드와 공유할 스키마는 `packages/schemas`로 옮기되, 이번 공사에서는 백엔드를 고치지 않고 웹 전용 스키마로 시작한다(`@papers/schemas`는 dist 빌드가 필요하다 — 교훈 2026-11-27).
 4. **전역·영속 UI 상태**: `zustand`(필요하면 `persist`)를 추가한다. 저장소 직접 접근은 스토어 한 곳으로 모은다. Context는 의존성 주입 용도만 남긴다.
 5. **컴포넌트**: 한 파일 300줄 이하, 컨테이너(데이터)와 화면(props)을 나눈다.
+6. **모션**(2026-12-08 팀장 결정 추가): 애니메이션은 이미 채택한 GSAP([ADR-103](ADR-103-gsap-ui-motion.md))으로 하고 공통 훅을 `src/lib/motion/`에 둔다. Radix 대화상자·메뉴의 열림·닫힘은 설치된 `tw-animate-css` 유틸리티로 한다(Radix가 닫힐 때 CSS animationend를 기다리기 때문). 그래서 지시서의 "motion.css 유지"를 바꿔 motion.css도 없애고, `src/styles`에는 `tokens.css`만 남긴다.
 
 ## 결과와 위험
 

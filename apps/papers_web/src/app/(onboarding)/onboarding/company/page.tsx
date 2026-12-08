@@ -2,21 +2,43 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { z } from 'zod';
 import { useSession } from '@/features/auth/api/session';
 import { api } from '@/lib/api/client';
+import { useApiMutation } from '@/lib/api/use-api-mutation';
+import {
+  CompanyEmpty,
+  CompanyError,
+} from '@/features/company/components/CompanyUi';
 import { Onboarding } from '../Onboarding';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/common/FormField';
-import '@/styles/company-management.css';
 export default function Page() {
   const session = useSession(),
     router = useRouter();
   const [name, setName] = useState(''),
-    [size, setSize] = useState(''),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [size, setSize] = useState('');
   const request = useRef<{ body: string; id: string } | null>(null);
+  const create = useApiMutation({
+    mutationFn: (body: string, csrf) => {
+      // 같은 입력으로 다시 보내면 같은 requestId를 써서 회사가 두 번 생기지 않게 한다.
+      if (request.current?.body !== body)
+        request.current = { body, id: crypto.randomUUID() };
+      return api('identity', '/companies', {
+        method: 'POST',
+        csrf,
+        body: { ...JSON.parse(body), requestId: request.current.id },
+        schema: z.object({ companyId: z.string() }),
+      });
+    },
+    errorToast: false,
+    onSuccess: async (result) => {
+      await session.refresh().catch(() => undefined);
+      router.push(`/companies/${result.companyId}/administrators`);
+    },
+  });
+  const busy = create.isPending;
   const owned = session.account?.companies?.find((c) => c.isOwner);
   return (
     <Onboarding
@@ -43,7 +65,7 @@ export default function Page() {
           </Button>
         </p>
       ) : owned || session.account.canCreateCompany === false ? (
-        <div className="companyEmpty">
+        <CompanyEmpty>
           <h2>이미 만든 회사가 있어요</h2>
           <p>{owned?.name ?? '이 계정의 회사 등록이 완료되어 있어요.'}</p>
           <Button asChild>
@@ -51,42 +73,16 @@ export default function Page() {
               {owned ? '회사 관리하기' : '홈으로'}
             </Link>
           </Button>
-        </div>
+        </CompanyEmpty>
       ) : (
         <form
-          className="companyCreateForm"
-          onSubmit={async (e) => {
+          className="grid gap-6"
+          onSubmit={(e) => {
             e.preventDefault();
             if (busy || !name.trim() || !size) return;
-            const body = JSON.stringify({
-              name: name.trim(),
-              employeeRange: size,
-            });
-            if (request.current?.body !== body)
-              request.current = { body, id: crypto.randomUUID() };
-            setBusy(true);
-            setError('');
-            try {
-              const result = await api<{ companyId: string }>(
-                'identity',
-                '/companies',
-                {
-                  method: 'POST',
-                  csrf: session.account!.csrfToken,
-                  body: { ...JSON.parse(body), requestId: request.current.id },
-                },
-              );
-              await session.refresh().catch(() => undefined);
-              router.push(`/companies/${result.companyId}/administrators`);
-            } catch (error) {
-              setError(
-                error instanceof Error
-                  ? error.message
-                  : '회사를 만들지 못했어요.',
-              );
-            } finally {
-              setBusy(false);
-            }
+            create.mutate(
+              JSON.stringify({ name: name.trim(), employeeRange: size }),
+            );
           }}
         >
           <FormField id="company" label="회사 이름" required>
@@ -101,17 +97,24 @@ export default function Page() {
               disabled={busy}
             />
           </FormField>
-          <fieldset disabled={busy}>
-            <legend>회사 규모</legend>
-            <div className="companySizeOptions">
+          <fieldset className="m-0 min-w-0 border-0 p-0" disabled={busy}>
+            <legend className="mb-3 text-[14px] font-semibold">
+              회사 규모
+            </legend>
+            <div className="grid grid-cols-2 gap-2.5">
               {[
                 ['1-5', '1~5명'],
                 ['6-10', '6~10명'],
                 ['11-15', '11~15명'],
                 ['16+', '16명 이상'],
               ].map(([value, label]) => (
-                <label key={value} data-selected={size === value}>
+                <label
+                  key={value}
+                  data-selected={size === value}
+                  className="flex cursor-pointer items-center gap-[9px] rounded-xl border border-[#e4e1e7] p-[15px] text-[14px] data-[selected=true]:border-primary data-[selected=true]:bg-[#fbf3f6] data-[selected=true]:text-primary"
+                >
                   <input
+                    className="accent-primary"
                     type="radio"
                     name="employeeRange"
                     value={value}
@@ -124,12 +127,12 @@ export default function Page() {
               ))}
             </div>
           </fieldset>
-          {error && (
-            <p role="alert" className="companyError">
-              {error}
-            </p>
+          {create.error && (
+            <CompanyError>
+              {create.error.message || '회사를 만들지 못했어요.'}
+            </CompanyError>
           )}
-          <div className="companyFormActions">
+          <div className="flex justify-end gap-2.5 pt-3 max-narrow:flex-wrap">
             <Button
               type="button"
               variant="outline"

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { canWorkInSpace } from '@/features/company/model/permissions';
+import { canWorkInSpace } from '@/features/company/utils/permissions';
 import { api } from '@/lib/api/client';
 import { TemplateEditorDialog } from '@/features/catalog/components/TemplateEditorDialog';
 import type { CustomTemplate } from '@/features/catalog/model/customTemplates';

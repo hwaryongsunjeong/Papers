@@ -2,7 +2,7 @@
 import {
   canManageCompany,
   canWorkInSpace,
-} from '@/features/company/model/permissions';
+} from '@/features/company/utils/permissions';
 
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { api, type CatalogItem } from '@/lib/api/client';

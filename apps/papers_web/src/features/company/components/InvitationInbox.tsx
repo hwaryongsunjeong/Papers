@@ -18,7 +18,7 @@ import {
   type PendingInvitation,
 } from '../api/invitations';
 import { InvitationLetter } from './InvitationLetter';
-import { openLetter } from '../model/openLetter';
+import { openLetter } from '../utils/openLetter';
 import '@/styles/invitation.css';
 
 // The letter flies in once per tab; afterwards the home alarm reopens it.

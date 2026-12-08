@@ -10,7 +10,19 @@
 - **2단계**: 저장소 직접 접근을 `store/preview-store.ts` 한 곳으로 모았다. 가입 초안 Context는 Zustand 메모리 스토어로 바꿨다(비밀번호가 있어 persist하지 않는다). 프리뷰 키 형식과 저장 실패 안내를 유지하려고 `persist` 대신 vanilla store를 썼다.
 - **3단계**: 작은 CSS 3개(report-announcement, account-settings, space-appearance)와 공통 컴포넌트 OptionSelect·TextLink·Checkbox를 Tailwind로 옮겼다. 그 과정에서 [표준 절차](design/2026-12-08-css-to-tailwind-procedure.md)를 정했다. 기준 커밋(05f37e8)과 화면을 비교한 결과 픽셀 차이는 0이다. 계정 설정은 가짜 identity 응답으로 비교했다. server-document.css와 AuthLayout·FormField는 다른 CSS와 얽혀 있어 4단계로 미뤘다.
 - 단계마다 typecheck·lint·test·format을 실행했다(이 공사 한정 예외). 마지막 결과는 test 31개 파일 121개 통과다. format 실패는 기존 `apps/papers_web/README.md` 1건뿐이다.
-- 다음: 4단계 화면별 작업을 CompanyBoard부터 시작한다. push·PR은 아직 하지 않았다.
+- **3단계 보정**: Tailwind `max-*`는 `width < N`이라 경계 폭(700·1440 등)에서 원본과 달랐다. 브레이크포인트를 +1px로 맞췄다. ReportAnnouncement의 글자 크기·색 오변환도 고쳤다. 이때부터 검증은 픽셀 비교에 더해, 페이지 모든 요소의 계산 스타일을 기준과 비교한다.
+- **폴더 규칙**: [폴더 구조 규칙](design/2026-12-08-web-folder-structure.md)을 정했다(지시서 §3 + 팀장 결정: `features/<domain>/utils`, `src/store`, `src/lib/motion`). 모션은 GSAP와 tw-animate로 하고 motion.css도 없앤다(ADR 결정 6).
+- **4단계 company**
+  - CompanyBoard(1,193줄)를 컨테이너와 화면 컴포넌트 7개로 나눴다(모두 300줄 이하).
+  - 조회는 Zod 스키마와 queryOptions, 쓰기는 `useApiMutation`으로 바꿨다. 두 커서 목록은 `followCursor`로 이어 받는다.
+  - 회사 만들기·관리자 초대 수락의 쓰기도 `useApiMutation`으로 바꾸고, company-management.css를 삭제했다.
+  - 등장 효과는 GSAP `useEnter`로 옮겼다. `model/`은 `utils/`로 옮겼다.
+  - 기준과 비교한 결과 목록·빈 목록·대화상자 6종·회사 만들기·초대 수락(가짜 identity 응답, 경계 폭 포함)에서 계산 스타일 차이가 0이다.
+  - 동작 차이(지시서 2.3의 의도):
+    - 성공 안내가 화면 안 문단에서 토스트로 바뀌었다.
+    - 대화상자 뒤 페이지 경고에 쓰기 오류가 함께 뜨던 것을 없앴다.
+    - 409는 대화상자를 닫고 토스트로 알린다.
+- 다음: motion.css 해체, 그다음 4단계 Board. push·PR은 아직 하지 않았다. company 도메인의 InvitationInbox·InvitationLetter(invitation.css)는 아직 옮기지 않았다.
 
 ## 2026-12-07 v7 화면 A묶음: 공통 기반 (`/seq`)
 
