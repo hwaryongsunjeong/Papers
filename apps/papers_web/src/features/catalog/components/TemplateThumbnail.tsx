@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { FileText } from 'lucide-react';
-import { findTemplate } from '../utils/templateCatalog';
+import { LibraryDocumentPreview } from './LibraryDocumentPreview';
 import type { TemplateContent } from '../utils/customTemplates';
 import thumbnails from '../utils/thumbnail-manifest.json';
 
@@ -8,15 +8,19 @@ import thumbnails from '../utils/thumbnail-manifest.json';
 export function TemplateThumbnail({
   id,
   name,
+  content,
+  liveFallback = false,
 }: {
   id?: string;
   name: string;
   content?: TemplateContent;
   tone?: string;
+  liveFallback?: boolean;
 }) {
-  const src = (thumbnails as Record<string, string>)[
-    id ?? findTemplate(name)?.id ?? name
-  ];
+  const src = (thumbnails as Record<string, string>)[id ?? name];
+  if (!src && liveFallback && content) {
+    return <LibraryDocumentPreview name={name} content={content} />;
+  }
   return src ? (
     <Image
       src={src}

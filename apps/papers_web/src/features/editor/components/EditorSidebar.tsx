@@ -105,6 +105,8 @@ export function EditorSidebar(
                 <EditorPreviewSheet>
                   <div className="writePreviewSheet">
                     <TemplateThumbnail
+                      id={preview}
+                      liveFallback
                       name={selectedPreview?.name ?? preview}
                       tone={selectedPreview?.color ?? '#7c2032'}
                       content={

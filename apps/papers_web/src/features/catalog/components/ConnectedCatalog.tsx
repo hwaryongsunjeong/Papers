@@ -116,6 +116,7 @@ export function ConnectedCatalog({
                   aria-hidden
                 >
                   <TemplateThumbnail
+                    id={item.id}
                     name={item.name}
                     tone="#7a1f2e"
                     content={documentContent(item.content.blocks)}

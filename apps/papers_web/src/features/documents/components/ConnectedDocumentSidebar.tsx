@@ -87,6 +87,7 @@ export function ConnectedDocumentSidebar({ state }: { state: ConnectedState }) {
                     aria-hidden
                   >
                     <TemplateThumbnail
+                      id={item.id}
                       tone="#7a1f2e"
                       name={item.name}
                       content={documentContent(item.content.blocks)}

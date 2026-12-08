@@ -195,6 +195,8 @@ export function ServerLibraryPanel({
                 <EditorPreviewSheet>
                   <div className={'writePreviewSheet'}>
                     <TemplateThumbnail
+                      id={preview.item.id}
+                      liveFallback
                       name={preview.item.name}
                       tone={tone}
                       content={documentContent(preview.item.content.blocks)}
