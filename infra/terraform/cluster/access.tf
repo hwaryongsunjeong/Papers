@@ -15,7 +15,7 @@ resource "aws_eks_access_policy_association" "admin" {
 
 resource "aws_eks_access_entry" "terraform_apply" {
   cluster_name  = aws_eks_cluster.papers.name
-  principal_arn = "arn:aws:iam::${var.expected_account_id}:role/papers-terraform-apply"
+  principal_arn = "arn:aws:iam::${var.expected_account_id}:role/papers-gha-tf-apply"
   type          = "STANDARD"
 }
 
@@ -28,7 +28,7 @@ resource "aws_eks_access_entry" "developer" {
 
 resource "aws_eks_access_entry" "terraform_plan" {
   cluster_name      = aws_eks_cluster.papers.name
-  principal_arn     = "arn:aws:iam::${var.expected_account_id}:role/papers-terraform-plan"
+  principal_arn     = "arn:aws:iam::${var.expected_account_id}:role/papers-gha-tf-plan"
   kubernetes_groups = ["papers-terraform-plan"]
   type              = "STANDARD"
 }
@@ -36,6 +36,21 @@ resource "aws_eks_access_entry" "terraform_plan" {
 resource "aws_eks_access_policy_association" "terraform_apply" {
   cluster_name  = aws_eks_cluster.papers.name
   principal_arn = aws_eks_access_entry.terraform_apply.principal_arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+  access_scope {
+    type = "cluster"
+  }
+}
+
+resource "aws_eks_access_entry" "terraform_destroy" {
+  cluster_name  = aws_eks_cluster.papers.name
+  principal_arn = "arn:aws:iam::${var.expected_account_id}:role/papers-gha-tf-destroy"
+  type          = "STANDARD"
+}
+
+resource "aws_eks_access_policy_association" "terraform_destroy" {
+  cluster_name  = aws_eks_cluster.papers.name
+  principal_arn = aws_eks_access_entry.terraform_destroy.principal_arn
   policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
   access_scope {
     type = "cluster"

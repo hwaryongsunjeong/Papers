@@ -119,8 +119,8 @@ data "aws_iam_policy_document" "eks_admin_describe" {
 }
 
 resource "aws_iam_role_policy" "eks_admin_describe" {
-  name = "papers-eks-admin-describe"
-  role = aws_iam_role.eks_admin.id
+  name   = "papers-eks-admin-describe"
+  role   = aws_iam_role.eks_admin.id
   policy = data.aws_iam_policy_document.eks_admin_describe.json
 }
 
@@ -150,7 +150,7 @@ data "aws_iam_policy_document" "load_balancer_controller_trust" {
 }
 
 resource "aws_iam_role" "load_balancer_controller" {
-  name = "papers-eks-load-balancer-controller"
+  name               = "papers-eks-load-balancer-controller"
   assume_role_policy = data.aws_iam_policy_document.load_balancer_controller_trust.json
 }
 
@@ -177,7 +177,7 @@ data "aws_iam_policy_document" "eks_developer_trust" {
 }
 
 resource "aws_iam_role" "eks_developer" {
-  name = "eks-developer-role"
+  name               = "eks-developer-role"
   assume_role_policy = data.aws_iam_policy_document.eks_developer_trust.json
 }
 
@@ -189,8 +189,8 @@ data "aws_iam_policy_document" "eks_developer_describe" {
 }
 
 resource "aws_iam_role_policy" "eks_developer_describe" {
-  name = "papers-eks-describe"
-  role = aws_iam_role.eks_developer.id
+  name   = "papers-eks-describe"
+  role   = aws_iam_role.eks_developer.id
   policy = data.aws_iam_policy_document.eks_developer_describe.json
 }
 

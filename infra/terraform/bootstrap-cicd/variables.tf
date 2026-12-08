@@ -18,36 +18,8 @@ variable "plan_bucket_name" {
   type        = string
 }
 
-variable "project_resource_policies" {
-  description = "Reviewed AWS resource permissions, as JSON policies keyed by plan/apply/destroy. Base policies grant only execution storage, logs and source access."
-  type        = map(string)
-  default     = {}
-
-  validation {
-    condition = alltrue([
-      for name, policy in var.project_resource_policies :
-      contains(["plan", "apply", "destroy"], name) && can(jsondecode(policy))
-    ])
-    error_message = "Policies must be valid JSON keyed only by plan, apply or destroy."
-  }
-}
-
-variable "terraform_variables" {
-  description = "Non-secret Terraform input values shared by the projects, without the TF_VAR_ prefix. Never put credentials or passwords here."
-  type        = map(string)
-  default     = {}
-
-  validation {
-    condition = alltrue([
-      for name in keys(var.terraform_variables) :
-      can(regex("^[a-zA-Z_][a-zA-Z0-9_]*$", name)) && name != "expected_account_id"
-    ])
-    error_message = "Use Terraform variable names; expected_account_id is fixed by the project."
-  }
-}
-
 variable "vpc_config" {
-  description = "Optional private API access. Enable only after foundation creates a VPC, private subnets, security group and outbound network path."
+  description = "Private VPC configuration for the CodeBuild-hosted GitHub Actions runner. Enable after foundation creates the VPC, private subnets and CodeBuild security group."
   type = object({
     vpc_id             = string
     subnet_ids         = list(string)
@@ -59,6 +31,6 @@ variable "vpc_config" {
     condition = var.vpc_config == null ? true : (
       length(var.vpc_config.subnet_ids) > 0 && length(var.vpc_config.security_group_ids) > 0
     )
-    error_message = "VPC builds need at least one subnet and security group."
+    error_message = "VPC runner requires at least one subnet and security group."
   }
 }
