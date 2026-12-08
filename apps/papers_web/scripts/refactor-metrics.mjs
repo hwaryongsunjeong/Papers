@@ -43,7 +43,7 @@ const count = (pattern, list = code) => {
   return { total, inFiles };
 };
 
-// className·cn()·cva() 안의 pb- 클래스만 센다(저장소 키 'pb-ui-' 같은 문자열은 제외).
+// Tailwind pb-2/pb-px 및 --pb-* 변수는 제외하고 기존 pb- 클래스만 센다(저장소 키 'pb-ui-' 같은 문자열은 제외).
 const classCount = (list) => {
   let total = 0;
   let inFiles = 0;
@@ -55,7 +55,8 @@ const classCount = (list) => {
     ];
     const found = spots.reduce(
       (sum, [spot]) =>
-        sum + (spot.match(/(?<![\w-])pb-[a-z0-9-]+/g)?.length ?? 0),
+        sum +
+        (spot.match(/(?<![\w-])pb-(?!px\b)[a-z][a-z0-9-]*/g)?.length ?? 0),
       0,
     );
     total += found;

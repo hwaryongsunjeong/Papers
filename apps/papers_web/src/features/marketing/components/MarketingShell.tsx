@@ -1,9 +1,5 @@
 'use client';
 
-import {
-  ProductCapture,
-  PublicCTA,
-} from '@/features/marketing/components/MarketingShellSupport';
 import { useMarketingShellState } from '../hooks/useMarketingShellState';
 import { MarketingSiteLayout } from './MarketingSiteLayout';
 export function MarketingShell(

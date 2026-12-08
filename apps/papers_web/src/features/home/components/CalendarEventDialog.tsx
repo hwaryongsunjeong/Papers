@@ -9,17 +9,8 @@ import {
 } from '@/features/home/utils/calendarData';
 import type { CalendarState } from '../hooks/useCalendar';
 export function CalendarEventDialog(model: CalendarState) {
-  const {
-    product,
-    busy,
-    select,
-    draft,
-    setDraft,
-    error,
-    events,
-    editable,
-    persist,
-  } = model;
+  const { product, busy, draft, setDraft, error, events, editable, persist } =
+    model;
   return (
     <WorkspaceDialog
       open={!!draft}

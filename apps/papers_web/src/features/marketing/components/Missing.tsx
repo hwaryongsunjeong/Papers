@@ -14,17 +14,9 @@ export function Missing() {
   return (
     <Site className={marketingClassNames('missingPage')}>
       <section
-        className={marketingClassNames('missingScene')}
-        style={{
-          maxWidth: 792,
-          minHeight: '100dvh',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          margin: 'auto',
-          padding: 16,
-          textAlign: 'center',
-        }}
+        className={marketingClassNames(
+          'missingScene mx-auto flex min-h-dvh max-w-[792px] flex-col justify-center p-4 text-center',
+        )}
       >
         <Motion preset="missingFloat">
           <Image
@@ -33,7 +25,7 @@ export function Missing() {
             width={760}
             height={507}
             sizes="(max-width: 800px) calc(100vw - 32px), 760px"
-            style={{ width: '100%', height: 'auto' }}
+            className="h-auto w-full"
           />
         </Motion>
         <span className={marketingClassNames('missingEyebrow')}>

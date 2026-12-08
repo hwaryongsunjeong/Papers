@@ -72,7 +72,6 @@ export function VerifyEmailPage() {
                   </Motion>
                   <Motion preset="otpCheck" enabled={verification.verified}>
                     <path
-                      className={'pb-otp-check'}
                       d="m20 32 8 8 16-17"
                       pathLength="1"
                     />

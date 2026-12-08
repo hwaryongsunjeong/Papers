@@ -192,12 +192,17 @@ export function SentimentBars({
               <div className={reportsClassNames('sentimentRow')} tabIndex={0}>
                 <span>{name}</span>
                 <div className={reportsClassNames('sentimentTrack')}>
-                  <i style={{ width: positive + '%', background: '#418f7b' }} />
                   <i
-                    style={{ width: neutral[i] + '%', background: '#d4d4d8' }}
+                    className="bg-[#418f7b]"
+                    style={{ width: positive + '%' }}
                   />
                   <i
-                    style={{ width: negative[i] + '%', background: '#e59170' }}
+                    className="bg-[#d4d4d8]"
+                    style={{ width: neutral[i] + '%' }}
+                  />
+                  <i
+                    className="bg-[#e59170]"
+                    style={{ width: negative[i] + '%' }}
                   />
                 </div>
                 <span

@@ -20,7 +20,6 @@ export function ReportList(model: ReportState) {
     router,
     scores,
     list,
-    b,
     filter,
     setFilter,
     query,

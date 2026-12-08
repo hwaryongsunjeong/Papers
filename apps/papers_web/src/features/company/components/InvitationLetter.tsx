@@ -236,11 +236,7 @@ export function InvitationLetter({
             </div>
             <span className={companyClassNames('inviteFront')} aria-hidden />
             <span className={companyClassNames('inviteSeal')} aria-hidden>
-              <Image
-                {...logoMark}
-                alt=""
-                style={{ height: 26, width: 'auto' }}
-              />
+              <Image {...logoMark} alt="" className="h-6.5 w-auto" />
             </span>
           </div>
         </div>
