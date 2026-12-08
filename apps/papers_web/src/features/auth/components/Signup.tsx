@@ -7,7 +7,6 @@ import { Motion } from '@/components/common/Motion';
 import { AccountSteps } from '@/features/auth/components/AccountSteps';
 
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
-import { AuthBrand } from '@/features/auth/components/AuthControls';
 import { rememberSignupPreview } from '@/features/auth/utils/authPreview';
 import { Input, Button } from '@/components/ui';
 import { FormField } from '@/components/common/FormField';
@@ -44,7 +43,7 @@ export function Signup() {
   } = model;
   return (
     <Layout>
-      <Panel className={authClassNames('signupPageArt')}>
+      <Panel imageSrc="/images/signup.webp">
         <h2>
           플랫폼 가입 한 번이면
           <br />
@@ -60,7 +59,6 @@ export function Signup() {
           onSubmit={model.submit}
         >
           <header>
-            <AuthBrand />
             <AccountSteps current={1} />
             <h1>회원가입</h1>
             {token && invite && (

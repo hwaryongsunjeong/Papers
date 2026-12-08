@@ -3,7 +3,6 @@ import { authClassNames } from '@/features/auth/components/authStyles';
 
 import type { MouseEventHandler, ReactNode } from 'react';
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
-import { AuthBrand } from '@/features/auth/components/AuthControls';
 import { AccountSteps } from '@/features/auth/components/AccountSteps';
 
 export function Onboarding({
@@ -27,14 +26,13 @@ export function Onboarding({
 }) {
   return (
     <Layout>
-      <Panel className={authClassNames('onboardingArt')}>
+      <Panel imageSrc="/images/signup.webp" onHomeClick={onBrandClick}>
         <h2>{caption}</h2>
         <p>{detail}</p>
       </Panel>
       <Right>
         <div className={authClassNames('onboardingContent ' + className)}>
           <header>
-            <AuthBrand onClick={onBrandClick} />
             {company && <AccountSteps current={2} />}
             <h1>{title}</h1>
             <p>{description}</p>

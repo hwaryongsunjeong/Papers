@@ -33,7 +33,7 @@ export function VerifyEmailPage() {
   }, [verification.verified, router]);
   return (
     <Layout>
-      <Panel className={authClassNames('verifyEmailPageArt')}>
+      <Panel imageSrc="/images/signup.webp">
         <h2>
           반가운 시작,
           <br />

@@ -11,7 +11,6 @@ import { useSession } from '@/features/auth/api/session';
 
 import { useApiMutation } from '@/lib/api/use-api-mutation';
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
-import { AuthBrand } from '@/features/auth/components/AuthControls';
 import { Button } from '@/components/ui';
 import {
   inviteOptions,
@@ -65,7 +64,6 @@ export function AdminInviteAccept() {
       </Panel>
       <Right>
         <section className="m-auto grid w-full max-w-[420px] gap-[22px]">
-          <AuthBrand />
           <span className={roundIcon()}>
             <ShieldCheck size={25} />
           </span>

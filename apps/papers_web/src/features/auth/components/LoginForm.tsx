@@ -4,7 +4,6 @@ import { Motion } from '@/components/common/Motion';
 
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
 import {
-  AuthBrand,
   AuthToast,
   PasswordInput,
   emailError,
@@ -50,7 +49,6 @@ export function LoginForm(model: LoginState) {
           onSubmit={submit}
         >
           <header>
-            <AuthBrand />
             <h1>다시 만나서 반가워요</h1>
             <p>발급받은 계정으로 로그인해 주세요.</p>
           </header>

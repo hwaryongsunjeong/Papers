@@ -6,7 +6,6 @@ import { Motion } from '@/components/common/Motion';
 import Link from 'next/link';
 import { Clock3, Check } from 'lucide-react';
 import { Layout, Right, Panel } from '@/components/common/AuthLayout';
-import { AuthBrand } from '@/features/auth/components/AuthControls';
 import { TextLink } from '@/components/common/TextLink';
 import { Button, Input } from '@/components/ui';
 import { FormField } from '@/components/common/FormField';
@@ -62,7 +61,6 @@ export function AccountFlowForm(model: AccountFlowState) {
             'accountFlow' + (invite ? ' authInvite' : ''),
           )}
         >
-          <AuthBrand />
           {expired && (
             <Clock3
               className={authClassNames('expired-icon')}
