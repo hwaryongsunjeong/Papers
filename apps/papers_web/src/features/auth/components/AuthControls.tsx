@@ -1,4 +1,5 @@
 'use client';
+import { emailField, passwordField, fieldMessage } from '../schemas/fields';
 import { authClassNames } from "@/features/auth/components/authStyles";
 
 import { useEffect, useState, type ComponentProps } from 'react';
@@ -47,17 +48,8 @@ export function AuthToast({ message }: { message: string }) {
   ) : null;
 }
 
-export function emailError(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
-    ? ''
-    : '이메일 주소를 확인해 주세요.';
-}
-
-export function passwordError(value: string) {
-  return value.length >= 8 && /[a-z]/i.test(value) && /\d/.test(value)
-    ? ''
-    : '8자 이상, 영문과 숫자를 함께 써 주세요.';
-}
+export function emailError(value: string) { return fieldMessage(emailField, value); }
+export function passwordError(value: string) { return fieldMessage(passwordField, value); }
 
 export function AuthLeaveDialog({
   open,

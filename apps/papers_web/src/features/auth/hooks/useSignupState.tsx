@@ -9,7 +9,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { inviteOptions } from '@/features/company/api/invitations';
 
-import { emailError, passwordError } from '@/features/auth/components/AuthControls';
+import { signupErrors } from '../schemas/fields';
 import { registerAndRecover } from '../api/registration';
 import { fields } from '../utils/SignupSupport';
 import { rememberSignupPreview, clearSignupPreview, useSignupPreview } from '@/features/auth/utils/authPreview';
@@ -80,18 +80,7 @@ export function useSignupState() {
   }, [clearForm]);
   const sendCooldown =
     verification.proof?.state !== 'pending' ? verification.cooldown : 0;
-  const errors = {
-    name: values.name.trim() ? '' : '이름을 입력해 주세요.',
-    email: emailError(values.email),
-    password:
-      values.password.length < 12
-        ? '비밀번호는 12자 이상이어야 해요.'
-        : passwordError(values.password),
-    confirm:
-      values.confirm && values.confirm === values.password
-        ? ''
-        : '비밀번호를 다시 확인해 주세요.',
-  };
+  const errors = signupErrors(values);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
