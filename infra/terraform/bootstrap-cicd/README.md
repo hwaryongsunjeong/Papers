@@ -18,13 +18,15 @@ bootstrap-storage의 state·plan 버킷
 |---|---|
 | `versions.tf`, `.terraform.lock.hcl` | Terraform 1.17.2·AWS provider 6.74.0 고정 |
 | `providers.tf`, `variables.tf` | 도쿄 리전·계정 확인과 실행 입력 |
-| `main.tf` | 연결·역할·저장소 권한·CodeBuild·로그 그룹 |
+| `main.tf` | 연결·역할·공통 및 역할별 저장소 권한·CodeBuild·로그 그룹 |
 | `outputs.tf` | 콘솔에서 승인할 연결 ARN, 프로젝트 이름과 역할 ARN |
 | `backend.tf` | 이 root의 state를 S3에 보관하는 backend |
 
 서비스 역할 이름도 프로젝트와 같은 `papers-terraform-plan`, `papers-terraform-apply`, `papers-terraform-destroy`다. `cluster/access.tf`의 EKS access entry는 이 이름의 plan·apply 역할 ARN을 참조한다.
 
 ## 기본 권한과 미완성 범위
+
+공통 정책은 모든 역할에 연결하며 state, 잠금, 진단 로그와 GitHub 접근 및 명시적 거부를 관리한다. 저장 plan 접근은 `plan`, `apply`, `destroy` 역할별 정책으로 분리한다.
 
 기본 정책은 `foundation`, `cluster`, `platform`의 state·잠금, 저장 plan, 비공개 진단 로그와 승인된 GitHub 연결에만 접근한다. state 객체·버전과 버킷 삭제는 거부한다. bootstrap state에는 접근하지 못한다. plan 역할은 조건부 쓰기로 새 plan을 저장하고 읽지 못한다. apply 역할은 plan의 현재·지정 버전을 읽고 쓰지 못한다. destroy 역할에는 plan 버킷 접근을 주지 않는다. 로그 보관 기간은 14일이다.
 

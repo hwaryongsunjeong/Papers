@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-- 이전 paperbird 환경과 기존 state 저장소는 삭제됐다. 아래 날짜별 실행 기록은 새 환경의 검증 결과가 아니다. 새 state·plan 버킷, 읽기 전용 사용자 네 명과 CodeBuild 기반은 Terraform으로 생성했다. GitHub 연결은 승인되어 AVAILABLE이며 실행 역할의 리소스 권한과 실제 배포는 남아 있다.
+- 이전 paperbird 환경과 기존 state 저장소는 삭제됐다. 아래 날짜별 실행 기록은 새 환경의 검증 결과가 아니다. 새 state·plan 버킷, 읽기 전용 사용자 네 명과 CodeBuild 기반은 Terraform으로 생성했다. GitHub 연결은 승인되어 AVAILABLE이며 실행 역할의 리소스 권한과 실제 배포는 남아 있다. CodeBuild 기본 IAM 정책을 공통·역할별 statement 블록으로 분리했으며 AWS 적용은 남아 있다.
 
 - [v8 인프라 아키텍처](architecture-v8.md)가 설계 기준이다. 목표 배포 소스는 `main`이다. GHA·CodeBuild·Argo CD·AWS OIDC의 기존 `develop` 참조는 전환 대상이다.
 - 저장소에는 foundation·cluster·platform Terraform, CodeBuild와 Step Functions 흐름, Velero 백업·복원 선언이 있다. v8의 서비스 배치·Qdrant·Prometheus 대상 PVC 정책·전체 AWS 복구는 검증 전이다.

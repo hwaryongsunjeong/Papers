@@ -41,123 +41,161 @@ resource "aws_iam_role" "terraform" {
   })
 }
 
+# 모든 프로젝트가 사용하는 실행 권한과 공통 보호 규칙이다.
+data "aws_iam_policy_document" "execution_common" {
+  for_each = local.projects
+
+  statement {
+    sid       = "WriteBuildLogs"
+    actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+    resources = ["${aws_cloudwatch_log_group.terraform[each.key].arn}:*"]
+  }
+
+  statement {
+    sid       = "DownloadApprovedRepository"
+    actions   = ["codeconnections:GetConnection", "codeconnections:GetConnectionToken", "codeconnections:UseConnection"]
+    resources = [aws_codeconnections_connection.github.arn]
+  }
+
+  statement {
+    sid       = "ListStatePrefixes"
+    actions   = ["s3:ListBucket"]
+    resources = [local.state_bucket_arn]
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = concat(["env:/"], [for root in local.terraform_roots : "${root}/*"])
+    }
+  }
+
+  statement {
+    sid       = "ReadBucketMetadata"
+    actions   = ["s3:GetBucketLocation", "s3:GetBucketVersioning"]
+    resources = [local.state_bucket_arn, local.plan_bucket_arn]
+  }
+
+  statement {
+    sid       = "ReadAndWriteState"
+    actions   = ["s3:GetObject", "s3:PutObject"]
+    resources = local.state_objects
+  }
+
+  statement {
+    sid       = "ManageStateLocks"
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    resources = local.state_locks
+  }
+
+  statement {
+    sid       = "WriteDiagnostics"
+    actions   = ["s3:PutObject"]
+    resources = local.diagnostic_objects
+  }
+
+  statement {
+    sid       = "ProtectBuckets"
+    effect    = "Deny"
+    actions   = ["s3:DeleteBucket", "s3:PutBucketPolicy", "s3:DeleteBucketPolicy", "s3:PutBucketVersioning", "s3:PutLifecycleConfiguration"]
+    resources = [local.state_bucket_arn, local.plan_bucket_arn]
+  }
+
+  statement {
+    sid       = "ProtectStateHistory"
+    effect    = "Deny"
+    actions   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
+    resources = local.state_objects
+  }
+
+  statement {
+    sid       = "ProtectPlanHistory"
+    effect    = "Deny"
+    actions   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
+    resources = local.plan_objects
+  }
+
+  statement {
+    sid       = "ProtectBootstrapState"
+    effect    = "Deny"
+    actions   = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion"]
+    resources = ["${local.state_bucket_arn}/bootstrap-*/*"]
+  }
+
+  statement {
+    sid       = "KeepDiagnosticsPrivate"
+    effect    = "Deny"
+    actions   = ["s3:GetObject", "s3:GetObjectVersion"]
+    resources = local.diagnostic_objects
+  }
+}
+
+# 기존 정책 이름을 유지하여 공통 권한을 각 실행 역할에 연결한다.
 resource "aws_iam_role_policy" "execution" {
   for_each = local.projects
   name     = "execution-storage-source-logs"
   role     = aws_iam_role.terraform[each.key].id
+  policy   = data.aws_iam_policy_document.execution_common[each.key].json
+}
 
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = concat([
-      {
-        Sid      = "WriteBuildLogs"
-        Effect   = "Allow"
-        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-        Resource = "${aws_cloudwatch_log_group.terraform[each.key].arn}:*"
-      },
-      {
-        Sid      = "DownloadApprovedRepository"
-        Effect   = "Allow"
-        Action   = ["codeconnections:GetConnection", "codeconnections:GetConnectionToken", "codeconnections:UseConnection"]
-        Resource = aws_codeconnections_connection.github.arn
-      },
-      {
-        Sid      = "ListStatePrefixes"
-        Effect   = "Allow"
-        Action   = ["s3:ListBucket"]
-        Resource = local.state_bucket_arn
-        Condition = {
-          StringLike = { "s3:prefix" = concat(["env:/"], [for root in local.terraform_roots : "${root}/*"]) }
-        }
-      },
-      {
-        Sid      = "ReadBucketMetadata"
-        Effect   = "Allow"
-        Action   = ["s3:GetBucketLocation", "s3:GetBucketVersioning"]
-        Resource = [local.state_bucket_arn, local.plan_bucket_arn]
-      },
-      {
-        Sid      = "ReadAndWriteState"
-        Effect   = "Allow"
-        Action   = ["s3:GetObject", "s3:PutObject"]
-        Resource = local.state_objects
-      },
-      {
-        Sid      = "ManageStateLocks"
-        Effect   = "Allow"
-        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-        Resource = local.state_locks
-      },
-      {
-        Sid      = "WriteDiagnostics"
-        Effect   = "Allow"
-        Action   = ["s3:PutObject"]
-        Resource = local.diagnostic_objects
-      },
-      {
-        Sid      = "ProtectBuckets"
-        Effect   = "Deny"
-        Action   = ["s3:DeleteBucket", "s3:PutBucketPolicy", "s3:DeleteBucketPolicy", "s3:PutBucketVersioning", "s3:PutLifecycleConfiguration"]
-        Resource = [local.state_bucket_arn, local.plan_bucket_arn]
-      },
-      {
-        Sid      = "ProtectStateHistory"
-        Effect   = "Deny"
-        Action   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
-        Resource = local.state_objects
-      },
-      {
-        Sid      = "ProtectPlanHistory"
-        Effect   = "Deny"
-        Action   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
-        Resource = local.plan_objects
-      },
-      {
-        Sid      = "ProtectBootstrapState"
-        Effect   = "Deny"
-        Action   = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion"]
-        Resource = "${local.state_bucket_arn}/bootstrap-*/*"
-      },
-      {
-        Sid      = "KeepDiagnosticsPrivate"
-        Effect   = "Deny"
-        Action   = ["s3:GetObject", "s3:GetObjectVersion"]
-        Resource = local.diagnostic_objects
-      }
-    ], [for statement in [
-      {
-        Sid      = "SavePlanOnce"
-        Effect   = "Allow"
-        Action   = ["s3:PutObject"]
-        Resource = local.plan_objects
-        Condition = { StringEquals = { "s3:if-none-match" = "*" } }
-      },
-      {
-        Sid      = "NeverReadSavedPlans"
-        Effect   = "Deny"
-        Action   = ["s3:GetObject", "s3:GetObjectVersion"]
-        Resource = local.plan_objects
-      }
-    ] : statement if each.key == "plan"], [for statement in [
-      {
-        Sid      = "ReadSavedPlans"
-        Effect   = "Allow"
-        Action   = ["s3:GetObject", "s3:GetObjectVersion"]
-        Resource = local.plan_objects
-      },
-      {
-        Sid      = "NeverWriteSavedPlans"
-        Effect   = "Deny"
-        Action   = ["s3:PutObject"]
-        Resource = local.plan_objects
-      }
-    ] : statement if each.key == "apply"], [for statement in [{
-      Sid      = "NoSavedPlanAccess"
-      Effect   = "Deny"
-      Action   = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"]
-      Resource = local.plan_objects
-    }] : statement if each.key == "destroy"])
-  })
+data "aws_iam_policy_document" "plan" {
+  statement {
+    sid       = "SavePlanOnce"
+    actions   = ["s3:PutObject"]
+    resources = local.plan_objects
+    condition {
+      test     = "StringEquals"
+      variable = "s3:if-none-match"
+      values   = ["*"]
+    }
+  }
+
+  statement {
+    sid       = "NeverReadSavedPlans"
+    effect    = "Deny"
+    actions   = ["s3:GetObject", "s3:GetObjectVersion"]
+    resources = local.plan_objects
+  }
+}
+
+data "aws_iam_policy_document" "apply" {
+  statement {
+    sid       = "ReadSavedPlans"
+    actions   = ["s3:GetObject", "s3:GetObjectVersion"]
+    resources = local.plan_objects
+  }
+
+  statement {
+    sid       = "NeverWriteSavedPlans"
+    effect    = "Deny"
+    actions   = ["s3:PutObject"]
+    resources = local.plan_objects
+  }
+}
+
+data "aws_iam_policy_document" "destroy" {
+  statement {
+    sid       = "NoSavedPlanAccess"
+    effect    = "Deny"
+    actions   = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"]
+    resources = local.plan_objects
+  }
+}
+
+resource "aws_iam_role_policy" "plan_access" {
+  name   = "saved-plan-access"
+  role   = aws_iam_role.terraform["plan"].id
+  policy = data.aws_iam_policy_document.plan.json
+}
+
+resource "aws_iam_role_policy" "apply_access" {
+  name   = "saved-plan-access"
+  role   = aws_iam_role.terraform["apply"].id
+  policy = data.aws_iam_policy_document.apply.json
+}
+
+resource "aws_iam_role_policy" "destroy_access" {
+  name   = "saved-plan-access"
+  role   = aws_iam_role.terraform["destroy"].id
+  policy = data.aws_iam_policy_document.destroy.json
 }
 
 # 자원별 권한은 검토된 정책만 입력한다. 기본 구성은 AWS 자원 생성 권한이 없다.
@@ -243,5 +281,11 @@ resource "aws_codebuild_project" "terraform" {
     }
   }
 
-  depends_on = [aws_iam_role_policy.execution, aws_iam_role_policy.resources]
+  depends_on = [
+    aws_iam_role_policy.execution,
+    aws_iam_role_policy.plan_access,
+    aws_iam_role_policy.apply_access,
+    aws_iam_role_policy.destroy_access,
+    aws_iam_role_policy.resources,
+  ]
 }
