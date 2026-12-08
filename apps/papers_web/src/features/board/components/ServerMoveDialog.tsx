@@ -5,7 +5,7 @@ import { WorkspaceField } from '@/features/workspace/components/WorkspacePrimiti
 
 import { useServerMove } from '../hooks/useServerMove';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import { Button } from '@/components/ui';
+import { FormSelect, Button } from '@/components/ui';
 export function ServerMoveDialog({
   id,
   target,
@@ -58,11 +58,11 @@ export function ServerMoveDialog({
           <WorkspaceField>
             <label className={managementClassNames('field')}>
               리뷰어
-              <select
+              <FormSelect
                 required
                 disabled={busy}
                 value={reviewer}
-                onChange={(e) => setReviewer(e.target.value)}
+                onValueChange={(value) => setReviewer(value)}
               >
                 <option value="">팀장을 선택해 주세요</option>
                 {reviewers.map((m) => (
@@ -70,7 +70,7 @@ export function ServerMoveDialog({
                     {m.name}
                   </option>
                 ))}
-              </select>
+              </FormSelect>
             </label>
           </WorkspaceField>
         )}

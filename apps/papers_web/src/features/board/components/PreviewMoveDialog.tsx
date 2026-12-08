@@ -1,5 +1,6 @@
 'use client';
 import {
+  FormSelect,
   Button,
   Dialog,
   DialogContent,
@@ -64,10 +65,10 @@ export function PreviewMoveDialog({
           {review && (
             <label className="grid gap-2">
               리뷰어
-              <select
+              <FormSelect
                 required
                 value={reviewer}
-                onChange={(e) => setReviewer(e.target.value)}
+                onValueChange={(value) => setReviewer(value)}
                 className="h-11 rounded-xl border border-solid border-border px-3"
               >
                 <option value="">팀장을 선택해 주세요</option>
@@ -82,7 +83,7 @@ export function PreviewMoveDialog({
                     {member.name}
                   </option>
                 ))}
-              </select>
+              </FormSelect>
             </label>
           )}
           {reject && (

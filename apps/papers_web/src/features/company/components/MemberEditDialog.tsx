@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import {
+  FormSelect,
   Button,
   Input,
   Dialog,
@@ -138,7 +139,7 @@ function EditForm({
           <>
             <label className={label}>
               현재 스페이스
-              <select
+              <FormSelect
                 className={companySelect}
                 aria-label="현재 스페이스"
                 name="from"
@@ -153,12 +154,12 @@ function EditForm({
                 ) : (
                   <option value="">미배정</option>
                 )}
-              </select>
+              </FormSelect>
             </label>
             <ArrowRight size={16} />
             <label className={label}>
               이동할 스페이스
-              <select
+              <FormSelect
                 className={companySelect}
                 aria-label="이동할 스페이스"
                 name="to"
@@ -173,7 +174,7 @@ function EditForm({
                     {s.name}
                   </option>
                 ))}
-              </select>
+              </FormSelect>
             </label>
             <p className={note}>
               이전 스페이스의 문서 접근 권한이 달라질 수 있어요. 다른 스페이스
@@ -191,7 +192,7 @@ function EditForm({
           <>
             <label className={label}>
               업무 역할
-              <select
+              <FormSelect
                 className={companySelect}
                 aria-label="업무 역할"
                 name="role"
@@ -202,16 +203,16 @@ function EditForm({
               >
                 <option value="member">팀원</option>
                 <option value="leader">팀장</option>
-              </select>
+              </FormSelect>
             </label>
             <label className={label}>
               팀
-              <select
+              <FormSelect
                 className={companySelect}
                 aria-label="팀"
                 name="team"
                 value={teamChoice}
-                onChange={(event) => setTeamChoice(event.target.value)}
+                onValueChange={(value) => setTeamChoice(value)}
               >
                 <option value="">미배정</option>
                 {choices.teams.map((t) => (
@@ -220,7 +221,7 @@ function EditForm({
                   </option>
                 ))}
                 <option value="new">+ 새 팀 만들기</option>
-              </select>
+              </FormSelect>
             </label>
             {teamChoice === 'new' && (
               <label className={label}>

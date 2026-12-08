@@ -63,7 +63,7 @@ export function WorkspaceDialog({
           }
         }}
         className={
-          'max-h-[90dvh] overflow-auto rounded-[18px] p-7 ' +
+          'max-h-[90dvh] overflow-auto rounded-xl p-6 ' +
           (className ?? (wide ? 'sm:max-w-[850px]' : 'sm:max-w-[480px]'))
         }
       >

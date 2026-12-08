@@ -69,7 +69,7 @@ export function CompanyEmpty({ className, ...props }: ComponentProps<'div'>) {
 
 /** 회사 관리 대화상자. shadcn DialogContent의 폭·여백을 덮어쓴다. */
 export const companyDialog = cn(
-  'max-h-[90dvh] w-[calc(100%-32px)] max-w-[520px] overflow-y-auto rounded-[20px] p-[26px] sm:max-w-[520px] max-narrow:p-[22px]',
+  'max-h-[90dvh] w-[calc(100%-32px)] max-w-[520px] overflow-y-auto rounded-xl p-6 sm:max-w-[520px] max-narrow:p-5',
   buttonTransition,
 );
 

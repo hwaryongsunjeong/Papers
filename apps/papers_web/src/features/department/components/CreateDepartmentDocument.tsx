@@ -4,6 +4,7 @@ import { templatesForDepartment } from '@/features/catalog/utils/educationSeed';
 import { templateDocument } from '@/features/editor/utils/editorContent';
 import { useState } from 'react';
 import {
+  FormSelect,
   Button,
   Dialog,
   DialogContent,
@@ -68,10 +69,10 @@ export function CreateDepartmentDocument({
           </label>
           <label className="grid gap-2 text-sm">
             양식
-            <select
+            <FormSelect
               className="rounded-xl border border-input bg-background p-3"
               value={templateId}
-              onChange={(e) => setTemplateId(e.target.value)}
+              onValueChange={(value) => setTemplateId(value)}
             >
               <option value="">빈 문서</option>
               {templatesForDepartment(identity.department ?? 'service').map(
@@ -81,7 +82,7 @@ export function CreateDepartmentDocument({
                   </option>
                 ),
               )}
-            </select>
+            </FormSelect>
           </label>
           {error && (
             <p role="alert" className="text-sm text-destructive">

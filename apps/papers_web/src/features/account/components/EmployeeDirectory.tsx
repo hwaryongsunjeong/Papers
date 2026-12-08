@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Search, Plus, Copy, Users } from 'lucide-react';
 import {
+  FormSelect,
   Button,
   Input,
   Dialog,
@@ -87,16 +88,16 @@ export function EmployeeDirectory() {
             className="border-0 shadow-none focus-visible:ring-0"
           />
         </label>
-        <select
+        <FormSelect
           aria-label="부서 필터"
           className={selectClass}
           value={department}
-          onChange={(e) => setDepartment(e.target.value)}
+          onValueChange={(value) => setDepartment(value)}
         >
           <option value="all">전체 부서</option>
           <option value="service">서비스팀</option>
           <option value="lab">LAB팀</option>
-        </select>
+        </FormSelect>
         <span className="ml-auto self-center text-sm text-muted-foreground">
           전체 {filtered.length}명
         </span>
@@ -217,17 +218,17 @@ export function EmployeeDirectory() {
             <div className="grid grid-cols-2 gap-3">
               <label className="grid gap-2 text-sm">
                 역할
-                <select name="role" className={selectClass}>
+                <FormSelect name="role" className={selectClass}>
                   <option value="STAFF">직원</option>
                   <option value="LEAD">팀장</option>
-                </select>
+                </FormSelect>
               </label>
               <label className="grid gap-2 text-sm">
                 부서
-                <select name="department" className={selectClass}>
+                <FormSelect name="department" className={selectClass}>
                   <option value="service">서비스팀</option>
                   <option value="lab">LAB팀</option>
-                </select>
+                </FormSelect>
               </label>
             </div>
             {error && (

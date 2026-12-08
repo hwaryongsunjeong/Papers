@@ -2,7 +2,7 @@
 import { homeClassNames } from '@/features/home/components/homeStyles';
 
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import { Button } from '@/components/ui';
+import { FormSelect, Button } from '@/components/ui';
 import {
   eventKinds,
   type CalendarEvent,
@@ -57,12 +57,12 @@ export function CalendarEventDialog(model: CalendarState) {
             </label>
             <label>
               유형
-              <select
+              <FormSelect
                 value={draft.kind}
-                onChange={(e) =>
+                onValueChange={(value) =>
                   setDraft({
                     ...draft,
-                    kind: e.target.value as CalendarEvent['kind'],
+                    kind: value as CalendarEvent['kind'],
                   })
                 }
               >
@@ -71,17 +71,17 @@ export function CalendarEventDialog(model: CalendarState) {
                     {v.name}
                   </option>
                 ))}
-              </select>
+              </FormSelect>
             </label>
             <label>
               부서·대상
               {product ? (
-                <select
+                <FormSelect
                   required
                   disabled={!!draft.version}
                   value={draft.spaceId ?? ''}
-                  onChange={(e) =>
-                    setDraft({ ...draft, spaceId: e.target.value })
+                  onValueChange={(value) =>
+                    setDraft({ ...draft, spaceId: value })
                   }
                 >
                   <option value="">부서 선택</option>
@@ -90,7 +90,7 @@ export function CalendarEventDialog(model: CalendarState) {
                       {s.name}
                     </option>
                   ))}
-                </select>
+                </FormSelect>
               ) : (
                 <input
                   value={draft.space}

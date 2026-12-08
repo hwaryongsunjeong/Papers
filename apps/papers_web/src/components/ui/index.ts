@@ -16,3 +16,4 @@ export * from './switch';
 export * from './tabs';
 export * from './tooltip';
 export * from './popover';
+export * from './form-select';

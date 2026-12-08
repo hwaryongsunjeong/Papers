@@ -52,6 +52,12 @@ function Button({
   return (
     <Comp
       data-slot="button"
+      data-dialog-dismiss={
+        typeof props.children === 'string' &&
+        /^(취소|닫기|그만두기|돌아가기)$/.test(props.children.trim())
+          ? true
+          : undefined
+      }
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}

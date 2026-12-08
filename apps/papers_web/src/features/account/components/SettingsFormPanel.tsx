@@ -1,7 +1,7 @@
 'use client';
 import { SkeletonState } from '@/components/common/LoadingState';
 
-import { Button } from '@/components/ui';
+import { FormSelect, Button } from '@/components/ui';
 import { AccountTabs } from '@/features/account/components/AccountTabs';
 
 import { inputClass } from '@/features/workspace/utils/fields';
@@ -173,16 +173,16 @@ export function SettingsFormPanel(model: ServerSettingsState) {
                     />
                     <div className="mt-6 max-w-sm">
                       <SettingsField label="리뷰 언어">
-                        <select
+                        <FormSelect
                           className={inputClass}
                           value={space.report.language}
-                          onChange={(e) =>
+                          onValueChange={(value) =>
                             setSpace({
                               ...space,
                               report: {
                                 ...space.report,
-                                language: e.target
-                                  .value as SpaceSettings['report']['language'],
+                                language:
+                                  value as SpaceSettings['report']['language'],
                               },
                             })
                           }
@@ -190,7 +190,7 @@ export function SettingsFormPanel(model: ServerSettingsState) {
                           <option value="all">모든 언어</option>
                           <option value="ko">한국어</option>
                           <option value="en">영어</option>
-                        </select>
+                        </FormSelect>
                       </SettingsField>
                     </div>
                     <p className="mt-4 text-xs text-muted-foreground">
