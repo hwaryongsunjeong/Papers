@@ -7,12 +7,12 @@
 각 CodeBuild 프로젝트가 자기 전용 buildspec을 직접 참조한다.
 
 ```text
-papers-terraform-plan    → buildspec-plan.yml    → common.sh(검증·init) → plan 저장(S3 plan 버킷)
-papers-terraform-apply   → buildspec-apply.yml   → common.sh(검증·init) → saved-plan.py 검증 → 저장 plan 적용
-papers-terraform-destroy → buildspec-destroy.yml → common.sh(검증·init) → platform/cluster 삭제
+papers-terraform-plan    → buildspec-plan.yml    (install → pre_build 검증·init → build plan 저장)
+papers-terraform-apply   → buildspec-apply.yml   (install → pre_build 검증·init·plan 확인 → build 저장 plan 적용)
+papers-terraform-destroy → buildspec-destroy.yml (install → pre_build 검증·init → build platform/cluster 삭제)
 ```
 
-- `common.sh`: 계정·도쿄 리전·현재 `main` HEAD SHA 검증, Terraform `1.17.3` 다운로드·SHA256 검증, 고정 경로(`/tmp/papers-terraform-execution`) 소스 복사 및 `terraform init -lockfile=readonly`를 담당한다.
+- 각 buildspec은 별도 `.sh` 래퍼 없이 `install`·`pre_build`·`build` 단계와 버전·해시 환경변수를 파일 자체에 포함한다.
 - `saved-plan.py`: S3 다운로드 응답에 담긴 메타데이터와 실제 plan 파일 SHA256 해시를 대조하고 객체 버전을 출력한다.
 - 실행 로그와 실패 진단은 각 프로젝트의 CloudWatch Logs(`/papers/codebuild/terraform-{plan,apply,destroy}`)에서 확인한다.
 
@@ -34,7 +34,7 @@ papers-terraform-destroy → buildspec-destroy.yml → common.sh(검증·init) �
 
 ## 저장 plan과 실패 처리
 
-- plan/apply는 Terraform `1.17.3`, `linux_amd64`, `/tmp/papers-terraform-execution`의 동일한 경로를 사용한다. 버전을 바꾸면 `common.sh`의 다운로드 해시와 각 root의 `versions.tf`를 함께 갱신한다.
+- plan/apply는 Terraform `1.17.3`, `linux_amd64`, `/tmp/papers-terraform-execution`의 동일한 경로를 사용한다. 버전을 바꾸면 세 buildspec의 `TERRAFORM_VERSION`·`TERRAFORM_SHA256`과 각 root의 `versions.tf`를 함께 갱신한다.
 - 초기화는 `-lockfile=readonly`를 사용한다. `TF_CLI_ARGS*`, 별도 CLI 설정·플러그인 캐시 입력을 제거하고 workspace는 `default`만 허용한다.
 - plan은 `TF_ROOT/실행UUID.tfplan`에 AES256으로 저장하며 같은 key 덮어쓰기를 거부한다.
 - apply는 한 번의 S3 GET에서 본문과 메타데이터를 함께 받고, 소스 SHA·root·계정·state 버킷·plan 생성 빌드·Terraform 버전·플랫폼·SHA256을 대조한다.

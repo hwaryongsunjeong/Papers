@@ -1,35 +1,77 @@
 version: 0.2
 
 # papers-terraform-apply 전용 buildspec.
-# 필수 환경변수(CodeBuild 프로젝트 설정): EXPECTED_ACCOUNT_ID, STATE_BUCKET, PLAN_BUCKET, TF_ROOT, PLAN_KEY
+# 프로젝트 고정 환경변수: EXPECTED_ACCOUNT_ID, STATE_BUCKET, PLAN_BUCKET, TF_ROOT, PLAN_KEY
 env:
   shell: bash
+  variables:
+    TERRAFORM_VERSION: "1.17.3"
+    TERRAFORM_PLATFORM: "linux_amd64"
+    TERRAFORM_SHA256: "c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510"
+    EXPECTED_REGION: "ap-northeast-1"
+    EXECUTION_DIR: "/tmp/papers-terraform-execution"
 
 phases:
+  install:
+    commands:
+      - |
+        set -euo pipefail
+        umask 077
+        export WORK_DIR=$(mktemp -d)
+        curl --fail --silent --show-error --location \
+          "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_${TERRAFORM_PLATFORM}.zip" \
+          --output "${WORK_DIR}/terraform.zip"
+        echo "${TERRAFORM_SHA256}  ${WORK_DIR}/terraform.zip" | sha256sum --check >/dev/null
+        unzip -q "${WORK_DIR}/terraform.zip" -d "${WORK_DIR}/bin"
+        export TERRAFORM_BIN="${WORK_DIR}/bin/terraform"
   pre_build:
     commands:
       - |
         set -euo pipefail
-        source "$CODEBUILD_SRC_DIR/infra/operations/codebuild/common.sh"
-        : "${PLAN_BUCKET:?}" "${PLAN_KEY:?}"
-        [[ "$STATE_BUCKET" != "$PLAN_BUCKET" ]] || fail "Plan and state buckets must differ"
-        case "$TF_ROOT" in foundation|cluster|platform|execution-check) ;; *) fail "Invalid TF_ROOT: $TF_ROOT" ;; esac
-        [[ "$PLAN_KEY" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\.tfplan)?$ ]] || fail "Invalid PLAN_KEY: $PLAN_KEY"
+        umask 077
+        : "${CODEBUILD_RESOLVED_SOURCE_VERSION:?}" "${CODEBUILD_SRC_DIR:?}" "${CODEBUILD_BUILD_ID:?}"
+        : "${TF_ROOT:?}" "${EXPECTED_ACCOUNT_ID:?}" "${STATE_BUCKET:?}" "${PLAN_BUCKET:?}" "${PLAN_KEY:?}"
+        [[ "${CODEBUILD_BUILD_ID%%:*}" == "papers-terraform-apply" ]] || { echo "Unexpected CodeBuild project" >&2; exit 1; }
+        [[ "$CODEBUILD_BUILD_ID" =~ ^[a-zA-Z0-9_-]+:[0-9a-f-]{36}$ ]] || { echo "Invalid build ID" >&2; exit 1; }
+        [[ "$CODEBUILD_RESOLVED_SOURCE_VERSION" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid commit SHA" >&2; exit 1; }
+        [[ "$EXPECTED_ACCOUNT_ID" =~ ^[0-9]{12}$ ]] || { echo "Invalid account ID" >&2; exit 1; }
+        [[ "$STATE_BUCKET" != "$PLAN_BUCKET" ]] || { echo "Plan and state buckets must differ" >&2; exit 1; }
+        case "$TF_ROOT" in foundation|cluster|platform|execution-check) ;; *) echo "Invalid TF_ROOT: $TF_ROOT" >&2; exit 1 ;; esac
+        [[ "$PLAN_KEY" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\.tfplan)?$ ]] || { echo "Invalid PLAN_KEY: $PLAN_KEY" >&2; exit 1; }
         export PLAN_KEY="${PLAN_KEY%.tfplan}.tfplan"
-        validate_common papers-terraform-apply
-        prepare_and_init_terraform
+        [[ "${AWS_REGION:-$EXPECTED_REGION}" == "$EXPECTED_REGION" ]] || { echo "Unexpected AWS_REGION" >&2; exit 1; }
+        [[ "${AWS_DEFAULT_REGION:-$EXPECTED_REGION}" == "$EXPECTED_REGION" ]] || { echo "Unexpected AWS_DEFAULT_REGION" >&2; exit 1; }
+        export AWS_REGION="$EXPECTED_REGION" AWS_DEFAULT_REGION="$EXPECTED_REGION"
+        export AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true
+        export APPROVED_COMMIT="$CODEBUILD_RESOLVED_SOURCE_VERSION"
+        [[ -d "$CODEBUILD_SRC_DIR/infra/terraform/$TF_ROOT" ]] || { echo "Terraform root missing: $TF_ROOT" >&2; exit 1; }
+        remote_head=$(git ls-remote https://github.com/hwaryongsunjeong/Papers.git refs/heads/main)
+        [[ "${remote_head%%[[:space:]]*}" == "$APPROVED_COMMIT" ]] || { echo "Commit is not the current main head" >&2; exit 1; }
+        [[ "$(aws sts get-caller-identity --query Account --output text)" == "$EXPECTED_ACCOUNT_ID" ]] || { echo "Account mismatch" >&2; exit 1; }
+        [[ "${TF_WORKSPACE:-default}" == "default" ]] || { echo "Unexpected Terraform workspace" >&2; exit 1; }
+        for variable in ${!TF_CLI_ARGS@}; do unset "$variable"; done
+        unset TF_CLI_CONFIG_FILE TF_PLUGIN_CACHE_DIR
+        export TF_WORKSPACE=default TF_IN_AUTOMATION=1 TF_INPUT=0
+        export TF_VAR_expected_account_id="$EXPECTED_ACCOUNT_ID"
+        export TF_DATA_DIR="${EXECUTION_DIR}/data"
+        export TF_ROOT_DIR="${EXECUTION_DIR}/source/infra/terraform/${TF_ROOT}"
+        mkdir -p "${EXECUTION_DIR}/source"
+        tar -C "$CODEBUILD_SRC_DIR" --exclude='./.git' -cf - . | tar -C "${EXECUTION_DIR}/source" -xf -
+        "$TERRAFORM_BIN" -chdir="$TF_ROOT_DIR" init -no-color -lockfile=readonly \
+          -backend-config="bucket=$STATE_BUCKET" \
+          -backend-config="allowed_account_ids=[\"$EXPECTED_ACCOUNT_ID\"]"
         aws s3api get-object \
           --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" \
           --bucket "$PLAN_BUCKET" \
-          --key "$TF_ROOT/$PLAN_KEY" \
-          "$EXECUTION_DIR/plan.tfplan" >"$WORK_DIR/download.json"
+          --key "${TF_ROOT}/${PLAN_KEY}" \
+          "${EXECUTION_DIR}/plan.tfplan" >"${WORK_DIR}/download.json"
         export PLAN_VERSION
-        PLAN_VERSION=$(python3 "$CODEBUILD_SRC_DIR/infra/operations/codebuild/saved-plan.py" \
-          "$WORK_DIR/download.json" "$EXECUTION_DIR/plan.tfplan")
+        PLAN_VERSION=$(python3 "${CODEBUILD_SRC_DIR}/infra/operations/codebuild/saved-plan.py" \
+          "${WORK_DIR}/download.json" "${EXECUTION_DIR}/plan.tfplan")
   build:
     commands:
       - |
         set -euo pipefail
-        "$TERRAFORM_BIN" -chdir="$TF_ROOT_DIR" apply -no-color "$EXECUTION_DIR/plan.tfplan"
+        "$TERRAFORM_BIN" -chdir="$TF_ROOT_DIR" apply -no-color "${EXECUTION_DIR}/plan.tfplan"
         printf 'apply_succeeded commit=%s root=%s PLAN_KEY=%s plan_version=%s\n' \
           "$APPROVED_COMMIT" "$TF_ROOT" "$PLAN_KEY" "$PLAN_VERSION"
