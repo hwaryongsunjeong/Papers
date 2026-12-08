@@ -60,6 +60,7 @@ export function LibraryPreview({
   }, [name, recommended]);
   return (
     <aside
+      style={{ background: '#f8f9fb', borderRadius: 12 }}
       ref={panel}
       className={catalogClassNames('libraryPreview')}
       aria-label={name + ' 미리보기'}

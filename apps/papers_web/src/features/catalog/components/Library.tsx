@@ -72,7 +72,10 @@ export function Library(
       >
         <LibraryCollection {...model} />
         {!chosen ? (
-          <aside className={catalogClassNames('libraryPreview libraryIntro')}>
+          <aside
+            style={{ background: '#f8f9fb', borderRadius: 12 }}
+            className={catalogClassNames('libraryPreview libraryIntro')}
+          >
             <span className={catalogClassNames('libraryIntroIcon')}>
               {template ? <FileText size={26} /> : <Blocks size={26} />}
             </span>

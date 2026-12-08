@@ -186,10 +186,11 @@ export function LibraryCollection(model: LibraryState) {
                 ref={gallery}
                 style={{
                   gridTemplateColumns:
-                    'repeat(auto-fill, minmax(min(100%, 200px), 1fr))',
+                    'repeat(var(--library-columns), minmax(0, 1fr))',
                 }}
                 className={catalogClassNames(
-                  template ? 'gallery templates' : 'gallery blocks',
+                  (template ? 'gallery templates' : 'gallery blocks') +
+                    ' [--library-columns:1] min-[540px]:[--library-columns:2] min-[1000px]:[--library-columns:3] min-[1500px]:[--library-columns:5]',
                 )}
               >
                 {filtered.slice(0, visibleCount).map((id) => (

@@ -47,7 +47,7 @@ export function EditorSidebar(
       >
         <div className="shrink-0 border-b border-border px-5 py-4">
           <TabsList
-            style={{ height: 44, padding: 4 }}
+            style={{ height: 48, padding: 4 }}
             className="grid w-full grid-cols-3 gap-1 rounded-xl bg-muted"
           >
             {[props.overviewLabel ?? '문서 정보', '템플릿', '블록'].map(
@@ -56,7 +56,7 @@ export function EditorSidebar(
                   key={value}
                   value={value}
                   style={{
-                    height: 36,
+                    height: 40,
                     minHeight: 0,
                     padding: '0 8px',
                     background: tab === value ? '#ffffff' : 'transparent',
