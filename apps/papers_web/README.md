@@ -10,8 +10,6 @@ Papers 웹은 사내 문서, 학습 로그·보고서 대시보드, AI Lab 화�
 
 > 이 섹션부터 문서 끝까지는 기존 코드의 동작을 설명한다. v8 설계·권한·계약의 기준이 아니며 전환 중 참고 자료로만 사용한다.
 
-
-
 `pnpm --filter @papers/web dev`로 웹을 시작한다. Next.js App Router, Tailwind CSS, shadcn/ui, BlockNote, TanStack Query를 사용한다.
 
 - `/workspace`: Identity·Document 서버에 연결한 계정·스페이스·문서·양식·구성원 화면.
