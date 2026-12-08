@@ -117,3 +117,24 @@ it('삭제한 공간의 캐시만 제거하고 다른 공간과 사용자 데이
   ]);
   client.clear();
 });
+
+it('공간 집계 캐시도 갱신·제거하되 접두사가 같은 다른 공간은 보존한다', async () => {
+  const { removeSpaceQueries } = await import('./query-client');
+  const client = createQueryClient();
+  const own = ['private', 'alice', 'workspace-context', 'a', '', 'lead', 1];
+  const other = [
+    'private',
+    'alice',
+    'identity',
+    '/companies/c/members?spaceId=ab',
+  ];
+  client.setQueryData(own, { docs: [1] });
+  client.setQueryData(other, { items: [2] });
+  await invalidateSpace(client, 'alice', 'a');
+  expect(client.getQueryState(own)?.isInvalidated).toBe(true);
+  expect(client.getQueryState(other)?.isInvalidated).toBe(false);
+  await removeSpaceQueries(client, 'alice', 'a');
+  expect(client.getQueryData(own)).toBeUndefined();
+  expect(client.getQueryData(other)).toEqual({ items: [2] });
+  client.clear();
+});
