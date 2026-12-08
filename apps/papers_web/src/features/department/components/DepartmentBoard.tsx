@@ -35,7 +35,7 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
           </p>
         </div>
         {board.identity.role === 'CEO' && (
-          <div className="flex items-center gap-3 rounded-2xl bg-[#f7f3ec] px-5 py-4 text-primary">
+          <div className="flex items-center gap-3 rounded-xl bg-[#f7f3ec] px-5 py-4 text-primary">
             <Inbox size={22} />
             <div>
               <p className="text-xs text-muted-foreground">확정 보고 문서</p>

@@ -28,7 +28,7 @@ export function CreateDepartmentDocument({
         if (!value) onClose();
       }}
     >
-      <DialogContent>
+      <DialogContent className="rounded-xl">
         <DialogHeader>
           <DialogTitle>새 문서 만들기</DialogTitle>
           <DialogDescription>

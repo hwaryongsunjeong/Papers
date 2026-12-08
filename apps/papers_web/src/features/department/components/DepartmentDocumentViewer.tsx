@@ -3,8 +3,6 @@ import Link from 'next/link';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import {
   Button,
-  Badge,
-  Input,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -14,7 +12,7 @@ import {
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
 import { useDepartmentViewer } from '../hooks/useDepartmentViewer';
 import { departmentName } from '../utils/identity';
-import { kindLabels } from '../schemas/board';
+import { DocumentReportHeader } from './DocumentReportHeader';
 export function DepartmentDocumentViewer({ id }: { id: string }) {
   const model = useDepartmentViewer(id);
   const { doc, identity } = model;
@@ -96,53 +94,56 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
           )}
         </div>
       </div>
-      <article className="mx-auto w-full max-w-[900px] rounded-[22px] border border-border bg-white p-6 shadow-sm sm:p-10">
-        <div className="mb-5 flex flex-wrap gap-2">
-          <Badge variant="secondary">{doc.status}</Badge>
-          {doc.kind !== 'general' && (
-            <Badge variant="outline">{kindLabels[doc.kind]}</Badge>
-          )}
-        </div>
-        {model.editing ? (
-          <Input
-            aria-label="문서 제목"
-            value={model.title}
-            onChange={(e) => model.setTitle(e.target.value)}
-            maxLength={120}
+      <div className="rounded-xl bg-[#f3f2ef] p-3 sm:p-6 lg:p-8">
+        <article
+          aria-label="문서 보고서"
+          className="mx-auto w-full max-w-[960px] overflow-hidden rounded-xl border border-[#e2ddd5] bg-white"
+        >
+          <DocumentReportHeader
+            doc={doc}
+            editing={model.editing}
+            title={model.title}
+            onTitleChange={model.setTitle}
           />
-        ) : (
-          <h1 className="text-2xl leading-snug font-bold [overflow-wrap:anywhere]">
-            {doc.title}
-          </h1>
-        )}
-        <p className="mt-4 mb-8 text-xs text-muted-foreground">
-          {doc.author} · {doc.updatedAt.slice(0, 10).replaceAll('-', '.')} 수정
-          · {departmentName[doc.department]}
-        </p>
-        {doc.reason && (
-          <aside className="mb-6 rounded-xl bg-[#fdf1ea] p-4 text-sm text-[#994016]">
-            <b>{doc.status === '반려' ? '반려 사유' : '이전 반려 사유'}</b>
-            <p className="mt-1 whitespace-pre-wrap">{doc.reason}</p>
-          </aside>
-        )}
-        {model.error && (
-          <p role="alert" className="mb-4 text-sm text-destructive">
-            {model.error}
-          </p>
-        )}
-        <DynamicEditor
-          key={`${doc.id}:${model.editing}`}
-          body={model.editing ? model.content.body : doc.body}
-          sections={model.editing ? model.content.sections : doc.sections}
-          editable={model.editing}
-          toolbar={model.editing}
-          onChange={(change) => {
-            return model.setContent(change);
-          }}
-        />
-      </article>
+          <div className="px-6 py-8 sm:px-12 sm:py-10">
+            {doc.reason && (
+              <aside className="mb-7 rounded-xl border border-[#efd9cb] bg-[#fdf1ea] p-5 text-sm text-[#994016]">
+                <b>{doc.status === '반려' ? '반려 사유' : '이전 반려 사유'}</b>
+                <p className="mt-1 whitespace-pre-wrap">{doc.reason}</p>
+              </aside>
+            )}
+            {model.error && (
+              <p role="alert" className="mb-4 text-sm text-destructive">
+                {model.error}
+              </p>
+            )}
+            <div className="mb-6 flex items-center gap-3" aria-hidden>
+              <span className="text-[10px] font-semibold tracking-[0.14em] text-[#9b8d7c]">
+                본문
+              </span>
+              <span className="h-px flex-1 bg-[#ece8e2]" />
+            </div>
+            <div className="min-h-[280px] [&_.bn-editor]:bg-transparent [&_.bn-editor]:px-0 [&_.bn-editor]:text-[15px] [&_.bn-editor]:leading-[1.9]">
+              <DynamicEditor
+                key={`${doc.id}:${model.editing}`}
+                body={model.editing ? model.content.body : doc.body}
+                sections={model.editing ? model.content.sections : doc.sections}
+                editable={model.editing}
+                toolbar={model.editing}
+                onChange={(change) => {
+                  return model.setContent(change);
+                }}
+              />
+            </div>
+          </div>
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ece8e2] px-6 py-5 text-[10px] tracking-wide text-[#9b8d7c] sm:px-12">
+            <span>PAPERS · {departmentName[doc.department]}</span>
+            <span>내부 공유 문서</span>
+          </footer>
+        </article>
+      </div>
       <Dialog open={model.rejecting} onOpenChange={model.setRejecting}>
-        <DialogContent>
+        <DialogContent className="rounded-xl">
           <DialogHeader>
             <DialogTitle>문서를 반려할까요?</DialogTitle>
             <DialogDescription>
