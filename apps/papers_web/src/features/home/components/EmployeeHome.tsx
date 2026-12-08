@@ -1,10 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { useRef, useState, type ReactNode } from 'react';
+import { Tile, HomeDocumentList } from './EmployeeHomeParts';
+import { useRef, useState } from 'react';
 import {
   ArrowUpRight,
   FileText,
-  Star,
   Search,
   ArrowRight,
   Plus,
@@ -19,44 +19,6 @@ import { useEnter } from '@/lib/motion/use-enter';
 import { educationTemplates } from '@/features/catalog/utils/educationSeed';
 import type { DepartmentDocument } from '@/features/department/schemas/board';
 
-function Tile({
-  title,
-  subtitle,
-  children,
-  className = '',
-  href,
-}: {
-  title: string;
-  subtitle?: string;
-  children: ReactNode;
-  className?: string;
-  href?: string;
-}) {
-  return (
-    <section
-      className={`min-w-0 rounded-2xl border border-border/70 bg-white p-6 ${className}`}
-    >
-      <header className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">{title}</h2>
-          {subtitle && (
-            <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
-          )}
-        </div>
-        {href && (
-          <Link
-            href={href}
-            aria-label={`${title} 더 보기`}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <ArrowUpRight size={18} />
-          </Link>
-        )}
-      </header>
-      {children}
-    </section>
-  );
-}
 export function EmployeeHome() {
   const { documents, identity } = useDepartmentDocuments();
   const department = identity.department ?? 'service';
@@ -70,50 +32,14 @@ export function EmployeeHome() {
   const [query, setQuery] = useState('');
   const container = useRef<HTMLDivElement>(null);
   useEnter(container, { y: 12, duration: 0.45 });
-  const rows = (items: DepartmentDocument[], empty: string) =>
-    items.length ? (
-      <div className="space-y-1">
-        {items.slice(0, 3).map((d) => (
-          <div
-            key={d.id}
-            className="group flex items-center gap-3 rounded-xl py-3"
-          >
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500">
-              <FileText size={17} />
-            </span>
-            <Link href={`/documents/${d.id}`} className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium group-hover:underline">
-                {d.title}
-              </span>
-              <span className="mt-1 block text-xs text-muted-foreground">
-                {d.author} · {d.status}
-              </span>
-            </Link>
-            <button
-              aria-label={`${d.title} 즐겨찾기`}
-              aria-pressed={stars.includes(d.id)}
-              onClick={() =>
-                setStars((current) =>
-                  current.includes(d.id)
-                    ? current.filter((id) => id !== d.id)
-                    : [...current, d.id],
-                )
-              }
-              className="shrink-0 border-0 bg-transparent p-1 text-muted-foreground"
-            >
-              <Star
-                size={15}
-                className={
-                  stars.includes(d.id) ? 'fill-amber-300 text-amber-500' : ''
-                }
-              />
-            </button>
-          </div>
-        ))}
-      </div>
-    ) : (
-      <p className="py-5 text-sm leading-6 text-muted-foreground">{empty}</p>
-    );
+  const rows = (items: DepartmentDocument[], empty: string) => (
+    <HomeDocumentList
+      items={items}
+      empty={empty}
+      stars={stars}
+      setStars={setStars}
+    />
+  );
   const conversations = docs
     .flatMap((d) =>
       (d.comments ?? [])
@@ -129,6 +55,8 @@ export function EmployeeHome() {
     <div
       ref={container}
       className="mx-auto w-full max-w-[1600px] space-y-7 pb-6"
+      data-workspace
+      data-view="직원 홈"
       data-employee-home
     >
       <header className="flex flex-wrap items-end justify-between gap-4 pt-3">
@@ -177,7 +105,7 @@ export function EmployeeHome() {
                 <Link
                   href={`${base}/board`}
                   key={stage}
-                  className="border-l border-white/20 pl-4"
+                  className="border-l border-white/20 pl-4 text-white"
                 >
                   <span className="text-xs text-white/60">{stage}</span>
                   <strong
@@ -211,7 +139,7 @@ export function EmployeeHome() {
                 <Link
                   key={d.id}
                   href={`/documents/${d.id}`}
-                  className="mb-3 block rounded-xl bg-white/80 p-4"
+                  className="mb-3 block rounded-xl bg-white/80 p-4 text-foreground"
                 >
                   <strong className="text-sm">{d.title}</strong>
                   <p className="mt-2 line-clamp-2 text-xs leading-5 text-orange-800">
@@ -250,7 +178,7 @@ export function EmployeeHome() {
               <Link
                 href={`/documents/${d.id}#comment-${c.id}`}
                 key={c.id}
-                className="mb-4 flex gap-3"
+                className="mb-4 flex gap-3 text-foreground"
               >
                 <MessageSquare
                   size={17}
@@ -313,7 +241,7 @@ export function EmployeeHome() {
                 <Link
                   key={t.id}
                   href={`${base}/documents/templates?template=${t.id}`}
-                  className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs hover:bg-slate-100"
+                  className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs text-foreground hover:bg-slate-100"
                 >
                   <FileText size={15} className="shrink-0 text-slate-400" />
                   {t.name}
@@ -338,7 +266,7 @@ export function EmployeeHome() {
           </p>
           <Link
             href={department === 'service' ? '/dashboard/learning' : '/ai-lab'}
-            className="mt-4 inline-flex items-center gap-2 text-sm font-medium"
+            className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-foreground"
           >
             작업 공간 열기 <ArrowRight size={15} />
           </Link>
