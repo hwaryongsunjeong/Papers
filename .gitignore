@@ -163,3 +163,6 @@ vite.config.ts.timestamp-*
 !/.agents/
 /.agents/*
 !/.agents/skills/
+
+# omx
+.omx/*

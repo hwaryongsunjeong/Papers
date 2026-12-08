@@ -1,0 +1,35 @@
+version: 0.2
+
+# papers-terraform-apply 전용 buildspec.
+# 필수 환경변수(CodeBuild 프로젝트 설정): EXPECTED_ACCOUNT_ID, STATE_BUCKET, PLAN_BUCKET, TF_ROOT, PLAN_KEY
+env:
+  shell: bash
+
+phases:
+  pre_build:
+    commands:
+      - |
+        set -euo pipefail
+        source "$CODEBUILD_SRC_DIR/infra/operations/codebuild/common.sh"
+        : "${PLAN_BUCKET:?}" "${PLAN_KEY:?}"
+        [[ "$STATE_BUCKET" != "$PLAN_BUCKET" ]] || fail "Plan and state buckets must differ"
+        case "$TF_ROOT" in foundation|cluster|platform|execution-check) ;; *) fail "Invalid TF_ROOT: $TF_ROOT" ;; esac
+        [[ "$PLAN_KEY" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\.tfplan)?$ ]] || fail "Invalid PLAN_KEY: $PLAN_KEY"
+        export PLAN_KEY="${PLAN_KEY%.tfplan}.tfplan"
+        validate_common papers-terraform-apply
+        prepare_and_init_terraform
+        aws s3api get-object \
+          --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" \
+          --bucket "$PLAN_BUCKET" \
+          --key "$TF_ROOT/$PLAN_KEY" \
+          "$EXECUTION_DIR/plan.tfplan" >"$WORK_DIR/download.json"
+        export PLAN_VERSION
+        PLAN_VERSION=$(python3 "$CODEBUILD_SRC_DIR/infra/operations/codebuild/saved-plan.py" \
+          "$WORK_DIR/download.json" "$EXECUTION_DIR/plan.tfplan")
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        "$TERRAFORM_BIN" -chdir="$TF_ROOT_DIR" apply -no-color "$EXECUTION_DIR/plan.tfplan"
+        printf 'apply_succeeded commit=%s root=%s PLAN_KEY=%s plan_version=%s\n' \
+          "$APPROVED_COMMIT" "$TF_ROOT" "$PLAN_KEY" "$PLAN_VERSION"

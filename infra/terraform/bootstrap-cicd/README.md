@@ -16,7 +16,7 @@ bootstrap-storage의 state·plan 버킷
 
 | 파일 | 역할 |
 |---|---|
-| `versions.tf`, `.terraform.lock.hcl` | Terraform 1.17.2·AWS provider 6.74.0 고정 |
+| `versions.tf`, `.terraform.lock.hcl` | Terraform 1.17.3·AWS provider 6.74.0 고정 |
 | `providers.tf`, `variables.tf` | 도쿄 리전·계정 확인과 실행 입력 |
 | `main.tf` | 연결·역할·공통 및 역할별 저장소 권한·CodeBuild·로그 그룹 |
 | `outputs.tf` | 콘솔에서 승인할 연결 ARN, 프로젝트 이름과 역할 ARN |

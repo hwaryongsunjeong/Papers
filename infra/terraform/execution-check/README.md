@@ -1,17 +1,17 @@
 # CodeBuild 저장 plan 실행 확인
 
-이 root는 CodeBuild의 plan 저장 → 메타데이터·해시 확인 → 저장 plan 적용 → 원격 state 기록 흐름을 확인한다. Terraform 내장 `terraform_data`에 고정된 확인 값만 기록하며 AWS 리소스를 생성하지 않는다. state·저장 plan·진단 로그의 S3 쓰기는 기존 실행 기반을 사용한다.
+이 root는 CodeBuild의 plan 저장 → 메타데이터·해시 확인 → 저장 plan 적용 → 원격 state 기록 및 실제 AWS 리소스 생성·변경 경로를 확인한다. Terraform 내장 `terraform_data`와 고정 이름의 비민감 SSM 파라미터 1개(`/papers/execution-check/verification`)만 다룬다. state·저장 plan의 S3 쓰기는 기존 실행 기반을 사용하고, 실행 로그는 CloudWatch Logs에서 확인한다. 1단계 검증이 끝나면 이 root와 `bootstrap-cicd/execution-check-ssm.tf`는 정리 대상이다.
 
 ## 코드와 의존성
 
 | 파일 | 역할 |
 |---|---|
-| `versions.tf` | 실행기와 같은 Terraform 1.17.2 고정 |
+| `versions.tf`, `providers.tf`, `variables.tf` | 실행기와 같은 Terraform 1.17.3·AWS provider 6.74.0 고정, 도쿄 리전·계정 ID 검증 |
 | `backend.tf` | `execution-check/terraform.tfstate`의 독립된 S3 state와 잠금 |
-| `main.tf` | 고정 확인 값과 출력, 실수로 삭제하지 않도록 삭제 보호 |
-| `.terraform.lock.hcl` | 외부 provider가 없는 내장 provider 구성임을 명시 |
+| `main.tf` | 고정 확인 값(`terraform_data`)과 비민감 SSM 파라미터 1개(`/papers/execution-check/verification`) |
+| `.terraform.lock.hcl` | AWS provider 6.74.0 해시 고정 |
 
-계정·도쿄 리전·현재 main SHA는 [CodeBuild 실행기](../../operations/codebuild/README.md)가 확인한다. 이 root 자체는 AWS provider나 별도 자격 증명을 요구하지 않는다. CodeBuild 역할에는 해당 state·잠금·plan·진단 경로의 기존 S3 권한이 필요하다.
+계정·도쿄 리전·현재 main SHA는 [CodeBuild 실행기](../../operations/codebuild/README.md)가 확인한다. CodeBuild 역할에는 해당 state·잠금·plan 경로의 기존 S3 권한과 `bootstrap-cicd/execution-check-ssm.tf`의 고정 SSM 파라미터 최소 권한(`plan`=조회, `apply`=생성·변경)이 필요하다.
 
 ## 실행 순서
 

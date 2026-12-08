@@ -14,7 +14,7 @@
 
 ## 같은 state로 실행
 
-Terraform 1.17.2와 AWS 실행 자격 증명을 준비하고 S3 backend를 초기화한 뒤 plan을 확인한다. 기존 로컬 원본을 지정해 실행하지 않는다.
+Terraform 1.17.3와 AWS 실행 자격 증명을 준비하고 S3 backend를 초기화한 뒤 plan을 확인한다. 기존 로컬 원본을 지정해 실행하지 않는다.
 
 ```bash
 terraform -chdir=infra/terraform/bootstrap-identity init -reconfigure -lockfile=readonly \

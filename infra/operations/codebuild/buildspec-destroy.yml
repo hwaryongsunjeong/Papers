@@ -1,0 +1,25 @@
+version: 0.2
+
+# papers-terraform-destroy 전용 buildspec.
+# 필수 환경변수(CodeBuild 프로젝트 설정): EXPECTED_ACCOUNT_ID, STATE_BUCKET, TF_ROOT, IS_DESTROY
+env:
+  shell: bash
+
+phases:
+  pre_build:
+    commands:
+      - |
+        set -euo pipefail
+        source "$CODEBUILD_SRC_DIR/infra/operations/codebuild/common.sh"
+        [[ "${IS_DESTROY:-false}" == "true" ]] || fail "Destroy requires IS_DESTROY=true"
+        case "$TF_ROOT" in cluster|platform) ;; *) fail "Destroy is limited to platform and cluster roots" ;; esac
+        validate_common papers-terraform-destroy
+        prepare_and_init_terraform
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        "$TERRAFORM_BIN" -chdir="$TF_ROOT_DIR" plan -destroy -no-color -out="$EXECUTION_DIR/destroy.tfplan"
+        "$TERRAFORM_BIN" -chdir="$TF_ROOT_DIR" show -no-color "$EXECUTION_DIR/destroy.tfplan"
+        "$TERRAFORM_BIN" -chdir="$TF_ROOT_DIR" apply -no-color "$EXECUTION_DIR/destroy.tfplan"
+        printf 'destroy_succeeded commit=%s root=%s\n' "$APPROVED_COMMIT" "$TF_ROOT"

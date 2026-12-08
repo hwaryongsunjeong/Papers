@@ -44,30 +44,7 @@ jobs:
           aws-region: ap-northeast-1
       - uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-      - name: Check immutable commit tag
-        id: existing
-        env:
-          IMAGE_TAG: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          aws ecr batch-get-image --repository-name papers/web --image-ids imageTag="$IMAGE_TAG" > /tmp/image.json
-          python3 - <<'PYTHON'
-          import json, os
-          result = json.load(open('/tmp/image.json'))
-          images = result.get('images', [])
-          failures = result.get('failures', [])
-          if images and not failures:
-              print('Existing image digest:', images[0]['imageId']['imageDigest'])
-              value = 'true'
-          elif len(failures) == 1 and failures[0].get('failureCode') == 'ImageNotFound':
-              value = 'false'
-          else:
-              raise SystemExit('Unexpected ECR image lookup result: ' + json.dumps(failures))
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              output.write('exists=' + value + '\n')
-          PYTHON
       - name: Build and publish ARM image
-        if: steps.existing.outputs.exists == 'false'
         id: image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
@@ -79,7 +56,6 @@ jobs:
           cache-from: type=gha,scope=web-publish
           cache-to: type=gha,mode=max,scope=web-publish
       - name: Record digest
-        if: steps.existing.outputs.exists == 'false'
         env:
           DIGEST: ${{ steps.image.outputs.digest }}
           COMMIT: ${{ github.sha }}

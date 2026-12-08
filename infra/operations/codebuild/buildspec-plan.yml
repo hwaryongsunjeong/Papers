@@ -1,0 +1,40 @@
+version: 0.2
+
+# papers-terraform-plan 전용 buildspec.
+# 필수 환경변수(CodeBuild 프로젝트 설정): EXPECTED_ACCOUNT_ID, STATE_BUCKET, PLAN_BUCKET, TF_ROOT
+env:
+  shell: bash
+
+phases:
+  pre_build:
+    commands:
+      - |
+        set -euo pipefail
+        source "$CODEBUILD_SRC_DIR/infra/operations/codebuild/common.sh"
+        : "${PLAN_BUCKET:?}"
+        [[ "$STATE_BUCKET" != "$PLAN_BUCKET" ]] || fail "Plan and state buckets must differ"
+        case "$TF_ROOT" in foundation|cluster|platform|execution-check) ;; *) fail "Invalid TF_ROOT: $TF_ROOT" ;; esac
+        validate_common papers-terraform-plan
+        prepare_and_init_terraform
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        "$TERRAFORM_BIN" -chdir="$TF_ROOT_DIR" plan -no-color -out="$EXECUTION_DIR/plan.tfplan"
+        "$TERRAFORM_BIN" -chdir="$TF_ROOT_DIR" show -no-color "$EXECUTION_DIR/plan.tfplan"
+        plan_sha=$(sha256sum "$EXECUTION_DIR/plan.tfplan" | cut -d ' ' -f 1)
+        plan_file="${CODEBUILD_BUILD_ID##*:}.tfplan"
+        plan_key="$TF_ROOT/$plan_file"
+        metadata="sha256=$plan_sha,commit=$APPROVED_COMMIT,root=$TF_ROOT,account=$EXPECTED_ACCOUNT_ID,state-bucket=$STATE_BUCKET,plan-build-id=$CODEBUILD_BUILD_ID,terraform=$TERRAFORM_VERSION,platform=$TERRAFORM_PLATFORM"
+        version=$(aws s3api put-object \
+          --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" \
+          --bucket "$PLAN_BUCKET" \
+          --key "$plan_key" \
+          --if-none-match '*' \
+          --body "$EXECUTION_DIR/plan.tfplan" \
+          --server-side-encryption AES256 \
+          --metadata "$metadata" \
+          --query VersionId --output text)
+        [[ -n "$version" && "$version" != None && "$version" != null ]] || { echo "Plan version missing" >&2; exit 1; }
+        printf 'commit=%s root=%s PLAN_KEY=%s plan_version=%s plan_sha256=%s s3_key=%s\n' \
+          "$APPROVED_COMMIT" "$TF_ROOT" "$plan_file" "$version" "$plan_sha" "$plan_key"

@@ -1,9 +1,0 @@
-version: 0.2
-
-env:
-  shell: bash
-
-phases:
-  build:
-    commands:
-      - bash "$CODEBUILD_SRC_DIR/infra/operations/codebuild/run.sh"
