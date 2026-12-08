@@ -62,6 +62,22 @@ export function useDepartmentDocuments() {
       };
       return persist((current) => [...current, doc]) ? id : null;
     },
+    createLabReport(title: string, body: string) {
+      if (identity.department !== 'lab' || identity.role === 'CEO') return null;
+      const id = `v8-${crypto.randomUUID()}`;
+      const doc: DepartmentDocument = {
+        id,
+        department: 'lab',
+        kind: 'lab_report',
+        status: '확정',
+        title,
+        body,
+        author: identity.role === 'LEAD' ? '김민서' : '이서준',
+        updatedAt: new Date().toISOString(),
+        reason: '',
+      };
+      return persist((current) => [...current, doc]) ? id : null;
+    },
     edit(
       id: string,
       patch: Partial<
