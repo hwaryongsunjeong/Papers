@@ -51,6 +51,14 @@ py -3.12 -m venv .venv
 Copy-Item .env.example .env
 ```
 
+Linux·macOS (bash):
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+cp .env.example .env
+```
+
 `.env`를 열어 DeepSeek 키와 MySQL 비밀번호 4개(영문·숫자·밑줄)를 채운다. `.env`는 git에서 제외된다.
 
 ### 기동
@@ -135,6 +143,15 @@ Document 대역이 떠 있는 상태에서(별도 창에서 `python -m standins.
 .\start.ps1                       # 기본 사용자 svc-staff1
 .\start.ps1 -User ceo -Question "모델 B 평균 응답 시간은 얼마야?"
 ```
+
+Linux·macOS는 같은 동작의 `start.sh`를 쓴다(Linux 실행은 아직 확인하지 않았다):
+
+```bash
+./start.sh                        # 기본 사용자 svc-staff1
+./start.sh -u ceo -q "모델 B 평균 응답 시간은 얼마야?"
+```
+
+아래 직접 실행 명령의 `.\.venv\Scripts\python.exe`는 Linux·macOS에서 `.venv/bin/python`으로 바꾼다.
 
 직접 실행:
 
