@@ -1,38 +1,41 @@
+data "aws_iam_policy_document" "eks_stop_trust" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["states.amazonaws.com"]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "eks_stop_permissions" {
+  statement {
+    actions = ["codebuild:StartBuild", "codebuild:StopBuild", "codebuild:BatchGetBuilds"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:codebuild:${var.aws_region}:${var.expected_account_id}:project/papers-terraform-destroy",
+    ]
+  }
+
+  statement {
+    actions   = ["events:PutTargets", "events:PutRule", "events:DescribeRule"]
+    resources = ["arn:${data.aws_partition.current.partition}:events:${var.aws_region}:${var.expected_account_id}:rule/StepFunctionsGetEventForCodeBuildStartBuildRule"]
+  }
+
+  statement {
+    actions   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
+    resources = ["${aws_s3_bucket.velero.arn}/metadata/papers-lifecycle.lock"]
+  }
+}
+
 resource "aws_iam_role" "eks_stop_workflow" {
-  name = "papers-eks-stop-workflow"
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { Service = "states.amazonaws.com" }
-      Action    = "sts:AssumeRole"
-    }]
-  })
+  name               = "papers-eks-stop-workflow"
+  assume_role_policy = data.aws_iam_policy_document.eks_stop_trust.json
 }
 
 resource "aws_iam_role_policy" "eks_stop_workflow" {
-  name = "start-destroy-codebuild"
-  role = aws_iam_role.eks_stop_workflow.id
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect   = "Allow"
-        Action   = ["codebuild:StartBuild", "codebuild:StopBuild", "codebuild:BatchGetBuilds"]
-        Resource = "arn:${data.aws_partition.current.partition}:codebuild:${var.aws_region}:${var.expected_account_id}:project/papers-terraform-destroy"
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["events:PutTargets", "events:PutRule", "events:DescribeRule"]
-        Resource = "arn:${data.aws_partition.current.partition}:events:${var.aws_region}:${var.expected_account_id}:rule/StepFunctionsGetEventForCodeBuildStartBuildRule"
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
-        Resource = "${aws_s3_bucket.velero.arn}/metadata/papers-lifecycle.lock"
-      }
-    ]
-  })
+  name   = "start-destroy-codebuild"
+  role   = aws_iam_role.eks_stop_workflow.id
+  policy = data.aws_iam_policy_document.eks_stop_permissions.json
 }
 
 resource "aws_sfn_state_machine" "eks_stop" {
@@ -61,7 +64,7 @@ resource "aws_sfn_state_machine" "eks_stop" {
         ResultPath = "$.backup"
         Parameters = {
           ProjectName   = "papers-terraform-destroy"
-          SourceVersion = "develop"
+          SourceVersion = "main"
           EnvironmentVariablesOverride = [
             { Name = "TF_ROOT", Value = "cluster", Type = "PLAINTEXT" },
             { Name = "BACKUP_ONLY", Value = "true", Type = "PLAINTEXT" },
