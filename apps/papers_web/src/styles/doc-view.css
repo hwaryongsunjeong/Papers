@@ -226,7 +226,6 @@
 .docViewPaper [data-background-color='yellow'] {
   background: #fff0ba;
 }
-.docCurrentReason,
 .docRejectionHistory {
   margin-top: 28px;
   padding: 16px;
@@ -235,11 +234,6 @@
   color: var(--pb-rejected-fg);
   font-size: var(--pb-font-13);
 }
-.docCurrentReason h3 {
-  margin: 0 0 8px;
-  font-size: var(--pb-font-14);
-}
-.docCurrentReason p,
 .docRejectionHistory p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

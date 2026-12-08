@@ -35,22 +35,6 @@
   }
 
   .pb-public-pricing-page {
-    .hero {
-      @apply m-0;
-      padding: 64px max(calc((100vw - 1280px) / 2), 24px);
-      border-radius: 0;
-      background: #fbf4ec;
-      grid-template-columns: 0.84fr 1fr;
-      gap: 48px;
-    }
-    .hero h1 {
-      font-size: clamp(var(--pb-font-32), 3vw, var(--pb-font-52));
-      margin: 16px 0;
-    }
-    .hero button[aria-pressed='true'] {
-      background: #18181b;
-      color: white;
-    }
     .body {
       max-width: 1240px;
       margin: auto;
@@ -60,39 +44,6 @@
       @apply text-center;
       margin: 100px 0 40px;
       font-size: var(--pb-font-32);
-    }
-    .storageMap {
-      @apply flex;
-      gap: 8px;
-      padding: 12px;
-      background: #f5f5f7;
-      border-radius: 10px;
-      @apply flex-wrap;
-    }
-    .storageMap span {
-      background: #eae4f6;
-      padding: 4px 8px;
-      border-radius: 5px;
-    }
-    .storageMap span:nth-child(2) {
-      background: #dff3e9;
-    }
-    .storageMap span:nth-child(3) {
-      background: #e2effa;
-    }
-    .featured {
-      @apply relative;
-    }
-    .featured::before {
-      content: '추천';
-      position: absolute;
-      top: -14px;
-      left: 26px;
-      background: #82233b;
-      color: white;
-      border-radius: 20px;
-      padding: 4px 12px;
-      font-size: var(--pb-font-13);
     }
     .cards .card {
       padding: 36px 28px;
@@ -120,10 +71,6 @@
     .cards .btn {
       @apply text-center;
     }
-    .planCompare td,
-    .planCompare th {
-      padding: 18px 24px;
-    }
     .group th {
       background: #f5f5f7;
     }
@@ -135,17 +82,7 @@
       border-radius: 0;
       padding: 24px 8px;
     }
-    .callout {
-      margin-top: 64px;
-      padding: 40px;
-      background: #fbf4ec;
-    }
     @media (max-width: 760px) {
-      .hero {
-        grid-template-columns: 1fr;
-        padding: 32px 20px;
-        gap: 16px;
-      }
       .body > h2 {
         margin: 48px 0 24px;
       }
@@ -189,23 +126,11 @@
       width: min(1160px, calc(100% - 40px));
       margin: 48px auto 72px;
     }
-    .hero,
     .columns {
       @apply grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 32px;
       @apply items-center;
-    }
-    .hero {
-      padding: clamp(24px, 5vw, 68px);
-      border-radius: 18px;
-      background: #f9f4ed;
-      margin-bottom: 36px;
-    }
-    .hero img {
-      @apply w-full;
-      height: auto;
-      border-radius: 12px;
     }
     h1 {
       font-size: clamp(var(--pb-font-32), 4vw, var(--pb-font-60));
@@ -238,26 +163,6 @@
     }
     .columns .primary {
       @apply w-full;
-    }
-    .contactInfo,
-    .callout {
-      background: var(--pb-surface-muted);
-      padding: 22px;
-      border-radius: 14px;
-    }
-    .planCompare td:nth-child(3),
-    .planCompare th:nth-child(3) {
-      background: var(--pb-brand-soft);
-    }
-    .callout {
-      @apply flex;
-      @apply items-center;
-      justify-content: space-between;
-      gap: 14px;
-      @apply flex-wrap;
-    }
-    .featured {
-      border: 2px solid var(--pb-brand);
     }
     label {
       @apply grid;
@@ -320,7 +225,6 @@
       margin: 28px 0;
     }
     @media (max-width: 760px) {
-      .hero,
       .cards,
       .columns {
         @apply grid-cols-1;
@@ -340,28 +244,6 @@
   .pb-public-public-layout-site:has(.columns) .wrap {
     min-height: calc(100dvh - 90px);
   }
-  .contactKinds {
-    padding: 0;
-    border: 0;
-    margin: 0 0 20px;
-  }
-  .contactKinds legend {
-    margin-bottom: 8px;
-  }
-  .contactKinds button {
-    margin: 0 6px 4px 0;
-    border-radius: 999px;
-  }
-  .contactKinds button[aria-pressed='true'] {
-    background: var(--pb-text-primary);
-    color: white;
-  }
-  .attachment {
-    padding: 14px;
-    border: 1px dashed var(--pb-border);
-    border-radius: 12px;
-    color: var(--pb-text-muted);
-  }
   .pb-components-policy-page-header nav {
     display: flex;
     gap: 16px;
@@ -378,24 +260,10 @@
     color: var(--pb-text-muted);
     margin: 20px 0 40px;
   }
-  .pb-public-pricing-page .hero {
-    padding: 60px max(calc((100vw - 1280px) / 2), 24px);
-    margin: 0;
-    border-radius: 0;
-    grid-template-columns: 0.84fr 1fr;
-  }
-  @media (max-width: 760px) {
-    .pb-public-pricing-page .hero {
-      grid-template-columns: 1fr;
-      padding: 32px 20px;
-    }
-  }
 }
 
 @layer components {
-  .contactKinds,
-  .columns .card,
-  .columns .attachment input {
+  .columns .card {
     min-width: 0;
   }
   .pb-public-public-layout-site .columns .card {
@@ -410,10 +278,6 @@
   }
   .pb-public-public-layout-site:has(.columns) > footer {
     margin-top: auto;
-  }
-  .pb-components-policy-page-article .policyDate {
-    color: var(--pb-text-muted);
-    font-size: var(--pb-font-13);
   }
   .pb-components-policy-page-article h1 {
     margin-bottom: 8px;
@@ -456,41 +320,6 @@
       text-underline-offset: 4px;
     }
   }
-  .policyHeading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-  .policyContents {
-    position: relative;
-    color: var(--pb-text-muted);
-    font-size: var(--pb-font-12);
-  }
-  .policyContents summary {
-    cursor: pointer;
-  }
-  .policyContents nav {
-    position: absolute;
-    right: 0;
-    z-index: 5;
-    width: 250px;
-    background: white;
-    border: 1px solid var(--pb-border);
-    border-radius: 12px;
-    padding: 12px;
-    box-shadow: 0 8px 24px #18181b12;
-    display: grid;
-    gap: 10px;
-  }
-  .policyContents nav a {
-    color: #52525b;
-    text-decoration: none;
-  }
-  .policyContents nav a:hover {
-    color: var(--pb-brand);
-    text-decoration: underline;
-  }
   .pb-components-policy-page-article {
     color: #52525b;
     font-size: var(--pb-font-14);
@@ -500,10 +329,6 @@
     font-size: var(--pb-font-36);
     color: #18181b;
     line-height: 44px;
-  }
-  .pb-components-policy-page-article .policyDate {
-    margin: 8px 0 6px;
-    line-height: 20px;
   }
   .pb-components-policy-page-article aside {
     padding: 11px 14px;
@@ -531,15 +356,6 @@
   }
   .pb-components-policy-page-article section p {
     margin: 0;
-  }
-  .pb-public-pricing-page .planCompare thead {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: white;
-  }
-  .pb-public-pricing-page .planCompare tbody tr:not(.group):hover {
-    background: #f5f5f7;
   }
   .pb-public-pricing-page details summary::marker {
     content: '';
@@ -601,9 +417,6 @@
   }
   .pb-components-policy-page-article h1 {
     margin: 0;
-  }
-  .pb-components-policy-page-article .policyDate {
-    margin: 12px 0 8px;
   }
   .pb-components-policy-page-article[data-policy='개인정보 처리방침'] section {
     padding-block: 24px 32px;

@@ -27,6 +27,11 @@
   - Dialog·DropdownMenu 열림 효과는 tw-animate 유틸리티로 옮기고, 원래 값(배율·이동·0.35s/0.25s·스프링)을 그대로 썼다.
   - 전역 전환, BlockNote 팝오버, reduced-motion 스크롤 규칙은 tokens.css로, `.pageHelpButton`은 PageHelp 컴포넌트로 옮겼다.
   - 정적 계산 스타일 비교는 차이 0이고, 움직임 허용 상태의 열림 애니메이션 값도 같다.
+- **ui import 통합**: shadcn 15개 모듈을 `components/ui/index.ts`에서 export하고 사용처는 `@/components/ui`로 통합했다(`8db78eb`).
+- **미사용 CSS 정리**: import가 없는 dashboard.css·pricing.css를 삭제하고 9개 CSS 파일에서 사용되지 않는 선택자를 제거했다. 직전 커밋(`8db78eb`) 25개 18,998줄 → 23개 16,679줄이다(측정 스크립트 기준). 이전 대화의 19,051줄은 재측정값으로 정정한다. 남은 CSS는 화면별 Tailwind 전환 대상이다.
+  - 이전 세션의 29개 경로 × 2개 폭(1300·600px) 비교 자료를 재분석했다. 최초 비교에서 문서 두 경로의 로딩 시점 차이가 있었고, 4초 대기한 재촬영 자료에서는 두 경로 모두 차이 0이다. 다른 27개 경로도 차이 0이다. 이번 인계 세션에서 브라우저를 새로 촬영한 것은 아니다.
+  - 인계 후 typecheck·lint 재실행 통과, test 32개 파일 133개 통과. format은 기존 README.md 1건만 실패했다.
+  - 미리보기·mock 및 미사용 컴포넌트는 삭제하지 않았다. 자세한 다음 작업과 비교 도구 위치는 [인계 문서](design/2026-12-08-web-foundation-handoff.md)에 있다.
 - 다음: 4단계 Board. push·PR은 아직 하지 않았다. company 도메인의 InvitationInbox·InvitationLetter(invitation.css)는 아직 옮기지 않았다.
 
 ## 2026-12-07 v7 화면 A묶음: 공통 기반 (`/seq`)

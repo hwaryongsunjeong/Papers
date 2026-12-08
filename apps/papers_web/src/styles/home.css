@@ -40,14 +40,6 @@
     dialog::backdrop {
       background: var(--pb-overlay);
     }
-    .textButton {
-      border: 0;
-      background: none;
-      color: inherit;
-      padding: 0;
-      text-align: left;
-      @apply font-semibold;
-    }
     .action {
       @apply w-full;
       border: 0;
@@ -120,29 +112,6 @@
       @apply items-center;
       justify-content: space-between;
       padding-right: 12px;
-    }
-    .adminTag {
-      border: 1px solid #535359;
-      border-radius: 6px;
-      padding: 1px 6px;
-      font-size: 10px;
-    }
-    .roleTag {
-      white-space: nowrap;
-      flex: none;
-      margin-left: auto;
-      align-self: flex-start;
-      background: #ffe99c;
-      color: #66491e;
-      border-radius: 7px;
-      padding: 2px 6px;
-      font-size: 11px;
-    }
-    .disclosure {
-      margin-left: auto;
-    }
-    details:not([open]) .disclosure {
-      transform: rotate(180deg);
     }
     header button {
       margin-left: auto;
@@ -231,31 +200,6 @@
     .workspace:hover,
     .profile:hover {
       background: #303034;
-    }
-    .sidebarSubmenu:not([hidden]) {
-      display: grid;
-    }
-    .sidebarSubmenu a {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      min-height: 46px;
-      padding: 10px 14px 10px 46px;
-      border-radius: 12px;
-      font-size: var(--pb-font-14);
-      color: #a1a1aa;
-    }
-    .sidebarSubmenu a:hover {
-      color: white;
-      background: #2a2a2e;
-    }
-    .sidebarSubmenu a[aria-current='page'] {
-      color: white;
-      font-weight: 600;
-    }
-    .disclosure[data-open='false'] {
-      transform: rotate(180deg);
     }
     summary {
       @apply cursor-pointer;
@@ -617,14 +561,6 @@
       font-size: var(--pb-font-12);
       line-height: 16px;
     }
-    .pill {
-      display: inline-block;
-      white-space: nowrap;
-      border-radius: 99px;
-      padding: 3px 8px;
-      @apply font-semibold;
-      font-size: var(--pb-font-12);
-    }
     .empty {
       margin: var(--pb-shell-inset) 0;
       color: var(--pb-text-muted);
@@ -646,12 +582,6 @@
       gap: 8px;
       margin: 4px 0;
       font-size: var(--pb-font-13);
-    }
-    .track {
-      height: 8px;
-      background: var(--pb-border-subtle);
-      border-radius: 8px;
-      @apply overflow-hidden;
     }
     .fill {
       @apply block;
@@ -682,22 +612,6 @@
     .reports li:hover {
       background: #fafafa;
     }
-    .reactionSelect {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 10px 5px 6px;
-      min-height: 38px;
-      border: 1px solid var(--pb-border);
-      border-radius: 12px;
-      background: white;
-      font-size: var(--pb-font-13);
-      font-weight: 500;
-    }
-    .reactionSelect .pb-home-styles-badge {
-      width: 26px;
-      height: 26px;
-    }
     .reports small {
       @apply block;
       font-size: var(--pb-font-12);
@@ -706,12 +620,6 @@
     .reports li > small {
       white-space: nowrap;
       flex: none;
-    }
-    .reports .textButton b {
-      display: block;
-      font-size: var(--pb-font-14);
-      font-weight: 600;
-      line-height: 20px;
     }
     .action {
       @apply block;
@@ -788,13 +696,6 @@
       justify-content: space-between;
       font-size: var(--pb-font-12);
       color: var(--pb-text-muted);
-    }
-    .adminTag {
-      margin-left: auto;
-      font-size: 10px;
-      border: 1px solid var(--pb-border);
-      border-radius: 6px;
-      padding: 1px 5px;
     }
   }
   .pb-shell-notifications {
@@ -982,19 +883,6 @@
     position: relative;
     overflow: visible;
   }
-  .pb-home-styles-side .profile .roleTag {
-    position: absolute;
-    top: 0;
-    right: 14px;
-    transform: translateY(-50%);
-    border: 1px solid #76623d;
-    border-radius: 6px;
-    padding: 2px 6px;
-    background: #eaddb9;
-    color: #594424;
-    font-size: 10px;
-    line-height: 14px;
-  }
   [data-compact='true']
     .pb-home-styles-side
     :is(.workspace, .profile, .navitem) {
@@ -1007,11 +895,6 @@
   }
   [data-compact='true'] .pb-home-styles-side > nav {
     width: 52px;
-  }
-  [data-compact='true'] .pb-home-styles-side .profile .roleTag {
-    right: 3px;
-    font-size: 9px;
-    padding: 0 4px;
   }
   .pb-shell-menu {
     background: #fff;
@@ -1043,14 +926,6 @@
     font-size: 11px;
     line-height: 15px;
     color: #827a85;
-  }
-  .pb-shell-menu.spaceMenu .addSpaceItem {
-    justify-content: center;
-    margin-top: 8px;
-    min-height: 40px;
-    border: 1px dashed #d8d0d9;
-    color: #948a97;
-    font-size: 12px;
   }
   .pb-shell-menu.profileMenu {
     background: #2b282f;
@@ -1174,48 +1049,6 @@
     background: #2c2e38;
     color: #f4f4f6;
   }
-  .pb-home-styles-side .sidebarSubmenu {
-    display: grid;
-    grid-template-rows: 0fr;
-    transition:
-      grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 220ms;
-    opacity: 0;
-  }
-  .pb-home-styles-side .sidebarSubmenu[data-open='true'] {
-    grid-template-rows: 1fr;
-    opacity: 1;
-  }
-  .pb-home-styles-side .sidebarSubmenu > div {
-    overflow: hidden;
-    min-height: 0;
-    padding-left: 30px;
-  }
-  .pb-home-styles-side .sidebarSubmenu a {
-    position: relative;
-    padding: 10px 12px 10px 20px;
-    margin-left: 10px;
-    border-radius: 10px;
-  }
-  .pb-home-styles-side .sidebarSubmenu a::before {
-    content: '';
-    position: absolute;
-    left: -10px;
-    top: 0;
-    width: 15px;
-    height: 26px;
-    border-left: 2px solid #343640;
-    border-bottom: 2px solid #343640;
-    border-radius: 0 0 0 10px;
-  }
-  .pb-home-styles-side .sidebarSubmenu a:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    left: -10px;
-    top: 20px;
-    bottom: -2px;
-    border-left: 2px solid #343640;
-  }
   [data-compact='true'] .pb-home-styles-side header {
     height: 44px;
     justify-content: center;
@@ -1225,14 +1058,6 @@
     height: 100%;
     border-radius: 0;
     background: url('/images/login.webp') center / contain no-repeat;
-  }
-  .pb-shell-menu.sidebarFlyout {
-    min-width: 200px;
-    padding: 10px;
-    border-radius: 16px;
-  }
-  .pb-shell-menu.sidebarFlyout [data-slot='dropdown-menu-label'] {
-    color: #999ba5;
   }
   /* OptionSelect(Tailwind)와 셸 메뉴가 함께 쓰는 키프레임 */
   @keyframes pb-menu-in {
@@ -1246,8 +1071,7 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .pb-home-styles-shell,
-    .pb-home-styles-side .sidebarSubmenu {
+    .pb-home-styles-shell {
       transition: none;
     }
   }
@@ -1287,12 +1111,6 @@ a[href],
 .pb-home-styles-side .shellLogo strong {
   font-size: 21px;
   font-family: var(--pb-font-serif);
-}
-.pb-home-styles-side .sidebarSubmenu a[aria-current='page'] {
-  background: #3a3035;
-  color: #fff;
-  border-radius: 8px;
-  box-shadow: inset 3px 0 #ba6575;
 }
 .pb-shell-menu.spaceMenu,
 .pb-shell-menu.profileMenu {
@@ -1404,10 +1222,6 @@ a[href],
 .pb-shell-menu.spaceMenu [data-highlighted] {
   background: #514957;
   color: white;
-}
-.pb-shell-menu.spaceMenu .addSpaceItem {
-  color: #f0d9df;
-  border-color: #746473;
 }
 .pb-shell-menu.spaceMenu .pb-home-styles-badge {
   color: white;

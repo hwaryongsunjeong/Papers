@@ -661,10 +661,6 @@
 .folderPin {
   border: 0;
 }
-.homeV3Label.meeting {
-  color: #2775b8;
-  background: #eaf3ff;
-}
 @media (min-width: 1500px) {
   .homeV3 > h1 {
     line-height: 1.15;

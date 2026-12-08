@@ -163,8 +163,7 @@
   text-align: center;
   margin: 65px 0;
 }
-.floatingOmokWelcome > .omokAvatar,
-.floatingOmokProfile > .omokAvatar {
+.floatingOmokWelcome > .omokAvatar {
   width: 72px;
   height: 72px;
 }
@@ -283,36 +282,6 @@
   font-size: 10px;
   color: #999;
 }
-.floatingOmokProfile {
-  text-align: center;
-  padding: 40px 25px;
-}
-.floatingOmokProfile h2 {
-  font-size: 24px;
-  font-weight: 700;
-  margin: 18px;
-}
-.floatingOmokProfile p {
-  font-size: 13px;
-  line-height: 1.8;
-  color: #71717a;
-}
-.floatingOmokProfile dl {
-  margin: 25px 0;
-  display: grid;
-  grid-template-columns: 65px 1fr;
-  text-align: left;
-  gap: 12px;
-  font-size: 12px;
-}
-.floatingOmokProfile dt {
-  color: #85858f;
-}
-.floatingOmokProfile > button {
-  padding: 10px 20px;
-  background: #f4f4f6;
-  border-radius: 10px;
-}
 @keyframes omokPulse {
   to {
     opacity: 0.3;
@@ -344,8 +313,7 @@
   font-family: inherit;
   cursor: pointer;
 }
-.floatingOmokConversation > header button,
-.floatingOmokProfile > button {
+.floatingOmokConversation > header button {
   background: transparent;
   padding: 0;
 }

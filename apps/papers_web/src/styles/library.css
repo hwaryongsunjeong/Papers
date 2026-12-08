@@ -28,15 +28,6 @@
       align-items: start;
       gap: 24px;
     }
-    .libraryLayout.hasPreview {
-      grid-template-columns: minmax(0, 1fr) 440px;
-    }
-    .libraryLayout.hasPreview .gallery.templates {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .libraryLayout.hasPreview .gallery.blocks {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
     .galleryCardWrap {
       position: relative;
       min-width: 0;
@@ -100,20 +91,10 @@
       max-height: calc(100dvh - 96px);
       overflow: hidden;
     }
-    .libraryPreviewNav,
-    .libraryPreviewTitle {
+    .libraryPreviewNav {
       display: flex;
       align-items: center;
       gap: 4px;
-    }
-    .libraryPreviewTitle {
-      justify-content: space-between;
-      margin-top: 10px;
-    }
-    .libraryPreviewTitle h2 {
-      margin: 0;
-      font-size: var(--pb-font-20);
-      overflow-wrap: anywhere;
     }
     .libraryPreview > p {
       color: var(--pb-text-muted);
@@ -127,20 +108,9 @@
       border-top: 1px solid var(--pb-border-subtle);
     }
     .libraryPreviewNav,
-    .libraryPreviewTitle,
     .libraryPreview > p,
-    .libraryPreviewMeta,
-    .libraryPreviewLabel,
     .libraryPreviewActions {
       flex-shrink: 0;
-    }
-    .libraryPreviewLabel {
-      align-self: flex-start;
-      margin-top: 16px;
-    }
-    .libraryPreviewMeta {
-      color: var(--pb-text-muted);
-      font-size: var(--pb-font-12);
     }
     .libraryPreviewActions {
       margin: 0;
@@ -227,31 +197,14 @@
       width: 80%;
       margin: 0;
     }
-    @media (max-width: 1400px) {
-      .libraryLayout.hasPreview .gallery.templates,
-      .libraryLayout.hasPreview .gallery.blocks {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
     @media (max-width: 1000px) {
-      .libraryLayout.hasPreview {
-        grid-template-columns: minmax(0, 1fr);
-      }
       .libraryPreview {
         position: static;
         order: -1;
         max-height: 70dvh;
       }
-      .libraryLayout.hasPreview .gallery.templates,
-      .libraryLayout.hasPreview .gallery.blocks {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
     }
     @media (max-width: 450px) {
-      .libraryLayout.hasPreview .gallery.templates,
-      .libraryLayout.hasPreview .gallery.blocks {
-        grid-template-columns: minmax(0, 1fr);
-      }
       .libraryHead > div,
       .librarySearch {
         width: 100%;
@@ -273,9 +226,6 @@
 
 @layer components {
   .pb-workspace-styles-surface:is([data-view='템플릿'], [data-view='블록']) {
-    > .bulletin {
-      margin-bottom: 30px;
-    }
     > h1 {
       margin: 0 8px 8px;
     }
@@ -487,12 +437,6 @@
     color: #52525b;
     overflow: hidden;
   }
-  .thumbKicker {
-    color: var(--thumb-tone);
-    font-size: 7px;
-    font-weight: 700;
-    margin-bottom: 6px;
-  }
   .thumbTitle {
     display: block;
     font-size: 10px;
@@ -502,17 +446,6 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-  .thumbHeading,
-  .thumbSectionList b {
-    font-size: 7px;
-    display: block;
-    line-height: 1.5;
-  }
-  .thumbLines {
-    display: grid;
-    gap: 3px;
-    margin: 5px 0 8px;
   }
   .templateThumb i {
     display: block;
@@ -543,54 +476,6 @@
     background: color-mix(in srgb, var(--thumb-tone) 9%, white);
     color: var(--thumb-tone);
     font-weight: 700;
-  }
-  .thumbCanvas {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 5px;
-  }
-  .thumbCanvas section {
-    min-height: 47px;
-    padding: 6px;
-    background: color-mix(in srgb, var(--thumb-tone) 5%, white);
-    border: 1px solid #ececef;
-    border-radius: 3px;
-  }
-  .thumbCanvas b {
-    display: block;
-    font-size: 7px;
-    line-height: 1.4;
-    margin-bottom: 6px;
-    color: var(--thumb-tone);
-  }
-  .thumbCanvas i {
-    margin-top: 3px;
-  }
-  .thumbChecks {
-    margin-top: 8px;
-    display: grid;
-    gap: 4px;
-  }
-  .thumbChecks div {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 6px;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  .thumbChecks span {
-    flex: none;
-    width: 7px;
-    height: 7px;
-    border: 1px solid #c6c6ce;
-    border-radius: 2px;
-  }
-  .thumbSectionList > div {
-    margin: 7px 0;
-  }
-  .thumbSectionList i {
-    margin-top: 4px;
   }
   .libraryFilters .tabs {
     row-gap: 8px;

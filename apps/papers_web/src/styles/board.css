@@ -240,8 +240,7 @@
     padding: 0;
     min-width: 36px;
   }
-  .boardCardFooter [data-slot='avatar'],
-  .homeAvatars [data-slot='avatar'] {
+  .boardCardFooter [data-slot='avatar'] {
     width: 34px;
     height: 34px;
   }
