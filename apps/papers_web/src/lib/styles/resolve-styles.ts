@@ -8,7 +8,11 @@ export function resolveStyles(
   return [
     ...new Set(
       tokens.flatMap((name) => [
-        ...(utilityOnly.has(name) && name in recipes ? [] : [name]),
+        ...(utilityOnly.has(name) &&
+        name in recipes &&
+        !recipes[name].includes('.' + name)
+          ? []
+          : [name]),
         ...(recipes[name]?.split(/\s+/) ?? []),
       ]),
     ),
