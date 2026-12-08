@@ -60,7 +60,7 @@ export async function claimAdministratorInvitation(
   await api(
     'identity',
     `/admin-invitations/${encodeURIComponent(token)}/claim`,
-    { method: 'POST', csrf, body },
+    { method: 'POST', csrf, body: claimInvitationInputSchema.parse(body) },
   );
 }
 export const createLegacyInvitation = (
@@ -71,6 +71,6 @@ export const createLegacyInvitation = (
   api('identity', `/companies/${encodeURIComponent(companyId)}/invites`, {
     method: 'POST',
     csrf,
-    body: claimInvitationInputSchema.parse(body),
+    body: legacyInvitationInputSchema.parse(body),
     schema: tokenSchema,
   });
