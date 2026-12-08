@@ -9,7 +9,11 @@ import {
   type Stage,
 } from '../schemas/board';
 import { usePreviewIdentity } from './usePreviewIdentity';
-import { canEditDocument, canTransition } from '../utils/board';
+import {
+  canEditDocument,
+  canReadDocument,
+  canTransition,
+} from '../utils/board';
 const listSchema = z.array(departmentDocumentSchema);
 // Screen-only repository. Backend integration replaces this boundary, not presentation components.
 export function useDepartmentDocuments() {
@@ -55,7 +59,18 @@ export function useDepartmentDocuments() {
     },
     edit(
       id: string,
-      patch: Pick<DepartmentDocument, 'title' | 'body' | 'sections'>,
+      patch: Partial<
+        Pick<
+          DepartmentDocument,
+          | 'title'
+          | 'body'
+          | 'sections'
+          | 'priority'
+          | 'reviewer'
+          | 'cc'
+          | 'templateId'
+        >
+      >,
     ) {
       return persist((current) => {
         const doc = current.find((d) => d.id === id);
@@ -66,6 +81,24 @@ export function useDepartmentDocuments() {
                 : d,
             )
           : current;
+      });
+    },
+    saveComments(
+      id: string,
+      comments: NonNullable<DepartmentDocument['comments']>,
+    ) {
+      return persist((current) => {
+        const doc = current.find((d) => d.id === id);
+        if (!doc || !canReadDocument(identity, doc) || identity.role === 'CEO')
+          return current;
+        const actor = identity.role === 'LEAD' ? '김민서' : '이서준';
+        if (
+          identity.role !== 'LEAD' &&
+          doc.author !== actor &&
+          !doc.cc?.includes(actor)
+        )
+          return current;
+        return current.map((d) => (d.id === id ? { ...d, comments } : d));
       });
     },
     transition(id: string, target: Stage, reason = '') {

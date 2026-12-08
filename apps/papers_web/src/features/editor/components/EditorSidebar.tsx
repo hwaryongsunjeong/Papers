@@ -20,7 +20,9 @@ import { EditorDocumentProperties } from './EditorDocumentProperties';
 import { EditorLibraryBrowser } from './EditorLibraryBrowser';
 import { EditorPeopleDialog } from './EditorPeopleDialog';
 export function EditorSidebar(
-  props: Parameters<typeof useEditorSidebarState>[0],
+  props: Parameters<typeof useEditorSidebarState>[0] & {
+    overviewLabel?: string;
+  },
 ) {
   const model = useEditorSidebarState(props);
   const {
@@ -36,7 +38,7 @@ export function EditorSidebar(
   return (
     <>
       <Tabs
-        items={['문서 정보', '템플릿', '블록']}
+        items={[props.overviewLabel ?? '문서 정보', '템플릿', '블록']}
         value={tab}
         onChange={(value) => {
           setTab(value);
@@ -46,7 +48,7 @@ export function EditorSidebar(
       >
         <EditorSidebarContent>
           <div className="writeSidebarContent" data-tab={tab}>
-            {tab === '문서 정보' ? (
+            {tab === (props.overviewLabel ?? '문서 정보') ? (
               <EditorDocumentProperties {...model} />
             ) : (
               <EditorLibraryBrowser {...model} />

@@ -11,7 +11,9 @@ export function useDocumentComments({
   reviewer,
   author,
   save,
+  currentViewer,
 }: {
+  currentViewer?: { name: string; role: string; readOnly?: boolean };
   doc: Doc;
   space: string;
   id: string;
@@ -22,7 +24,8 @@ export function useDocumentComments({
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState('');
   const [error, setError] = useState('');
-  const [viewer, setViewer] = useState('리뷰어');
+  const [previewViewer, setViewer] = useState('리뷰어');
+  const viewer = currentViewer?.role ?? previewViewer;
   const input = useRef<HTMLTextAreaElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const sourceSample = space === 'demo' && id === '로딩 시간 최적화 개선 보고';
@@ -60,13 +63,19 @@ export function useDocumentComments({
     });
   }
   const actor =
-    viewer === '작성자' ? author : viewer === '참조자' ? doc.cc[0] : reviewer;
-  const canComment = viewer !== '작성자' && !!actor && actor !== author;
+    currentViewer?.name ??
+    (viewer === '작성자' ? author : viewer === '참조자' ? doc.cc[0] : reviewer);
+  const canComment =
+    !currentViewer?.readOnly &&
+    ['리뷰어', '참조자'].includes(viewer) &&
+    !!actor &&
+    actor !== author;
   const roots = comments.filter(
     (c) => !c.replyTo || !comments.some((parent) => parent.id === c.replyTo),
   );
   const selected = roots.find((c) => c.id === replyTo);
   const canReply =
+    !currentViewer?.readOnly &&
     viewer === '작성자' &&
     !!selected &&
     !comments.some((c) => c.replyTo === selected.id);

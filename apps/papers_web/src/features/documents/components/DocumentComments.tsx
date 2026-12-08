@@ -33,22 +33,24 @@ export function DocumentComments(
     >
       <header>
         <h2>코멘트 {roots.length}</h2>
-        <label className="flex gap-1.5 items-center text-[10px] text-[#8c8592] [&_select]:min-h-[30px] [&_select]:py-1 [&_select]:pr-5 [&_select]:pl-2 [&_select]:border [&_select]:border-[#e9e5ec] [&_select]:rounded-[7px] [&_select]:bg-white [&_select]:text-[#56505d] [&_select]:text-xs">
-          <span>프리뷰</span>
-          <select
-            aria-label="코멘트 작성 역할"
-            value={viewer}
-            onChange={(e) => {
-              setViewer(e.target.value);
-              setReplyTo('');
-              setError('');
-            }}
-          >
-            <option>리뷰어</option>
-            <option>작성자</option>
-            {doc.cc.length > 0 && <option>참조자</option>}
-          </select>
-        </label>
+        {!props.currentViewer && (
+          <label className="flex gap-1.5 items-center text-[10px] text-[#8c8592] [&_select]:min-h-[30px] [&_select]:py-1 [&_select]:pr-5 [&_select]:pl-2 [&_select]:border [&_select]:border-[#e9e5ec] [&_select]:rounded-[7px] [&_select]:bg-white [&_select]:text-[#56505d] [&_select]:text-xs">
+            <span>프리뷰</span>
+            <select
+              aria-label="코멘트 작성 역할"
+              value={viewer}
+              onChange={(e) => {
+                setViewer(e.target.value);
+                setReplyTo('');
+                setError('');
+              }}
+            >
+              <option>리뷰어</option>
+              <option>작성자</option>
+              {doc.cc.length > 0 && <option>참조자</option>}
+            </select>
+          </label>
+        )}
       </header>
       <div
         className="py-5 pr-[22px] pl-[21px] flex-1 min-h-0 overflow-auto overscroll-contain max-[681px]:py-[18px] max-[681px]:px-4"
@@ -82,62 +84,68 @@ export function DocumentComments(
           </details>
         )}
       </div>
-      <form
-        className="shrink-0 pt-3.5 px-[22px] pb-5 border-t border-(--pb-border-subtle) max-[681px]:px-4 max-[681px]:pb-[18px]"
-        onSubmit={state.submit}
-      >
-        {selected && (
-          <div className="flex items-center justify-between gap-2 text-caption text-muted-foreground mb-2 [&_button]:text-caption">
-            {selected.author} 님에게 답글
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setReplyTo('')}
-            >
-              취소
-            </Button>
-          </div>
-        )}
-        {viewer === '작성자' && !selected ? (
-          <p className="text-caption text-[#807785] leading-[1.8]">
-            답글을 남길 댓글의 ‘답글’을 눌러 주세요.
-            <br />
-            댓글마다 작성자 답글 하나를 남길 수 있어요.
-          </p>
-        ) : (
-          <div className="border border-border rounded-xl p-3 focus-within:border-primary focus-within:shadow-[0_0_0_2px_var(--pb-brand-soft)] [&_textarea]:block [&_textarea]:text-caption [&_textarea]:leading-5 [&_textarea]:min-h-12 [&_textarea]:h-12 [&_textarea]:border-0 [&_textarea]:shadow-none [&_textarea]:outline-none [&_textarea]:p-0 [&_textarea]:resize-y [&_textarea]:rounded-none [&_textarea]:font-normal [&_textarea::placeholder]:text-(--pb-text-disabled) [&_footer]:flex [&_footer]:items-center [&_footer]:gap-2.5 [&_footer]:justify-between [&_footer]:mt-2 [&_footer_small]:text-xs [&_footer_small]:leading-[18px] [&_footer_small]:text-(--pb-text-disabled) [&_footer_button]:text-caption [&_footer_button]:h-9 [&_footer_button]:min-h-9 [&_footer_button]:py-0 [&_footer_button]:px-3.5 [&_footer_button]:rounded-[10px] [&_footer_button]:shadow-none max-[681px]:[&_footer]:flex-wrap max-[681px]:[&_footer_button]:ml-auto">
-            <label className="sr-only" htmlFor="document-comment">
-              {selected ? '답글' : '코멘트'}
-            </label>
-            <textarea
-              id="document-comment"
-              ref={input}
-              value={text}
-              onChange={(e) => {
-                setText(e.target.value);
-                setError('');
-              }}
-              placeholder={
-                selected ? '작성자 답글을 남겨 주세요' : '코멘트를 남겨 주세요'
-              }
-              disabled={selected ? !canReply : !canComment}
-            />
-            <footer>
-              <small>
-                {actor} · {viewer}
-              </small>
+      {!props.currentViewer?.readOnly && (
+        <form
+          className="shrink-0 pt-3.5 px-[22px] pb-5 border-t border-(--pb-border-subtle) max-[681px]:px-4 max-[681px]:pb-[18px]"
+          onSubmit={state.submit}
+        >
+          {selected && (
+            <div className="flex items-center justify-between gap-2 text-caption text-muted-foreground mb-2 [&_button]:text-caption">
+              {selected.author} 님에게 답글
               <Button
-                type="submit"
-                variant="outline"
-                disabled={!text.trim() || (selected ? !canReply : !canComment)}
+                type="button"
+                variant="ghost"
+                onClick={() => setReplyTo('')}
               >
-                등록
+                취소
               </Button>
-            </footer>
-          </div>
-        )}
-        {error && <DocumentError role="alert">{error}</DocumentError>}
-      </form>
+            </div>
+          )}
+          {viewer === '작성자' && !selected ? (
+            <p className="text-caption text-[#807785] leading-[1.8]">
+              답글을 남길 댓글의 ‘답글’을 눌러 주세요.
+              <br />
+              댓글마다 작성자 답글 하나를 남길 수 있어요.
+            </p>
+          ) : (
+            <div className="border border-border rounded-xl p-3 focus-within:border-primary focus-within:shadow-[0_0_0_2px_var(--pb-brand-soft)] [&_textarea]:block [&_textarea]:text-caption [&_textarea]:leading-5 [&_textarea]:min-h-12 [&_textarea]:h-12 [&_textarea]:border-0 [&_textarea]:shadow-none [&_textarea]:outline-none [&_textarea]:p-0 [&_textarea]:resize-y [&_textarea]:rounded-none [&_textarea]:font-normal [&_textarea::placeholder]:text-(--pb-text-disabled) [&_footer]:flex [&_footer]:items-center [&_footer]:gap-2.5 [&_footer]:justify-between [&_footer]:mt-2 [&_footer_small]:text-xs [&_footer_small]:leading-[18px] [&_footer_small]:text-(--pb-text-disabled) [&_footer_button]:text-caption [&_footer_button]:h-9 [&_footer_button]:min-h-9 [&_footer_button]:py-0 [&_footer_button]:px-3.5 [&_footer_button]:rounded-[10px] [&_footer_button]:shadow-none max-[681px]:[&_footer]:flex-wrap max-[681px]:[&_footer_button]:ml-auto">
+              <label className="sr-only" htmlFor="document-comment">
+                {selected ? '답글' : '코멘트'}
+              </label>
+              <textarea
+                id="document-comment"
+                ref={input}
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setError('');
+                }}
+                placeholder={
+                  selected
+                    ? '작성자 답글을 남겨 주세요'
+                    : '코멘트를 남겨 주세요'
+                }
+                disabled={selected ? !canReply : !canComment}
+              />
+              <footer>
+                <small>
+                  {actor} · {viewer}
+                </small>
+                <Button
+                  type="submit"
+                  variant="outline"
+                  disabled={
+                    !text.trim() || (selected ? !canReply : !canComment)
+                  }
+                >
+                  등록
+                </Button>
+              </footer>
+            </div>
+          )}
+          {error && <DocumentError role="alert">{error}</DocumentError>}
+        </form>
+      )}
     </aside>
   );
 }

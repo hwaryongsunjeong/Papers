@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { Surface } from '@/features/workspace/components/styles';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import {
   Button,
@@ -12,7 +13,20 @@ import {
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
 import { useDepartmentViewer } from '../hooks/useDepartmentViewer';
 import { departmentName } from '../utils/identity';
-import { DocumentReportHeader } from './DocumentReportHeader';
+import { DepartmentDocumentEditor } from './DepartmentDocumentEditor';
+import {
+  DocumentReadHeader,
+  DocumentBreadcrumb,
+  DocumentHeaderActions,
+  DocumentReadLayout,
+  DocumentReadStage,
+  DocumentReadPaper,
+  DocumentTypeBadge,
+  DocumentStatus,
+  DocumentMetadata,
+} from '@/features/documents/components/DocumentReadLayout';
+import { DocumentComments } from '@/features/documents/components/DocumentComments';
+import { kindLabels } from '../schemas/board';
 export function DepartmentDocumentViewer({ id }: { id: string }) {
   const model = useDepartmentViewer(id);
   const { doc, identity } = model;
@@ -27,17 +41,32 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
       </section>
     );
   return (
-    <section data-workspace className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <Surface
+      data-view={model.editing ? '문서 작성' : '문서 열람'}
+      data-document-view={model.editing ? 'write' : 'read'}
+      className="m-0 flex min-h-0 flex-1 flex-col"
+    >
+      <DocumentReadHeader>
         <Link
           href={`/departments/${doc.department}/board`}
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground"
+          aria-label="보드로 돌아가기"
+          className="grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground"
         >
           <ArrowLeft size={16} />
-          {departmentName[doc.department]}{' '}
-          {identity.role === 'CEO' ? '보고함' : '칸반'}
         </Link>
-        <div className="flex flex-wrap gap-2">
+        <DocumentBreadcrumb aria-label="문서 위치">
+          <Link href={`/departments/${doc.department}/board`}>
+            {departmentName[doc.department]}{' '}
+            {identity.role === 'CEO' ? '보고함' : '칸반'}
+          </Link>
+          <span>/</span>
+          <strong>{model.editing ? '문서 작성' : doc.title}</strong>
+        </DocumentBreadcrumb>
+        <DocumentStatus data-status={doc.status}>{doc.status}</DocumentStatus>
+        <DocumentMetadata>
+          {doc.author} · {new Date(doc.updatedAt).toLocaleDateString('ko-KR')}
+        </DocumentMetadata>
+        <DocumentHeaderActions>
           {model.editing ? (
             <>
               <span
@@ -92,56 +121,58 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
                 )}
             </>
           )}
-        </div>
-      </div>
-      <div className="rounded-xl bg-[#f3f2ef] p-3 sm:p-6 lg:p-8">
-        <article
-          aria-label="문서 보고서"
-          className="mx-auto w-full max-w-[960px] overflow-hidden rounded-xl border border-[#e2ddd5] bg-white"
-        >
-          <DocumentReportHeader
-            doc={doc}
-            editing={model.editing}
-            title={model.title}
-            onTitleChange={model.setTitle}
-          />
-          <div className="px-6 py-8 sm:px-12 sm:py-10">
-            {doc.reason && (
-              <aside className="mb-7 rounded-xl border border-[#efd9cb] bg-[#fdf1ea] p-5 text-sm text-[#994016]">
-                <b>{doc.status === '반려' ? '반려 사유' : '이전 반려 사유'}</b>
-                <p className="mt-1 whitespace-pre-wrap">{doc.reason}</p>
-              </aside>
-            )}
-            {model.error && (
-              <p role="alert" className="mb-4 text-sm text-destructive">
-                {model.error}
-              </p>
-            )}
-            <div className="mb-6 flex items-center gap-3" aria-hidden>
-              <span className="text-[10px] font-semibold tracking-[0.14em] text-[#9b8d7c]">
-                본문
-              </span>
-              <span className="h-px flex-1 bg-[#ece8e2]" />
-            </div>
-            <div className="min-h-[280px] [&_.bn-editor]:bg-transparent [&_.bn-editor]:px-0 [&_.bn-editor]:text-[15px] [&_.bn-editor]:leading-[1.9]">
+        </DocumentHeaderActions>
+      </DocumentReadHeader>
+      {model.error && (
+        <p role="alert" className="px-6 py-3 text-sm text-destructive">
+          {model.error}
+        </p>
+      )}
+      {model.editing ? (
+        <DepartmentDocumentEditor model={model} />
+      ) : (
+        <DocumentReadLayout>
+          <DocumentReadStage>
+            <DocumentReadPaper aria-label="문서 보고서">
+              <DocumentTypeBadge>{kindLabels[doc.kind]}</DocumentTypeBadge>
+              <h2>{doc.title}</h2>
               <DynamicEditor
-                key={`${doc.id}:${model.editing}`}
-                body={model.editing ? model.content.body : doc.body}
-                sections={model.editing ? model.content.sections : doc.sections}
-                editable={model.editing}
-                toolbar={model.editing}
-                onChange={(change) => {
-                  return model.setContent(change);
-                }}
+                key={doc.id}
+                body={doc.body}
+                sections={doc.sections}
               />
-            </div>
-          </div>
-          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ece8e2] px-6 py-5 text-[10px] tracking-wide text-[#9b8d7c] sm:px-12">
-            <span>PAPERS · {departmentName[doc.department]}</span>
-            <span>내부 공유 문서</span>
-          </footer>
-        </article>
-      </div>
+            </DocumentReadPaper>
+          </DocumentReadStage>
+          <DocumentComments
+            doc={{
+              ...doc,
+              priority: doc.priority ?? '보통',
+              reviewer: doc.reviewer ?? '',
+              cc: doc.cc ?? [],
+              comments: doc.comments ?? [],
+            }}
+            space={doc.department}
+            id={doc.id}
+            author={doc.author}
+            reviewer={doc.reviewer || '김민서'}
+            save={model.saveComments}
+            currentViewer={{
+              name: identity.role === 'LEAD' ? '김민서' : '이서준',
+              role:
+                doc.author === (identity.role === 'LEAD' ? '김민서' : '이서준')
+                  ? '작성자'
+                  : identity.role === 'LEAD'
+                    ? '리뷰어'
+                    : '참조자',
+              readOnly:
+                identity.role === 'CEO' ||
+                (identity.role !== 'LEAD' &&
+                  doc.author !== '이서준' &&
+                  !doc.cc?.includes('이서준')),
+            }}
+          />
+        </DocumentReadLayout>
+      )}
       <Dialog open={model.rejecting} onOpenChange={model.setRejecting}>
         <DialogContent className="rounded-xl">
           <DialogHeader>
@@ -182,6 +213,6 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
           </form>
         </DialogContent>
       </Dialog>
-    </section>
+    </Surface>
   );
 }

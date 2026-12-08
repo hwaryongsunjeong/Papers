@@ -39,7 +39,7 @@ export function DocumentStatus({
     <span
       {...props}
       className={cn(
-        'shrink-0 text-xs leading-4 px-2.5 py-1 rounded-lg bg-(--pb-draft-bg) text-(--pb-draft-fg) font-semibold whitespace-nowrap data-[status=검토대기]:bg-(--pb-review-bg) data-[status=검토대기]:text-(--pb-review-fg) data-[status=반려]:bg-(--pb-rejected-bg) data-[status=반려]:text-(--pb-rejected-fg) data-[status=확정]:bg-(--pb-approved-bg) data-[status=확정]:text-(--pb-approved-fg) max-[681px]:col-[1/3] max-[681px]:row-start-2 max-[681px]:justify-self-start max-[681px]:text-[10px]',
+        'shrink-0 text-xs leading-4 px-2.5 py-1 rounded-lg bg-(--pb-draft-bg) text-(--pb-draft-fg) font-semibold whitespace-nowrap data-[status=검토]:bg-(--pb-review-bg) data-[status=검토]:text-(--pb-review-fg) data-[status=검토대기]:bg-(--pb-review-bg) data-[status=검토대기]:text-(--pb-review-fg) data-[status=반려]:bg-(--pb-rejected-bg) data-[status=반려]:text-(--pb-rejected-fg) data-[status=확정]:bg-(--pb-approved-bg) data-[status=확정]:text-(--pb-approved-fg) max-[681px]:col-[1/3] max-[681px]:row-start-2 max-[681px]:justify-self-start max-[681px]:text-[10px]',
         className,
       )}
     />
@@ -114,7 +114,7 @@ export function DocumentReadPaper({
     <article
       {...props}
       className={cn(
-        'whitespace-normal w-[min(780px,100%)] pt-10 px-14 pb-[52px] min-h-[544px] mx-auto my-0 border-0 rounded-[18px] shadow-none [overflow-wrap:anywhere] bg-white max-compact:p-8 max-[681px]:px-4 max-[681px]:py-6 max-[681px]:min-h-0 [&>h2]:text-[28px] [&>h2]:leading-[38px] [&>h2]:my-[18px] [&>h2]:font-[750] [&>h2]:text-[#09090b] [&_h2]:[overflow-wrap:anywhere] max-[681px]:[&>h2]:text-[24px] max-[681px]:[&>h2]:leading-[34px]',
+        'whitespace-normal w-[min(780px,100%)] pt-10 px-14 pb-[52px] min-h-[544px] mx-auto my-0 border-0 rounded-xl shadow-none [overflow-wrap:anywhere] bg-white max-compact:p-8 max-[681px]:px-4 max-[681px]:py-6 max-[681px]:min-h-0 [&>h2]:text-[28px] [&>h2]:leading-[38px] [&>h2]:my-[18px] [&>h2]:font-[750] [&>h2]:text-[#09090b] [&_h2]:[overflow-wrap:anywhere] max-[681px]:[&>h2]:text-[24px] max-[681px]:[&>h2]:leading-[34px]',
         className,
       )}
     />

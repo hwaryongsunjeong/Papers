@@ -69,6 +69,15 @@ export function useDepartmentViewer(id: string) {
   return {
     doc,
     identity: repository.identity,
+    saveComments(comments: Doc['comments']) {
+      return repository.saveComments(
+        id,
+        comments.filter(
+          (c): c is Exclude<Doc['comments'][number], string> =>
+            typeof c !== 'string',
+        ),
+      );
+    },
     editing: editing && canEdit,
     canEdit,
     title,
@@ -79,6 +88,27 @@ export function useDepartmentViewer(id: string) {
     setReason,
     error,
     dirty,
+    applyTemplate(templateId: string, value: Content) {
+      const next = { ...draftRef.current, ...value, templateId };
+      const parsed = draftSchema.safeParse(next);
+      if (!parsed.success || !repository.edit(id, next)) {
+        setError('양식을 적용하지 못했어요. 제목과 저장 상태를 확인해 주세요.');
+        return false;
+      }
+      draftRef.current = next;
+      updateContent(value);
+      setError('');
+      return true;
+    },
+    updateProperties(
+      change: Pick<Partial<Doc>, 'priority' | 'reviewer' | 'cc' | 'templateId'>,
+    ) {
+      const saved = repository.edit(id, change);
+      if (!saved)
+        setError('문서 정보를 저장하지 못했어요. 다시 시도해 주세요.');
+      else setError('');
+      return saved;
+    },
     setTitle(value: string) {
       draftRef.current.title = value;
       updateTitle(value);

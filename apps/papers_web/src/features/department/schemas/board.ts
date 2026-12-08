@@ -34,6 +34,23 @@ const documentFields = draftSchema.extend({
   author: z.string(),
   updatedAt: z.string(),
   reason: z.string().default(''),
+  comments: z
+    .array(
+      z.object({
+        id: z.string(),
+        author: z.string(),
+        role: z.string(),
+        text: z.string(),
+        createdAt: z.string().optional(),
+        replyTo: z.string().optional(),
+        kind: z.literal('rejection').optional(),
+      }),
+    )
+    .optional(),
+  priority: z.string().optional(),
+  reviewer: z.string().optional(),
+  cc: z.array(z.string()).optional(),
+  templateId: z.string().optional(),
   // BlockNote owns individual block validation; preview persistence validates the envelope.
   sections: z
     .custom<Doc['sections']>(
