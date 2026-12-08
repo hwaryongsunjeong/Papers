@@ -4,7 +4,7 @@ import { Check, ChevronDown } from 'lucide-react';
 import { cva } from 'class-variance-authority';
 
 // surface: 놓이는 화면에 따라 모양이 다르다. 예전 전역 규칙이 트리거를 덮어쓰던 결과를 그대로 옮겼다.
-// - shell: 셸 안(.pb-home-styles-shell button {color: inherit})
+// - shell: 셸 안([data-app-shell] button {color: inherit})
 // - workspace: 워크스페이스 본문(workspace.css의 공통 button 규칙)
 const trigger = cva(
   'inline-flex items-center gap-4 border bg-white px-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
@@ -51,7 +51,7 @@ export function OptionSelect({
         <Select.Content
           position="popper"
           sideOffset={6}
-          className="z-100 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) animate-[pb-menu-in_220ms_cubic-bezier(0.2,1.3,0.4,1)] overflow-auto rounded-xl border border-[#e6e6eb] bg-white p-1.5 text-[#393942] shadow-[0_12px_32px_#18181b18] motion-reduce:animate-none"
+          className="z-100 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) animate-in fade-in-0 zoom-in-97 slide-in-from-top-[6px] duration-[220ms] ease-[cubic-bezier(0.2,1.3,0.4,1)] overflow-auto rounded-xl border border-[#e6e6eb] bg-white p-1.5 text-[#393942] shadow-[0_12px_32px_#18181b18] motion-reduce:animate-none"
         >
           <Select.Viewport>
             {options.map((option) => (

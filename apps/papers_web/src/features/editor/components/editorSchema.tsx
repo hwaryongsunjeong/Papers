@@ -1,3 +1,5 @@
+
+import { EditorPanel, EditorColumn, EditorColumns, EditorDecision, EditorStatus } from '@/features/editor/components/EditorBlocks';
 import { BlockNoteSchema } from '@blocknote/core';
 import { createReactBlockSpec } from '@blocknote/react';
 import { CircleCheck, FileText, Info, TriangleAlert } from 'lucide-react';
@@ -21,8 +23,8 @@ const panel = createReactBlockSpec(
     renderFrame: ({ block, slotRef, editor }) => {
       const { icon: Icon } = panelTones[block.props.tone];
       return (
-        <div
-          className={`pb-editor-panel pb-panel-${block.props.tone} group relative`}
+        <EditorPanel><div
+          data-tone={block.props.tone} className="group relative"
         >
           {editor.isEditable && (
             <div
@@ -53,7 +55,7 @@ const panel = createReactBlockSpec(
             <Icon size={18} aria-hidden />
           </span>
           <div ref={slotRef} />
-        </div>
+        </div></EditorPanel>
       );
     },
   },
@@ -68,7 +70,7 @@ const column = createReactBlockSpec(
   },
   {
     renderFrame: ({ slotRef }) => (
-      <div className="pb-editor-column" ref={slotRef} />
+      <EditorColumn><div className="" ref={slotRef} /></EditorColumn>
     ),
   },
 );
@@ -84,7 +86,7 @@ const columns = createReactBlockSpec(
   },
   {
     renderFrame: ({ block, editor, slotRef }) => (
-      <div className={`pb-columns-frame group relative`}>
+      <div className="group relative">
         {editor.isEditable && (
           <div
             contentEditable={false}
@@ -108,10 +110,10 @@ const columns = createReactBlockSpec(
             </select>
           </div>
         )}
-        <div
-          className={`pb-editor-columns pb-columns-${block.props.ratio}`}
+        <EditorColumns><div
+          data-ratio={block.props.ratio} className=""
           ref={slotRef}
-        />
+        /></EditorColumns>
       </div>
     ),
   },
@@ -120,10 +122,10 @@ const decision = createReactBlockSpec(
   { type: 'pbDecision', content: 'inline', propSchema: {} },
   {
     render: ({ contentRef }) => (
-      <div className="pb-editor-decision">
+      <EditorDecision><div className="">
         <span contentEditable={false}>결정</span>
         <div ref={contentRef} />
-      </div>
+      </div></EditorDecision>
     ),
   },
 );
@@ -140,8 +142,8 @@ const status = createReactBlockSpec(
   },
   {
     render: ({ block, editor }) => (
-      <span
-        className="pb-editor-status"
+      <EditorStatus><span
+        className=""
         data-status={block.props.value}
         contentEditable={false}
       >
@@ -162,7 +164,7 @@ const status = createReactBlockSpec(
         ) : (
           block.props.value
         )}
-      </span>
+      </span></EditorStatus>
     ),
   },
 );

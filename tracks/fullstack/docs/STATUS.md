@@ -4,6 +4,33 @@
 
 ## 2026-12-08 papers_web 기반 공사 (`refactor/fullstack/web-foundation`, 진행 중)
 
+- **4단계 home (구현 반영, 검증 보류)**
+  - AppFrame을 셸·사이드바·프로필 메뉴·모바일 메뉴와 상태 훅으로 분해했다. Dashboard는 최근 문서·바로가기·공간 폴더 카드로, CalendarPage는 월 달력·선택일 상세·일정 대화상자로 나눴다.
+  - 공용 `AppLayout`, `SpaceAvatar`, `ActionTooltip`, `LoadingState`를 분리하고 기존 여러 도메인 사용처를 연결했다. 도메인 내부 부품도 다른 도메인에서 재사용되면 공용으로 승격한다는 기준을 폴더 규칙에 기록했다.
+  - 홈 작은 달력과 전체 캘린더의 데이터 소스를 `useCalendarEvents`로 공유했다. 일정 입력/응답 Zod 스키마·API 계층, 일정 변경과 로그아웃 mutation 훅을 추가했다.
+  - home의 model을 hooks/utils/__fixtures__로 나누고 오목이 채팅·프로필·공간 선택 컴포넌트는 assistant로 이동했다. 프리뷰 데이터를 유지했다.
+  - `home.css`, `home-v3.css`, `calendar.css`를 삭제했다. 앱 소유 스타일은 정적 Tailwind 레시피와 공용 레이아웃으로 이전했다. 상태/문맥 선택자용 의미 클래스 일부는 유지하며, 레시피 공유를 기능 공용화 완료로 취급하지 않는다. Driver.js 외부 DOM 규칙과 전역 커서만 tokens.css에 남겼다.
+  - 폴더 펼침·로딩은 GSAP, Radix 메뉴 열림은 tw-animate로 처리했다. 셸 Main의 상태 마커를 data-content-workspace로 분리하여 Surface의 data-workspace와 충돌하지 않게 했다.
+  - 사용자의 지시로 typecheck/lint/test/format/build/브라우저 비교는 실행하지 않았다. CSS 우선순위·반응형·포털·GSAP 정리·일정 저장/삭제·로그아웃 및 기존 테스트의 이전 import/선택자는 추후 검증 대상이다. 커밋·push하지 않았다.
+
+- **공유 editor/workspace CSS 전환 (구현 반영, 검증 보류)**
+  - 사용자 추가 지시에 따라 `editor.css`, `workspace.css`를 삭제하고 `tokens.css`의 두 import를 제거했다. CSS 파일은 18개이며, 나머지는 다른 도메인의 후속 전환 대상이다.
+  - 편집기 레이아웃·사람 선택·템플릿/블록 선택·BlockNote 사용자 정의 블록을 `EditorLayout*`, `EditorPeople`, `EditorLibrary*`, `EditorBlocks`의 Tailwind 부품으로 옮겼다.
+  - 공통 필드·카드·패널·갤러리·프로필·보고서 영역을 `WorkspacePrimitives*`, `WorkspaceGallery`, `WorkspacePeople`로 옮기고 해당 사용처를 연결했다. Radix Slot을 사용해 실제 DOM 구조와 ref 전달을 유지하며 목록 key는 가장 바깥 부품에 전달한다.
+  - `Surface`에 전역 CSS 클래스 대신 `data-workspace`와 Tailwind 기본 스타일을 적용했다. 남은 도메인 CSS의 스코프도 이 마커로 연결했다. 사용자 정의 에디터 블록은 `data-editor-block`·`data-tone`·`data-ratio`를 사용한다.
+  - BlockNote가 만드는 본문·표·드래그 핸들·사이드 메뉴 규칙만 `tokens.css`에 유지했다. 미사용 이전 부품의 CSS와 소비되지 않는 생성 부품은 제거했다. 기존 우선순위가 필요했던 important 규칙 일부는 유틸리티로 이전했으며 전체 제거를 완료했다고 보지 않는다.
+  - 이 기록은 구현 범위이며 화면 동일성 확인 결과가 아니다. 사용자의 검증 보류 지시에 따라 typecheck/lint/test/format/build 및 브라우저 비교를 실행하지 않았다. 반응형 경계, 다른 도메인 CSS와의 우선순위, 편집기 포털·키보드 조작·저장 흐름 검증은 후속 작업이다. 커밋·push하지 않았다.
+
+- **4단계 documents (구현 반영, 검증 보류)**
+  - Documents의 프리뷰 상태를 `usePreviewDocument`로 옮기고 헤더·본문·확인창을 분리했다. 서버 문서는 컨테이너·읽기·쓰기·사이드바·확인창·안내로 나눴다. 기존 ConnectedDocument도 사이드바를 분리하고 유지했다.
+  - DocumentView의 상태와 코멘트 작성 로직을 훅으로 분리했다. 조회 레이아웃·상태 배지·종이 카드 등은 `DocumentReadLayout.tsx`의 공용 Tailwind 컴포넌트로 사용한다.
+  - `doc-view.css`, `server-document.css`를 삭제했다. BlockNote가 생성하는 본문 DOM의 조회 전용 규칙만 `tokens.css`에 남겼다. 전용 CSS 2개가 줄어 CSS 파일은 20개다.
+  - documents의 `model/`을 없애고 `hooks/`, `utils/`, `api/`, `schemas/`, `__fixtures__/`로 분리했다. 샘플·프리뷰 경로와 데이터는 보존했다.
+  - 문서 생성·저장·상태 변경·삭제와 코멘트 등록은 `useApiMutation`을 사용한다. 문서 응답·입력·코멘트·이력 스키마와 사용자별 `documentQuery`를 추가했다. BlockNote 블록은 외곽 구조를 검사하고 내부 props/content의 상세 해석은 BlockNote에 맡긴다.
+  - 공유 `useConnectedWorkspace`의 잠금·초안 복구·충돌 안내와 목록 갱신 흐름은 유지했다. 이 훅의 전체 조회 상태 전환은 workspace 단계의 후속 작업이다.
+  - **남은 스타일:** 작성 툴바·사람 선택·템플릿/블록 사이드바가 공유하는 `editor.css`, `workspace.css`, `library.css` 및 작성 화면의 기존 클래스는 남아 있다. 지시서 §4 마지막 공유 CSS 단계에서 소비하는 editor/catalog 컴포넌트와 함께 이전한다. documents 전용 CSS 삭제를 전체 편집기 CSS 이전 완료로 해석하지 않는다.
+  - **사용자 지시로 검증 보류:** typecheck·lint·test·format·build·브라우저 비교를 이번 변경에 실행하지 않았다. 기존 Board의 145개 테스트 통과는 이 변경의 검증 결과가 아니다. 응답 스키마·쿼리 무효화·저장 실패·코멘트 중복 방지·반응형 및 계산 스타일 비교가 남아 있다. 테스트 fixture/선택자만 구조에 맞게 조정했다.
+
 - v7 화면 작업을 멈추고 웹 기반 공사를 시작했다. 기준은 팀장 지시서 `papers_web_refactor_plan.md`이고 결정은 [ADR](adr/ADR-20261208-web-foundation.md)에 있다. 멈춘 v7 작업은 로컬 커밋 `c82086f`(`feat/fullstack/v7-department-docs`)로 보존했다. 옛 `apps/web` 경로 기준이라 나중에 새 구조로 옮겨야 한다.
 - **0단계**: 측정 스크립트 `apps/papers_web/scripts/refactor-metrics.mjs`를 추가하고 기준값을 측정했다. CSS 30개 20,096줄, 300줄 초과 컴포넌트 21개, useMutation 0.
 - **1단계**: `api()` 응답 스키마 검증(Zod)과 `privateQueryOptions`, `useApiMutation`, 토스트 스토어를 추가했다.

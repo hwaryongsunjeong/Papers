@@ -1,3 +1,6 @@
+
+import { WorkspaceGalleryCardTile, WorkspacePreview, WorkspaceBlockLabels, WorkspaceBlockTasks, WorkspaceMiniTable, WorkspaceMiniColumns, WorkspaceMiniCode, WorkspaceSnippet } from '@/features/workspace/components/WorkspaceGallery';
+import { WorkspaceCard, WorkspaceChip } from '@/features/workspace/components/WorkspacePrimitives';
 import { TemplateThumbnail } from '@/features/catalog/components/TemplateThumbnail';
 import type { TemplateContent } from '@/features/catalog/model/customTemplates';
 import {
@@ -57,17 +60,17 @@ export function GalleryCard({
     Icon = [Info, FileText, CircleCheck, TriangleAlert][index % 4];
   return (
     <div className="galleryCardWrap">
-      <button
+      <WorkspaceGalleryCardTile><WorkspaceCard><button
         data-library-id={id ?? name}
-        className="pb-workspace-gallery-card-tile card"
+        className="card"
         onClick={choose}
         aria-pressed={selected}
       >
-        <div className="preview" aria-hidden>
+        <WorkspacePreview><div className="preview" aria-hidden>
           {content ? (
             <TemplateThumbnail content={content} name={name} tone={tone} />
           ) : index === 4 ? (
-            <div className="blockLabels">
+            <WorkspaceBlockLabels><div className="blockLabels">
               {['진행 중', '검토대기', '완료', '반려'].map((label, i) => (
                 <span
                   key={label}
@@ -79,9 +82,9 @@ export function GalleryCard({
                   {label}
                 </span>
               ))}
-            </div>
+            </div></WorkspaceBlockLabels>
           ) : index === 5 ? (
-            <div className="blockTasks">
+            <WorkspaceBlockTasks><div className="blockTasks">
               {['점검 공지 초안', 'QA 2차 확인', '리뷰어에게 제출'].map(
                 (name, i) => (
                   <div key={name}>
@@ -98,13 +101,13 @@ export function GalleryCard({
                   </div>
                 ),
               )}
-            </div>
+            </div></WorkspaceBlockTasks>
           ) : index === 6 ? (
             <div className="miniDecision">
               <span>결정</span>시즌 패스 가격은 현행 유지
             </div>
           ) : index === 7 ? (
-            <table className="miniTable">
+            <WorkspaceMiniTable><table className="miniTable">
               <thead>
                 <tr>
                   <th>항목</th>
@@ -124,9 +127,9 @@ export function GalleryCard({
                   <td>검토</td>
                 </tr>
               </tbody>
-            </table>
+            </table></WorkspaceMiniTable>
           ) : index === 8 ? (
-            <div className="miniColumns">
+            <WorkspaceMiniColumns><div className="miniColumns">
               {[0, 1].map((n) => (
                 <div key={n}>
                   <i />
@@ -134,7 +137,7 @@ export function GalleryCard({
                   <i />
                 </div>
               ))}
-            </div>
+            </div></WorkspaceMiniColumns>
           ) : index === 9 ? (
             <div className="miniToggle">
               <ChevronRight size={14} />
@@ -146,13 +149,13 @@ export function GalleryCard({
               {blockSamples[index]}
             </div>
           ) : index === 11 ? (
-            <pre className="miniCode">
+            <WorkspaceMiniCode><pre className="miniCode">
               {'// 서버 점검 로그'}
               <br />
               status: ok
-            </pre>
+            </pre></WorkspaceMiniCode>
           ) : (
-            <div
+            <WorkspaceSnippet><div
               className="snippet"
               style={{
                 color:
@@ -164,12 +167,12 @@ export function GalleryCard({
             >
               <Icon size={16} />
               {blockSamples[index]}
-            </div>
+            </div></WorkspaceSnippet>
           )}
-        </div>
+        </div></WorkspacePreview>
         <footer>
           {template && (
-            <small
+            <WorkspaceChip><small
               className="chip"
               style={{
                 background: item?.background ?? tone + '14',
@@ -177,7 +180,7 @@ export function GalleryCard({
               }}
             >
               {metadata?.category ?? item?.label ?? '내 템플릿'}
-            </small>
+            </small></WorkspaceChip>
           )}
           <h3>{name}</h3>
           <small>
@@ -194,7 +197,7 @@ export function GalleryCard({
             )}
           </small>
         </footer>
-      </button>
+      </button></WorkspaceCard></WorkspaceGalleryCardTile>
       {toggleStar && (
         <Button
           type="button"

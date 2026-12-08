@@ -1,4 +1,6 @@
 'use client';
+import { WorkspacePrimary } from '@/features/workspace/components/WorkspacePrimitives';
+
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -36,9 +38,9 @@ export function Missing() {
           오목이가 지도를 들고 같이 찾아볼게요.
         </p>
         <div className="missingActions">
-          <Link className="btn primary" href="/welcome">
+          <WorkspacePrimary><Link className="btn primary" href="/welcome">
             홈으로 가기
-          </Link>{' '}
+          </Link></WorkspacePrimary>{' '}
           <button
             onClick={() => {
               if (history.length > 1) history.back();

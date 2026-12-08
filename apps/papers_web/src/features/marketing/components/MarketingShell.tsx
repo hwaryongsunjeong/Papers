@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight, CircleHelp } from 'lucide-react';
 import { gsap } from 'gsap';
-import { usePageGuide } from '@/features/home/model/usePageGuide';
+import { usePageGuide } from '@/features/home/hooks/usePageGuide';
 import '@/styles/marketing.css';
 
 export function MarketingShell({ children }: { children: ReactNode }) {

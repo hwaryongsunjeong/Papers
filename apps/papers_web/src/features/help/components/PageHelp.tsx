@@ -1,6 +1,6 @@
 'use client';
 import { CircleHelp } from 'lucide-react';
-import { usePageGuide } from '@/features/home/model/usePageGuide';
+import { usePageGuide } from '@/features/home/hooks/usePageGuide';
 
 export function PageHelp() {
   const guide = usePageGuide();

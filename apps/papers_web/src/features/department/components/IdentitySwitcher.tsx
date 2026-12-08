@@ -1,4 +1,6 @@
 'use client';
+import { homeClassNames } from "@/features/home/components/homeStyles";
+
 import { Building2, Check, ChevronsUpDown } from 'lucide-react';
 import {
   DropdownMenu,
@@ -36,20 +38,20 @@ export function IdentitySwitcher({
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
         <button
-          className="workspace"
+          className={homeClassNames("workspace")}
           type="button"
           aria-label={`부서·역할 전환 (프리뷰), 현재 ${title} ${roleName[identity.role]}`}
         >
           <Building2 size={18} />
-          <span className="wide">
+          <span className={homeClassNames("wide")}>
             <b>{title}</b>
             <small>{roleName[identity.role]} · 프리뷰</small>
           </span>
-          <ChevronsUpDown className="wide workspaceChevron" size={14} />
+          <ChevronsUpDown className={homeClassNames("wide workspaceChevron")} size={14} />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        className="pb-shell-menu spaceMenu"
+        className={homeClassNames("pb-shell-menu spaceMenu")}
         side={compact ? 'right' : 'bottom'}
         align="start"
         sideOffset={16}

@@ -1,50 +1,20 @@
 'use client';
+import { homeClassNames } from "@/features/home/components/homeStyles";
+
+import { ActionTooltip as ShellTooltip } from '@/components/common/ActionTooltip';
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { notificationLabels } from '@/features/search/components/ServerDiscovery';
 
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Popover } from 'radix-ui';
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui';
-import {
-  ArrowUpToLine,
-  BarChart3,
-  Bell,
-  CircleHelp,
-  Moon,
-  Undo2,
-  UserRound,
-} from 'lucide-react';
-import { OmokChat } from '@/features/home/components/OmokChat';
-import { Rail } from '@/features/home/components/styles';
-import { useStored } from '@/features/workspace/model/useStored';
-import { usePageGuide } from '@/features/home/model/usePageGuide';
-import {
-  notificationCatalog,
-  initialReadNotifications,
-} from '@/features/workspace/model/notificationCatalog';
 
-export function ShellTooltip({
-  label,
-  children,
-  disabled = false,
-  side = 'left',
-}: {
-  label: string;
-  children: ReactElement;
-  disabled?: boolean;
-  side?: 'left' | 'right';
-}) {
-  if (disabled) return children;
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side={side} sideOffset={18}>
-        {label}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
+import { ArrowUpToLine, BarChart3, Bell, CircleHelp, Moon, Undo2, UserRound } from 'lucide-react';
+import { OmokChat } from '@/features/assistant/components/OmokChat';
+import { Rail } from '@/components/common/AppLayout';
+import { useStored } from '@/features/workspace/model/useStored';
+import { usePageGuide } from '@/features/home/hooks/usePageGuide';
+import { notificationCatalog, initialReadNotifications } from '@/features/workspace/model/notificationCatalog';
 
 const notices = [0, 1, 3].map((id, index) => {
   const item = notificationCatalog.find((notice) => notice.id === id)!;
@@ -96,7 +66,7 @@ export function ShellTools({
           <Popover.Trigger asChild>
             <button
               type="button"
-              className="tool notificationTool"
+              className={homeClassNames("tool notificationTool")}
               aria-label="알림"
               data-unread={unread > 0}
             >
@@ -105,7 +75,7 @@ export function ShellTools({
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Content
-              className="pb-shell-notifications"
+              className={homeClassNames("pb-shell-notifications")}
               side="left"
               align="start"
               sideOffset={18}
@@ -126,13 +96,13 @@ export function ShellTools({
                     <Link
                       key={n.id}
                       href="/notifications"
-                      className="notificationPreviewRow"
+                      className={homeClassNames("notificationPreviewRow")}
                       data-read={!!n.readAt}
                     >
-                      <span className="notificationPreviewIcon">
+                      <span className={homeClassNames("notificationPreviewIcon")}>
                         <Bell size={17} />
                       </span>
-                      <span className="notificationPreviewCopy">
+                      <span className={homeClassNames("notificationPreviewCopy")}>
                         <small>{notificationLabels[n.kind]}</small>
                         <b>{n.title || '제목 없음'}</b>
                       </span>
@@ -144,17 +114,17 @@ export function ShellTools({
                     <Link
                       key={id}
                       href={href}
-                      className="notificationPreviewRow"
+                      className={homeClassNames("notificationPreviewRow")}
                       data-read={read.includes(id)}
                       onClick={() =>
                         markRead((current) => [...new Set([...current, id])])
                       }
                     >
-                      <span className={'notificationPreviewIcon ' + tone}>
+                      <span className={homeClassNames('notificationPreviewIcon ' + tone)}>
                         <Icon size={17} />
                       </span>
-                      <span className="notificationPreviewCopy">
-                        <span className="notificationPreviewHeading">
+                      <span className={homeClassNames("notificationPreviewCopy")}>
+                        <span className={homeClassNames("notificationPreviewHeading")}>
                           <small>{kind}</small>
                           <time>{time}</time>
                         </span>
@@ -164,9 +134,9 @@ export function ShellTools({
                   ),
                 )
               ) : (
-                <p className="notificationPreviewEmpty">새 알림이 없어요</p>
+                <p className={homeClassNames("notificationPreviewEmpty")}>새 알림이 없어요</p>
               )}
-              <Link className="allNotifications" href="/notifications">
+              <Link className={homeClassNames("allNotifications")} href="/notifications">
                 모든 알림 보기
               </Link>
             </Popover.Content>
@@ -175,16 +145,16 @@ export function ShellTools({
         <ShellTooltip label="오목이 AI 챗봇">
           <button
             type="button"
-            className="tool brand"
+            className={homeClassNames("tool brand")}
             onClick={() => setChat(true)}
             aria-label="오목이 AI 챗봇"
           >
-            <span className="mascot" aria-hidden />
+            <span className={homeClassNames("mascot")} aria-hidden />
           </button>
         </ShellTooltip>
         <ShellTooltip label="알아보기">
           <button
-            className="tool"
+            className={homeClassNames("tool")}
             type="button"
             aria-label="알아보기"
             onClick={startGuide}
@@ -194,7 +164,7 @@ export function ShellTools({
         </ShellTooltip>
         <ShellTooltip label="테마 변경">
           <button
-            className="tool"
+            className={homeClassNames("tool")}
             type="button"
             aria-label="테마 변경"
             onClick={showComingSoon}
@@ -204,7 +174,7 @@ export function ShellTools({
         </ShellTooltip>
 
         <button
-          className="toTop"
+          className={homeClassNames("toTop")}
           type="button"
           aria-label="맨 위로"
           onClick={scrollToTop}
@@ -219,7 +189,7 @@ export function ShellTools({
         space={base}
       />
       {toast && (
-        <div className="pb-shell-toast" role="status">
+        <div className={homeClassNames("pb-shell-toast")} role="status">
           준비 중이에요
         </div>
       )}

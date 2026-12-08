@@ -1,9 +1,9 @@
-.pb-home-styles-main:has(
-  > .pb-workspace-styles-surface:is([data-view='통합 검색'], [data-view='알림'])
+[data-app-main]:has(
+  > [data-workspace]:is([data-view='통합 검색'], [data-view='알림'])
 ) {
   padding: 0;
 }
-.pb-workspace-styles-surface:is([data-view='통합 검색'], [data-view='알림']) {
+[data-workspace]:is([data-view='통합 검색'], [data-view='알림']) {
   padding: 24px 36px 40px;
   > h1 {
     display: none;
@@ -62,7 +62,7 @@
     padding: 24px 16px;
   }
 }
-.pb-workspace-styles-surface[data-view='통합 검색'] {
+[data-workspace][data-view='통합 검색'] {
   .discoverySearchForm {
     position: relative;
     max-width: 1080px;
@@ -280,7 +280,7 @@
     }
   }
 }
-.pb-workspace-styles-surface[data-view='알림'] {
+[data-workspace][data-view='알림'] {
   .notificationHeading {
     display: flex;
     justify-content: space-between;
@@ -492,7 +492,7 @@
 }
 
 @media (max-width: 680px) {
-  .pb-home-styles-main:has([data-view='통합 검색'], [data-view='알림'])
+  [data-app-main]:has([data-view='통합 검색'], [data-view='알림'])
     > .menuToggle {
     margin: 20px 16px 0;
   }

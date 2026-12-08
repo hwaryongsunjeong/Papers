@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Doc } from '@/features/documents/model/useDocument';
+import type { Doc } from '@/features/documents/utils/document';
 
 export function useEditorDraft(
   saved: Doc,

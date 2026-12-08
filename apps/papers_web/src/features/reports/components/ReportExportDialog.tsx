@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { Button, Checkbox } from '@/components/ui';
-import { sampleName } from '@/features/home/model/sample';
+import { sampleName } from '@/features/home/__fixtures__/sample';
 import { downloadReport } from '@/features/reports/model/reportPdf';
 const exportSections = [
   ['주요 지표', '핵심 지표 3개'],

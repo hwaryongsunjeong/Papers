@@ -1,4 +1,6 @@
 'use client';
+import { homeClassNames } from "@/features/home/components/homeStyles";
+
 import Link from 'next/link';
 import { Button } from '@/components/ui';
 import { Workspace } from './UI';
@@ -14,7 +16,7 @@ export function ServicePending({
   return (
     <Workspace title={title} space={space}>
       <section className="mx-auto flex min-h-[50vh] max-w-xl flex-col items-center justify-center gap-5 text-center">
-        <span className="omokAvatar" aria-hidden />
+        <span className={homeClassNames("omokAvatar")} aria-hidden />
         <h2 className="text-xl font-semibold">
           {title} 연결을 준비하고 있어요
         </h2>

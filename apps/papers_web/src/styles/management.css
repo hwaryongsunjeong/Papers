@@ -1,5 +1,5 @@
 @layer utilities {
-  .pb-workspace-styles-surface:is(
+  [data-workspace]:is(
     [data-view='구성원'],
     [data-view='마이페이지'],
     [data-view='스페이스 설정']
@@ -7,7 +7,7 @@
     position: relative;
     padding: 32px 40px;
   }
-  .pb-workspace-styles-surface:is(
+  [data-workspace]:is(
       [data-view='구성원'],
       [data-view='마이페이지'],
       [data-view='스페이스 설정']
@@ -52,7 +52,7 @@
     outline: 2px solid var(--pb-brand);
     outline-offset: 2px;
   }
-  .pb-workspace-styles-surface .memberSearch input {
+  [data-workspace] .memberSearch input {
     border: 0;
     padding: 0;
     height: 100%;
@@ -61,7 +61,7 @@
     outline: none;
     font-size: var(--pb-font-13);
   }
-  .pb-workspace-styles-surface[data-view='구성원'] .tabs {
+  [data-workspace][data-view='구성원'] .tabs {
     display: flex;
     gap: 8px;
     width: max-content;
@@ -71,7 +71,7 @@
     padding: 0;
     margin: 0 0 20px;
   }
-  .pb-workspace-styles-surface[data-view='구성원'] .tabs button {
+  [data-workspace][data-view='구성원'] .tabs button {
     border: 1px solid var(--pb-border);
     background: var(--pb-surface);
     color: var(--pb-text-secondary);
@@ -81,7 +81,7 @@
     box-shadow: none;
     gap: 7px;
   }
-  .pb-workspace-styles-surface[data-view='구성원']
+  [data-workspace][data-view='구성원']
     .tabs
     button[aria-selected='true'] {
     background: var(--pb-text-primary);
@@ -92,7 +92,7 @@
     font-size: var(--pb-font-12);
     opacity: 0.65;
   }
-  .pb-workspace-styles-surface .memberTable {
+  [data-workspace] .memberTable {
     border-radius: 22px;
     min-height: calc(100dvh - 284px);
   }
@@ -101,13 +101,13 @@
     table-layout: fixed;
     min-width: 1060px;
   }
-  .pb-workspace-styles-surface .memberTable th {
+  [data-workspace] .memberTable th {
     height: 50px;
     padding: 0 24px;
     white-space: nowrap;
     background: var(--pb-surface-muted);
   }
-  .pb-workspace-styles-surface .memberTable td {
+  [data-workspace] .memberTable td {
     height: 69px;
     padding: 0 24px;
     font-size: var(--pb-font-13);
@@ -303,7 +303,7 @@
     padding: 0;
     background: none;
   }
-  .pb-workspace-styles-surface .inviteEmailBox input {
+  [data-workspace] .inviteEmailBox input {
     flex: 1 1 200px;
     min-width: 0;
     border: 0;
@@ -400,14 +400,14 @@
     }
   }
   @media (max-width: 680px) {
-    .pb-workspace-styles-surface:is(
+    [data-workspace]:is(
       [data-view='구성원'],
       [data-view='마이페이지'],
       [data-view='스페이스 설정']
     ) {
       padding: 24px 20px;
     }
-    .pb-workspace-styles-surface:is(
+    [data-workspace]:is(
         [data-view='구성원'],
         [data-view='마이페이지'],
         [data-view='스페이스 설정']
@@ -426,10 +426,10 @@
     .memberToolbar > button {
       margin-left: auto;
     }
-    .pb-workspace-styles-surface[data-view='구성원'] .tabs {
+    [data-workspace][data-view='구성원'] .tabs {
       gap: 6px;
     }
-    .pb-workspace-styles-surface[data-view='구성원'] .tabs button {
+    [data-workspace][data-view='구성원'] .tabs button {
       padding: 7px 10px;
       min-height: 36px;
     }
@@ -444,7 +444,7 @@
   }
 }
 @layer utilities {
-  .pb-workspace-styles-surface:is(
+  [data-workspace]:is(
       [data-view='마이페이지'],
       [data-view='스페이스 설정']
     )
@@ -464,7 +464,7 @@
   .accountContent {
     min-width: 0;
   }
-  .pb-workspace-styles-surface .accountProfileCard {
+  [data-workspace] .accountProfileCard {
     border-radius: 22px;
     background: var(--pb-surface-muted);
     padding: 28px;
@@ -477,7 +477,7 @@
     display: flex;
     margin: 0 auto 12px;
   }
-  .pb-workspace-styles-surface .accountProfileCard h2 {
+  [data-workspace] .accountProfileCard h2 {
     font-size: var(--pb-font-20);
     line-height: 28px;
     margin: 0 0 6px;
@@ -516,7 +516,7 @@
     width: 34px;
     height: 34px;
   }
-  .pb-workspace-styles-surface .accountProfileCard .profileSpace {
+  [data-workspace] .accountProfileCard .profileSpace {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -536,7 +536,7 @@
     color: var(--pb-text-muted);
     font-size: 11px;
   }
-  .pb-workspace-styles-surface .accountContent .tabs {
+  [data-workspace] .accountContent .tabs {
     display: flex;
     gap: 4px;
     width: max-content;
@@ -547,7 +547,7 @@
     border-radius: 14px;
     background: var(--pb-surface-muted);
   }
-  .pb-workspace-styles-surface .accountContent .tabs button {
+  [data-workspace] .accountContent .tabs button {
     background: transparent;
     border: 0;
     border-radius: 10px;
@@ -557,7 +557,7 @@
     min-height: 40px;
     font-size: var(--pb-font-13);
   }
-  .pb-workspace-styles-surface
+  [data-workspace]
     .accountContent
     .tabs
     button[aria-selected='true'] {
@@ -565,20 +565,20 @@
     color: var(--pb-text-primary);
     box-shadow: 0 1px 3px #0002;
   }
-  .pb-workspace-styles-surface .accountContent [data-slot='tabs-content'] {
+  [data-workspace] .accountContent [data-slot='tabs-content'] {
     margin: 0;
     outline: none;
   }
-  .pb-workspace-styles-surface .accountPanel {
+  [data-workspace] .accountPanel {
     border-radius: 22px;
     padding: 28px;
   }
-  .pb-workspace-styles-surface .accountPanel > h2 {
+  [data-workspace] .accountPanel > h2 {
     font-size: var(--pb-font-16);
     line-height: 24px;
     margin: 0 0 22px;
   }
-  .pb-workspace-styles-surface .accountForm-profile {
+  [data-workspace] .accountForm-profile {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0 18px;
@@ -586,7 +586,7 @@
   .accountForm-profile > :not(.field) {
     grid-column: 1/-1;
   }
-  .pb-workspace-styles-surface .accountForm-general {
+  [data-workspace] .accountForm-general {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 160px;
     gap: 0 18px;
@@ -596,13 +596,13 @@
   .accountForm-general > .field:has(input[readonly]) {
     grid-column: 1/-1;
   }
-  .pb-workspace-styles-surface .accountForm .field {
+  [data-workspace] .accountForm .field {
     margin: 0 0 20px;
     font-size: var(--pb-font-13);
     font-weight: 600;
     gap: 8px;
   }
-  .pb-workspace-styles-surface
+  [data-workspace]
     .accountForm
     input:not([type='file']):not([type='radio']) {
     height: 48px;
@@ -612,14 +612,14 @@
     font-weight: 400;
     box-shadow: none;
   }
-  .pb-workspace-styles-surface .accountForm :is(input, textarea):focus-visible {
+  [data-workspace] .accountForm :is(input, textarea):focus-visible {
     outline: 2px solid var(--pb-brand);
     outline-offset: 2px;
   }
-  .pb-workspace-styles-surface .accountForm input[aria-invalid='true'] {
+  [data-workspace] .accountForm input[aria-invalid='true'] {
     border-color: var(--pb-brand);
   }
-  .pb-workspace-styles-surface .accountForm input[readonly] {
+  [data-workspace] .accountForm input[readonly] {
     background: var(--pb-surface-muted);
     color: var(--pb-text-muted);
   }
@@ -633,11 +633,11 @@
     top: 17px;
     color: var(--pb-text-muted);
   }
-  .pb-workspace-styles-surface .accountLockedInput input {
+  [data-workspace] .accountLockedInput input {
     width: 100%;
     padding-left: 40px !important;
   }
-  .pb-workspace-styles-surface .accountEmail > .field {
+  [data-workspace] .accountEmail > .field {
     margin-bottom: 8px;
   }
   .accountEmail > small {
@@ -645,7 +645,7 @@
     color: var(--pb-text-muted);
     font-weight: 400;
   }
-  .pb-workspace-styles-surface .accountForm textarea {
+  [data-workspace] .accountForm textarea {
     height: 98px;
     min-height: 98px;
     border-radius: 12px;
@@ -653,12 +653,12 @@
     font-size: var(--pb-font-14);
     font-weight: 400;
   }
-  .pb-workspace-styles-surface .accountForm .actions {
+  [data-workspace] .accountForm .actions {
     margin: 28px 0 0;
     gap: 10px;
     justify-content: flex-end;
   }
-  .pb-workspace-styles-surface .accountForm .actions button {
+  [data-workspace] .accountForm .actions button {
     height: 44px;
     border-radius: 12px;
     box-shadow: none;
@@ -772,14 +772,14 @@
       grid-template-columns: 250px minmax(0, 1fr);
       gap: 20px;
     }
-    .pb-workspace-styles-surface .accountForm-profile,
-    .pb-workspace-styles-surface .accountForm-general {
+    [data-workspace] .accountForm-profile,
+    [data-workspace] .accountForm-general {
       grid-template-columns: 1fr;
     }
     .accountForm > * {
       min-width: 0;
     }
-    .pb-workspace-styles-surface .accountProfileCard {
+    [data-workspace] .accountProfileCard {
       padding: 24px 18px;
     }
   }
@@ -788,18 +788,18 @@
       grid-template-columns: 1fr;
       gap: 24px;
     }
-    .pb-workspace-styles-surface .accountPanel {
+    [data-workspace] .accountPanel {
       padding: 24px 18px;
       border-radius: 18px;
     }
-    .pb-workspace-styles-surface .accountContent .tabs {
+    [data-workspace] .accountContent .tabs {
       height: auto;
       min-height: 52px;
       gap: 0;
       flex-wrap: nowrap;
       width: 100%;
     }
-    .pb-workspace-styles-surface .accountContent .tabs button {
+    [data-workspace] .accountContent .tabs button {
       padding: 0 10px;
       min-width: 0;
       white-space: normal;
@@ -828,14 +828,14 @@
   }
 }
 @layer utilities {
-  .pb-workspace-styles-surface:is(
+  [data-workspace]:is(
     [data-view='구성원'],
     [data-view='마이페이지'],
     [data-view='스페이스 설정']
   ) {
     padding: 0 8px;
   }
-  .pb-workspace-styles-surface:is(
+  [data-workspace]:is(
       [data-view='마이페이지'],
       [data-view='스페이스 설정']
     )
@@ -850,7 +850,7 @@
     height: 34px;
   }
   @media (max-width: 680px) {
-    .pb-workspace-styles-surface:is(
+    [data-workspace]:is(
       [data-view='구성원'],
       [data-view='마이페이지'],
       [data-view='스페이스 설정']
@@ -876,10 +876,10 @@
       margin-bottom: 21px;
     }
   }
-  .pb-workspace-styles-surface .accountPanel > h2 {
+  [data-workspace] .accountPanel > h2 {
     margin-bottom: 20px;
   }
-  .pb-workspace-styles-surface .accountForm .field {
+  [data-workspace] .accountForm .field {
     align-self: start;
     align-content: start;
     line-height: 18px;
@@ -899,18 +899,18 @@
   .accountProfileCard > small {
     line-height: 18px;
   }
-  .pb-workspace-styles-surface .accountContent .tabs {
+  [data-workspace] .accountContent .tabs {
     gap: 4px;
   }
-  .pb-workspace-styles-surface[data-view='마이페이지'] .accountContent .tabs {
+  [data-workspace][data-view='마이페이지'] .accountContent .tabs {
     width: 217px;
   }
-  .pb-workspace-styles-surface[data-view='스페이스 설정']
+  [data-workspace][data-view='스페이스 설정']
     .accountContent
     .tabs {
     width: 297px;
   }
-  .pb-workspace-styles-surface .accountContent .tabs button {
+  [data-workspace] .accountContent .tabs button {
     flex: 1;
   }
   .memberInviteForm {
@@ -940,7 +940,7 @@
     margin-bottom: 0;
   }
   @media (max-width: 680px) {
-    .pb-workspace-styles-surface:is(
+    [data-workspace]:is(
         [data-view='마이페이지'],
         [data-view='스페이스 설정']
       )
@@ -954,16 +954,16 @@
   .accountProfileCard > [data-slot='avatar'] [data-slot='avatar-fallback'] {
     font-size: var(--pb-font-32);
   }
-  .pb-workspace-styles-surface .accountProfileCard {
+  [data-workspace] .accountProfileCard {
     padding-bottom: 30px;
   }
-  .pb-workspace-styles-surface .accountForm .field:has(input[readonly]) {
+  [data-workspace] .accountForm .field:has(input[readonly]) {
     gap: 8px;
   }
-  .pb-workspace-styles-surface .accountForm-general .actions {
+  [data-workspace] .accountForm-general .actions {
     margin-top: 10px;
   }
-  .pb-workspace-styles-surface .accountForm-profile .actions {
+  [data-workspace] .accountForm-profile .actions {
     margin-top: 30px;
   }
   .memberInviteDialog {
@@ -1042,7 +1042,7 @@
   .memberToolbar > button {
     width: 110px;
   }
-  .pb-workspace-styles-surface[data-view='구성원'] .tabs button {
+  [data-workspace][data-view='구성원'] .tabs button {
     font-size: var(--pb-font-13);
     padding: 7px 14px;
     gap: 6px;
@@ -1069,7 +1069,7 @@
     font-size: var(--pb-font-14);
   }
   @media (max-width: 680px) {
-    .pb-workspace-styles-surface[data-view='구성원'] .tabs button {
+    [data-workspace][data-view='구성원'] .tabs button {
       padding: 7px 10px;
     }
   }
@@ -1315,7 +1315,7 @@
   height: 32px;
   flex: 0 0 32px;
 }
-.pb-workspace-styles-surface .memberTable {
+[data-workspace] .memberTable {
   min-height: 0;
 }
 @media (max-width: 700px) {
@@ -1851,7 +1851,7 @@
   height: 100%;
   flex: 0 0 100%;
 }
-.spaceAvatarPicker .pb-home-styles-badge {
+.spaceAvatarPicker [data-space-avatar] {
   width: 100%;
   height: 100%;
   margin: 0;

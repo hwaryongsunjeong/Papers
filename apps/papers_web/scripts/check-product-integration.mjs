@@ -365,7 +365,7 @@ try {
     await p.goto(origin + path);
     await p
       .locator(
-        '.pb-home-styles-shell, .pb-workspace-styles-surface, input[name=job]',
+        '.pb-home-styles-shell, [data-workspace], input[name=job]',
       )
       .first()
       .waitFor();

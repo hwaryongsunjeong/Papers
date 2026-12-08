@@ -1,4 +1,6 @@
 'use client';
+import { WorkspaceField } from '@/features/workspace/components/WorkspacePrimitives';
+
 import { useServerMove } from '../hooks/useServerMove';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { Button } from '@/components/ui';
@@ -51,7 +53,7 @@ export function ServerMoveDialog({
         }}
       >
         {review && (
-          <label className="field">
+          <WorkspaceField><label className="field">
             리뷰어
             <select
               required
@@ -66,10 +68,10 @@ export function ServerMoveDialog({
                 </option>
               ))}
             </select>
-          </label>
+          </label></WorkspaceField>
         )}
         {target === '반려' && (
-          <label className="field">
+          <WorkspaceField><label className="field">
             반려 사유
             <textarea
               required
@@ -78,7 +80,7 @@ export function ServerMoveDialog({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
-          </label>
+          </label></WorkspaceField>
         )}
         {error && <p role="alert">{error}</p>}
         <div className="flex justify-end gap-2">

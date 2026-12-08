@@ -13,7 +13,7 @@ import {
   LoaderCircle,
 } from 'lucide-react';
 import { save } from '@/features/workspace/model/fixtures';
-import { createDocument } from '@/features/documents/model/useDocument';
+import { createDocument } from '@/features/documents/__fixtures__/createDocument';
 import { Workspace } from '@/features/workspace/components/UI';
 import {
   documentContent,

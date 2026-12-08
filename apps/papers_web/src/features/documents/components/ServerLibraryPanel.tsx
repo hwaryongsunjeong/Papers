@@ -1,3 +1,7 @@
+
+import { EditorItemSearch, EditorTemplateGroups, EditorTemplateLabel, EditorTemplateRow, EditorTemplateIcon, EditorApplied, EditorPanelHint, EditorBlockChoices, EditorTemplatePreview, EditorHoverPreview, EditorPreviewSheet } from '@/features/editor/components/EditorLibrary';
+import { EditorReplaceCopy } from '@/features/editor/components/EditorLayout';
+import { WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
 import { useState, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { File, FileText, Search } from 'lucide-react';
@@ -55,7 +59,7 @@ export function ServerLibraryPanel({
   });
   return (
     <>
-      <label className="writeItemSearch">
+      <EditorItemSearch><label className="writeItemSearch">
         <Search size={15} />
         <input
           value={query}
@@ -63,22 +67,22 @@ export function ServerLibraryPanel({
             setQuery(e.target.value);
             setPreview(null);
           }}
-          aria-label={kind + ' 검색'}
+         aria-label={kind + ' 검색'}
           placeholder={kind + ' 검색'}
         />
-      </label>
+      </label></EditorItemSearch>
       {kind === '템플릿' ? (
-        <div className="writeTemplateGroups" onScroll={() => setPreview(null)}>
+        <EditorTemplateGroups><div className="writeTemplateGroups" onScroll={() => setPreview(null)}>
           {groups.map((group) => {
             const entries = filtered.filter((item) => item.category === group);
             return (
               <section key={group}>
                 <h3>
-                  <span className="writeTemplateLabel">{group}</span>
+                  <EditorTemplateLabel><span className="writeTemplateLabel">{group}</span></EditorTemplateLabel>
                   <small>{entries.length}</small>
                 </h3>
                 {entries.map((item) => (
-                  <button
+                  <EditorTemplateRow key={item.id}><button
                     type="button"
                     key={item.id}
                     className="writeTemplateRow"
@@ -89,31 +93,31 @@ export function ServerLibraryPanel({
                       setCandidate(item);
                     }}
                   >
-                    <span className="writeTemplateIcon">
+                    <EditorTemplateIcon><span className="writeTemplateIcon">
                       <File size={17} />
-                    </span>
+                    </span></EditorTemplateIcon>
                     <span>
                       <strong>{item.name}</strong>
                       <small>{item.description}</small>
                     </span>
                     {appliedId === item.id && (
-                      <span className="writeApplied">적용됨</span>
+                      <EditorApplied><span className="writeApplied">적용됨</span></EditorApplied>
                     )}
-                  </button>
+                  </button></EditorTemplateRow>
                 ))}
               </section>
             );
           })}
           {!filtered.length && (
-            <p className="writePanelHint">맞는 템플릿이 없어요</p>
+            <EditorPanelHint><p className="writePanelHint">맞는 템플릿이 없어요</p></EditorPanelHint>
           )}
-        </div>
+        </div></EditorTemplateGroups>
       ) : (
         <>
-          <p className="writePanelHint">
+          <EditorPanelHint><p className="writePanelHint">
             누르면 커서가 있는 곳에 블록이 들어가요.
-          </p>
-          <div className="writeBlockChoices" onScroll={() => setPreview(null)}>
+          </p></EditorPanelHint>
+          <EditorBlockChoices><div className="writeBlockChoices" onScroll={() => setPreview(null)}>
             {filtered.map((item) => (
               <button
                 type="button"
@@ -127,28 +131,28 @@ export function ServerLibraryPanel({
                 {item.name}
               </button>
             ))}
-          </div>
+          </div></EditorBlockChoices>
           {!filtered.length && (
-            <p className="writePanelHint">맞는 블록이 없어요</p>
+            <EditorPanelHint><p className="writePanelHint">맞는 블록이 없어요</p></EditorPanelHint>
           )}
         </>
       )}
       {preview &&
         createPortal(
-          <aside
+          <EditorTemplatePreview><EditorHoverPreview><aside
             className="writeTemplatePreview writeHoverPreview"
             style={{ left: preview.left, top: preview.top }}
-            aria-label={preview.item.name + ' 미리보기'}
+           aria-label={preview.item.name + ' 미리보기'}
           >
             <small>미리보기</small>
-            <div className="writePreviewSheet">
+            <EditorPreviewSheet><div className="writePreviewSheet">
               <TemplateThumbnail
                 name={preview.item.name}
                 tone={tone}
                 content={documentContent(preview.item.content.blocks)}
               />
-            </div>
-          </aside>,
+            </div></EditorPreviewSheet>
+          </aside></EditorHoverPreview></EditorTemplatePreview>,
           document.body,
         )}
       <WorkspaceDialog
@@ -157,14 +161,14 @@ export function ServerLibraryPanel({
         open={!!candidate}
         onOpenChange={() => setCandidate(null)}
       >
-        <div className="writeReplaceCopy">
-          <span className="writeTemplateLabel">{candidate?.name}</span>
+        <EditorReplaceCopy><div className="writeReplaceCopy">
+          <EditorTemplateLabel><span className="writeTemplateLabel">{candidate?.name}</span></EditorTemplateLabel>
           <p>
             지금 본문이 선택한 템플릿으로 대체돼요. 저장하기 전에는 서버 원문이
             바뀌지 않아요.
           </p>
-        </div>
-        <div className="actions">
+        </div></EditorReplaceCopy>
+        <WorkspaceActions><div className="actions">
           <Button variant="outline" onClick={() => setCandidate(null)}>
             취소
           </Button>
@@ -176,7 +180,7 @@ export function ServerLibraryPanel({
           >
             확인
           </Button>
-        </div>
+        </div></WorkspaceActions>
       </WorkspaceDialog>
     </>
   );

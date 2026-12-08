@@ -3,7 +3,7 @@ import {
   libraryContent,
   normalizeTemplates,
 } from '@/features/catalog/model/customTemplates';
-import { createDocument } from '@/features/documents/model/useDocument';
+import { createDocument } from '@/features/documents/__fixtures__/createDocument';
 import {
   blockContent,
   documentContent,

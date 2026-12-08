@@ -1,3 +1,4 @@
+import { Surface } from './styles';
 import { useRef, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui';
 
@@ -67,7 +68,7 @@ export function WorkspaceDialog({
         }
       >
         <DialogTitle>{title}</DialogTitle>
-        <div className="pb-workspace-styles-surface">{children}</div>
+        <Surface>{children}</Surface>
       </DialogContent>
     </Dialog>
   );

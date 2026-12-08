@@ -1,3 +1,5 @@
+
+import { WorkspaceProse, WorkspaceScroll } from '@/features/workspace/components/WorkspacePrimitives';
 import { Fragment } from 'react';
 
 function bodyText(text: string) {
@@ -16,7 +18,7 @@ function bodyText(text: string) {
 
 export function DocumentBody({ body }: { body: string }) {
   return (
-    <div className="prose">
+    <WorkspaceProse><div className="prose">
       {body.split(/\n\s*\n/).map((block, index) => {
         const [heading, ...lines] = block.split('\n');
         if (lines.length && lines.every((line) => line.includes('|'))) {
@@ -26,7 +28,7 @@ export function DocumentBody({ body }: { body: string }) {
           return (
             <section key={index}>
               <h3>{heading}</h3>
-              <div className="scroll">
+              <WorkspaceScroll><div className="scroll">
                 <table>
                   <thead>
                     <tr>
@@ -45,7 +47,7 @@ export function DocumentBody({ body }: { body: string }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </div></WorkspaceScroll>
             </section>
           );
         }
@@ -60,6 +62,6 @@ export function DocumentBody({ body }: { body: string }) {
           </p>
         );
       })}
-    </div>
+    </div></WorkspaceProse>
   );
 }

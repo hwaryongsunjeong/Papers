@@ -1,4 +1,10 @@
 'use client';
+import { homeClassNames } from "@/features/home/components/homeStyles";
+
+import { WorkspaceViewSubtitle } from '@/features/workspace/components/WorkspacePrimitives2';
+import { WorkspaceProfileLayout, WorkspaceProfileCard, WorkspaceProfileSpace } from '@/features/workspace/components/WorkspacePeople';
+import { WorkspacePanel, WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
+
 import { writeRaw } from '@/store/preview-store';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
@@ -18,8 +24,8 @@ import {
 } from '@/features/spaces/model/spacePreview';
 import { SpaceAvatarPicker } from '@/components/common/SpaceAvatarPicker';
 import { SpaceColorPicker } from '@/features/spaces/components/SpaceColorPicker';
-import { Initial } from '@/features/home/components/AppFrame';
-import { sampleName } from '@/features/home/model/sample';
+import { SpaceAvatar as Initial } from '@/components/common/SpaceAvatar';
+import { sampleName } from '@/features/home/__fixtures__/sample';
 import { Workspace, Field } from '@/features/workspace/components/UI';
 import { ProfileDetails } from '@/features/account/components/ProfileDetails';
 import { AccountTabs } from '@/features/account/components/AccountTabs';
@@ -165,12 +171,12 @@ export function Account({
   };
   return (
     <Workspace space={space} title={profile ? '마이페이지' : '부서 설정'}>
-      <p className="viewSubtitle">
+      <WorkspaceViewSubtitle><p className="viewSubtitle">
         {profile
           ? '내 계정과 알림을 관리해요'
           : name + ' 부서의 이름과 보고서 자동화를 관리해요'}
-      </p>
-      <div
+      </p></WorkspaceViewSubtitle>
+      <WorkspaceProfileLayout><div
         className={
           profile
             ? 'profileLayout accountLayout'
@@ -178,7 +184,7 @@ export function Account({
         }
       >
         {profile && (
-          <aside className="profileCard accountProfileCard">
+          <WorkspaceProfileCard><aside className="profileCard accountProfileCard">
             <UserAvatar
               name={name}
               size="portrait"
@@ -197,7 +203,7 @@ export function Account({
             </p>
             <b className="accountAsideLabel">소속 부서</b>
             {['테트리스RPG', '블록퍼즐 모바일', '몬스터 디펜스'].map((n, i) => (
-              <p className="profileSpace" key={n}>
+              <WorkspaceProfileSpace key={n}><p className="profileSpace" key={n}>
                 <Initial
                   name={n}
                   color={
@@ -211,9 +217,9 @@ export function Account({
                 />
                 <strong>{n}</strong>
                 <small>{i === 2 ? '팀장' : '임원'}</small>
-              </p>
+              </p></WorkspaceProfileSpace>
             ))}
-          </aside>
+          </aside></WorkspaceProfileCard>
         )}
         <div className="accountContent">
           <AccountTabs
@@ -225,7 +231,7 @@ export function Account({
               else switchTab(next);
             }}
           >
-            <section
+            <WorkspacePanel><section
               className="panel accountPanel"
               style={{ maxWidth: profile ? undefined : 880 }}
             >
@@ -235,14 +241,12 @@ export function Account({
                 key={tab}
                 method="post"
                 noValidate
-                className={
-                  'accountForm accountForm-' +
+                className={homeClassNames('accountForm accountForm-' +
                   (tab === '프로필'
                     ? 'profile'
                     : tab === '일반'
                       ? 'general'
-                      : 'other')
-                }
+                      : 'other'))}
                 onSubmit={(e) => {
                   e.preventDefault();
                   setSaveError('');
@@ -598,14 +602,14 @@ export function Account({
                   </p>
                 )}
                 {tab !== '알림' && (
-                  <div className="actions">
+                  <WorkspaceActions><div className="actions">
                     <Button type="button" variant="outline" onClick={cancel}>
                       취소
                     </Button>
                     <Button type="submit" disabled={!dirty}>
                       {tab === '보안' ? '변경' : '저장'}
                     </Button>
-                  </div>
+                  </div></WorkspaceActions>
                 )}
               </form>
               {tab === '일반' && (
@@ -620,10 +624,10 @@ export function Account({
                   부서 삭제
                 </button>
               )}
-            </section>
+            </section></WorkspacePanel>
           </AccountTabs>
         </div>
-      </div>
+      </div></WorkspaceProfileLayout>
       {profile && <ProfileDetails />}
       {msg && (
         <p role="status" className="managementToast">
@@ -639,7 +643,7 @@ export function Account({
           변경사항이 아직 저장되지 않았어요. 입력을 유지한 채 다른 탭으로
           이동할까요?
         </p>
-        <div className="actions">
+        <WorkspaceActions><div className="actions">
           <Button variant="outline" onClick={() => setPendingTab('')}>
             계속 편집
           </Button>
@@ -651,7 +655,7 @@ export function Account({
           >
             이동
           </Button>
-        </div>
+        </div></WorkspaceActions>
       </WorkspaceDialog>
       <WorkspaceDialog
         title="부서 삭제"
@@ -662,7 +666,7 @@ export function Account({
         <Field name={'확인하려면 ' + name + ' 입력'}>
           <input value={confirm} onChange={(e) => C(e.target.value)} />
         </Field>
-        <div className="actions">
+        <WorkspaceActions><div className="actions">
           <Button variant="outline" onClick={() => setDialogOpen(false)}>
             취소
           </Button>
@@ -679,7 +683,7 @@ export function Account({
           >
             삭제
           </Button>
-        </div>
+        </div></WorkspaceActions>
       </WorkspaceDialog>
     </Workspace>
   );

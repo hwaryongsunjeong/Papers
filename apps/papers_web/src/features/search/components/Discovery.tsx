@@ -26,9 +26,9 @@ import {
 } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { sampleName, sampleIds } from '@/features/home/model/sample';
+import { sampleName, sampleIds } from '@/features/home/__fixtures__/sample';
 import { templateSearchText } from '@/features/catalog/model/templateCatalog';
-import { useBoardDocuments } from '@/features/documents/model/documentCatalog';
+import { useBoardDocuments } from '@/features/documents/hooks/useBoardDocuments';
 import { Workspace } from '@/features/workspace/components/UI';
 import {
   blocks,

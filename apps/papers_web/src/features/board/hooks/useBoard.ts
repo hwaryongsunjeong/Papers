@@ -4,7 +4,7 @@ import {
   useProduct,
   statusLabel,
 } from '@/features/workspace/model/ProductProvider';
-import { useBoardDocuments } from '@/features/documents/model/documentCatalog';
+import { useBoardDocuments } from '@/features/documents/hooks/useBoardDocuments';
 import {
   canManageCompany,
   canWorkInSpace,

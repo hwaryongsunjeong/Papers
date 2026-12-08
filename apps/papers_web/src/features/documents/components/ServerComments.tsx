@@ -1,7 +1,7 @@
-import { useRef } from 'react';
+
 import { Button } from '@/components/ui';
-import { submitComment } from '@/features/documents/model/submitComment';
-import { api, ApiError } from '@/lib/api/client';
+import { readDocumentComments } from '../api/documents';
+import { useServerComments } from '../hooks/useServerComments';
 import { inputClass } from '@/features/workspace/model/fields';
 import type { ConnectedState } from '@/features/workspace/model/useConnectedWorkspace';
 
@@ -18,7 +18,6 @@ export function ServerComments({ state }: { state: ConnectedState }) {
     replyTo,
     setReplyTo,
     space,
-    csrf,
     run,
     commentBody,
     setCommentBody,
@@ -26,7 +25,7 @@ export function ServerComments({ state }: { state: ConnectedState }) {
     setUncertainComment: setUncertain,
     discardComment,
   } = state;
-  const commentInput = useRef<HTMLTextAreaElement>(null);
+  const { commentInput, submit } = useServerComments(state);
   if (!space || !doc || !account?.user) return null;
   return (
     <section className="space-y-3 border-t pt-4">
@@ -93,41 +92,7 @@ export function ServerComments({ state }: { state: ConnectedState }) {
       </div>
       <form
         className="space-y-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (uncertain) return;
-          const body = commentBody.trim();
-          const parentId = replyTo || null;
-          const previous = comments.map((c) => c.id);
-          void run(async () => {
-            try {
-              const result = await submitComment(
-                `/spaces/${space.id}/documents/${doc.id}/comments`,
-                csrf!,
-                body,
-                parentId,
-                (comment) => {
-                  discardComment();
-                  setComments((current) => [...current, comment]);
-                },
-              );
-              if (result.items) setComments(result.items);
-              else
-                setError(
-                  '댓글은 저장됐지만 목록을 갱신하지 못했어요. 다시 등록하지 말고 목록을 새로 확인해 주세요.',
-                );
-            } catch (error) {
-              if (
-                error instanceof ApiError &&
-                (error.status === 0 ||
-                  error.status >= 500 ||
-                  error.code === 'INVALID_RESPONSE')
-              )
-                setUncertain({ body, parentId, previous, checks: 0 });
-              throw error;
-            }
-          });
-        }}
+        onSubmit={submit}
       >
         {uncertain && (
           <div role="alert" className="rounded-lg bg-amber-50 p-3 text-sm">
@@ -140,8 +105,7 @@ export function ServerComments({ state }: { state: ConnectedState }) {
               disabled={busy}
               onClick={() =>
                 void run(async () => {
-                  const result = await api<{ items: typeof comments }>(
-                    'document',
+                  const result = await readDocumentComments(
                     `/spaces/${space.id}/documents/${doc.id}/comments`,
                   );
                   setComments(result.items);
@@ -213,7 +177,7 @@ export function ServerComments({ state }: { state: ConnectedState }) {
           onChange={(e) => setCommentBody(e.target.value)}
           required
           maxLength={8000}
-          aria-label="코멘트"
+         aria-label="코멘트"
           className={inputClass}
         />
         <Button

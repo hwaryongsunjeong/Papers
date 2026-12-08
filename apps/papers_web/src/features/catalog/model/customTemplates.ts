@@ -1,5 +1,5 @@
 import { templateDocument } from '@/features/editor/model/editorContent';
-import type { Doc } from '@/features/documents/model/useDocument';
+import type { Doc } from '@/features/documents/utils/document';
 
 export type TemplateContent = Pick<Doc, 'body' | 'sections'>;
 export type CustomTemplate = TemplateContent & {

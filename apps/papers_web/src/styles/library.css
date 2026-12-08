@@ -1,5 +1,5 @@
 @layer components {
-  .pb-workspace-styles-surface {
+  [data-workspace] {
     .librarySearch {
       display: flex;
       align-items: center;
@@ -225,7 +225,7 @@
 }
 
 @layer components {
-  .pb-workspace-styles-surface:is([data-view='템플릿'], [data-view='블록']) {
+  [data-workspace]:is([data-view='템플릿'], [data-view='블록']) {
     > h1 {
       margin: 0 8px 8px;
     }
@@ -367,7 +367,7 @@
       }
     }
   }
-  .pb-workspace-styles-surface[data-view='블록'] .libraryFilters {
+  [data-workspace][data-view='블록'] .libraryFilters {
     margin-top: 17px;
   }
 }
@@ -421,7 +421,7 @@
 }
 
 @layer components {
-  .pb-workspace-gallery-card-tile .preview:has(.templateThumb) {
+  [data-gallery-card] .preview:has(.templateThumb) {
     padding: 18px 22px 0;
     overflow: hidden;
   }
@@ -483,7 +483,7 @@
 }
 
 @layer components {
-  .pb-workspace-styles-surface:has(.libraryCanvas) {
+  [data-workspace]:has(.libraryCanvas) {
     position: relative;
   }
   .libraryCanvas {
@@ -495,18 +495,18 @@
   .libraryCollection {
     min-width: 0;
   }
-  .pb-workspace-styles-surface .libraryHead {
+  [data-workspace] .libraryHead {
     margin-top: 0;
     flex-wrap: wrap;
   }
-  .pb-workspace-styles-surface .libraryCanvas .gallery {
+  [data-workspace] .libraryCanvas .gallery {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 24px;
   }
-  .pb-workspace-styles-surface .libraryCanvas .libraryLayout {
+  [data-workspace] .libraryCanvas .libraryLayout {
     display: block;
   }
-  .pb-workspace-styles-surface .libraryCanvas .libraryPreview {
+  [data-workspace] .libraryCanvas .libraryPreview {
     position: sticky;
     top: 0;
     height: calc(100dvh - 140px);
@@ -518,7 +518,7 @@
     gap: 0;
     animation: none;
   }
-  .pb-workspace-styles-surface .libraryPreviewNav {
+  [data-workspace] .libraryPreviewNav {
     display: flex;
     justify-content: space-between;
     gap: 8px;
@@ -534,11 +534,11 @@
   .libraryPreviewNav .isStarred {
     color: #f5b301;
   }
-  .pb-workspace-styles-surface .libraryPreview > h2 {
+  [data-workspace] .libraryPreview > h2 {
     font-size: 24px;
     margin: 12px 0 0;
   }
-  .pb-workspace-styles-surface .libraryPreviewActions {
+  [data-workspace] .libraryPreviewActions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -575,7 +575,7 @@
     font-weight: 600;
     margin: 8px 0 12px;
   }
-  .pb-workspace-styles-surface .libraryPreviewBody {
+  [data-workspace] .libraryPreviewBody {
     background: #f5f5f7;
     border: 0;
     border-radius: 18px;
@@ -619,18 +619,18 @@
     overflow-wrap: anywhere;
     font-size: 10px;
   }
-  .pb-workspace-styles-surface .galleryStar {
+  [data-workspace] .galleryStar {
     opacity: 1;
     width: 32px;
     height: 32px;
     background: white;
     box-shadow: 0 2px 6px #18181b0a;
   }
-  .pb-workspace-styles-surface .galleryStar.isStarred svg,
+  [data-workspace] .galleryStar.isStarred svg,
   .libraryPreviewNav .isStarred svg {
     animation: pb-star-pop 380ms cubic-bezier(0.17, 0.89, 0.32, 1.4);
   }
-  .pb-workspace-styles-surface .galleryStar.isStarred::after {
+  [data-workspace] .galleryStar.isStarred::after {
     content: '';
     position: absolute;
     inset: 3px;
@@ -639,12 +639,12 @@
     animation: pb-star-burst 450ms ease-out forwards;
     pointer-events: none;
   }
-  .pb-workspace-styles-surface .galleryCardWrap > .card {
+  [data-workspace] .galleryCardWrap > .card {
     transition:
       box-shadow 180ms,
       transform 180ms;
   }
-  .pb-workspace-styles-surface .galleryCardWrap > .card:hover {
+  [data-workspace] .galleryCardWrap > .card:hover {
     background: white;
     box-shadow: 0 8px 24px #18181b16;
     transform: translateY(-2px);
@@ -708,7 +708,7 @@
     .libraryCanvas {
       grid-template-columns: minmax(0, 1fr) 330px;
     }
-    .pb-workspace-styles-surface .libraryCanvas .gallery {
+    [data-workspace] .libraryCanvas .gallery {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
@@ -716,7 +716,7 @@
     .libraryCanvas {
       grid-template-columns: 1fr;
     }
-    .pb-workspace-styles-surface .libraryCanvas .libraryPreview {
+    [data-workspace] .libraryCanvas .libraryPreview {
       position: static;
       height: auto;
       max-height: 700px;
@@ -732,19 +732,19 @@
     }
   }
   @media (max-width: 540px) {
-    .pb-workspace-styles-surface .libraryCanvas .gallery {
+    [data-workspace] .libraryCanvas .gallery {
       grid-template-columns: 1fr;
     }
-    .pb-workspace-styles-surface .libraryBanner {
+    [data-workspace] .libraryBanner {
       padding: 24px;
     }
-    .pb-workspace-styles-surface .libraryHead > div {
+    [data-workspace] .libraryHead > div {
       flex-wrap: wrap;
     }
-    .pb-workspace-styles-surface .librarySearch {
+    [data-workspace] .librarySearch {
       width: 100%;
     }
-    .pb-workspace-styles-surface .librarySearch input {
+    [data-workspace] .librarySearch input {
       width: 100%;
     }
   }
@@ -776,11 +776,11 @@ label:has(> svg) > input:focus {
 }
 
 @layer components {
-  .pb-workspace-styles-surface .libraryCanvas .libraryPreview {
+  [data-workspace] .libraryCanvas .libraryPreview {
     margin-top: -40px;
     height: calc(100dvh - 100px);
   }
-  .pb-workspace-styles-surface .libraryPreviewNav button {
+  [data-workspace] .libraryPreviewNav button {
     border: 0;
     background: transparent;
     box-shadow: none;
@@ -789,22 +789,22 @@ label:has(> svg) > input:focus {
     width: 32px;
     height: 32px;
   }
-  .pb-workspace-styles-surface .libraryCanvas .libraryPreviewActions a {
+  [data-workspace] .libraryCanvas .libraryPreviewActions a {
     color: white;
   }
-  .pb-workspace-styles-surface .libraryPreviewBody :is(h1, h2, h3) {
+  [data-workspace] .libraryPreviewBody :is(h1, h2, h3) {
     font-size: 15px;
   }
-  .pb-workspace-styles-surface .galleryStar {
+  [data-workspace] .galleryStar {
     min-height: 32px;
     padding: 0;
   }
-  .pb-workspace-styles-surface .librarySearch input {
+  [data-workspace] .librarySearch input {
     border: 0;
     background: transparent;
   }
   @media (max-width: 1000px) {
-    .pb-workspace-styles-surface .libraryCanvas .libraryPreview {
+    [data-workspace] .libraryCanvas .libraryPreview {
       margin-top: 0;
       height: auto;
     }
@@ -955,7 +955,7 @@ label:has(> svg) > input:focus {
   padding: 2px 4px;
 }
 
-.pb-workspace-styles-surface .gallery .preview:has(.authoredThumb) {
+[data-workspace] .gallery .preview:has(.authoredThumb) {
   display: block;
   align-items: flex-start;
   justify-content: flex-start;
@@ -977,27 +977,27 @@ label:has(> svg) > input:focus {
 .libraryPaper.documentCanvas .bn-editor {
   font-size: 15px;
 }
-.pb-workspace-styles-surface .libraryPaper.documentCanvas :is(h1, h2, h3) {
+[data-workspace] .libraryPaper.documentCanvas :is(h1, h2, h3) {
   font-size: 23px;
 }
-.libraryPaper.documentCanvas .pb-editor-column {
+.libraryPaper.documentCanvas [data-editor-block=column] {
   padding: 12px;
 }
 .libraryPaper.documentCanvas :is(td, th) {
   font-size: 13px;
   padding: 8px !important;
 }
-.libraryPaper.documentCanvas .pb-editor-panel {
+.libraryPaper.documentCanvas [data-editor-block=panel] {
   padding: 12px;
   gap: 8px;
 }
-.libraryPaper.documentCanvas .pb-editor-panel :is(h2, h3) {
+.libraryPaper.documentCanvas [data-editor-block=panel] :is(h2, h3) {
   font-size: 18px;
 }
-.libraryPaper.documentCanvas .pb-editor-column {
+.libraryPaper.documentCanvas [data-editor-block=column] {
   border: 0;
 }
-.pb-workspace-styles-surface .libraryFilters {
+[data-workspace] .libraryFilters {
   position: sticky;
   top: 0;
   z-index: 12;
@@ -1064,7 +1064,7 @@ label:has(> svg) > input:focus {
   font-size: 12px;
 }
 @media (max-width: 1000px) {
-  .pb-workspace-styles-surface .libraryCanvas .libraryIntro {
+  [data-workspace] .libraryCanvas .libraryIntro {
     padding: 16px !important;
     height: auto !important;
     min-height: 0;
@@ -1096,7 +1096,7 @@ label:has(> svg) > input:focus {
     padding: 10px;
     margin-bottom: 4px;
   }
-  .pb-workspace-styles-surface
+  [data-workspace]
     .libraryCanvas
     .libraryPreview:not(.libraryIntro) {
     position: fixed;
@@ -1133,7 +1133,7 @@ label:has(> svg) > input:focus {
   .libraryHead > p {
     display: none;
   }
-  .pb-workspace-styles-surface .libraryBanner {
+  [data-workspace] .libraryBanner {
     min-height: 96px;
     height: auto;
     padding: 16px;
@@ -1141,13 +1141,13 @@ label:has(> svg) > input:focus {
     align-items: center;
     gap: 12px;
   }
-  .pb-workspace-styles-surface .libraryBanner h2 {
+  [data-workspace] .libraryBanner h2 {
     font-size: 15px;
     line-height: 1.5;
     flex: 1;
     margin: 0;
   }
-  .pb-workspace-styles-surface .libraryBanner .button {
+  [data-workspace] .libraryBanner .button {
     flex: none;
     margin: 0;
     padding: 10px 12px;
@@ -1157,17 +1157,17 @@ label:has(> svg) > input:focus {
 }
 
 /* The scroll container must not add a 32px gap above sticky controls. */
-.pb-home-styles-main:has(.libraryCanvas) {
+[data-app-main]:has(.libraryCanvas) {
   padding-block: 0;
 }
-.pb-workspace-styles-surface:has(.libraryCanvas) {
+[data-workspace]:has(.libraryCanvas) {
   padding-block: 32px;
 }
 @media (max-width: 680px) {
-  .pb-workspace-styles-surface:has(.libraryCanvas) {
+  [data-workspace]:has(.libraryCanvas) {
     padding-block: 20px;
   }
-  .pb-home-styles-main:has(.libraryCanvas) > .menuToggle {
+  [data-app-main]:has(.libraryCanvas) > .menuToggle {
     margin-top: 16px;
   }
 }

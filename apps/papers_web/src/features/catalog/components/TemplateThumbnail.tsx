@@ -1,3 +1,5 @@
+
+import { WorkspaceMiniTable, WorkspaceMiniColumns, WorkspaceMiniCode, WorkspaceAuthoredThumb } from '@/features/workspace/components/WorkspaceGallery';
 import Image from 'next/image';
 import type { CSSProperties } from 'react';
 import type { EditorBlock } from '@/features/editor/components/editorSchema';
@@ -12,7 +14,7 @@ function MiniBlock({ block }: { block: EditorBlock }) {
   if (block.type === 'heading') return <b className="miniHeading">{text}</b>;
   if (block.type === 'table')
     return (
-      <table className="miniTable">
+      <WorkspaceMiniTable><table className="miniTable">
         <tbody>
           {block.content?.rows.slice(0, 5).map((row, i) => (
             <tr key={i}>
@@ -22,7 +24,7 @@ function MiniBlock({ block }: { block: EditorBlock }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></WorkspaceMiniTable>
     );
   if (block.type === 'image' && block.props?.url)
     return (
@@ -37,7 +39,7 @@ function MiniBlock({ block }: { block: EditorBlock }) {
       />
     );
   if (block.type === 'pbColumns')
-    return <div className="miniColumns">{children}</div>;
+    return <WorkspaceMiniColumns><div className="miniColumns">{children}</div></WorkspaceMiniColumns>;
   if (block.type === 'pbColumn')
     return <div className="miniColumn">{children}</div>;
   if (block.type === 'pbPanel')
@@ -55,7 +57,7 @@ function MiniBlock({ block }: { block: EditorBlock }) {
     );
   if (block.type === 'quote')
     return <blockquote className="miniQuote">{text}</blockquote>;
-  if (block.type === 'codeBlock') return <pre className="miniCode">{text}</pre>;
+  if (block.type === 'codeBlock') return <WorkspaceMiniCode><pre className="miniCode">{text}</pre></WorkspaceMiniCode>;
   if (block.type === 'pbStatus')
     return <span className="miniStatus">{block.props?.value}</span>;
   if (block.type === 'bulletListItem' || block.type === 'numberedListItem')
@@ -85,7 +87,7 @@ export function TemplateThumbnail({
 }) {
   const blocks = content.sections?.flatMap((section) => section.blocks) ?? [];
   return (
-    <div
+    <WorkspaceAuthoredThumb><div
       className="templateThumb authoredThumb"
       style={{ '--thumb-tone': tone } as CSSProperties}
     >
@@ -95,6 +97,6 @@ export function TemplateThumbnail({
           <MiniBlock key={i} block={block} />
         ))}
       </div>
-    </div>
+    </div></WorkspaceAuthoredThumb>
   );
 }

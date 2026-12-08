@@ -1,4 +1,8 @@
 'use client';
+import { WorkspaceLibraryHead, WorkspacePanel, WorkspacePrimary, WorkspaceButton, WorkspaceToolbar } from '@/features/workspace/components/WorkspacePrimitives';
+import { WorkspaceTemplateBanner } from '@/features/workspace/components/WorkspacePrimitives2';
+import { WorkspaceGallery, WorkspaceTemplates, WorkspaceBlocks, WorkspaceNewTemplate } from '@/features/workspace/components/WorkspaceGallery';
+
 import {
   canManageCompany,
   canWorkInSpace,
@@ -349,7 +353,7 @@ export function Library({
       {mutationError && <p role="alert">{mutationError}</p>}
       <div className="libraryCanvas">
         <div className="libraryCollection">
-          <div className="libraryHead">
+          <WorkspaceLibraryHead><div className="libraryHead">
             <p>
               {template
                 ? '양식을 고르면 오른쪽에서 미리 볼 수 있어요'
@@ -377,7 +381,7 @@ export function Library({
                 </Button>
               )}
             </div>
-          </div>
+          </div></WorkspaceLibraryHead>
           {draft && (
             <TemplateEditorDialog
               key={draft.id}
@@ -400,17 +404,17 @@ export function Library({
             />
           )}
           {template && (
-            <Link
+            <WorkspacePanel><WorkspaceTemplateBanner><Link
               className="panel templateBanner libraryBanner"
               href={base + '/omok'}
             >
               <h2>오목이에게 어떤 글이 필요한지 말해 보세요</h2>
-              <span className="primary button">
+              <WorkspacePrimary><WorkspaceButton><span className="primary button">
                 요청하기 <ArrowRight size={16} />
-              </span>
-            </Link>
+              </span></WorkspaceButton></WorkspacePrimary>
+            </Link></WorkspaceTemplateBanner></WorkspacePanel>
           )}
-          <div ref={filters} className="toolbar libraryFilters">
+          <WorkspaceToolbar><div ref={filters} className="toolbar libraryFilters">
             <Tabs
               items={tabs}
               value={tab}
@@ -427,9 +431,9 @@ export function Library({
                 </>
               )}
             />
-          </div>
+          </div></WorkspaceToolbar>
           <div className="libraryLayout">
-            <div
+            <WorkspaceGallery><WorkspaceTemplates><WorkspaceBlocks><div
               ref={gallery}
               className={template ? 'gallery templates' : 'gallery blocks'}
             >
@@ -474,7 +478,7 @@ export function Library({
                 !q &&
                 tab === 'All' &&
                 visibleCount >= filtered.length && (
-                  <Button
+                  <WorkspaceNewTemplate><Button
                     variant="outline"
                     className="newTemplate h-full border-dashed shadow-none"
                     onClick={newTemplate}
@@ -483,7 +487,7 @@ export function Library({
                       <Plus size={20} />
                     </span>
                     <span>새 템플릿 만들기</span>
-                  </Button>
+                  </Button></WorkspaceNewTemplate>
                 )}
               {!filtered.length && (
                 <div className="libraryEmpty">
@@ -509,7 +513,7 @@ export function Library({
                   )}
                 </div>
               )}
-            </div>
+            </div></WorkspaceBlocks></WorkspaceTemplates></WorkspaceGallery>
           </div>
           {visibleCount < filtered.length && (
             <div ref={sentinel} className="libraryLoadMore">

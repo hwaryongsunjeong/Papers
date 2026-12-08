@@ -26,10 +26,10 @@ import {
   sampleIds,
   sampleSpaces,
   reactions,
-} from '@/features/home/model/sample';
+} from '@/features/home/__fixtures__/sample';
 import { AppFrame } from '@/features/home/components/AppFrame';
 import { deliveredDocs, save } from '@/features/workspace/model/fixtures';
-import { createDocument } from '@/features/documents/model/useDocument';
+import { createDocument } from '@/features/documents/__fixtures__/createDocument';
 import {
   documentContent,
   legacyBlocks,

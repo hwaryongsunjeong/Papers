@@ -10,7 +10,7 @@ import {
 import { useState, useSyncExternalStore } from 'react';
 import { useStored, subscribe } from '@/features/workspace/model/useStored';
 import { readSpace } from '@/features/spaces/model/spacePreview';
-import { useBoardDocuments } from '@/features/documents/model/documentCatalog';
+import { useBoardDocuments } from '@/features/documents/hooks/useBoardDocuments';
 export function ProfileDetails() {
   const [saved, persist] = useStored('profile-details', {
     bio: '',

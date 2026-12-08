@@ -1,4 +1,4 @@
-.pb-workspace-styles-surface[data-view='오목이'] {
+[data-workspace][data-view='오목이'] {
   padding: 0;
   > h1 {
     display: none;
@@ -560,15 +560,15 @@
 }
 
 @media (min-width: 1001px) {
-  .pb-workspace-styles-surface[data-view='오목이'] {
+  [data-workspace][data-view='오목이'] {
     height: calc(100dvh - 104px);
     display: flex;
     flex-direction: column;
   }
-  .pb-workspace-styles-surface[data-view='오목이'] > .omokHeader {
+  [data-workspace][data-view='오목이'] > .omokHeader {
     flex: none;
   }
-  .pb-workspace-styles-surface[data-view='오목이'] .omokLayout {
+  [data-workspace][data-view='오목이'] .omokLayout {
     flex: 1;
     min-height: 0;
     overflow: hidden;
@@ -593,10 +593,10 @@
 }
 
 @media (min-width: 1001px) {
-  .pb-workspace-styles-surface[data-view='오목이'] .omokChatHeader {
+  [data-workspace][data-view='오목이'] .omokChatHeader {
     flex-shrink: 0;
   }
-  .pb-workspace-styles-surface[data-view='오목이'] .omokComposer {
+  [data-workspace][data-view='오목이'] .omokComposer {
     flex-shrink: 0;
   }
 }

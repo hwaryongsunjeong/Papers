@@ -6,7 +6,7 @@ import {
   templateDocument,
   blockContent,
 } from '@/features/editor/model/editorContent';
-import { createDocument } from '@/features/documents/model/useDocument';
+import { createDocument } from '@/features/documents/__fixtures__/createDocument';
 
 it('설명 다음에 독립된 표의 첫 줄을 제목으로 분리하지 않고 헤더 행으로 보존한다', () => {
   const body =

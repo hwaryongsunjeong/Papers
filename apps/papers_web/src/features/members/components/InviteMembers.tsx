@@ -1,11 +1,14 @@
 'use client';
+import { WorkspaceInviteForm, WorkspaceRoleChoices, WorkspaceSpaceChoices } from '@/features/workspace/components/WorkspacePeople';
+import { WorkspaceMuted, WorkspaceField, WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
+
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { api } from '@/lib/api/client';
 import { useEffect, useRef, useState } from 'react';
 import { Info, LoaderCircle, X } from 'lucide-react';
 import { Button, Checkbox } from '@/components/ui';
-import { Initial } from '@/features/home/components/AppFrame';
-import { sampleIds, sampleName } from '@/features/home/model/sample';
+import { SpaceAvatar as Initial } from '@/components/common/SpaceAvatar';
+import { sampleIds, sampleName } from '@/features/home/__fixtures__/sample';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { Field } from '@/features/workspace/components/UI';
 import { save } from '@/features/workspace/model/fixtures';
@@ -50,7 +53,7 @@ export function InviteMembers({
       open
       onOpenChange={(open) => !open && !sending && onClose()}
     >
-      <form
+      <WorkspaceInviteForm><form
         className="inviteForm memberInviteForm"
         noValidate
         onSubmit={async (e) => {
@@ -119,13 +122,13 @@ export function InviteMembers({
           onSuccess();
         }}
       >
-        <p className="muted">
+        <WorkspaceMuted><p className="muted">
           초대할 팀원의 이메일과 역할, 참여할 부서를 정해 주세요.
-        </p>
+        </p></WorkspaceMuted>
         <fieldset disabled={sending}>
-          <label className="field" htmlFor="invite-email">
+          <WorkspaceField><label className="field" htmlFor="invite-email">
             이메일
-          </label>
+          </label></WorkspaceField>
           <div
             className="inviteEmailBox"
             onClick={(e) => {
@@ -183,7 +186,7 @@ export function InviteMembers({
           <small id="invite-email-help">
             여러 명을 한 번에 초대할 수 있어요.
           </small>
-          <fieldset className="roleChoices">
+          <WorkspaceRoleChoices><fieldset className="roleChoices">
             <legend>역할</legend>
             {['직원', '팀장'].map((role, i) => (
               <label key={role}>
@@ -196,9 +199,9 @@ export function InviteMembers({
                 {role}
               </label>
             ))}
-          </fieldset>
+          </fieldset></WorkspaceRoleChoices>
           <small>임원과 관리자 역할은 초대로 지정할 수 없어요.</small>
-          <fieldset className="spaceChoices">
+          <WorkspaceSpaceChoices><fieldset className="spaceChoices">
             <legend>참여할 부서</legend>
             {(product
               ? product.spaces
@@ -237,7 +240,7 @@ export function InviteMembers({
                 />
               </label>
             ))}
-          </fieldset>
+          </fieldset></WorkspaceSpaceChoices>
           {!product && (
             <Field name="메시지 (선택)">
               <textarea
@@ -258,7 +261,7 @@ export function InviteMembers({
           </p>
         )}
         {links.map((link, i) => (
-          <label className="field" key={link.email + i}>
+          <WorkspaceField key={link.email + i}><label className="field" key={link.email + i}>
             {link.email}
             <input
               readOnly
@@ -266,14 +269,14 @@ export function InviteMembers({
               onFocus={(e) => e.currentTarget.select()}
               aria-label={link.email + ' 초대 링크'}
             />
-          </label>
+          </label></WorkspaceField>
         ))}
         {error && (
           <p className="managementError" role="alert">
             {error}
           </p>
         )}
-        <div className="actions">
+        <WorkspaceActions><div className="actions">
           <Button
             type="button"
             variant="outline"
@@ -292,8 +295,8 @@ export function InviteMembers({
             {product ? '초대 링크 만들기' : '초대 메일 보내기'}
             {emails.length ? ` (${emails.length}명)` : ''}
           </Button>
-        </div>
-      </form>
+        </div></WorkspaceActions>
+      </form></WorkspaceInviteForm>
     </WorkspaceDialog>
   );
 }

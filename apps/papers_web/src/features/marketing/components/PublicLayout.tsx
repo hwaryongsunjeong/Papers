@@ -1,4 +1,6 @@
 'use client';
+import { WorkspacePrimary } from '@/features/workspace/components/WorkspacePrimitives';
+
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -39,9 +41,9 @@ export function Public({
               {n}
             </Link>
           ))}
-          <Link className="btn primary" href="/signup">
+          <WorkspacePrimary><Link className="btn primary" href="/signup">
             시작하기
-          </Link>
+          </Link></WorkspacePrimary>
         </nav>
       </header>
       <div className={wide ? undefined : 'wrap'}>{children}</div>

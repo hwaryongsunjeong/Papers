@@ -1,4 +1,6 @@
 'use client';
+import { WorkspaceTabs, WorkspaceField } from '@/features/workspace/components/WorkspacePrimitives';
+
 import { useSaveFailed } from '@/store/preview-store';
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import {
@@ -14,9 +16,10 @@ import {
   reactions,
   sampleIds,
   sampleSpaces,
-} from '@/features/home/model/sample';
+} from '@/features/home/__fixtures__/sample';
 
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 
 function StorageNotice() {
   const failed = useSaveFailed();
@@ -47,7 +50,7 @@ export function Workspace({
       base={'/spaces/' + encodeURIComponent(space)}
       sample={!!selected}
     >
-      <Surface data-view={title} className={className}>
+      <Surface data-document-view={title === '문서 열람' ? 'read' : undefined} data-view={title} className={cn(title === '문서 열람' && '-m-8 max-compact:m-0 min-[1101px]:m-0 min-[1101px]:h-full min-[1101px]:min-h-0 min-[1101px]:flex min-[1101px]:flex-col', className)}>
         {selected &&
           reaction &&
           ['보드', '블록', '템플릿', '구성원', '부서 설정'].includes(title) && (
@@ -80,7 +83,7 @@ export function Tabs({
 }) {
   return (
     <TabRoot value={value} onValueChange={onChange}>
-      <TabsList className="tabs h-auto flex-wrap justify-start">
+      <WorkspaceTabs><TabsList className="tabs h-auto flex-wrap justify-start">
         {items.map((t) => (
           <TabsTrigger
             {...(!children ? { 'aria-controls': undefined } : {})}
@@ -91,7 +94,7 @@ export function Tabs({
             {label?.(t) ?? t}
           </TabsTrigger>
         ))}
-      </TabsList>
+      </TabsList></WorkspaceTabs>
       {children && (
         <>
           {items.map((t) => (
@@ -112,9 +115,9 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <label className="field">
+    <WorkspaceField><label className="field">
       {name}
       {children}
-    </label>
+    </label></WorkspaceField>
   );
 }

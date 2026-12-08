@@ -1,14 +1,14 @@
+
+import { EditorPeopleField, EditorPeopleChips, EditorPersonChip, EditorAddPerson, EditorPersonPicker, EditorSelectAll, EditorPersonOptions } from '@/features/editor/components/EditorPeople';
+import { EditorItemSearch } from '@/features/editor/components/EditorLibrary';
+import { WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
 import { useState } from 'react';
 import { Check, Plus, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { roleLabel } from '@/features/workspace/model/ProductProvider';
-import {
-  referenceLimit,
-  selectAll,
-  togglePerson,
-} from '../model/peopleSelection';
+import { referenceLimit, selectAll, togglePerson } from '../utils/peopleSelection';
 
 type Person = { id: string; name: string; role: string };
 
@@ -36,29 +36,29 @@ export function ServerPeopleField({
   const [query, setQuery] = useState('');
   const matches = choices.filter((m) => m.name.includes(query.trim()));
   return (
-    <section className="writePeopleField">
+    <EditorPeopleField><section className="writePeopleField">
       <h3>{reviewer ? '리뷰어 · 팀장 1명' : '참조자 · 댓글 가능'}</h3>
-      <div className="writePeopleChips">
+      <EditorPeopleChips><div className="writePeopleChips">
         {selected.map((id) => (
-          <span className="writePersonChip" key={id}>
+          <EditorPersonChip key={id}><span className="writePersonChip" key={id}>
             <UserAvatar name={names(id)} size="group" />
             {names(id)}
             {!disabled && (
               <button
                 type="button"
-                aria-label={`${names(id)} ${label} 제거`}
+               aria-label={`${names(id)} ${label} 제거`}
                 onClick={() => onChange(selected.filter((v) => v !== id))}
               >
                 <X size={12} />
               </button>
             )}
-          </span>
+          </span></EditorPersonChip>
         ))}
         {!disabled && (
-          <button
+          <EditorAddPerson><button
             type="button"
             className="writeAddPerson"
-            aria-label={label + ' 추가'}
+           aria-label={label + ' 추가'}
             onClick={() => {
               setDraft(selected);
               setQuery('');
@@ -67,32 +67,32 @@ export function ServerPeopleField({
           >
             <Plus size={12} />
             추가
-          </button>
+          </button></EditorAddPerson>
         )}
         {disabled && !selected.length && <small>지정하지 않았어요</small>}
-      </div>
+      </div></EditorPeopleChips>
       <WorkspaceDialog
         open={open}
         onOpenChange={setOpen}
         title={label + ' 선택'}
       >
-        <div className="writePersonPicker">
+        <EditorPersonPicker><div className="writePersonPicker">
           <p>
             {reviewer
               ? '검토를 맡을 팀장 1명을 선택해 주세요.'
               : '이 문서를 함께 확인할 사람을 선택해 주세요.'}
           </p>
-          <label className="writeItemSearch">
+          <EditorItemSearch><label className="writeItemSearch">
             <Search size={15} />
             <input
-              aria-label="사람 이름 검색"
+             aria-label="사람 이름 검색"
               placeholder="이름으로 검색"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-          </label>
+          </label></EditorItemSearch>
           {!reviewer && (
-            <button
+            <EditorSelectAll><button
               type="button"
               className="writeSelectAll"
               onClick={() =>
@@ -106,12 +106,12 @@ export function ServerPeopleField({
               }
             >
               전체 추가
-            </button>
+            </button></EditorSelectAll>
           )}
-          <div
+          <EditorPersonOptions><div
             className="writePersonOptions"
-            role={reviewer ? 'radiogroup' : 'group'}
-            aria-label={label}
+           role={reviewer ? 'radiogroup' : 'group'}
+           aria-label={label}
           >
             {matches.map((member) => (
               <label key={member.id}>
@@ -137,13 +137,13 @@ export function ServerPeopleField({
               </label>
             ))}
             {!matches.length && <p>선택할 수 있는 사람이 없어요</p>}
-          </div>
+          </div></EditorPersonOptions>
           {!reviewer && choices.length > limit && (
             <p role="status">
               참조자는 {limit}명까지 지정할 수 있어요. ({draft.length}/{limit})
             </p>
           )}
-          <div className="actions">
+          <WorkspaceActions><div className="actions">
             <Button variant="outline" onClick={() => setOpen(false)}>
               취소
             </Button>
@@ -155,9 +155,9 @@ export function ServerPeopleField({
             >
               확인
             </Button>
-          </div>
-        </div>
+          </div></WorkspaceActions>
+        </div></EditorPersonPicker>
       </WorkspaceDialog>
-    </section>
+    </section></EditorPeopleField>
   );
 }

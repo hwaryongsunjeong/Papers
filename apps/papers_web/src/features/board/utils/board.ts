@@ -1,6 +1,6 @@
 import type { ProductData } from '@/features/workspace/model/ProductProvider';
-import type { BoardDocument } from '@/features/documents/model/documentCatalog';
-import { documents } from '@/features/home/model/sample';
+import type { BoardDocument } from '@/features/documents/utils/documentCatalog';
+import { documents } from '@/features/home/__fixtures__/sample';
 import { boardReference } from '../__fixtures__/boardReference';
 
 export type Move = { id: string; target: string };

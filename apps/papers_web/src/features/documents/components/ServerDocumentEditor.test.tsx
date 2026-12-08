@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { ServerDocumentEditor } from './ServerDocumentEditor';
@@ -56,7 +57,9 @@ function render(
     ...extra,
   } as unknown as ConnectedState;
   return renderToStaticMarkup(
-    <ServerDocumentEditor state={state} onBack={vi.fn()} />,
+    <QueryClientProvider client={new QueryClient()}>
+      <ServerDocumentEditor state={state} onBack={vi.fn()} />
+    </QueryClientProvider>,
   );
 }
 const button = (html: string, label: string) =>
@@ -110,7 +113,7 @@ it('검토 중인 문서를 리뷰어가 열면 읽기 카드와 코멘트, 확�
     { status: 'review', reviewerId: 'lead' },
     { viewer: 'lead' },
   );
-  expect(html).toContain('docViewPaper');
+  expect(html).toContain('data-document-paper="read"');
   expect(html).toContain('12월 첫째 주 보고');
   expect(html).toContain('코멘트');
   expect(button(html, '확정')).toBeDefined();

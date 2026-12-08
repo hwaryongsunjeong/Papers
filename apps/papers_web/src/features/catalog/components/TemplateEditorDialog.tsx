@@ -1,3 +1,5 @@
+
+import { WorkspaceField, WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
 import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
@@ -135,7 +137,7 @@ export function TemplateEditorDialog({
               }
             }}
           >
-            <label className="field">
+            <WorkspaceField><label className="field">
               양식 이름 *
               <input
                 required
@@ -144,8 +146,8 @@ export function TemplateEditorDialog({
                 value={draft.name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               />
-            </label>
-            <label className="field">
+            </label></WorkspaceField>
+            <WorkspaceField><label className="field">
               설명
               <textarea
                 rows={2}
@@ -156,13 +158,13 @@ export function TemplateEditorDialog({
                   setDraft({ ...draft, description: e.target.value })
                 }
               />
-            </label>
+            </label></WorkspaceField>
           </form>
           {draft.name.trim() && nameTaken(draft.name.trim()) && (
             <p role="alert">같은 이름의 템플릿이 있어요.</p>
           )}
           {error && <p role="alert">{error}</p>}
-          <div className="actions mt-auto">
+          <WorkspaceActions><div className="actions mt-auto">
             <Button
               type="button"
               variant="outline"
@@ -178,7 +180,7 @@ export function TemplateEditorDialog({
                   ? '블록 저장'
                   : '템플릿 저장'}
             </Button>
-          </div>
+          </div></WorkspaceActions>
         </aside>
       </div>
     </WorkspaceDialog>

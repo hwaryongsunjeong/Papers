@@ -1,3 +1,6 @@
+
+import { EditorFormattingToolbar, EditorToolbarDivider } from '@/features/editor/components/EditorLayout';
+import { WorkspaceField, WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
 import { useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useBlockNoteEditor, useEditorState } from '@blocknote/react';
@@ -43,7 +46,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
     () => null,
   );
   const toolbar = (
-    <div
+    <EditorFormattingToolbar><div
       className="writeFormattingToolbar"
       role="toolbar"
       aria-label="문서 서식"
@@ -70,7 +73,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
         <option value="2">제목 2</option>
         <option value="3">제목 3</option>
       </select>
-      <span className="writeToolbarDivider" />
+      <EditorToolbarDivider><span className="writeToolbarDivider" /></EditorToolbarDivider>
       {(
         [
           ['bold', '굵게', Bold],
@@ -94,7 +97,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
           <Icon size={15} />
         </button>
       ))}
-      <span className="writeToolbarDivider" />
+      <EditorToolbarDivider><span className="writeToolbarDivider" /></EditorToolbarDivider>
       <button
         type="button"
         aria-label="글머리 목록"
@@ -203,7 +206,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
       >
         <LinkIcon size={15} />
       </button>
-    </div>
+    </div></EditorFormattingToolbar>
   );
   return (
     <>
@@ -230,14 +233,14 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
               setLink(null);
             }}
           >
-            <label className="field">
+            <WorkspaceField><label className="field">
               표시할 텍스트
               <input
                 value={link.text}
                 onChange={(e) => setLink({ ...link, text: e.target.value })}
               />
-            </label>
-            <label className="field">
+            </label></WorkspaceField>
+            <WorkspaceField><label className="field">
               링크 주소
               <input
                 required
@@ -248,9 +251,9 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
                   setLinkError('');
                 }}
               />
-            </label>
+            </label></WorkspaceField>
             {linkError && <p role="alert">{linkError}</p>}
-            <div className="actions">
+            <WorkspaceActions><div className="actions">
               <Button
                 type="button"
                 variant="outline"
@@ -259,7 +262,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
                 취소
               </Button>
               <Button>적용</Button>
-            </div>
+            </div></WorkspaceActions>
           </form>
         )}
       </WorkspaceDialog>

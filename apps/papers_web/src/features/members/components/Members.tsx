@@ -1,4 +1,7 @@
 'use client';
+import { WorkspaceScroll, WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
+import { WorkspacePerson } from '@/features/workspace/components/WorkspacePeople';
+
 import { writeRawMany } from '@/store/preview-store';
 import {
   useProduct,
@@ -19,7 +22,7 @@ import {
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { Workspace, Tabs } from '@/features/workspace/components/UI';
 import { useStored } from '@/features/workspace/model/useStored';
-import { sampleName } from '@/features/home/model/sample';
+import { sampleName } from '@/features/home/__fixtures__/sample';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { InviteMembers } from '@/features/members/components/InviteMembers';
 import '@/styles/management.css';
@@ -444,7 +447,7 @@ export function Members({
           </div>
         </div>
       )}
-      <div className="scroll memberTable" hidden={view !== 'list'}>
+      <WorkspaceScroll><div className="scroll memberTable" hidden={view !== 'list'}>
         <table>
           <colgroup>
             {['29%', '9%', '18%', '10%', '24%', '10%'].map((width) => (
@@ -477,7 +480,7 @@ export function Members({
                   data-inactive={!!inactive(m.email)}
                 >
                   <td>
-                    <div className="person">
+                    <WorkspacePerson><div className="person">
                       <span className="memberAvatar">
                         <UserAvatar name={m.name} />
                         <i className="presenceDot" data-presence={status} />
@@ -487,7 +490,7 @@ export function Members({
                         {self && <span className="memberSelf">나</span>}
                         <small>{m.email}</small>
                       </span>
-                    </div>
+                    </div></WorkspacePerson>
                   </td>
                   <td>
                     <span className="memberRoleBadge" data-role={m.role}>
@@ -528,7 +531,7 @@ export function Members({
             )}
           </tbody>
         </table>
-      </div>
+      </div></WorkspaceScroll>
       {msg && (
         <p role="status" className="managementToast">
           {msg}
@@ -559,7 +562,7 @@ export function Members({
         </p>
         <p>변경한 권한에 따라 사용할 수 있는 기능이 달라져요.</p>
         {roleError && <p role="alert">{roleError}</p>}
-        <div className="actions">
+        <WorkspaceActions><div className="actions">
           <Button
             disabled={busy}
             variant="outline"
@@ -599,7 +602,7 @@ export function Members({
           >
             변경
           </Button>
-        </div>
+        </div></WorkspaceActions>
       </WorkspaceDialog>
       <WorkspaceDialog
         title="구성원 비활성화"
@@ -613,7 +616,7 @@ export function Members({
             : '구성원 목록에는 그대로 남고 부서 접근이 중지됩니다. 30일 이내에 다시 활성화할 수 있어요.'}
         </p>
         {roleError && <p role="alert">{roleError}</p>}
-        <div className="actions">
+        <WorkspaceActions><div className="actions">
           <Button
             disabled={busy}
             variant="outline"
@@ -646,7 +649,7 @@ export function Members({
           >
             비활성화
           </Button>
-        </div>
+        </div></WorkspaceActions>
       </WorkspaceDialog>
     </Workspace>
   );

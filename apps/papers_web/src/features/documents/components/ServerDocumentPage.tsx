@@ -1,106 +1,27 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useProduct } from '@/features/workspace/model/ProductProvider';
-import { useConnectedWorkspace } from '@/features/workspace/model/useConnectedWorkspace';
+import { EditorSaveError, EditorBack, EditorBreadcrumb, EditorHeaderActions, EditorToast } from '@/features/editor/components/EditorLayout';
+import { WorkspaceActions, WorkspaceEditorActions, WorkspacePaper } from '@/features/workspace/components/WorkspacePrimitives';
+
+
 import { Workspace } from '@/features/workspace/components/UI';
 import { ChevronLeft } from 'lucide-react';
 import { ServerDocumentEditor } from './ServerDocumentEditor';
-import { api, type ServerDocument } from '@/lib/api/client';
 import { Button } from '@/components/ui';
-export function ServerDocumentPage({
-  space,
-  id,
-  params,
-}: {
-  space: string;
-  id: string;
-  params: Record<string, string>;
-}) {
-  const product = useProduct()!;
-  const state = useConnectedWorkspace(space, id);
-  const started = useRef(false);
-  const [createRequested, setCreateRequested] = useState(false);
-  const router = useRouter();
-  const actions = useRef(state);
-  useEffect(() => {
-    actions.current = state;
-  });
-  useEffect(() => {
-    if (!state.account?.user || !state.space || started.current) return;
-    if (id === 'new' && !createRequested) return;
-    started.current = true;
-    const current = actions.current;
-    if (id !== 'new') {
-      if (current.doc?.id === id && current.restored) return;
-      let loaded = false;
-      void current
-        .run(async () => {
-          await current.loadSpace(current.space!);
-          loaded = true;
-          // openDocument handles its own run lock, so call it after load completes.
-        })
-        .then(() => {
-          if (loaded) return current.openDocument(id);
-        });
-      return;
-    }
-    void current.run(async () => {
-      const template = params.template
-        ? product.templates.find((item) => item.id === params.template)
-        : undefined;
-      const block = params.block
-        ? product.blocks.find((item) => item.id === params.block)
-        : undefined;
-      if ((params.template && !template) || (params.block && !block)) {
-        // No POST was sent: allow a retry after the catalog reconnects.
-        // Once a POST starts, keep the guard because its outcome may be unknown.
-        started.current = false;
-        setCreateRequested(false);
-        throw new Error(
-          '사용할 수 없는 양식이에요. 목록에서 다시 선택해 주세요.',
-        );
-      }
-      const doc = await api<ServerDocument>(
-        'document',
-        `/spaces/${space}/documents`,
-        {
-          method: 'POST',
-          csrf: current.csrf,
-          body: {
-            title: '',
-            ...(template ? { templateId: template.id } : {}),
-            ...(block ? { content: block.content } : {}),
-          },
-        },
-      );
-      current.setDoc(doc);
-      await product.refresh();
-      router.replace(`/spaces/${space}/docs/${doc.id}/edit`);
-    });
-  }, [
-    id,
-    space,
-    state.account?.user,
-    state.space,
-    product,
-    params,
-    router,
-    createRequested,
-  ]);
-  const back = () => router.push(`/spaces/${space}/board`);
+import { useServerDocumentPage } from '../hooks/useServerDocumentPage';
+export function ServerDocumentPage(props: Parameters<typeof useServerDocumentPage>[0]) {
+ const { space, id, state, createRequested, setCreateRequested, back } = useServerDocumentPage(props);
   return (
     <Workspace
       title={state.doc && !state.canEdit ? '문서 열람' : '문서 작성'}
       space={space}
     >
       {state.error && (
-        <p className="writeSaveError" role="alert">
+        <EditorSaveError><p className="writeSaveError" role="alert">
           {state.error}
-        </p>
+        </p></EditorSaveError>
       )}
       {state.restored && (
-        <p className="serverRestored" role="status">
+        <p className="mt-3 mx-5 mb-0 text-muted-foreground" role="status">
           미저장 문서 초안을 복원했어요.
         </p>
       )}
@@ -108,24 +29,24 @@ export function ServerDocumentPage({
         <ServerDocumentEditor key={state.doc.id} state={state} onBack={back} />
       ) : (
         <>
-          <div className="actions editorActions">
-            <button
+          <WorkspaceActions><WorkspaceEditorActions><div className="actions editorActions">
+            <EditorBack><button
               type="button"
               className="writeBack"
-              aria-label="보드로 돌아가기"
+             aria-label="보드로 돌아가기"
               onClick={back}
             >
               <ChevronLeft size={18} />
-            </button>
-            <div className="writeBreadcrumb">
+            </button></EditorBack>
+            <EditorBreadcrumb><div className="writeBreadcrumb flex-1 min-w-0 [&>span]:shrink-0 [&>strong]:min-w-0 [&>strong]:truncate">
               <span>보드</span>
               <span>/</span>
               <strong>{id === 'new' ? '새 보고서' : '문서'}</strong>
-            </div>
-            <div className="writeHeaderActions" />
-          </div>
-          <div className="serverStart">
-            <article className="paper">
+            </div></EditorBreadcrumb>
+            <EditorHeaderActions><div className="writeHeaderActions shrink-0" /></EditorHeaderActions>
+          </div></WorkspaceEditorActions></WorkspaceActions>
+          <div className="flex-1 grid place-items-start justify-items-center py-10 px-4 overflow-auto [&>article]:grid [&>article]:justify-items-center [&>article]:gap-3.5 [&>article]:w-[min(560px,100%)] [&>article]:py-10 [&>article]:px-7 [&>article]:rounded-[22px] [&>article]:text-center [&_p]:text-muted-foreground [&_p]:break-keep [&_p]:m-0 [&_h2]:m-0 [&_.actions]:mt-2.5">
+            <WorkspacePaper><article className="paper">
               <h2>
                 {id === 'new' ? '새 보고서를 시작할까요?' : '문서를 여는 중'}
               </h2>
@@ -142,7 +63,7 @@ export function ServerDocumentPage({
                   문서를 먼저 확인해 주세요.
                 </p>
               )}
-              <div className="actions">
+              <WorkspaceActions><div className="actions">
                 <Button variant="outline" onClick={back}>
                   보드로 돌아가기
                 </Button>
@@ -154,15 +75,15 @@ export function ServerDocumentPage({
                     초안 만들기
                   </Button>
                 )}
-              </div>
-            </article>
+              </div></WorkspaceActions>
+            </article></WorkspacePaper>
           </div>
         </>
       )}
       {state.notice && (
-        <p className="writeToast" role="status">
+        <EditorToast><p className="writeToast" role="status">
           {state.notice}
-        </p>
+        </p></EditorToast>
       )}
     </Workspace>
   );

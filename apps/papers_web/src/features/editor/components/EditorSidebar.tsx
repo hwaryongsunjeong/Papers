@@ -1,3 +1,8 @@
+
+import { EditorSidebarContent } from '@/features/editor/components/EditorLayout';
+import { EditorPriority, EditorPeopleField, EditorPeopleChips, EditorPersonChip, EditorAddPerson, EditorPersonPicker, EditorSelectAll, EditorPersonOptions } from '@/features/editor/components/EditorPeople';
+import { EditorItemSearch, EditorTemplateFilters, EditorPanelHint, EditorTemplateGroups, EditorTemplateLabel, EditorTemplateRow, EditorTemplateIcon, EditorApplied, EditorBlockChoices, EditorBlockPreviewLink, EditorTemplatePreview, EditorHoverPreview, EditorPreviewSheet } from '@/features/editor/components/EditorLibrary';
+import { WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
 import { useState, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { blockContent } from '@/features/editor/model/editorContent';
@@ -37,11 +42,11 @@ import {
   libraryContent,
   type CustomTemplate,
 } from '@/features/catalog/model/customTemplates';
-import type { Doc } from '@/features/documents/model/useDocument';
+import type { Doc } from '@/features/documents/utils/document';
 import {
   initialReviewMembers,
   type ReviewMember,
-} from '@/features/documents/model/reviewMembers';
+} from '@/features/documents/__fixtures__/reviewMembers';
 const blockIcons = [
   Info,
   FileText,
@@ -163,10 +168,10 @@ export function EditorSidebar({
           setPreview('');
         }}
       >
-        <div className="writeSidebarContent" data-tab={tab}>
+        <EditorSidebarContent><div className="writeSidebarContent" data-tab={tab}>
           {tab === '문서 정보' ? (
             <>
-              <fieldset className="writePriority">
+              <EditorPriority><fieldset className="writePriority">
                 <legend>우선순위</legend>
                 {['높음', '보통', '낮음'].map((rank, i) => (
                   <label key={rank}>
@@ -184,22 +189,22 @@ export function EditorSidebar({
                     {rank}
                   </label>
                 ))}
-              </fieldset>
+              </fieldset></EditorPriority>
               {(['reviewer', 'cc'] as const).map((kind) => (
-                <section className="writePeopleField" key={kind}>
+                <EditorPeopleField key={kind}><section className="writePeopleField" key={kind}>
                   <h3>
                     {kind === 'reviewer'
                       ? '리뷰어 · 팀장 1명'
                       : '참조자 · 댓글 가능'}
                   </h3>
-                  <div className="writePeopleChips">
+                  <EditorPeopleChips><div className="writePeopleChips">
                     {(kind === 'reviewer'
                       ? doc.reviewer
                         ? [doc.reviewer]
                         : []
                       : doc.cc
                     ).map((name) => (
-                      <span className="writePersonChip" key={name}>
+                      <EditorPersonChip key={name}><span className="writePersonChip" key={name}>
                         <UserAvatar name={name} size="group" />
                         {name}
                         <button
@@ -220,9 +225,9 @@ export function EditorSidebar({
                         >
                           <X size={12} />
                         </button>
-                      </span>
+                      </span></EditorPersonChip>
                     ))}
-                    <button
+                    <EditorAddPerson><button
                       type="button"
                       className="writeAddPerson"
                       aria-label={
@@ -232,14 +237,14 @@ export function EditorSidebar({
                     >
                       <Plus size={12} />
                       추가
-                    </button>
-                  </div>
-                </section>
+                    </button></EditorAddPerson>
+                  </div></EditorPeopleChips>
+                </section></EditorPeopleField>
               ))}
             </>
           ) : (
             <>
-              <label className="writeItemSearch">
+              <EditorItemSearch><label className="writeItemSearch">
                 <Search size={15} />
                 <input
                   value={query}
@@ -250,10 +255,10 @@ export function EditorSidebar({
                   aria-label={tab === '템플릿' ? '템플릿 검색' : '블록 검색'}
                   placeholder={tab === '템플릿' ? '템플릿 검색' : '블록 검색'}
                 />
-              </label>
+              </label></EditorItemSearch>
               {tab === '템플릿' ? (
                 <>
-                  <div
+                  <EditorTemplateFilters><div
                     className="writeTemplateFilters"
                     role="group"
                     aria-label="템플릿 필터"
@@ -296,12 +301,12 @@ export function EditorSidebar({
                         </span>
                       </button>
                     ))}
-                  </div>
-                  <p className="writePanelHint">
+                  </div></EditorTemplateFilters>
+                  <EditorPanelHint><p className="writePanelHint">
                     <strong>{filtered.length}</strong>개의 템플릿을 라벨
                     기준으로 보여주고 있어요.
-                  </p>
-                  <div
+                  </p></EditorPanelHint>
+                  <EditorTemplateGroups><div
                     className="writeTemplateGroups"
                     onScroll={() => setPreview('')}
                   >
@@ -312,7 +317,7 @@ export function EditorSidebar({
                       return (
                         <section key={group}>
                           <h3>
-                            <span
+                            <EditorTemplateLabel><span
                               className="writeTemplateLabel"
                               style={{
                                 color: entries[0].color,
@@ -320,11 +325,11 @@ export function EditorSidebar({
                               }}
                             >
                               {group}
-                            </span>
+                            </span></EditorTemplateLabel>
                             <small>{entries.length}</small>
                           </h3>
                           {entries.map((item) => (
-                            <button
+                            <EditorTemplateRow key={item.id}><button
                               type="button"
                               key={item.id}
                               className="writeTemplateRow"
@@ -343,7 +348,7 @@ export function EditorSidebar({
                                 applyTemplate(item.id);
                               }}
                             >
-                              <span
+                              <EditorTemplateIcon><span
                                 className="writeTemplateIcon"
                                 style={{
                                   color: item.color,
@@ -351,13 +356,13 @@ export function EditorSidebar({
                                 }}
                               >
                                 <File size={17} />
-                              </span>
+                              </span></EditorTemplateIcon>
                               <span>
                                 <strong>{item.name}</strong>
                                 <small>{item.description}</small>
                               </span>
                               {doc.templateId === item.id ? (
-                                <span className="writeApplied">적용됨</span>
+                                <EditorApplied><span className="writeApplied">적용됨</span></EditorApplied>
                               ) : starIds.includes(item.id) ? (
                                 <Star
                                   size={14}
@@ -365,22 +370,22 @@ export function EditorSidebar({
                                   color="#F5B301"
                                 />
                               ) : null}
-                            </button>
+                            </button></EditorTemplateRow>
                           ))}
                         </section>
                       );
                     })}
                     {!filtered.length && (
-                      <p className="writePanelHint">맞는 템플릿이 없어요</p>
+                      <EditorPanelHint><p className="writePanelHint">맞는 템플릿이 없어요</p></EditorPanelHint>
                     )}
-                  </div>
+                  </div></EditorTemplateGroups>
                 </>
               ) : (
                 <>
-                  <p className="writePanelHint">
+                  <EditorPanelHint><p className="writePanelHint">
                     누르면 커서가 있는 곳에 블록이 들어가요.
-                  </p>
-                  <div
+                  </p></EditorPanelHint>
+                  <EditorBlockChoices><div
                     className="writeBlockChoices"
                     onScroll={() => setPreview('')}
                   >
@@ -410,37 +415,37 @@ export function EditorSidebar({
                           </button>
                         );
                       })}
-                  </div>
+                  </div></EditorBlockChoices>
                   {!blocks.some((name) =>
                     [name, blockSamples[blocks.indexOf(name)]]
                       .join(' ')
                       .toLocaleLowerCase()
                       .includes(query.trim().toLocaleLowerCase()),
-                  ) && <p className="writePanelHint">맞는 블록이 없어요</p>}
-                  <Link
+                  ) && <EditorPanelHint><p className="writePanelHint">맞는 블록이 없어요</p></EditorPanelHint>}
+                  <EditorBlockPreviewLink><Link
                     className="writeBlockPreviewLink"
                     href={base + '/blocks'}
                     target="_blank"
                     rel="noreferrer"
                   >
                     블록 페이지에서 미리보기
-                  </Link>
+                  </Link></EditorBlockPreviewLink>
                 </>
               )}
             </>
           )}
-        </div>
+        </div></EditorSidebarContent>
       </Tabs>
       {preview &&
         (selectedPreview || tab === '블록') &&
         createPortal(
-          <aside
+          <EditorTemplatePreview><EditorHoverPreview><aside
             className="writeTemplatePreview writeHoverPreview"
             style={{ left: anchor.left, top: anchor.top }}
             aria-label={preview + ' 미리보기'}
           >
             <small>미리보기</small>
-            <div className="writePreviewSheet">
+            <EditorPreviewSheet><div className="writePreviewSheet">
               <TemplateThumbnail
                 name={selectedPreview?.name ?? preview}
                 tone={selectedPreview?.color ?? '#7c2032'}
@@ -455,8 +460,8 @@ export function EditorSidebar({
                     : libraryContent(selectedPreview!.id, custom)
                 }
               />
-            </div>
-          </aside>,
+            </div></EditorPreviewSheet>
+          </aside></EditorHoverPreview></EditorTemplatePreview>,
           document.body,
         )}
       <WorkspaceDialog
@@ -466,13 +471,13 @@ export function EditorSidebar({
         }}
         title={personPicker === 'reviewer' ? '리뷰어 선택' : '참조자 선택'}
       >
-        <div className="writePersonPicker">
+        <EditorPersonPicker><div className="writePersonPicker">
           <p>
             {personPicker === 'reviewer'
               ? '검토를 맡을 팀장 1명을 선택해 주세요.'
               : '이 문서를 함께 확인할 사람을 선택해 주세요.'}
           </p>
-          <label className="writeItemSearch">
+          <EditorItemSearch><label className="writeItemSearch">
             <Search size={15} />
             <input
               aria-label="사람 이름 검색"
@@ -480,17 +485,17 @@ export function EditorSidebar({
               value={personQuery}
               onChange={(e) => setPersonQuery(e.target.value)}
             />
-          </label>
+          </label></EditorItemSearch>
           {personPicker === 'cc' && (
-            <button
+            <EditorSelectAll><button
               type="button"
               className="writeSelectAll"
               onClick={() => setPersonDraft(choices.map((m) => m.name))}
             >
               전체 추가
-            </button>
+            </button></EditorSelectAll>
           )}
-          <div
+          <EditorPersonOptions><div
             className="writePersonOptions"
             role={personPicker === 'reviewer' ? 'radiogroup' : 'group'}
             aria-label={personPicker === 'reviewer' ? '리뷰어' : '참조자'}
@@ -524,8 +529,8 @@ export function EditorSidebar({
             {!choices.some((m) => m.name.includes(personQuery.trim())) && (
               <p>검색된 사람이 없어요</p>
             )}
-          </div>
-          <div className="actions">
+          </div></EditorPersonOptions>
+          <WorkspaceActions><div className="actions">
             <Button variant="outline" onClick={() => setPersonPicker(null)}>
               취소
             </Button>
@@ -541,8 +546,8 @@ export function EditorSidebar({
             >
               확인
             </Button>
-          </div>
-        </div>
+          </div></WorkspaceActions>
+        </div></EditorPersonPicker>
       </WorkspaceDialog>
     </>
   );

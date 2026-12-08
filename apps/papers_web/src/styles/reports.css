@@ -639,7 +639,7 @@
   font-size: var(--pb-font-20);
   line-height: 28px;
 }
-.reportExportDialog > .pb-workspace-styles-surface {
+.reportExportDialog > [data-workspace] {
   font-size: var(--pb-font-13);
 }
 .reportExportSubtitle {

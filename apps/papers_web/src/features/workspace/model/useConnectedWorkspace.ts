@@ -1,3 +1,5 @@
+import { useDocumentMutations } from '@/features/documents/hooks/useDocumentMutations';
+import { documentQuery, readDocumentComments, readDocumentHistory } from '@/features/documents/api/documents';
 import {
   useWorkspaceDrafts,
   type UncertainComment,
@@ -16,7 +18,6 @@ import {
 } from 'react';
 import type { EditorActions } from '@/features/editor/components/RichEditor';
 import {
-  api,
   ApiError,
   type Space,
   type ServerDocument,
@@ -26,6 +27,7 @@ import {
 export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
   const session = useSession();
   const account = session.account;
+  const documentMutations = useDocumentMutations(account?.user?.id);
   const queryClient = useQueryClient();
   const drafts = useWorkspaceDrafts();
   const [restored, setRestored] = useState(() =>
@@ -275,8 +277,8 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
     if (!doc) return;
     const base = `/spaces/${space.id}/documents/${doc.id}`;
     const [replies, events] = await Promise.all([
-      api<{ items: typeof comments }>('document', base + '/comments'),
-      api<{ items: typeof history }>('document', base + '/history'),
+      readDocumentComments(base + '/comments'),
+      readDocumentHistory(space.id, doc!.id),
     ]);
     setComments(replies.items);
     setHistory(events.items);
@@ -310,9 +312,9 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
     await run(async () => {
       const base = `/spaces/${space.id}/documents/${id}`;
       const [value, replies, events] = await Promise.all([
-        api<ServerDocument>('document', base),
-        api<{ items: typeof comments }>('document', base + '/comments'),
-        api<{ items: typeof history }>('document', base + '/history'),
+        queryClient.fetchQuery(documentQuery(account!.user!.id, space.id, id)),
+        readDocumentComments(base + '/comments'),
+        readDocumentHistory(space.id, id),
       ]);
       discardComment();
       setDoc(value);
@@ -326,15 +328,7 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
   async function createDocument(templateId?: string) {
     if (!space || !canLeave()) return;
     await run(async () => {
-      const value = await api<ServerDocument>(
-        'document',
-        `/spaces/${space.id}/documents`,
-        {
-          method: 'POST',
-          csrf,
-          body: { title: '', ...(templateId ? { templateId } : {}) },
-        },
-      );
+      const value = await documentMutations.create.mutateAsync({ spaceId: space.id, input: { title: '', ...(templateId ? { templateId } : {}) } });
       setDoc(value);
       setDirty(false);
       discardComment();
@@ -348,21 +342,11 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
   async function save() {
     if (!space || !doc) return;
     await run(async () => {
-      const saved = await api<ServerDocument>(
-        'document',
-        `/spaces/${space.id}/documents/${doc.id}`,
-        {
-          method: 'PATCH',
-          csrf,
-          body: {
-            version: doc.version,
-            title: doc.title,
-            content: doc.content,
-            reviewerId: doc.reviewerId,
-            referenceIds: doc.referenceIds,
-          },
-        },
-      );
+      const saved = await documentMutations.save.mutateAsync({
+        spaceId: space.id, id: doc.id,
+        input: { version: doc.version, title: doc.title, content: doc.content,
+          reviewerId: doc.reviewerId, referenceIds: doc.referenceIds },
+      });
       setDoc(saved);
       setDirty(false);
       setConflict(false);
@@ -380,26 +364,14 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
       return;
     }
     await run(async () => {
-      const updated = await api<ServerDocument>(
-        'document',
-        `/spaces/${space.id}/documents/${doc.id}/${action}`,
-        {
-          method: 'POST',
-          csrf,
-          body: { version: doc.version, ...(reason ? { reason } : {}) },
-        },
-      );
+      const updated = await documentMutations.transition.mutateAsync({
+        spaceId: space.id, id: doc.id, action, version: doc.version, reason,
+      });
       setDoc(updated);
       await loadSpace(space);
-      const events = await api<{ items: typeof history }>(
-        'document',
-        `/spaces/${space.id}/documents/${doc.id}/history`,
-      );
+      const events = await readDocumentHistory(space.id, doc.id);
       setHistory(events.items);
-      const replies = await api<{ items: typeof comments }>(
-        'document',
-        `/spaces/${space.id}/documents/${doc.id}/comments`,
-      );
+      const replies = await readDocumentComments(`/spaces/${space.id}/documents/${doc.id}/comments`);
       setComments(replies.items);
       setNotice('문서 상태를 변경했어요.');
     });
@@ -464,6 +436,8 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
     selectSpace,
     openDocument,
     createDocument,
+    createDocumentMutation: documentMutations.create.mutateAsync,
+    deleteDocumentMutation: documentMutations.remove.mutateAsync,
     save,
     transition,
     update,

@@ -1,3 +1,5 @@
+
+import { WorkspaceTabs } from '@/features/workspace/components/WorkspacePrimitives';
 import type { ReactNode } from 'react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui';
 
@@ -15,13 +17,13 @@ export function AccountTabs({
 }) {
   return (
     <Tabs value={value} onValueChange={onChange} activationMode="manual">
-      <TabsList className="tabs">
+      <WorkspaceTabs><TabsList className="tabs">
         {items.map((tab) => (
           <TabsTrigger key={tab} value={tab}>
             {tab}
           </TabsTrigger>
         ))}
-      </TabsList>
+      </TabsList></WorkspaceTabs>
       {items.map((tab) => (
         <TabsContent key={tab} value={tab} forceMount hidden={tab !== value}>
           {tab === value ? children : null}

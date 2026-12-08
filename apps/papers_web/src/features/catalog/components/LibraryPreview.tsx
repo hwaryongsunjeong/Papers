@@ -1,4 +1,6 @@
-import { ShellTooltip } from '@/features/home/components/ShellTools';
+
+import { WorkspaceChip } from '@/features/workspace/components/WorkspacePrimitives';
+import { ActionTooltip as ShellTooltip } from '@/components/common/ActionTooltip';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { Copy, Star, X } from 'lucide-react';
@@ -59,9 +61,9 @@ export function LibraryPreview({
       aria-label={name + ' 미리보기'}
     >
       <div className="libraryPreviewNav">
-        <span className="chip" style={{ color, background }}>
+        <WorkspaceChip><span className="chip" style={{ color, background }}>
           {label}
-        </span>
+        </span></WorkspaceChip>
         <div>
           <ShellTooltip label="복사하기">
             <Button

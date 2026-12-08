@@ -1,4 +1,6 @@
 'use client';
+import { WorkspacePapersEditor } from '@/features/workspace/components/WorkspacePrimitives2';
+
 import {
   getDefaultReactSlashMenuItems,
   SuggestionMenuController,
@@ -24,7 +26,7 @@ import {
   documentContent,
   blockContent,
 } from '@/features/editor/model/editorContent';
-import type { Doc } from '@/features/documents/model/useDocument';
+import type { Doc } from '@/features/documents/utils/document';
 import { EditorToolbar } from '@/features/editor/components/EditorToolbar';
 
 export type EditorActions = {
@@ -138,7 +140,7 @@ export default function RichEditor({
     />
   );
   return (
-    <div className="papers-editor" aria-label="문서 본문">
+    <WorkspacePapersEditor><div className="papers-editor" aria-label="문서 본문">
       <BlockNoteView
         editor={editor}
         theme="light"
@@ -186,6 +188,6 @@ export default function RichEditor({
           뒤 다시 편집해 주세요.
         </p>
       )}
-    </div>
+    </div></WorkspacePapersEditor>
   );
 }

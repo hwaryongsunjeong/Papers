@@ -52,3 +52,7 @@ src/
 - 4단계에서 도메인을 열 때 그 도메인의 `model/`을 위 표대로 나눈다. 파일을 한 번만 건드리도록 화면 분해, CSS 제거와 같은 커밋에서 한다. 첫 사례는 company(CompanyBoard)다.
 - 모든 도메인을 옮기면 `model/` 폴더는 남지 않는다.
 - 이미 옮긴 것: `src/store/preview-store.ts`, `src/store/toast-store.ts`, `features/auth/store/signup-draft-store.ts`, `features/home/hooks/use-media-query.ts`
+
+## 재사용 범위가 넓어지는 부품
+
+같은 도메인의 반복 부품은 해당 `features/<domain>/components`에 둔다. 이후 다른 도메인에서도 같은 책임과 동작으로 사용하면 `components/common`으로 승격하고 기존 사용처도 함께 연결한다. 현재 위치가 도메인 내부라는 이유로 공용화 대상에서 제외하지 않는다. 색이나 간격만 비슷한 서로 다른 기능을 하나의 컴포넌트로 합치지는 않는다. Tailwind 스타일 레시피 공유와 실제 기능 컴포넌트 공유는 구분한다.

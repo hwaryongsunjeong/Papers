@@ -1,14 +1,12 @@
 'use client';
 import { useState } from 'react';
-import {
-  useDocument,
-  transition,
-} from '@/features/documents/model/useDocument';
+import { useDocument } from '@/features/documents/hooks/useDocument';
+import { transition } from '@/features/documents/utils/document';
 import { useStored } from '@/features/workspace/model/useStored';
 import {
   initialReviewMembers,
   type ReviewMember,
-} from '@/features/documents/model/reviewMembers';
+} from '@/features/documents/__fixtures__/reviewMembers';
 import type { Move } from '../utils/board';
 
 export function usePreviewMove(space: string, move: Move, close: () => void) {
