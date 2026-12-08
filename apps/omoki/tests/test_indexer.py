@@ -1,0 +1,250 @@
+import hashlib
+import unittest
+from datetime import datetime
+
+from common.chunking import CHUNK_SIZE, chunk_text
+from indexer.consumer import MAX_ATTEMPTS, Indexer, chunk_id
+from indexer.qdrant_index import IndexUnavailable, Point
+from indexer.source import SourceUnavailable
+from indexer.state import MemoryState
+from standins.document_service import KST, DocumentService
+from standins.records import load_fixtures
+from standins.store import MemoryDocumentRepo, MemoryUserRepo
+
+NOW = datetime(2026, 12, 8, 12, 0, tzinfo=KST)
+
+
+class FakeEmbedder:
+    def __init__(self):
+        self.calls = 0
+
+    def embed(self, texts):
+        self.calls += 1
+        return [[b / 255 for b in hashlib.sha256(t.encode()).digest()[:8]] for t in texts]
+
+
+class MemoryIndex:
+    def __init__(self):
+        self.points: dict[str, Point] = {}
+        self.down = False
+
+    def _check(self):
+        if self.down:
+            raise IndexUnavailable("down")
+
+    def replace_document(self, document_id, version, points):
+        self._check()
+        for point in points:
+            self.points[point.chunk_id] = point
+        for key in [k for k, p in self.points.items()
+                    if p.payload["document_id"] == document_id and p.payload["version"] != version]:
+            del self.points[key]
+
+    def delete_document(self, document_id):
+        self._check()
+        for key in [k for k, p in self.points.items() if p.payload["document_id"] == document_id]:
+            del self.points[key]
+
+    def of(self, document_id):
+        return [p for p in self.points.values() if p.payload["document_id"] == document_id]
+
+
+class RepoSource:
+    """Document 대역 서비스를 HTTP 대신 직접 호출한다."""
+
+    def __init__(self, repo, users):
+        self.service = DocumentService(repo, users, clock=lambda: NOW)
+        self.down = False
+        self.broken: set[str] = set()
+
+    def events(self, after_event_id, limit=100):
+        if self.down:
+            raise SourceUnavailable("down")
+        return self.service.events(after_event_id, limit)
+
+    def index_source(self, document_id):
+        if self.down:
+            raise SourceUnavailable("down")
+        if document_id in self.broken:
+            raise ValueError("bad data")
+        return self.service.index_source(document_id)
+
+
+class IndexerBase(unittest.TestCase):
+    def setUp(self):
+        self.fixtures = load_fixtures()
+        self.docs = {d.document_id: d for d in self.fixtures.documents}
+        self.repo = MemoryDocumentRepo(self.fixtures.documents)
+        self.source = RepoSource(self.repo, MemoryUserRepo(self.fixtures.users))
+        self.index = MemoryIndex()
+        self.embedder = FakeEmbedder()
+        self.state = MemoryState()
+        self.indexer = Indexer(self.source, self.index, self.embedder, self.state)
+
+    def bump(self, document_id, **update):
+        current = self.repo.get_any(document_id).record
+        new = current.model_copy(update={"version": current.version + 1, **update})
+        self.repo.save(new)
+        return new
+
+
+class ChunkingTest(unittest.TestCase):
+    def test_short_text_is_one_chunk(self):
+        self.assertEqual(chunk_text("  짧은 본문.  "), ["짧은 본문."])
+        self.assertEqual(chunk_text(""), [])
+
+    def test_long_text_is_bounded_overlapping_and_complete(self):
+        text = "".join(f"{i}번째 문장입니다. " for i in range(200))
+        chunks = chunk_text(text)
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(all(len(c) <= CHUNK_SIZE for c in chunks))
+        for i in range(200):
+            self.assertTrue(any(f"{i}번째 문장" in c for c in chunks), i)
+
+    def test_text_without_breaks_still_advances(self):
+        chunks = chunk_text("가" * 1000)
+        self.assertTrue(all(len(c) <= CHUNK_SIZE for c in chunks))
+        self.assertEqual(sum(len(c) for c in chunks) - 40 * (len(chunks) - 1), 1000)
+
+    def test_rejects_bad_settings_and_huge_documents(self):
+        with self.assertRaises(ValueError):
+            chunk_text("본문", size=100, overlap=60)
+        with self.assertRaises(ValueError):
+            chunk_text("가" * 100_000)
+
+
+class InitialIndexTest(IndexerBase):
+    def test_all_documents_indexed_with_payload(self):
+        result = self.indexer.drain()
+        self.assertEqual((result.indexed, result.stopped), (16, False))
+        self.assertEqual(self.state.get_offset(), len(self.repo.outbox))
+        self.assertEqual({p.payload["document_id"] for p in self.index.points.values()}, set(self.docs))
+        for point in self.index.of("svc-incident-video"):
+            doc = self.docs["svc-incident-video"]
+            self.assertEqual(point.payload["department"], "service")
+            self.assertFalse(point.payload["approved"])
+            self.assertEqual(point.payload["version"], doc.version)
+            self.assertEqual(point.payload["content_hash"], hashlib.sha256(doc.content.encode()).hexdigest())
+        self.assertTrue(all(p.payload["approved"] for p in self.index.of("lab-report-run12")))
+
+    def test_unapproved_documents_are_indexed_too(self):
+        self.indexer.drain()
+        statuses = {p.payload["status"] for p in self.index.points.values()}
+        self.assertEqual(statuses, {"writing", "written", "review_waiting", "reviewing", "confirmed"})
+
+    def test_chunk_ids_fit_the_contract_and_are_stable(self):
+        self.indexer.drain()
+        point = self.index.of("lab-eval-plan")[0]
+        self.assertEqual(point.chunk_id, chunk_id("lab-eval-plan", self.docs["lab-eval-plan"].version, 0))
+        self.assertEqual(point.point_id, Point(point.chunk_id, [], {}).point_id)
+
+
+class FollowChangesTest(IndexerBase):
+    def setUp(self):
+        super().setUp()
+        self.indexer.drain()
+
+    def test_approval_updates_the_approved_flag(self):
+        new = self.bump("svc-cs-1206", status="confirmed")
+        self.assertEqual(self.indexer.drain().indexed, 1)
+        chunks = self.index.of("svc-cs-1206")
+        self.assertTrue(chunks and all(p.payload["approved"] and p.payload["version"] == new.version for p in chunks))
+
+    def test_edit_replaces_old_version_chunks(self):
+        before = len(self.index.of("lab-eval-plan"))
+        new = self.bump("lab-eval-plan", content=self.docs["lab-eval-plan"].content + "\n\n추가된 문단입니다. " * 30)
+        self.indexer.drain()
+        chunks = self.index.of("lab-eval-plan")
+        self.assertGreater(len(chunks), before)
+        self.assertEqual({p.payload["version"] for p in chunks}, {new.version})
+
+    def test_delete_removes_chunks(self):
+        self.repo.delete("lab-meeting-1202")
+        self.assertEqual(self.indexer.drain().deleted, 1)
+        self.assertEqual(self.index.of("lab-meeting-1202"), [])
+        self.assertTrue(self.state.get_indexed("lab-meeting-1202").deleted)
+
+    def test_duplicate_events_do_no_work(self):
+        calls = self.embedder.calls
+        self.state.set_offset(0)  # 모든 이벤트를 다시 재생
+        result = self.indexer.drain()
+        self.assertEqual((result.indexed, result.skipped), (0, 16))
+        self.assertEqual(self.embedder.calls, calls)
+
+
+class OrderingTest(IndexerBase):
+    def test_late_old_event_cannot_roll_back(self):
+        self.indexer.drain()
+        first = self.bump("svc-cs-1206", status="review_waiting")
+        second = self.bump("svc-cs-1206", status="reviewing")
+        events = self.repo.outbox[-2:]
+        # 새 이벤트를 먼저, 옛 이벤트를 나중에 전달한다.
+        self.repo.outbox[-2:] = [events[1].model_copy(update={"event_id": events[0].event_id}),
+                                 events[0].model_copy(update={"event_id": events[1].event_id})]
+        result = self.indexer.drain()
+        self.assertEqual((result.indexed, result.skipped), (1, 1))
+        self.assertEqual({(p.payload["version"], p.payload["status"]) for p in self.index.of("svc-cs-1206")},
+                         {(second.version, "reviewing")})
+        self.assertGreater(second.version, first.version)
+
+    def test_old_upsert_after_delete_does_not_resurrect(self):
+        self.indexer.drain()
+        self.bump("lab-analysis-quiz", status="reviewing")
+        self.repo.delete("lab-analysis-quiz")
+        # 인덱서가 뒤처진 상황: 옛 upsert를 먼저 보지만 원본은 이미 삭제됐다.
+        result = self.indexer.drain()
+        self.assertEqual((result.deleted, result.skipped), (1, 1))
+        self.assertEqual(self.index.of("lab-analysis-quiz"), [])
+
+
+class FailureTest(IndexerBase):
+    def test_source_down_keeps_offset(self):
+        self.source.down = True
+        result = self.indexer.drain()
+        self.assertTrue(result.stopped)
+        self.assertEqual(self.state.get_offset(), 0)
+        self.source.down = False
+        self.assertEqual(self.indexer.drain().indexed, 16)
+
+    def test_index_down_mid_batch_resumes_without_counting_attempts(self):
+        self.indexer.poll_once(limit=3)
+        self.index.down = True
+        self.assertTrue(self.indexer.drain().stopped)
+        self.assertEqual(self.state.get_offset(), 3)
+        self.assertEqual(self.state.failures, {})
+        self.index.down = False
+        self.assertEqual(self.indexer.drain().indexed, 13)
+
+    def test_poison_event_goes_to_dead_letters_then_redrive(self):
+        self.source.broken.add("svc-weekly-1205")
+        results = [self.indexer.drain() for _ in range(MAX_ATTEMPTS)]
+        self.assertTrue(all(r.stopped for r in results[:-1]))
+        self.assertEqual(results[-1].dead, 1)
+        self.assertEqual(self.state.get_offset(), len(self.repo.outbox))
+        self.assertEqual([f.event.document_id for f in self.state.dead_letters()], ["svc-weekly-1205"])
+        self.assertEqual(self.index.of("svc-weekly-1205"), [])
+        self.assertEqual(len({p.payload["document_id"] for p in self.index.points.values()}), 15)
+
+        self.source.broken.clear()
+        self.assertEqual(self.indexer.redrive().indexed, 1)
+        self.assertEqual(self.state.dead_letters(), [])
+        self.assertTrue(self.index.of("svc-weekly-1205"))
+
+    def test_hash_mismatch_is_not_indexed(self):
+        original = self.source.index_source
+
+        def tampered(document_id):
+            source = original(document_id)
+            if document_id == "lab-eval-plan" and not source.deleted:
+                return source.model_copy(update={"content": source.content + "변조"})
+            return source
+
+        self.source.index_source = tampered
+        for _ in range(MAX_ATTEMPTS):
+            self.indexer.drain()
+        self.assertEqual(self.index.of("lab-eval-plan"), [])
+        self.assertEqual(self.state.dead_letters()[0].error_code, "ValueError")
+
+
+if __name__ == "__main__":
+    unittest.main()

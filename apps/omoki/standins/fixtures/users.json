@@ -1,0 +1,10 @@
+[
+  {"user_id": "ceo", "name": "오세린", "role": "CEO", "department": null, "active": true},
+  {"user_id": "svc-lead", "name": "김하늘", "role": "LEAD", "department": "service", "active": true},
+  {"user_id": "svc-staff1", "name": "이도윤", "role": "STAFF", "department": "service", "active": true},
+  {"user_id": "svc-staff2", "name": "박서연", "role": "STAFF", "department": "service", "active": true},
+  {"user_id": "svc-inactive", "name": "한지호", "role": "STAFF", "department": "service", "active": false},
+  {"user_id": "lab-lead", "name": "최민준", "role": "LEAD", "department": "lab", "active": true},
+  {"user_id": "lab-staff1", "name": "정유나", "role": "STAFF", "department": "lab", "active": true},
+  {"user_id": "lab-staff2", "name": "이도윤", "role": "STAFF", "department": "lab", "active": true}
+]

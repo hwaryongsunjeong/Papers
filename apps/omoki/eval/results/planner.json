@@ -1,0 +1,28 @@
+{
+  "suite": "planner",
+  "run_at": "2026-12-08T13:28:04+09:00",
+  "model": "deepseek-flash",
+  "mode": "strict_tool",
+  "cases": 60,
+  "classification_accuracy": 1.0,
+  "detail_accuracy": 0.983,
+  "per_class_accuracy": {
+    "answer": 1.0,
+    "metadata": 1.0,
+    "small_talk": 1.0,
+    "clarify": 1.0,
+    "unsupported": 1.0
+  },
+  "confusion": {
+    "answer->answer": 12,
+    "clarify->clarify": 12,
+    "metadata->metadata": 12,
+    "small_talk->small_talk": 12,
+    "unsupported->unsupported": 12
+  },
+  "classification_failures": [],
+  "detail_failures": [
+    "ans-08"
+  ],
+  "mean_seconds": 1.48
+}

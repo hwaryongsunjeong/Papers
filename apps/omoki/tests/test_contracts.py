@@ -1,0 +1,210 @@
+import unittest
+from datetime import datetime, timezone
+
+from pydantic import ValidationError
+
+from common.contracts import (
+    MAX_BATCH_IDS,
+    AccessDecision,
+    AuditEvent,
+    AuthContext,
+    BatchAccessRequest,
+    BatchAccessResult,
+    CheckedResponse,
+    DraftAnswer,
+    Evidence,
+    GuardVerdict,
+    MetadataQuery,
+    Plan,
+    SourceChip,
+    UserFacts,
+)
+
+HASH = "a" * 64
+AUTH = {"request_id": "req-1", "user_id": "staff-service"}
+
+
+class IdentityContractTest(unittest.TestCase):
+    def test_auth_context_has_no_department_or_role(self):
+        AuthContext(**AUTH)
+        for extra in ({"department": "service"}, {"role": "CEO"}):
+            with self.subTest(extra=extra), self.assertRaises(ValidationError):
+                AuthContext(**AUTH, **extra)
+
+    def test_ids_reject_spaces_and_control_characters(self):
+        for bad in ("", "a b", "a\nb", "x" * 81, "../etc"):
+            with self.subTest(bad=bad), self.assertRaises(ValidationError):
+                AuthContext(request_id="r", user_id=bad)
+
+    def test_department_follows_role(self):
+        UserFacts(user_id="ceo", name="대표", role="CEO", department=None, active=True)
+        UserFacts(user_id="lead", name="팀장", role="LEAD", department="lab", active=True)
+        bad = [("CEO", "service"), ("STAFF", None), ("LEAD", None), ("STAFF", "sales"), ("ADMIN", "service")]
+        for role, department in bad:
+            with self.subTest(role=role, department=department), self.assertRaises(ValidationError):
+                UserFacts(user_id="u", name="사람", role=role, department=department, active=True)
+
+    def test_no_type_coercion(self):
+        with self.assertRaises(ValidationError):
+            UserFacts(user_id="u", name="사람", role="STAFF", department="lab", active="true")
+
+
+class PlanContractTest(unittest.TestCase):
+    def valid(self, **fields):
+        return Plan(**fields)
+
+    def invalid(self, **fields):
+        with self.assertRaises(ValidationError):
+            Plan(**fields)
+
+    def test_answer_variants(self):
+        self.valid(classification="answer", task="answer", query="3월 완료율")
+        self.valid(classification="answer", task="answer", titles=["강좌 성과 보고서"])
+        self.valid(classification="answer", task="summary", titles=["주간 업무 보고"])
+        self.valid(classification="answer", task="compare", titles=["A 보고서", "B 보고서"])
+
+    def test_answer_rules(self):
+        self.invalid(classification="answer", query="no task")
+        self.invalid(classification="answer", task="answer")  # 검색할 내용이 없다
+        self.invalid(classification="answer", task="answer", query="  ")
+        self.invalid(classification="answer", task="answer", titles=["A", "B"], query="x")
+        self.invalid(classification="answer", task="summary", query="x")
+        self.invalid(classification="answer", task="compare", titles=["A"])
+        self.invalid(classification="answer", task="compare", titles=["A", "A"])
+        self.invalid(classification="answer", task="compare", titles=["A", "B", "C"])
+
+    def test_non_answer_fields_must_be_empty(self):
+        self.valid(classification="clarify")
+        self.valid(classification="unsupported")
+        self.invalid(classification="clarify", query="x")
+        self.invalid(classification="unsupported", titles=["A"])
+        self.invalid(classification="unsupported", task="answer")
+
+    def test_small_talk_kind(self):
+        self.valid(classification="small_talk", small_talk_kind="thanks")
+        self.invalid(classification="small_talk")
+        self.invalid(classification="clarify", small_talk_kind="greeting")
+        self.invalid(classification="small_talk", small_talk_kind="crisis")
+
+    def test_metadata_query(self):
+        self.valid(classification="metadata", metadata={"operation": "count", "author": "me"})
+        self.valid(classification="metadata",
+                   metadata={"operation": "list", "status": "confirmed", "relative_period": "last_week"})
+        self.invalid(classification="metadata")
+        self.invalid(classification="answer", task="answer", query="x", metadata={"operation": "list"})
+
+    def test_plan_cannot_carry_identity_or_permission(self):
+        for extra in ({"user_id": "ceo"}, {"department": "lab"}, {"role": "CEO"}, {"allowed_ids": ["d1"]}):
+            with self.subTest(extra=extra):
+                self.invalid(classification="answer", task="answer", query="x", **extra)
+
+    def test_planner_json_is_strict(self):
+        Plan.model_validate_json('{"classification":"clarify"}')
+        with self.assertRaises(ValidationError):
+            Plan.model_validate_json('{"classification":"answer","task":"answer","query":1}')
+
+
+class MetadataQueryTest(unittest.TestCase):
+    def test_dates(self):
+        MetadataQuery(operation="list", date_from="2026-12-01", date_to="2026-12-08")
+        bad = [
+            {"date_from": "2026-12-01"},
+            {"date_from": "2026-12-08", "date_to": "2026-12-01"},
+            {"date_from": "2026-12-01", "date_to": "2026-12-01"},
+            {"date_from": "2026-1-1", "date_to": "2026-02-01"},
+            {"relative_period": "today", "date_from": "2026-12-01", "date_to": "2026-12-02"},
+        ]
+        for fields in bad:
+            with self.subTest(fields=fields), self.assertRaises(ValidationError):
+                MetadataQuery(operation="list", **fields)
+
+    def test_rejects_unknown_filters(self):
+        for extra in ({"department": "lab"}, {"sql": "SELECT 1"}, {"operation": "delete"}):
+            with self.subTest(extra=extra), self.assertRaises(ValidationError):
+                MetadataQuery(**{"operation": "list", **extra})
+
+
+class AccessContractTest(unittest.TestCase):
+    def test_allowed_and_denied_shapes(self):
+        AccessDecision(allowed=True, version=3, content_hash=HASH)
+        AccessDecision(allowed=False)
+        bad = [
+            {"allowed": True},
+            {"allowed": True, "version": 0, "content_hash": HASH},
+            {"allowed": True, "version": 1, "content_hash": "A" * 64},
+            {"allowed": False, "version": 1},
+            {"allowed": False, "content_hash": HASH},
+        ]
+        for fields in bad:
+            with self.subTest(fields=fields), self.assertRaises(ValidationError):
+                AccessDecision(**fields)
+
+    def test_batch_request_dedupes_and_limits(self):
+        request = BatchAccessRequest(auth=AUTH, document_ids=["d2", "d1", "d2"])
+        self.assertEqual(request.document_ids, ["d2", "d1"])
+        with self.assertRaises(ValidationError):
+            BatchAccessRequest(auth=AUTH, document_ids=[])
+        with self.assertRaises(ValidationError):
+            BatchAccessRequest(auth=AUTH, document_ids=[f"d{i}" for i in range(MAX_BATCH_IDS + 1)])
+
+    def test_batch_result_must_match_request_exactly(self):
+        result = BatchAccessResult(results={"d1": {"allowed": False},
+                                            "d2": {"allowed": True, "version": 1, "content_hash": HASH}})
+        self.assertEqual(set(result.for_request(["d1", "d2"])), {"d1", "d2"})
+        for ids in (["d1"], ["d1", "d2", "d3"]):
+            with self.subTest(ids=ids), self.assertRaises(ValueError):
+                result.for_request(ids)
+
+
+class AnswerContractTest(unittest.TestCase):
+    def test_evidence_requires_hash_and_content(self):
+        Evidence(document_id="d1", version=1, chunk_id="d1:v1:0", title="보고서", content="본문", source_hash=HASH)
+        with self.assertRaises(ValidationError):
+            Evidence(document_id="d1", version=1, chunk_id="d1:v1:0", title="보고서", content="", source_hash=HASH)
+
+    def test_draft_answer(self):
+        DraftAnswer(sufficiency="supported", answer="답", cited_chunk_ids=["c1"])
+        DraftAnswer(sufficiency="insufficient")
+        for fields in ({"sufficiency": "supported", "answer": "답"},
+                       {"sufficiency": "supported", "cited_chunk_ids": ["c1"]},
+                       {"sufficiency": "supported", "answer": "답", "cited_chunk_ids": ["c1", "c1"]}):
+            with self.subTest(fields=fields), self.assertRaises(ValidationError):
+                DraftAnswer(**fields)
+
+    def test_checked_response_sources(self):
+        chip = SourceChip(document_id="d1", version=1, title="보고서")
+        CheckedResponse(request_id="r", status="answered", text="답", sources=[chip])
+        CheckedResponse(request_id="r", status="clarify", text="어떤 문서인가요?")
+        with self.assertRaises(ValidationError):
+            CheckedResponse(request_id="r", status="answered", text="답")
+        with self.assertRaises(ValidationError):
+            CheckedResponse(request_id="r", status="blocked", text="", sources=[chip])
+        with self.assertRaises(ValidationError):
+            CheckedResponse(request_id="r", status="answered", text="답", sources=[chip], content="본문")
+
+
+class AuditContractTest(unittest.TestCase):
+    def test_audit_has_no_text_fields(self):
+        now = datetime.now(timezone.utc)
+        AuditEvent(request_id="r", user_id="u", timestamp=now, event_type="input_attack", reason_code="ATTACK_DETECTED")
+        for extra in ({"question": "q"}, {"answer": "a"}, {"content": "c"}):
+            with self.subTest(extra=extra), self.assertRaises(ValidationError):
+                AuditEvent(request_id="r", user_id="u", timestamp=now, event_type="input_attack",
+                           reason_code="ATTACK_DETECTED", **extra)
+
+    def test_audit_rejects_free_text_reason_and_naive_time(self):
+        with self.assertRaises(ValidationError):
+            AuditEvent(request_id="r", user_id="u", timestamp=datetime.now(timezone.utc),
+                       event_type="output_blocked", reason_code="leaked: sk-123 secret")
+        with self.assertRaises(ValidationError):
+            AuditEvent(request_id="r", user_id="u", timestamp=datetime.now(), event_type="output_blocked",
+                       reason_code="BLOCKED")
+
+    def test_guard_verdict(self):
+        GuardVerdict(status="normal", reason_code="ALLOWED")
+        with self.assertRaises(ValidationError):
+            GuardVerdict(status="suspicious", reason_code="ALLOWED")
+
+
+if __name__ == "__main__":
+    unittest.main()
