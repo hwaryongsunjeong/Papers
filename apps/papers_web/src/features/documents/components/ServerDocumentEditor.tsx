@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { ArrowRight, Check, ChevronLeft, LoaderCircle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
 import { documentContent } from '@/features/editor/model/editorContent';
 import { Tabs } from '@/features/workspace/components/UI';

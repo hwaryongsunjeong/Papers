@@ -9,7 +9,7 @@ import {
 import '@/styles/management.css';
 import { SpaceColorPicker } from '@/features/spaces/components/SpaceColorPicker';
 import { SpaceAvatarPicker } from '@/components/common/SpaceAvatarPicker';
-import { Switch } from '@/components/ui/switch';
+import { Switch } from '@/components/ui';
 import { inputClass } from '@/features/workspace/model/fields';
 import {
   spaceColors,

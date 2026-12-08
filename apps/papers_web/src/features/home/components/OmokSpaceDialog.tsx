@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { Initial } from '@/features/home/components/AppFrame';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import type { HomeSpace } from '@/features/home/model/useHomeSpaces';
 export function OmokSpaceDialog({
   open,

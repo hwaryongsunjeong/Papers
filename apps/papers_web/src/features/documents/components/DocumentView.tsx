@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { Workspace } from '@/features/workspace/components/UI';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
 import {
   useDocument,

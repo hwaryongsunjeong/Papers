@@ -4,7 +4,7 @@ import { ServerDocumentPage } from './ServerDocumentPage';
 import { DocumentView } from '@/features/documents/components/DocumentView';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { ArrowRight, Check, ChevronLeft, LoaderCircle } from 'lucide-react';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
 import type { EditorActions } from '@/features/editor/components/RichEditor';

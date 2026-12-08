@@ -6,7 +6,7 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
-} from '@/components/ui/tabs';
+} from '@/components/ui';
 import { Surface } from '@/features/workspace/components/styles';
 import { ReportAnnouncement } from '@/features/reports/components/ReportAnnouncement';
 import { AppFrame } from '@/features/home/components/AppFrame';

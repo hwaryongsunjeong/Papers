@@ -9,7 +9,7 @@ import { api } from '@/lib/api/client';
 import { useApiMutation } from '@/lib/api/use-api-mutation';
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
 import { AuthBrand } from '@/features/auth/components/AuthControls';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { inviteOptions } from '../api/invitations';
 import { CompanyEmpty, CompanyError, roundIcon } from './CompanyUi';
 

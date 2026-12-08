@@ -15,7 +15,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Settings, UserRound, ShieldCheck } from 'lucide-react';
 import { api, type Account } from '@/lib/api/client';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { AccountTabs } from '@/features/account/components/AccountTabs';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { inputClass } from '@/features/workspace/model/fields';

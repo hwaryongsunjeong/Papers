@@ -17,15 +17,15 @@ import { Onboarding } from '@/app/(onboarding)/onboarding/Onboarding';
 import { useSession } from '@/features/auth/api/session';
 import { api, type Account } from '@/lib/api/client';
 import { apiKey } from '@/lib/api/query-client';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
+  Button,
+  Input,
   Dialog,
   DialogContent,
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from '@/components/ui/dialog';
+} from '@/components/ui';
 import { FormField } from '@/components/common/FormField';
 
 type Setup = {

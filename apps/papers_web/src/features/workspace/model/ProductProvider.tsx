@@ -21,7 +21,7 @@ import {
 } from '@/lib/api/client';
 import { sessionKey } from '@/lib/api/query-client';
 import type { Profile } from '@/features/account/model/settingsModel';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { Welcome } from '@/features/marketing/components/Welcome';
 
 export const statusLabel = {

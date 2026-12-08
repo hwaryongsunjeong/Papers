@@ -2,8 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Button, Checkbox } from '@/components/ui';
 import { sampleName } from '@/features/home/model/sample';
 import { downloadReport } from '@/features/reports/model/reportPdf';
 const exportSections = [

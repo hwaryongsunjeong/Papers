@@ -1,15 +1,15 @@
 'use client';
 import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
+  Button,
+  Input,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from '@/components/ui';
 import {
   readMemberForm,
   type MemberForm,

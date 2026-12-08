@@ -3,7 +3,7 @@ import { ServerComments } from './ServerComments';
 import { Tabs } from '@/features/workspace/components/UI';
 import { TemplateThumbnail } from '@/features/catalog/components/TemplateThumbnail';
 import { ArrowLeft, Save, Send, Check, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
 import { documentContent } from '@/features/editor/model/editorContent';
 import { api } from '@/lib/api/client';

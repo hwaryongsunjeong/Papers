@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { api, type ServerDocument } from '@/lib/api/client';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 export function ServerMoveDialog({
   id,
   target,

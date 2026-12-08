@@ -5,11 +5,7 @@ import { notificationLabels } from '@/features/search/components/ServerDiscovery
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import Link from 'next/link';
 import { Popover } from 'radix-ui';
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from '@/components/ui/tooltip';
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui';
 import {
   ArrowUpToLine,
   BarChart3,

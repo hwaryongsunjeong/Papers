@@ -4,7 +4,7 @@ import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, ArrowUpRight, Search, X } from 'lucide-react';
 import { useStored } from '@/features/workspace/model/useStored';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui';
 import '@/styles/omok-chat.css';
 import { OmokProfileSheet } from '@/features/home/components/OmokProfileSheet';
 import { OmokThinking } from '@/features/home/components/OmokThinking';

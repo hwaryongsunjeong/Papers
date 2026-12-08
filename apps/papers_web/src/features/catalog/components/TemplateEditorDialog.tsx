@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
 import type { CustomTemplate } from '@/features/catalog/model/customTemplates';

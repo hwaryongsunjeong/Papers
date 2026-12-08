@@ -35,7 +35,21 @@ import {
 } from '@/features/documents/model/useDocument';
 import { documents } from '@/features/home/model/sample';
 import { boardReference } from '@/features/board/model/boardReference';
-import { OptionSelect } from '@/components/ui/option-select';
+import {
+  OptionSelect,
+  Badge,
+  Button,
+  Card,
+  Input,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui';
 import '@/styles/board.css';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { useStored } from '@/features/workspace/model/useStored';
@@ -43,22 +57,6 @@ import {
   initialReviewMembers,
   type ReviewMember,
 } from '@/features/documents/model/reviewMembers';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
 
 const lanes = [
   {

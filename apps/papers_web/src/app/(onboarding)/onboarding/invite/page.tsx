@@ -2,8 +2,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Onboarding } from '../Onboarding';
-import { Button } from '@/components/ui/button';
-import { OptionSelect } from '@/components/ui/option-select';
+import { Button, OptionSelect } from '@/components/ui';
 import { save } from '@/features/workspace/model/fixtures';
 import { readSpace } from '@/features/spaces/model/spacePreview';
 import { useSession } from '@/features/auth/api/session';

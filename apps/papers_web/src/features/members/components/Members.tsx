@@ -9,13 +9,13 @@ import { api } from '@/lib/api/client';
 import { useSession } from '@/features/auth/api/session';
 import { useEffect, useState } from 'react';
 import { Network, List, MoreHorizontal, Plus, Search } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from '@/components/ui';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { Workspace, Tabs } from '@/features/workspace/components/UI';
 import { useStored } from '@/features/workspace/model/useStored';

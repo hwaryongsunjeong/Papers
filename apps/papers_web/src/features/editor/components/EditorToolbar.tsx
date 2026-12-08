@@ -17,7 +17,7 @@ import {
   Link as LinkIcon,
 } from 'lucide-react';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import type { EditorActions } from '@/features/editor/components/RichEditor';
 
 export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {

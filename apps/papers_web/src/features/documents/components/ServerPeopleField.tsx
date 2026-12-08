@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Plus, Search, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { roleLabel } from '@/features/workspace/model/ProductProvider';

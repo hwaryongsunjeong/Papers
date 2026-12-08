@@ -2,7 +2,7 @@
 import { readRaw } from '@/store/preview-store';
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { ServerNotifications, ServerSearch } from './ServerDiscovery';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import {
   BarChart3,
   Bell,

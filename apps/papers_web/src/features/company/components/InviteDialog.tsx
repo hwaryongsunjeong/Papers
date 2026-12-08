@@ -2,14 +2,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { QueryKey } from '@tanstack/react-query';
 import { MailPlus, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from '@/components/ui';
 import {
   InviteFormError,
   useInviteBatch,

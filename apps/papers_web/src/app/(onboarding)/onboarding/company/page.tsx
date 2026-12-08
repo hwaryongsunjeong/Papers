@@ -11,8 +11,7 @@ import {
   CompanyError,
 } from '@/features/company/components/CompanyUi';
 import { Onboarding } from '../Onboarding';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { Input, Button } from '@/components/ui';
 import { FormField } from '@/components/common/FormField';
 export default function Page() {
   const session = useSession(),

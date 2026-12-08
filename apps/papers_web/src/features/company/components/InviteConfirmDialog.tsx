@@ -1,11 +1,11 @@
-import { Button } from '@/components/ui/button';
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from '@/components/ui';
 import type { Invite } from '@/features/company/schemas/roster';
 import { CompanyError, companyDialog } from './CompanyUi';
 

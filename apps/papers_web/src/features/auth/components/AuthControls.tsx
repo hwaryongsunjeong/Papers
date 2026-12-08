@@ -4,14 +4,14 @@ import { useEffect, useState, type ComponentProps } from 'react';
 import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 import { Brand } from '@/components/common/AuthLayout';
-import { Input } from '@/components/ui/input';
 import {
+  Input,
   Dialog,
   DialogContent,
   DialogTitle,
   DialogDescription,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+  Button,
+} from '@/components/ui';
 
 export function AuthBrand(props: Omit<ComponentProps<typeof Link>, 'href'>) {
   return (

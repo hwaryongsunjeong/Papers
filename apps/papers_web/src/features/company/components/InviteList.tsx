@@ -1,7 +1,7 @@
 'use client';
 import { useRef } from 'react';
 import { Mail } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import type { Invite } from '@/features/company/schemas/roster';
 import { inviteStatusLabels, parseUtc } from '@/features/company/utils/roster';
 import { Pill, roundIcon } from './CompanyUi';

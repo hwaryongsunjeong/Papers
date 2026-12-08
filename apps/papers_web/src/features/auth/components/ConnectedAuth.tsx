@@ -1,7 +1,7 @@
 import { useRouter } from 'next/navigation';
 import { type ReactNode } from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { api } from '@/lib/api/client';
 import { InviteAccept } from '@/features/auth/components/InviteAccept';
 import { inputClass } from '@/features/workspace/model/fields';

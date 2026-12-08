@@ -4,13 +4,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { springEase, useEnter } from '@/lib/motion/use-enter';
 import { ImagePlus, ZoomIn, ZoomOut } from 'lucide-react';
 import { cva } from 'class-variance-authority';
-import { Button } from '@/components/ui/button';
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogTitle,
   DialogDescription,
-} from '@/components/ui/dialog';
+} from '@/components/ui';
 import { cn } from '@/lib/utils';
 
 // compact: 계정 설정처럼 폼이 좁은 화면에서 쓰는 작은 판

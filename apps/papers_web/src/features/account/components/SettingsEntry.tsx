@@ -12,7 +12,7 @@ import Link from 'next/link';
 import { api, type Account as AccountData } from '@/lib/api/client';
 import { Account } from '@/features/account/components/Account';
 import { ServerSettings } from '@/features/account/components/ServerSettings';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 
 export function SettingsEntry({
   space,

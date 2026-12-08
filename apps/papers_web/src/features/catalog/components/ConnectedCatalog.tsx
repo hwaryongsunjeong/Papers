@@ -5,7 +5,7 @@ import { TemplateEditorDialog } from '@/features/catalog/components/TemplateEdit
 import type { CustomTemplate } from '@/features/catalog/model/customTemplates';
 import type { ConnectedState } from '@/features/workspace/model/useConnectedWorkspace';
 import { LayoutTemplate, Layers, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
 import { TemplateThumbnail } from '@/features/catalog/components/TemplateThumbnail';
 import { documentContent } from '@/features/editor/model/editorContent';

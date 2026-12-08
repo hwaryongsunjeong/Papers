@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui';
 
 export function WorkspaceDialog({
   open,

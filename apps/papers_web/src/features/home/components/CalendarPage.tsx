@@ -10,7 +10,7 @@ import { AppFrame } from '@/features/home/components/AppFrame';
 import { useHomeSpaces } from '@/features/home/model/useHomeSpaces';
 import { useStored } from '@/features/workspace/model/useStored';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import {
   calendarSeed,
   dateKey,

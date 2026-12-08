@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, Check, LoaderCircle, X } from 'lucide-react';
 import { MarketingShell } from '@/features/marketing/components/MarketingShell';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import '@/styles/contact.css';
 
 export function Contact({

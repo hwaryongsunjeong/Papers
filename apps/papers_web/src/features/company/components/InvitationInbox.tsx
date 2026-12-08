@@ -6,13 +6,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Mail } from 'lucide-react';
 import { api } from '@/lib/api/client';
 import { refreshSession } from '@/features/auth/api/session';
-import { Button } from '@/components/ui/button';
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from '@/components/ui';
 import {
   pendingInvitationsKey,
   type PendingInvitation,

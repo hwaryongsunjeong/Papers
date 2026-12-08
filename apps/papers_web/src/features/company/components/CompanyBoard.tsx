@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { useSession } from '@/features/auth/api/session';
 import type { Account } from '@/lib/api/client';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { toast } from '@/store/toast-store';
 import {

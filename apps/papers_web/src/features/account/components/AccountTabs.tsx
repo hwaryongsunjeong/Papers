@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui';
 
 /** Manual activation keeps dialog focus restoration from changing a dirty tab. */
 export function AccountTabs({

@@ -2,7 +2,7 @@ import { ShellTooltip } from '@/features/home/components/ShellTools';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { Copy, Star, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { LibraryDocumentPreview } from '@/features/catalog/components/LibraryDocumentPreview';
 import type { TemplateContent } from '@/features/catalog/model/customTemplates';
 export function LibraryPreview({

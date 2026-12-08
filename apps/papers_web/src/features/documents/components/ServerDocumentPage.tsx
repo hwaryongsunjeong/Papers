@@ -7,7 +7,7 @@ import { Workspace } from '@/features/workspace/components/UI';
 import { ChevronLeft } from 'lucide-react';
 import { ServerDocumentEditor } from './ServerDocumentEditor';
 import { api, type ServerDocument } from '@/lib/api/client';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 export function ServerDocumentPage({
   space,
   id,

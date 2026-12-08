@@ -12,8 +12,7 @@ import {
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { FormField } from '@/components/common/FormField';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button, Input } from '@/components/ui';
 import { Checkbox } from '@/components/common/Checkbox';
 import { TextLink } from '@/components/common/TextLink';
 

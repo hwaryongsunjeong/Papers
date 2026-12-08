@@ -2,7 +2,7 @@
 import { useRef } from 'react';
 import Link from 'next/link';
 import { Building2, MailPlus, ShieldCheck, Users } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import type { RosterMode } from '@/features/company/schemas/roster';
 import { useEnter } from '@/lib/motion/use-enter';
 import { roundIcon } from './CompanyUi';

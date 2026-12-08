@@ -42,6 +42,7 @@ src/
 ## 규칙
 
 - 컴포넌트는 `api()`를 직접 부르지 않는다. 서버 호출은 `api/`에, 상태 연결은 `hooks/`에 둔다.
+- shadcn 원자 컴포넌트는 `@/components/ui`(묶음 `index.ts`)에서만 import한다(`import { Button, Dialog } from '@/components/ui'`). `components/ui` 안에서 서로 쓸 때는 상대 경로(`./button`)로 쓴다. 새 컴포넌트를 추가하면(shadcn CLI 포함) `index.ts`에 export를 한 줄 더한다. 클라이언트 전용 모듈에는 `'use client'`를 붙인다. 서버 컴포넌트도 이 묶음을 import하기 때문이다.
 - `utils/`는 React를 import하지 않는다. 훅이 필요하면 `hooks/`로 옮긴다.
 - 두 도메인 이상이 쓰게 된 컴포넌트·스토어는 `components/common`, `src/store`로 올린다.
 - 파일 이름 규칙은 아직 정하지 않았다. 옮길 때는 기존 이름을 그대로 쓴다.

@@ -9,8 +9,7 @@ import { Onboarding } from '@/app/(onboarding)/onboarding/Onboarding';
 import { spaceColors } from '@/features/account/model/settingsModel';
 import { SpaceAvatarPicker } from '@/components/common/SpaceAvatarPicker';
 import { FormField } from '@/components/common/FormField';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button, Input } from '@/components/ui';
 import {
   AuthGamePicker,
   type PreviewGame,

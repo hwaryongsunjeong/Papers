@@ -20,10 +20,9 @@ import {
   clearSignupPreview,
   useSignupPreview,
 } from '@/features/auth/model/authPreview';
-import { Input } from '@/components/ui/input';
+import { Input, Button } from '@/components/ui';
 import { FormField } from '@/components/common/FormField';
 import { TextLink } from '@/components/common/TextLink';
-import { Button } from '@/components/ui/button';
 import { Check, LoaderCircle } from 'lucide-react';
 import { useEmailVerification } from '@/features/auth/model/useEmailVerification';
 

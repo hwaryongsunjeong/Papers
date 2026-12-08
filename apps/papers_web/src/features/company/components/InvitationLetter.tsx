@@ -4,7 +4,7 @@ import { logoMark } from '@/components/common/papersLogo';
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ShieldCheck } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import '@/styles/invitation.css';
 
 const reduced = () =>

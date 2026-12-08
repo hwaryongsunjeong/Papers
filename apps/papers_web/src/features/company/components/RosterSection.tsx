@@ -1,8 +1,7 @@
 'use client';
 import { useRef } from 'react';
 import { Search, Users } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button, Input } from '@/components/ui';
 import { useEnter } from '@/lib/motion/use-enter';
 import type {
   Option,

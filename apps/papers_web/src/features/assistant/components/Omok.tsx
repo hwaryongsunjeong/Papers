@@ -1,7 +1,7 @@
 'use client';
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { ServicePending } from '@/features/workspace/components/ServicePending';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';

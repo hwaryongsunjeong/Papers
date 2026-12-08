@@ -5,7 +5,7 @@ import { AdministratorSetupNotice } from '@/features/auth/components/Administrat
 import { useState } from 'react';
 import { Bell } from 'lucide-react';
 import { AppFrame, Initial } from '@/features/home/components/AppFrame';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { useStored } from '@/features/workspace/model/useStored';
 import { documents } from '@/features/home/model/sample';
 import { boardReference } from '@/features/board/model/boardReference';

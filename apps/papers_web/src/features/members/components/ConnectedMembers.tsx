@@ -4,7 +4,7 @@ import { apiKey } from '@/lib/api/query-client';
 import { useState } from 'react';
 import { api, type Account } from '@/lib/api/client';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { UserAvatar } from '@/components/common/UserAvatar';
 type Person = {
   id: string;

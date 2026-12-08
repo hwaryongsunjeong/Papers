@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Bell, Search as SearchIcon } from 'lucide-react';
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { Workspace } from '@/features/workspace/components/UI';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { api } from '@/lib/api/client';
 export const notificationLabels = {
   'review-request': '검토 요청',

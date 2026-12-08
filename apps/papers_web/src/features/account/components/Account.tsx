@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronRight, LockKeyhole } from 'lucide-react';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
+import { Button, Switch } from '@/components/ui';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { useStored, subscribe } from '@/features/workspace/model/useStored';
 import {

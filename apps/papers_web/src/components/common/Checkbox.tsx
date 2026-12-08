@@ -1,4 +1,4 @@
-import { Checkbox as Check } from '@/components/ui/checkbox';
+import { Checkbox as Check } from '@/components/ui';
 export function Checkbox({
   label,
   defaultChecked,

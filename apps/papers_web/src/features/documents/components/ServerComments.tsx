@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { submitComment } from '@/features/documents/model/submitComment';
 import { api, ApiError } from '@/lib/api/client';
 import { inputClass } from '@/features/workspace/model/fields';

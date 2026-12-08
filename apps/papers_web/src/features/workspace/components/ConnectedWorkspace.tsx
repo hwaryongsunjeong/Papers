@@ -4,7 +4,7 @@ import { canManageCompany } from '@/features/company/utils/permissions';
 import Link from 'next/link';
 import { useSession } from '@/features/auth/api/session';
 import { FileText, Plus, LogOut, RefreshCw, Send } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { ConnectedAuth } from '@/features/auth/components/ConnectedAuth';
 import { ConnectedMembers } from '@/features/members/components/ConnectedMembers';
 import { ConnectedCatalog } from '@/features/catalog/components/ConnectedCatalog';

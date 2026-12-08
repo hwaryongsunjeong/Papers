@@ -1,7 +1,7 @@
 import { useState, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { File, FileText, Search } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { TemplateThumbnail } from '@/features/catalog/components/TemplateThumbnail';
 import { documentContent } from '@/features/editor/model/editorContent';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';

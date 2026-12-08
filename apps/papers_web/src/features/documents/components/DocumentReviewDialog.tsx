@@ -7,8 +7,8 @@ import {
   DialogContent,
   DialogTitle,
   DialogDescription,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+  Button,
+} from '@/components/ui';
 import type { Doc } from '@/features/documents/model/useDocument';
 
 export type ReviewDialogState = 'reject' | 'approve' | 'done' | null;

@@ -19,8 +19,7 @@ import {
   passwordError,
 } from '@/features/auth/components/AuthControls';
 import { TextLink } from '@/components/common/TextLink';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button, Input } from '@/components/ui';
 import { FormField } from '@/components/common/FormField';
 
 const subscribe = () => () => {};

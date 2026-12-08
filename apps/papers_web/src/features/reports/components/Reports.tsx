@@ -13,10 +13,14 @@ import {
 } from 'lucide-react';
 import { useReadReports } from '@/features/reports/model/useReadReports';
 import { ReportExportDialog } from '@/features/reports/components/ReportExportDialog';
-import { Button } from '@/components/ui/button';
-import { Pagination } from '@/components/ui/pagination';
-import { OptionSelect } from '@/components/ui/option-select';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Button,
+  Pagination,
+  OptionSelect,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from '@/components/ui';
 import {
   sampleName,
   sampleIds,

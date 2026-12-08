@@ -36,14 +36,12 @@ import {
   DialogTrigger,
   DialogContent,
   DialogTitle,
-} from '@/components/ui/dialog';
-import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-} from '@/components/ui/dropdown-menu';
+} from '@/components/ui';
 import { useStored } from '@/features/workspace/model/useStored';
 import {
   ShellTools,

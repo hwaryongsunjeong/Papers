@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { improvementComments } from '@/features/workspace/model/fixtures';
 import type { Doc, DocComment } from '@/features/documents/model/useDocument';

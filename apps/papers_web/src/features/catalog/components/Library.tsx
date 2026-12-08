@@ -7,7 +7,7 @@ import {
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { api, type CatalogItem } from '@/lib/api/client';
 import { findIndustryTemplate } from '@/features/catalog/model/industryTemplates';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { useStored } from '@/features/workspace/model/useStored';
 import { GalleryCard } from '@/features/catalog/components/GalleryCard';
 import { ArrowRight, Plus, Search, FileText, Blocks } from 'lucide-react';

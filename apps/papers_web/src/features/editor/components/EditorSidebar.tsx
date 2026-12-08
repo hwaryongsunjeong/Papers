@@ -23,7 +23,7 @@ import {
   Check,
 } from 'lucide-react';
 import { Tabs } from '@/features/workspace/components/UI';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { useStored } from '@/features/workspace/model/useStored';

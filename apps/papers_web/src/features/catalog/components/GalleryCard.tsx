@@ -4,7 +4,7 @@ import {
   blockSamples,
   templateCatalog,
 } from '@/features/workspace/model/fixtures';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 import {
   Info,
   FileText,

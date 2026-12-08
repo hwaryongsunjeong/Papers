@@ -1,4 +1,4 @@
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui';
 import { cn } from '@/lib/utils';
 const names = ['이', '정', '김', '안', '박', '라'];
 const colors = ['lee', 'jeong', 'kim', 'an', 'park', 'ra'];
