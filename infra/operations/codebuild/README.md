@@ -33,7 +33,7 @@ CodeBuild 프로젝트
 | `EXPECTED_ACCOUNT_ID` | 프로젝트에 고정한 12자리 AWS 계정 |
 | `STATE_BUCKET`, `PLAN_BUCKET` | 프로젝트에 고정한 서로 다른 버킷 |
 | `AWS_REGION`, `AWS_DEFAULT_REGION` | `ap-northeast-1`. 다른 값이면 종료 |
-| `TF_ROOT` | `foundation`, `cluster`, `platform` 중 선택 |
+| `TF_ROOT` | `foundation`, `cluster`, `platform`, `execution-check` 중 선택 |
 | `CODEBUILD_RESOLVED_SOURCE_VERSION` | CodeBuild가 제공한 소스 SHA. 현재 원격 `main` SHA와 같아야 함 |
 | `CODEBUILD_BUILD_ID` | CodeBuild가 제공한 프로젝트 이름과 실행 UUID |
 | `PLAN_KEY` | apply에만 필요. plan 로그의 UUID 또는 `UUID.tfplan` |
@@ -56,7 +56,7 @@ CodeBuild 프로젝트
 4. 같은 소스 SHA로 `papers-terraform-apply`를 시작한다. 같은 `TF_ROOT`와 앞에서 기록한 `PLAN_KEY`를 입력한다. 실행기는 `TF_ROOT/PLAN_KEY`에 있는 파일만 받으며 재계획하지 않는다.
 5. 성공 로그의 `apply_succeeded`, `plan_version`, 진단 로그의 S3 key·버전을 기록한다. plan 후 `main`이 바뀌었다면 예전 SHA 적용은 거부된다. 새 `main`으로 plan부터 다시 진행한다.
 
-이 단계들은 AWS 변경을 실제로 실행한다. 로컬에서 CodeBuild 환경 변수를 흉내 내어 `run.sh`를 호출하는 방식 대신, 필요한 IAM 역할과 고정 환경이 있는 CodeBuild에서 실행한다. `foundation`을 먼저 준비한 뒤 `cluster`, `platform`의 선행 리소스를 확인하며 순서대로 진행한다.
+이 단계들은 AWS 변경을 실제로 실행한다. 로컬에서 CodeBuild 환경 변수를 흉내 내어 `run.sh`를 호출하는 방식 대신, 필요한 IAM 역할과 고정 환경이 있는 CodeBuild에서 실행한다. 실행 경로를 먼저 [execution-check](../../terraform/execution-check/README.md)로 확인한다. 이후 `foundation`을 준비하고 `cluster`, `platform`의 선행 리소스를 확인한다.
 
 ## 저장 plan과 실패 처리
 

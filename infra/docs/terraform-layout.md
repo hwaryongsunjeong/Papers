@@ -7,6 +7,7 @@ Papers는 AWS 도쿄에서 CodeBuild로 Terraform을 실행한다. v8 배포 소
 | bootstrap-storage | `infra/terraform/bootstrap-storage/` | Terraform state·plan 버킷 |
 | bootstrap-cicd | `infra/terraform/bootstrap-cicd/` | CodeBuild 프로젝트·역할과 GitHub 연결 |
 | bootstrap-identity | `infra/terraform/bootstrap-identity/` | 초기 IAM 사용자 |
+| execution-check | `infra/terraform/execution-check/` | AWS 자원 생성 없이 CodeBuild plan·apply 확인 |
 | foundation | `infra/terraform/foundation/` | 네트워크·ECR·영구 IAM·Velero 백업 버킷·Step Functions |
 | data | `infra/terraform/data/` (목표) | RDS·업무 S3와 영구 데이터 백업 |
 | cluster | `infra/terraform/cluster/` | EKS·노드·관리형 애드온·Access Entry·Pod Identity 연결 |

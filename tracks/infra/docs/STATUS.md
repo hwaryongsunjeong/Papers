@@ -4,9 +4,9 @@
 
 ## 현재 상태
 
-- 이전 paperbird 환경과 기존 state 저장소는 삭제됐다. 아래 날짜별 실행 기록은 새 환경의 검증 결과가 아니다. 새 state·plan 버킷, 읽기 전용 사용자 네 명과 CodeBuild 기반은 Terraform으로 생성했다. GitHub 연결은 승인되어 AVAILABLE이며 실행 역할의 리소스 권한과 실제 배포는 남아 있다. IAM 권한·신뢰 정책을 statement 블록으로 정리했다. CodeBuild의 정책 분리 적용과 foundation 배포는 남아 있다.
+- 이전 paperbird 환경과 기존 state 저장소는 삭제됐다. 아래 날짜별 실행 기록은 새 환경의 검증 결과가 아니다. 새 state·plan 버킷, 읽기 전용 사용자 네 명과 CodeBuild 기반은 Terraform으로 생성했다. GitHub 연결은 승인되어 AVAILABLE이다. foundation에서 웹 ECR·OIDC·게시 역할을 제한 적용했고 CodeBuild 정책 분리와 실행 확인용 state 권한을 적용했다. CodeBuild의 AWS 리소스별 권한, 실제 실행 확인과 나머지 foundation 배포는 남아 있다.
 
-- [v8 인프라 아키텍처](architecture-v8.md)가 설계 기준이다. 목표 배포 소스는 `main`이다. GHA·CodeBuild·Argo CD·AWS OIDC의 기존 `develop` 참조는 전환 대상이다.
+- [v8 인프라 아키텍처](architecture-v8.md)가 설계 기준이다. 목표 배포 소스는 `main`이다. CodeBuild·Argo CD·AWS OIDC는 PR에서 main 기준으로 정리했으며, GHA 변경은 별도 PR에서 검토 중이다.
 - 저장소에는 foundation·cluster·platform Terraform, CodeBuild와 Step Functions 흐름, Velero 백업·복원 선언이 있다. v8의 서비스 배치·Qdrant·Prometheus 대상 PVC 정책·전체 AWS 복구는 검증 전이다.
 - 사설 NLB와 CloudFront VPC origin, Argo CD·Grafana의 공개 HTTPS와 비밀번호 로그인, Tempo를 목표 구성으로 확정했다. 빈 PVC는 최초 설치에서만 허용한다.
 - 기존 인프라 ADR은 삭제했다. 합의된 수명·소유권과 변경 경로는 [아키텍처](architecture-v8.md#적용-기반과-소유권)에 기록했다.

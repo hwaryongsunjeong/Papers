@@ -28,7 +28,7 @@ bootstrap-storage의 state·plan 버킷
 
 공통 정책은 모든 역할에 연결하며 state, 잠금, 진단 로그와 GitHub 접근 및 명시적 거부를 관리한다. 저장 plan 접근은 `plan`, `apply`, `destroy` 역할별 정책으로 분리한다.
 
-기본 정책은 `foundation`, `cluster`, `platform`의 state·잠금, 저장 plan, 비공개 진단 로그와 승인된 GitHub 연결에만 접근한다. state 객체·버전과 버킷 삭제는 거부한다. bootstrap state에는 접근하지 못한다. plan 역할은 조건부 쓰기로 새 plan을 저장하고 읽지 못한다. apply 역할은 plan의 현재·지정 버전을 읽고 쓰지 못한다. destroy 역할에는 plan 버킷 접근을 주지 않는다. 로그 보관 기간은 14일이다.
+기본 정책은 `foundation`, `cluster`, `platform`, `execution-check`의 state·잠금, 저장 plan, 비공개 진단 로그와 승인된 GitHub 연결에만 접근한다. state 객체·버전과 버킷 삭제는 거부한다. bootstrap state에는 접근하지 못한다. plan 역할은 조건부 쓰기로 새 plan을 저장하고 읽지 못한다. apply 역할은 plan의 현재·지정 버전을 읽고 쓰지 못한다. destroy 역할에는 plan 버킷 및 실행 확인용 state 접근을 주지 않는다. 로그 보관 기간은 14일이다.
 
 **기본값만 적용하면 CodeBuild 실행 기반만 생성되며 인프라 plan/apply의 성공은 보장되지 않는다.** `project_resource_policies`에 각 역할의 조회·생성·변경·삭제 권한을 별도로 검토해 전달해야 한다. 이 입력은 AWS IAM 정책 JSON이며 `plan`, `apply`, `destroy`별로 분리한다. 전체 관리자 정책이나 검토되지 않은 광범위 정책을 기본값으로 넣지 않는다. 정책을 입력한 경우에도 기본 정책의 명시적 거부는 유지된다.
 
@@ -74,4 +74,4 @@ terraform -chdir=infra/terraform/bootstrap-cicd apply /tmp/papers-bootstrap-cicd
 
 CodeBuild 프로젝트의 연결 인증 블록은 [AWS provider 문서](https://registry.terraform.io/providers/hashicorp/aws/6.74.0/docs/resources/codebuild_project)를 따른다. GitHub 연결은 [Terraform으로 생성한 뒤 콘솔에서 승인을 완료](https://registry.terraform.io/providers/hashicorp/aws/6.74.0/docs/resources/codeconnections_connection)해야 한다. 연결 사용 권한은 [AWS CodeConnections IAM 안내](https://docs.aws.amazon.com/dtconsole/latest/userguide/security-iam.html)를 참고한다.
 
-CodeBuild 프로젝트와 기본 실행 역할을 Terraform으로 생성했다. GitHub 승인, 리소스별 권한, VPC 네트워크, EKS 접근 연결과 실제 빌드 확인은 남아 있다.
+CodeBuild 프로젝트와 기본 실행 역할을 Terraform으로 생성했고 GitHub 연결은 승인되어 AVAILABLE이다. 리소스별 권한, VPC 네트워크, EKS 접근 연결과 실제 빌드 확인은 남아 있다.

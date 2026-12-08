@@ -16,6 +16,7 @@ Papers/
     │   ├── bootstrap-identity/ # 초기 IAM 사용자와 읽기 전용 정책
     │   ├── bootstrap-storage/  # Terraform state·plan S3 버킷
     │   ├── bootstrap-cicd/     # CodeBuild 실행 기반과 GitHub 연결
+    │   ├── execution-check/ # CodeBuild 저장 plan·apply 경로 확인
     │   ├── foundation/      # VPC, ECR, IAM, Velero 백업 버킷, Step Functions
     │   ├── data/            # RDS·업무 S3와 백업 경계 (목표)
     │   ├── cluster/         # EKS, 노드, 관리형 애드온, 접근 연결

@@ -23,7 +23,15 @@ validate_request() {
   [[ "$STATE_BUCKET" != "$PLAN_BUCKET" ]] || fail 'Plan and state buckets must differ'
   [[ "$CODEBUILD_BUILD_ID" =~ ^[a-zA-Z0-9_-]+:[0-9a-f-]{36}$ ]] || fail 'Invalid build ID'
   # 프로젝트 이름으로 작업을 정하고, apply에는 저장된 plan 파일명만 허용한다.
-  case "$TF_ROOT" in foundation|cluster|platform) ;; *) echo 'Invalid Terraform root' >&2; exit 1 ;; esac
+  case "$TF_ROOT" in foundation|cluster|platform|execution-check) ;; *) echo 'Invalid Terraform root' >&2; exit 1 ;; esac
+  # 실행 확인 root는 plan/apply만 사용하며 복구·삭제 경로와 섞지 않는다.
+  if [[ "$TF_ROOT" == execution-check ]]; then
+    [[ "${CODEBUILD_BUILD_ID%%:*}" != papers-terraform-destroy ]] || fail 'Execution check does not support destroy'
+    [[ "${IS_DESTROY:-false}" == false &&
+       "${BACKUP_ONLY:-false}" == false &&
+       "${CLEANUP_VOLUMES:-false}" == false &&
+       "${VERIFY_START:-false}" == false ]] || fail 'Execution check does not support recovery flags'
+  fi
   case "${CODEBUILD_BUILD_ID%%:*}" in
     papers-terraform-plan)
       action=plan
