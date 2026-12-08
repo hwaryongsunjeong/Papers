@@ -1,7 +1,5 @@
-import { z } from 'zod';
-import { catalogItemSchema } from '@/features/catalog/schemas/catalog';
-import { documentSchema } from '@/features/documents/schemas/document';
-import { memberSchema } from '@/features/auth/schemas/session';
+import { workspaceContextOptions } from '../api/context';
+
 import { useDocumentMutations } from '@/features/documents/hooks/useDocumentMutations';
 import {
   documentQuery,
@@ -12,10 +10,10 @@ import {
   useWorkspaceDrafts,
   type UncertainComment,
 } from '@/providers/DraftProvider';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession, refreshSession } from '@/features/auth/api/session';
-import { readAllPages } from '@/lib/api/pagination';
-import { readApi, clearPrivateQueries } from '@/lib/api/query-client';
+
+import { clearPrivateQueries } from '@/lib/api/query-client';
 import {
   useCallback,
   useEffect,
@@ -30,7 +28,6 @@ import {
   type Space,
   type ServerDocument,
   type CatalogItem,
-  type Member,
 } from '@/lib/api/client';
 export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
   const session = useSession();
@@ -51,10 +48,6 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
   const [spaceId, setSpaceId] = useState(
       initialSpaceId || restored?.spaceId || '',
     ),
-    [docs, setDocs] = useState<ServerDocument[]>([]),
-    [templates, setTemplates] = useState<CatalogItem[]>([]),
-    [blocks, setBlocks] = useState<CatalogItem[]>([]),
-    [members, setMembers] = useState<Member[]>([]),
     [doc, setDocState] = useState<ServerDocument | null>(restored?.doc ?? null);
   const setDoc = useCallback(
     (next: SetStateAction<ServerDocument | null>) => {
@@ -81,7 +74,6 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
     [inviteUrl, setInviteUrl] = useState(''),
     [catalogTab, setCatalogTab] = useState<'templates' | 'blocks'>('templates'),
     [preview, setPreview] = useState<CatalogItem | null>(null),
-    [nextCursor, setNextCursor] = useState<string | null>(null),
     [comments, setComments] = useState<
       { id: string; authorId: string; parentId: string | null; body: string }[]
     >([]),
@@ -133,6 +125,21 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
     dirtyRef.current = dirty || !!commentBody.trim();
   }, [dirty, commentBody]);
   const space = account?.spaces?.find((s) => s.id === spaceId);
+  const contextQuery = useQuery(
+    workspaceContextOptions(
+      queryClient,
+      account?.user?.id ?? '',
+      space,
+      pageCursor,
+    ),
+  );
+  const {
+    docs = [],
+    templates = [],
+    blocks = [],
+    members = [],
+    nextCursor = null,
+  } = contextQuery.isError ? {} : (contextQuery.data ?? {});
   const company =
     account?.companies?.find((c) => c.id === space?.companyId) ??
     account?.companies?.[0];
@@ -235,82 +242,24 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
       cursor?: string | null,
       fresh = true,
     ): Promise<void> {
-      const base = '/spaces/' + selected.id;
       const requestedCursor =
         cursor === undefined && selected.id === spaceId
           ? pageCursor
           : (cursor ?? undefined);
-      const read = <T>(
-        service: 'identity' | 'document',
-        path: string,
-        schema: z.ZodType<T>,
-      ) =>
-        readApi<T>(
+      const resources = await queryClient.fetchQuery(
+        workspaceContextOptions(
           queryClient,
           account!.user!.id,
-          service,
-          path,
-          fresh || path.includes('/documents?'),
-          schema,
-        );
-      const [catalog, reusable, people, documents] = await Promise.all([
-        readAllPages<CatalogItem>(base + '/templates?limit=100', (path) =>
-          read(
-            'document',
-            path,
-            z.object({
-              items: z.array(catalogItemSchema),
-              nextCursor: z.string().nullable(),
-            }),
-          ),
+          selected,
+          requestedCursor,
+          fresh,
         ),
-        readAllPages<CatalogItem>(base + '/blocks?limit=100', (path) =>
-          read(
-            'document',
-            path,
-            z.object({
-              items: z.array(catalogItemSchema),
-              nextCursor: z.string().nullable(),
-            }),
-          ),
-        ),
-        readAllPages<Member>(
-          `/companies/${selected.companyId}/members?limit=100&spaceId=${selected.id}`,
-          (path) =>
-            read(
-              'identity',
-              path,
-              z.object({
-                items: z.array(memberSchema),
-                nextCursor: z.string().nullable(),
-              }),
-            ),
-        ),
-        selected.role === 'admin'
-          ? Promise.resolve({ items: [] as ServerDocument[], nextCursor: null })
-          : read<{ items: ServerDocument[]; nextCursor: string | null }>(
-              'document',
-              base +
-                '/documents?limit=30' +
-                (requestedCursor
-                  ? '&cursor=' + encodeURIComponent(requestedCursor)
-                  : ''),
-              z.object({
-                items: z.array(documentSchema),
-                nextCursor: z.string().nullable(),
-              }),
-            ),
-      ]);
-      if (requestedCursor && !documents.items.length) {
+      );
+      if (requestedCursor && !resources.docs.length) {
         await loadSpace(selected, null, fresh);
         return;
       }
       setPageCursor(requestedCursor);
-      setTemplates(catalog.items);
-      setBlocks(reusable.items);
-      setMembers(people.items);
-      setDocs(documents.items);
-      setNextCursor(documents.nextCursor);
     },
     [queryClient, account, spaceId, pageCursor],
   );
@@ -457,7 +406,7 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
     members,
     doc,
     setDoc,
-    error: error || session.error?.message || '',
+    error: error || contextQuery.error?.message || session.error?.message || '',
     setError,
     busy,
     notice,

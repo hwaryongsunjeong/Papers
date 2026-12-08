@@ -40,7 +40,6 @@ function ConnectedWorkspaceSession() {
     inviteToken,
     space,
     company,
-    csrf,
     refreshAccount,
     run,
     canLeave,

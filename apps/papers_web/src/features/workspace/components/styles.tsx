@@ -9,6 +9,7 @@ export function Surface({ className, ...props }: ComponentProps<'div'>) {
       {...props}
       data-workspace
       className={cn(
+        "max-[761px]:[:where(&:is([data-view='\ud1b5\ud569_\uac80\uc0c9'],_[data-view='\uc54c\ub9bc']))]:pt-6 max-[761px]:[:where(&:is([data-view='\ud1b5\ud569_\uac80\uc0c9'],_[data-view='\uc54c\ub9bc']))]:pr-4 max-[761px]:[:where(&:is([data-view='\ud1b5\ud569_\uac80\uc0c9'],_[data-view='\uc54c\ub9bc']))]:pb-6 max-[761px]:[:where(&:is([data-view='\ud1b5\ud569_\uac80\uc0c9'],_[data-view='\uc54c\ub9bc']))]:pl-4 max-[1101px]:[:where(&)]:pt-2 max-[1101px]:[:where(&)]:pr-2 max-[1101px]:[:where(&)]:pb-2 max-[1101px]:[:where(&)]:pl-2 print:[:where(&)]:block print:[:where(&)]:bg-white print:[:where(&)]:pt-0 print:[:where(&)]:pr-0 print:[:where(&)]:pb-0 print:[:where(&)]:pl-0",
         "[&:is([data-view='통합_검색'],_[data-view='알림'])]:pt-6 [&:is([data-view='통합_검색'],_[data-view='알림'])]:pr-9 [&:is([data-view='통합_검색'],_[data-view='알림'])]:pb-10 [&:is([data-view='통합_검색'],_[data-view='알림'])]:pl-9 [&:is([data-view='통합_검색'],_[data-view='알림'])_>_h1]:hidden [&:is([data-view='통합_검색'],_[data-view='알림'])_button:focus-visible]:[outline:2px_solid_#18181b] [&:is([data-view='통합_검색'],_[data-view='알림'])_button:focus-visible]:[outline-offset:2px] [&:is([data-view='통합_검색'],_[data-view='알림'])_a:focus-visible]:[outline:2px_solid_#18181b] [&:is([data-view='통합_검색'],_[data-view='알림'])_a:focus-visible]:[outline-offset:2px]",
         assistantSurfaceClassName,
         managementSurfaceClassName,
