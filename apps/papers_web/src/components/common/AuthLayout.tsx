@@ -32,8 +32,8 @@ export function Right({ className, ...props }: ComponentProps<'section'>) {
 }
 export function Brand() {
   return (
-    <strong style={{ fontFamily: 'var(--pb-font-serif)' }}>
-      <Image {...logoMark} alt="" style={{ height: 28, width: 'auto' }} />
+    <strong className="font-[family-name:var(--pb-font-serif)]">
+      <Image {...logoMark} alt="" className="h-7 w-auto" />
       Papers
     </strong>
   );
