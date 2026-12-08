@@ -3,19 +3,28 @@ import { z } from 'zod';
 import { useStored } from '@/features/workspace/hooks/useStored';
 import { toast } from '@/store/toast-store';
 import { departmentDocuments } from '../__fixtures__/board';
-import { departmentDocumentSchema, type DepartmentDocument, type Stage } from '../schemas/board';
+import {
+  departmentDocumentSchema,
+  type DepartmentDocument,
+  type Stage,
+} from '../schemas/board';
 import { usePreviewIdentity } from './usePreviewIdentity';
 import { canEditDocument, canTransition } from '../utils/board';
 const listSchema = z.array(departmentDocumentSchema);
 // Screen-only repository. Backend integration replaces this boundary, not presentation components.
 export function useDepartmentDocuments() {
   const { identity } = usePreviewIdentity();
-  const [stored, save] = useStored<unknown>('v8-department-documents', departmentDocuments);
+  const [stored, save] = useStored<unknown>(
+    'v8-department-documents',
+    departmentDocuments,
+  );
   const parsed = listSchema.safeParse(stored);
   const documents = parsed.success ? parsed.data : departmentDocuments;
-  const persist = (update: (current: DepartmentDocument[]) => DepartmentDocument[]) => {
+  const persist = (
+    update: (current: DepartmentDocument[]) => DepartmentDocument[],
+  ) => {
     let applied = false;
-    const saved = save(current => {
+    const saved = save((current: unknown) => {
       const result = listSchema.safeParse(current);
       const docs = result.success ? result.data : departmentDocuments;
       const next = update(docs);
@@ -26,24 +35,58 @@ export function useDepartmentDocuments() {
     return saved && applied;
   };
   return {
-    documents, identity,
+    documents,
+    identity,
     create(title: string, body: string) {
       if (identity.role === 'CEO' || !identity.department) return null;
       const id = `v8-${crypto.randomUUID()}`;
-      const doc: DepartmentDocument = { id, department: identity.department, kind: 'general', status: '작성중', title, body, author: identity.role === 'LEAD' ? '김민서' : '이서준', updatedAt: new Date().toISOString(), reason: '' };
-      return persist(current => [...current, doc]) ? id : null;
+      const doc: DepartmentDocument = {
+        id,
+        department: identity.department,
+        kind: 'general',
+        status: '작성중',
+        title,
+        body,
+        author: identity.role === 'LEAD' ? '김민서' : '이서준',
+        updatedAt: new Date().toISOString(),
+        reason: '',
+      };
+      return persist((current) => [...current, doc]) ? id : null;
     },
-    edit(id: string, patch: Pick<DepartmentDocument, 'title' | 'body' | 'sections'>) {
-      return persist(current => {
-        const doc = current.find(d => d.id === id);
-        return doc && canEditDocument(identity, doc) ? current.map(d => d.id === id ? { ...d, ...patch, updatedAt: new Date().toISOString() } : d) : current;
+    edit(
+      id: string,
+      patch: Pick<DepartmentDocument, 'title' | 'body' | 'sections'>,
+    ) {
+      return persist((current) => {
+        const doc = current.find((d) => d.id === id);
+        return doc && canEditDocument(identity, doc)
+          ? current.map((d) =>
+              d.id === id
+                ? { ...d, ...patch, updatedAt: new Date().toISOString() }
+                : d,
+            )
+          : current;
       });
     },
     transition(id: string, target: Stage, reason = '') {
-      return persist(current => {
-        const doc = current.find(d => d.id === id);
-        if (!doc || !canTransition(identity, doc, target) || (target === '작성중' && !reason.trim())) return current;
-        return current.map(d => d.id === id ? { ...d, status: target, reason: target === '작성중' ? reason.trim() : '', updatedAt: new Date().toISOString() } : d);
+      return persist((current) => {
+        const doc = current.find((d) => d.id === id);
+        if (
+          !doc ||
+          !canTransition(identity, doc, target) ||
+          (target === '작성중' && !reason.trim())
+        )
+          return current;
+        return current.map((d) =>
+          d.id === id
+            ? {
+                ...d,
+                status: target,
+                reason: target === '작성중' ? reason.trim() : '',
+                updatedAt: new Date().toISOString(),
+              }
+            : d,
+        );
       });
     },
   };
