@@ -41,8 +41,8 @@ CloudFront는 VPC origin으로 사설 NLB에 연결한다. NLB에 보안 그룹�
 ### 적용 기반과 소유권
 
 - v8의 배포 소스는 `main`으로 통일한다 `[확정]`. GitHub Actions 웹 이미지 게시(`papers_web.yaml`), CodeBuild 소스·SHA 확인, Argo CD root·자식 Application, GitHub OIDC 신뢰 조건을 모두 `main` 기준으로 운영한다.
-- Terraform 실행기로 **AWS CodeBuild**를 채택한다 `[확정]`. 채택 근거는 ① `vpc_config`를 통한 **Private EKS API 직접 접속**(별도 Self-hosted Runner 불필요)과 ② 클러스터 종료·복구 **Step Functions와의 AWS 네이티브 연동**이다. 실행 기반(`bootstrap-storage`, `bootstrap-identity`, `bootstrap-cicd`)은 별도 bootstrap Terraform root와 S3 원격 state로 유지한다. state와 plan 버킷, `plan`·`apply`·`destroy` 프로젝트·역할·buildspec을 각각 분리하며 일반 변경은 검토한 저장 plan을 같은 소스 SHA에서 수동 적용한다. 비민감 root 간 출력 전달은 **SSM Parameter Store**(`/papers/prod/<root>/<key>`)를 사용한다. [ADR-20261208](adr/ADR-20261208-codebuild-and-eks-api-access.md)
-- `foundation`은 영구 네트워크·IAM·ECR·Velero 백업 버킷·Step Functions를 관리한다. `cluster`는 EKS와 관리형 애드온·Access Entry·Pod Identity 연결을, `platform`은 LBC·Argo CD·Velero Helm 릴리스와 root Application의 생성·제거를 관리한다. root 선언의 후속 동기화 및 나머지 Kubernetes 선언은 Argo CD가 맡는다. LBC가 생성하는 NLB와 TargetGroup은 Terraform의 직접 관리 대상으로 중복 등록하지 않는다.
+- IaC 실행 및 종료·복구 오케스트레이션은 **GitHub Actions(`workflow_dispatch`) + AWS CodeBuild 기반 GHA 러너(Private VPC) + GitHub OIDC**로 통일한다 `[확정]`. `bootstrap-*`와 `foundation`은 GitHub 기본 러너(`ubuntu-latest`)에서, Private EKS API 접속이 필요한 `cluster`·`platform` 및 종료·복구 작업은 Private VPC에 연결된 CodeBuild 기반 GHA 러너(일회성, 유휴 비용 0)에서 실행한다. CodeBuild 러너 서비스 역할에는 ENI·로그 권한만 두고, 실제 AWS 권한은 GitHub OIDC(`sts:AssumeRoleWithWebIdentity`)로 `plan`·`apply`·`destroy`·`bootstrap` 역할에 최소 권한으로 분리한다. 모든 root의 state와 plan은 S3 버킷에 보관하며, 비민감 root 간 출력 전달은 **SSM Parameter Store**를 사용한다. [ADR-20261208](adr/ADR-20261208-codebuild-and-eks-api-access.md)
+- `foundation`은 영구 네트워크·IAM·ECR·Velero 백업 버킷을 관리한다(기존 구 Step Functions는 GHA + CodeBuild 러너로 대체). `cluster`는 EKS와 관리형 애드온·Access Entry·Pod Identity 연결을, `platform`은 LBC·Argo CD·Velero Helm 릴리스와 root Application의 생성·제거를 관리한다. root 선언의 후속 동기화 및 나머지 Kubernetes 선언은 Argo CD가 맡는다. LBC가 생성하는 NLB와 TargetGroup은 Terraform의 직접 관리 대상으로 중복 등록하지 않는다.
 - 현재 코드 기준은 EKS 1.36과 도쿄 1c의 `t4g.xlarge` ARM64 온디맨드 노드 1대, CPU 크레딧 Standard, gp3 40 GiB다. AWS 접근은 Pod Identity를 우선한다. EKS API 엔드포인트는 **VPC 내부(노드·Pod·CodeBuild)의 Private EKS API 직접 접속(`endpoint_private_access = true`)**과 **운영자 `kubectl`용 IP 제한 Public 접속(`endpoint_public_access = true`, `public_access_cidrs`에 승인 IP `/32`만 허용, `0.0.0.0/0` 금지)**을 병행한다 `[확정]`. 관리자와 개발자 역할을 분리하며 개발자는 원칙적으로 읽기·로그를 조회한다. Terraform plan 실행기의 승인된 Helm 메타데이터 조회 권한은 별도다. [ADR-20261208](adr/ADR-20261208-codebuild-and-eks-api-access.md)
 - 비밀값 원본은 클러스터 밖의 SSM Parameter Store SecureString에 두고 ESO가 필요한 Secret을 재생성한다. EKS 제어 평면 로그의 기존 CloudWatch 28일 설정은 앱 로그·메트릭·트레이스의 보존 결정과 구분한다.
 
@@ -73,15 +73,15 @@ Argo CD와 Grafana는 CloudFront를 통해 HTTPS로 공개하고 각 제품의 �
 
 | 수명 | 관리 범위 |
 |---|---|
-| Bootstrap | Terraform 실행용 CodeBuild와 S3 state·plan. 클러스터 수명과 분리한다. |
-| Foundation·Data | VPC·DNS·ECR·IAM 기반, RDS, 업무·백업 S3, SNS/SQS/DLQ, EKS 밖에서 동작할 복구 워크플로. 지속적으로 과금되는 항목은 별도 계량한다. |
+| Bootstrap | S3 state·plan 버킷, 운영자 IAM, CodeBuild 기반 GHA 러너와 GitHub OIDC 역할. 클러스터 수명과 분리한다. |
+| Foundation·Data | VPC·DNS·ECR·IAM 기반, RDS, 업무·백업 S3, SNS/SQS/DLQ. 지속적으로 과금되는 항목은 별도 계량한다. |
 | Cluster·Platform | EKS, 노드와 관리형 애드온, Pod Identity 연결, GitOps 부트스트랩. Terraform으로 관리하는 Helm 기반 bootstrap 예외는 기존 복구 설계에 따른다. |
 | GitOps | Kubernetes 워크로드, ingress와 서비스 설정. Argo CD가 선언을 복구하고 Velero는 지정된 볼륨 데이터 복구를 담당한다. |
 
 1. 서비스가 필요한 시간에는 CPU 워크로드를 유지하고 실험용 GPU는 대기 작업이 없을 때 제거한다. EKS를 유지한 채 노드를 줄이면 제어 평면과 남겨 둔 네트워크·데이터 비용은 계속 발생한다.
 2. 서비스 중단이 허용되는 개발 환경에서는 **검증 후** EKS 전체 종료·재기동을 시도한다. 먼저 쓰기와 작업 소비를 정리하고, 지정 PVC의 백업 성공과 스냅샷 복구 가능성을 확인한다. 컨트롤러가 살아 있는 동안 클러스터가 만든 NLB와 관련 자원을 정리한 후 승인 범위의 cluster·platform state만 내린다.
 3. 재기동은 같은 소스 revision의 IaC로 cluster → platform을 복원하고 Argo CD로 선언을 동기화한다. 최초 기동과 백업 복원은 클러스터 밖의 기록으로 구분한다. 빈 PVC는 최초 설치에서만 허용한다. 복구 재기동에서 백업이 없거나 만료됐거나 조회에 실패하면 중단한다. Qdrant 워크로드를 열기 전에 PVC 복원을 확인하고, 인덱스 복원 지점 이후의 변경을 Document 원본으로부터 재처리해 검색과 권한을 확인한다. 이미 소비된 이벤트의 복구까지 SQS에 맡기지 않는다.
-4. 기존 Step Functions·CodeBuild 흐름에서 단계별 중단·재시도와 동시 실행 방지를 검증한다. 첫 검증은 수동 종료·복구로 진행한다. 정기 종료는 서비스 중단 허용 시간과 백업·복구 목표를 합의하고 실측한 뒤 결정한다. 7일보다 오래 종료해야 할 때는 종료 전에 복구 지점 보관을 검토한다.
+4. 클러스터 계획 종료·복구 오케스트레이션은 별도 Step Functions 대신 **GitHub Actions(`workflow_dispatch` + `concurrency` 동시 실행 방지) + Private VPC CodeBuild GHA 러너 + OIDC**로 구현하고 단계별 중단·재시도를 검증한다 `[확정]`. 첫 검증은 수동 종료·복구로 진행한다. 정기 종료는 서비스 중단 허용 시간과 백업·복구 목표를 합의하고 실측한 뒤 결정한다. 7일보다 오래 종료해야 할 때는 종료 전에 복구 지점 보관을 검토한다. [ADR-20261208](adr/ADR-20261208-codebuild-and-eks-api-access.md)
 
 RDS와 S3 원본은 EKS 종료 대상에서 분리한다. Velero는 복구가 필요한 PVC만 백업한다. 첫 대상은 Qdrant와 Prometheus다. 계획된 EKS 종료 뒤에도 종료 전 메트릭을 조회할 수 있어야 한다. Prometheus 단일 인스턴스와 gp3 PVC를 초기 검증안으로 사용한다. 새 PVC는 원본에서 재구축할 수 있는지와 허용 복구 시간을 기준으로 서비스 담당과 인프라가 검토하며 백업 목록에 명시한다. PVC·PV와 CSI 스냅샷의 연관 관계 및 필수 목록 전체의 백업 성공을 종료 전에 확인한다. 평상시 자동 백업은 사용하지 않는다. 계획 종료 시 Velero 백업을 생성해 7일 보관한다. 예기치 않은 장애에서는 마지막으로 성공한 백업 이후의 Prometheus 데이터가 유실될 수 있으며 Qdrant는 Document 원본으로 재색인하는 경로를 검증한다. EBS 스냅샷과 S3의 Velero 메타데이터 수명은 따로 관리한다. [Velero 리소스 필터](https://velero.io/docs/main/resource-filtering/) Qdrant의 앱 일관성과 스냅샷 이후의 색인 재처리, Prometheus 과거 메트릭 조회를 복구 시험으로 검증한다. Loki 로그와 Tempo 트레이스는 S3를 영속 저장소로 사용해 클러스터 종료 후에도 보존한다. 종료 전 수집 중인 데이터와 로컬 WAL의 S3 반영·복구 방법을 검증한다. 월 비용 비교에는 EKS 제어 평면, CPU·GPU 실행 시간, NLB·NAT, EBS·스냅샷, RDS, S3, 네트워크 및 외부 API를 포함한다. 기존 4주 AWS 기본 예산은 500달러이며 추가 예산은 협의한다. 임베딩 약 30달러는 기존 별도 산정값이다. 현재의 실제 GPU 단가와 문서 생성 OpenAI API 비용은 다시 산정한다. [Amazon EKS 요금](https://aws.amazon.com/eks/pricing/) · [AWS EBS 스냅샷](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html)
 

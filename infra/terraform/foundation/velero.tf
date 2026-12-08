@@ -68,8 +68,8 @@ data "aws_iam_policy_document" "velero_s3" {
 }
 
 resource "aws_iam_role_policy" "velero_s3" {
-  name = "velero-backup-storage"
-  role = aws_iam_role.velero.id
+  name   = "velero-backup-storage"
+  role   = aws_iam_role.velero.id
   policy = data.aws_iam_policy_document.velero_s3.json
 }
 
@@ -127,8 +127,8 @@ data "aws_iam_policy_document" "velero_restore_check" {
 }
 
 resource "aws_iam_role_policy" "velero_restore_check" {
-  name = "velero-backup-read"
-  role = aws_iam_role.velero_restore_check.id
+  name   = "velero-backup-read"
+  role   = aws_iam_role.velero_restore_check.id
   policy = data.aws_iam_policy_document.velero_restore_check.json
 }
 

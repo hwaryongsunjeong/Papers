@@ -1,0 +1,235 @@
+name: Terraform
+
+on:
+  workflow_dispatch:
+    inputs:
+      tf_root:
+        description: "대상 Terraform 영역"
+        required: true
+        type: choice
+        options:
+          - bootstrap
+          - foundation
+          - cluster
+          - platform
+      action:
+        description: "실행 작업 (plan → 저장 plan 확인 → apply / destroy)"
+        required: true
+        type: choice
+        default: plan
+        options:
+          - plan
+          - apply
+          - destroy
+      plan_key:
+        description: "apply 시 적용할 저장 plan ID (plan 로그의 PLAN_KEY, 예: 123456-1.tfplan)"
+        required: false
+        type: string
+        default: ""
+      confirm_destroy:
+        description: "destroy 시 실수 방지용 확인 입력 (destroy 를 그대로 입력)"
+        required: false
+        type: string
+        default: ""
+      eks_public_access_cidrs:
+        description: "cluster 전용: 운영자 kubectl 허용 CIDR JSON 배열 (예: [\"211.111.233.40/32\"])"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: terraform-${{ inputs.tf_root }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-northeast-1
+  EXPECTED_ACCOUNT_ID: "973042980684"
+  STATE_BUCKET: papers-tfstate-973042980684-prod
+  PLAN_BUCKET: papers-tfplan-973042980684-prod
+  TERRAFORM_VERSION: "1.17.3"
+  EXECUTION_DIR: /tmp/papers-terraform-execution
+
+jobs:
+  terraform:
+    name: Terraform (${{ inputs.tf_root }} / ${{ inputs.action }})
+    if: github.ref == 'refs/heads/main'
+    # cluster·platform은 Private EKS API 접속을 위해 Private VPC CodeBuild 러너에서 실행하고,
+    # bootstrap·foundation은 공용 러너에서 독립 실행한다.
+    runs-on: >-
+      ${{ (inputs.tf_root == 'cluster' || inputs.tf_root == 'platform')
+        && format('codebuild-papers-gha-runner-{0}-{1}', github.run_id, github.run_attempt)
+        || 'ubuntu-latest' }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Select OIDC role and target roots
+        id: target
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="${{ inputs.tf_root }}"
+          action="${{ inputs.action }}"
+          if [[ "$target" == "bootstrap" ]]; then
+            role_name="papers-gha-bootstrap"
+            if [[ "$action" == "destroy" ]]; then
+              roots="bootstrap-cicd bootstrap-identity bootstrap-storage"
+            else
+              roots="bootstrap-storage bootstrap-identity bootstrap-cicd"
+            fi
+          else
+            role_name="papers-gha-tf-${action}"
+            roots="$target"
+          fi
+          echo "role_arn=arn:aws:iam::${EXPECTED_ACCOUNT_ID}:role/${role_name}" >> "$GITHUB_OUTPUT"
+          echo "roots=${roots}" >> "$GITHUB_OUTPUT"
+
+      - name: Assume GitHub OIDC role
+        uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-assume: ${{ steps.target.outputs.role_arn }}
+          aws-region: ap-northeast-1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      - name: Prepare fixed execution path
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          rm -rf "${EXECUTION_DIR}"
+          mkdir -p "${EXECUTION_DIR}/source"
+          tar -C "$GITHUB_WORKSPACE" --exclude='./.git' -cf - . | tar -C "${EXECUTION_DIR}/source" -xf -
+
+      - name: Plan and save tfplan to S3
+        if: inputs.action == 'plan'
+        shell: bash
+        env:
+          TF_IN_AUTOMATION: "1"
+          TF_INPUT: "0"
+          TF_VAR_expected_account_id: "973042980684"
+          TF_VAR_state_bucket_name: papers-tfstate-973042980684-prod
+          TF_VAR_plan_bucket_name: papers-tfplan-973042980684-prod
+          EKS_PUBLIC_ACCESS_CIDRS: ${{ inputs.eks_public_access_cidrs }}
+          TARGET_ROOTS: ${{ steps.target.outputs.roots }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -n "$EKS_PUBLIC_ACCESS_CIDRS" ]]; then
+            export TF_VAR_eks_public_access_cidrs="$EKS_PUBLIC_ACCESS_CIDRS"
+          fi
+          plan_file="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tfplan"
+          for root in $TARGET_ROOTS; do
+            echo "=== [PLAN] ${root} ==="
+            tf_dir="${EXECUTION_DIR}/source/infra/terraform/${root}"
+            export TF_DATA_DIR="${EXECUTION_DIR}/data-${root}"
+            terraform -chdir="$tf_dir" init -no-color -lockfile=readonly \
+              -backend-config="bucket=${STATE_BUCKET}" \
+              -backend-config="allowed_account_ids=[\"${EXPECTED_ACCOUNT_ID}\"]"
+            terraform -chdir="$tf_dir" plan -no-color -out="${EXECUTION_DIR}/${root}.tfplan"
+            terraform -chdir="$tf_dir" show -no-color "${EXECUTION_DIR}/${root}.tfplan"
+            plan_sha=$(sha256sum "${EXECUTION_DIR}/${root}.tfplan" | cut -d ' ' -f 1)
+            plan_key="${root}/${plan_file}"
+            metadata="sha256=${plan_sha},commit=${GITHUB_SHA},root=${root},account=${EXPECTED_ACCOUNT_ID},terraform=${TERRAFORM_VERSION}"
+            version=$(aws s3api put-object \
+              --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" \
+              --bucket "$PLAN_BUCKET" \
+              --key "$plan_key" \
+              --if-none-match '*' \
+              --body "${EXECUTION_DIR}/${root}.tfplan" \
+              --server-side-encryption AES256 \
+              --metadata "$metadata" \
+              --query VersionId --output text)
+            printf 'commit=%s root=%s PLAN_KEY=%s plan_version=%s plan_sha256=%s\n' \
+              "$GITHUB_SHA" "$root" "$plan_file" "$version" "$plan_sha"
+          done
+
+      - name: Verify saved plan and apply
+        if: inputs.action == 'apply'
+        shell: bash
+        env:
+          TF_IN_AUTOMATION: "1"
+          TF_INPUT: "0"
+          PLAN_KEY_INPUT: ${{ inputs.plan_key }}
+          TARGET_ROOTS: ${{ steps.target.outputs.roots }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ -n "$PLAN_KEY_INPUT" ]] || { echo "plan_key is required for apply" >&2; exit 1; }
+          plan_file="${PLAN_KEY_INPUT%.tfplan}.tfplan"
+          for root in $TARGET_ROOTS; do
+            echo "=== [APPLY] ${root} ==="
+            tf_dir="${EXECUTION_DIR}/source/infra/terraform/${root}"
+            export TF_DATA_DIR="${EXECUTION_DIR}/data-${root}"
+            terraform -chdir="$tf_dir" init -no-color -lockfile=readonly \
+              -backend-config="bucket=${STATE_BUCKET}" \
+              -backend-config="allowed_account_ids=[\"${EXPECTED_ACCOUNT_ID}\"]"
+            aws s3api get-object \
+              --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" \
+              --bucket "$PLAN_BUCKET" \
+              --key "${root}/${plan_file}" \
+              "${EXECUTION_DIR}/${root}.tfplan" >"${EXECUTION_DIR}/${root}-download.json"
+            ROOT_NAME="$root" python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = os.environ["ROOT_NAME"]
+          meta = json.loads(Path(f"/tmp/papers-terraform-execution/{root}-download.json").read_text()).get("Metadata", {})
+          plan_bytes = Path(f"/tmp/papers-terraform-execution/{root}.tfplan").read_bytes()
+          expected = {
+              "commit": os.environ["GITHUB_SHA"],
+              "root": root,
+              "account": os.environ["EXPECTED_ACCOUNT_ID"],
+              "terraform": os.environ["TERRAFORM_VERSION"],
+          }
+          for k, v in expected.items():
+              if meta.get(k) != v:
+                  raise SystemExit(f"Saved plan metadata mismatch on {root}.{k}: {meta.get(k)} != {v}")
+          actual_sha = hashlib.sha256(plan_bytes).hexdigest()
+          if meta.get("sha256") != actual_sha:
+              raise SystemExit(f"Saved plan SHA256 mismatch on {root}")
+          print(f"Saved plan verified ({root}): {actual_sha}")
+          PY
+            terraform -chdir="$tf_dir" apply -no-color "${EXECUTION_DIR}/${root}.tfplan"
+          done
+
+      - name: Destroy target root
+        if: inputs.action == 'destroy'
+        shell: bash
+        env:
+          TF_IN_AUTOMATION: "1"
+          TF_INPUT: "0"
+          TF_VAR_expected_account_id: "973042980684"
+          TF_VAR_state_bucket_name: papers-tfstate-973042980684-prod
+          TF_VAR_plan_bucket_name: papers-tfplan-973042980684-prod
+          CONFIRM_DESTROY: ${{ inputs.confirm_destroy }}
+          EKS_PUBLIC_ACCESS_CIDRS: ${{ inputs.eks_public_access_cidrs }}
+          TARGET_ROOTS: ${{ steps.target.outputs.roots }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$CONFIRM_DESTROY" == "destroy" ]] || {
+            echo "confirm_destroy must be 'destroy'" >&2
+            exit 1
+          }
+          if [[ -n "$EKS_PUBLIC_ACCESS_CIDRS" ]]; then
+            export TF_VAR_eks_public_access_cidrs="$EKS_PUBLIC_ACCESS_CIDRS"
+          fi
+          for root in $TARGET_ROOTS; do
+            echo "=== [DESTROY] ${root} ==="
+            tf_dir="${EXECUTION_DIR}/source/infra/terraform/${root}"
+            export TF_DATA_DIR="${EXECUTION_DIR}/data-${root}"
+            terraform -chdir="$tf_dir" init -no-color -lockfile=readonly \
+              -backend-config="bucket=${STATE_BUCKET}" \
+              -backend-config="allowed_account_ids=[\"${EXPECTED_ACCOUNT_ID}\"]"
+            terraform -chdir="$tf_dir" plan -destroy -no-color -out="${EXECUTION_DIR}/${root}-destroy.tfplan"
+            terraform -chdir="$tf_dir" show -no-color "${EXECUTION_DIR}/${root}-destroy.tfplan"
+            terraform -chdir="$tf_dir" apply -no-color "${EXECUTION_DIR}/${root}-destroy.tfplan"
+          done

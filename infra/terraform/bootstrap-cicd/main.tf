@@ -1,33 +1,6 @@
 locals {
-  projects         = toset(["plan", "apply", "destroy"])
-  terraform_roots  = ["foundation", "cluster", "platform"]
   state_bucket_arn = "arn:aws:s3:::${var.state_bucket_name}"
   plan_bucket_arn  = "arn:aws:s3:::${var.plan_bucket_name}"
-  state_objects    = [for root in local.terraform_roots : "${local.state_bucket_arn}/${root}/terraform.tfstate"]
-  state_locks      = [for root in local.terraform_roots : "${local.state_bucket_arn}/${root}/terraform.tfstate.tflock"]
-  plan_objects     = [for root in local.terraform_roots : "${local.plan_bucket_arn}/${root}/*.tfplan"]
-
-  project_environment_variables = {
-    plan = {
-      EXPECTED_ACCOUNT_ID = var.expected_account_id
-      STATE_BUCKET        = var.state_bucket_name
-      PLAN_BUCKET         = var.plan_bucket_name
-      TF_ROOT             = "example"
-    }
-    apply = {
-      EXPECTED_ACCOUNT_ID = var.expected_account_id
-      STATE_BUCKET        = var.state_bucket_name
-      PLAN_BUCKET         = var.plan_bucket_name
-      TF_ROOT             = "example"
-      PLAN_KEY            = ""
-    }
-    destroy = {
-      EXPECTED_ACCOUNT_ID = var.expected_account_id
-      STATE_BUCKET        = var.state_bucket_name
-      TF_ROOT             = "example"
-      IS_DESTROY          = "false"
-    }
-  }
 }
 
 # GitHub 앱 설치·저장소 승인은 생성 후 담당자가 콘솔에서 완료한다.
@@ -36,210 +9,122 @@ resource "aws_codeconnections_connection" "github" {
   provider_type = "GitHub"
 }
 
-resource "aws_cloudwatch_log_group" "terraform" {
-  for_each          = local.projects
-  name              = "/papers/codebuild/terraform-${each.key}"
+resource "aws_cloudwatch_log_group" "gha_runner" {
+  name              = "/papers/codebuild/gha-runner"
   retention_in_days = 14
 }
 
-data "aws_iam_policy_document" "codebuild_trust" {
-  for_each = local.projects
-
+# CodeBuild 기반 GHA 러너의 기본 서비스 역할이다.
+# 네트워크 격리(VPC ENI)와 로그·GitHub 연결 권한만 가지며, 인프라 변경 권한과 state/plan 접근 권한은 없다.
+data "aws_iam_policy_document" "gha_runner_trust" {
   statement {
     actions = ["sts:AssumeRole"]
+
     principals {
       type        = "Service"
       identifiers = ["codebuild.amazonaws.com"]
     }
+
     condition {
       test     = "StringEquals"
       variable = "aws:SourceAccount"
       values   = [var.expected_account_id]
     }
+
     condition {
       test     = "ArnEquals"
       variable = "aws:SourceArn"
-      values   = ["arn:aws:codebuild:ap-northeast-1:${var.expected_account_id}:project/papers-terraform-${each.key}"]
+      values   = ["arn:aws:codebuild:ap-northeast-1:${var.expected_account_id}:project/papers-gha-runner"]
     }
   }
 }
 
-resource "aws_iam_role" "terraform" {
-  for_each           = local.projects
-  name               = "papers-terraform-${each.key}"
-  assume_role_policy = data.aws_iam_policy_document.codebuild_trust[each.key].json
+resource "aws_iam_role" "gha_runner" {
+  name               = "papers-codebuild-gha-runner"
+  assume_role_policy = data.aws_iam_policy_document.gha_runner_trust.json
 }
 
-# 모든 프로젝트가 사용하는 실행 권한과 공통 보호 규칙이다.
-data "aws_iam_policy_document" "execution_common" {
-  for_each = local.projects
-
+data "aws_iam_policy_document" "gha_runner_base" {
   statement {
-    sid       = "WriteBuildLogs"
+    sid       = "WriteRunnerLogs"
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-    resources = ["${aws_cloudwatch_log_group.terraform[each.key].arn}:*"]
+    resources = ["${aws_cloudwatch_log_group.gha_runner.arn}:*"]
   }
 
   statement {
-    sid       = "DownloadApprovedRepository"
-    actions   = ["codeconnections:GetConnection", "codeconnections:GetConnectionToken", "codeconnections:UseConnection"]
+    sid = "UseApprovedGitHubConnection"
+    actions = [
+      "codeconnections:GetConnection",
+      "codeconnections:GetConnectionToken",
+      "codeconnections:UseConnection",
+    ]
     resources = [aws_codeconnections_connection.github.arn]
   }
-
-  statement {
-    sid       = "ListStatePrefixes"
-    actions   = ["s3:ListBucket"]
-    resources = [local.state_bucket_arn]
-    condition {
-      test     = "StringLike"
-      variable = "s3:prefix"
-      values   = concat(["env:/"], [for root in local.terraform_roots : "${root}/*"])
-    }
-  }
-
-  statement {
-    sid       = "ReadBucketMetadata"
-    actions   = ["s3:GetBucketLocation", "s3:GetBucketVersioning"]
-    resources = [local.state_bucket_arn, local.plan_bucket_arn]
-  }
-
-  statement {
-    sid       = "ReadAndWriteState"
-    actions   = ["s3:GetObject", "s3:PutObject"]
-    resources = local.state_objects
-  }
-
-  statement {
-    sid       = "ManageStateLocks"
-    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-    resources = local.state_locks
-  }
-
-  statement {
-    sid       = "ProtectBuckets"
-    effect    = "Deny"
-    actions   = ["s3:DeleteBucket", "s3:PutBucketPolicy", "s3:DeleteBucketPolicy", "s3:PutBucketVersioning", "s3:PutLifecycleConfiguration"]
-    resources = [local.state_bucket_arn, local.plan_bucket_arn]
-  }
-
-  statement {
-    sid       = "ProtectStateHistory"
-    effect    = "Deny"
-    actions   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
-    resources = local.state_objects
-  }
-
-  statement {
-    sid       = "ProtectPlanHistory"
-    effect    = "Deny"
-    actions   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
-    resources = local.plan_objects
-  }
-
-  statement {
-    sid       = "ProtectBootstrapState"
-    effect    = "Deny"
-    actions   = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion"]
-    resources = ["${local.state_bucket_arn}/bootstrap-*/*"]
-  }
 }
 
-# 기존 정책 이름을 유지하여 공통 권한을 각 실행 역할에 연결한다.
-resource "aws_iam_role_policy" "execution" {
-  for_each = local.projects
-  name     = "execution-storage-source-logs"
-  role     = aws_iam_role.terraform[each.key].id
-  policy   = data.aws_iam_policy_document.execution_common[each.key].json
+resource "aws_iam_role_policy" "gha_runner_base" {
+  name   = "runner-logs-and-connection"
+  role   = aws_iam_role.gha_runner.id
+  policy = data.aws_iam_policy_document.gha_runner_base.json
 }
 
-data "aws_iam_policy_document" "plan" {
+# VPC 연결 활성화 시 Private Subnet ENI 관리 권한만 추가한다.
+data "aws_iam_policy_document" "gha_runner_vpc" {
+  count = var.vpc_config == null ? 0 : 1
+
   statement {
-    sid       = "SavePlanOnce"
-    actions   = ["s3:PutObject"]
-    resources = local.plan_objects
+    sid = "ManageRunnerVpcNetworkInterfaces"
+    actions = [
+      "ec2:CreateNetworkInterface",
+      "ec2:DescribeNetworkInterfaces",
+      "ec2:DeleteNetworkInterface",
+      "ec2:DescribeSubnets",
+      "ec2:DescribeSecurityGroups",
+      "ec2:DescribeDhcpOptions",
+      "ec2:DescribeVpcs",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "GrantCodeBuildEniPermission"
+    actions   = ["ec2:CreateNetworkInterfacePermission"]
+    resources = ["arn:aws:ec2:ap-northeast-1:${var.expected_account_id}:network-interface/*"]
+
     condition {
       test     = "StringEquals"
-      variable = "s3:if-none-match"
-      values   = ["*"]
+      variable = "ec2:AuthorizedService"
+      values   = ["codebuild.amazonaws.com"]
+    }
+
+    condition {
+      test     = "ArnEquals"
+      variable = "ec2:Subnet"
+      values   = [for subnet_id in var.vpc_config.subnet_ids : "arn:aws:ec2:ap-northeast-1:${var.expected_account_id}:subnet/${subnet_id}"]
     }
   }
-
-  statement {
-    sid       = "NeverReadSavedPlans"
-    effect    = "Deny"
-    actions   = ["s3:GetObject", "s3:GetObjectVersion"]
-    resources = local.plan_objects
-  }
 }
 
-data "aws_iam_policy_document" "apply" {
-  statement {
-    sid       = "ReadSavedPlans"
-    actions   = ["s3:GetObject", "s3:GetObjectVersion"]
-    resources = local.plan_objects
-  }
-
-  statement {
-    sid       = "NeverWriteSavedPlans"
-    effect    = "Deny"
-    actions   = ["s3:PutObject"]
-    resources = local.plan_objects
-  }
+resource "aws_iam_role_policy" "gha_runner_vpc" {
+  count  = var.vpc_config == null ? 0 : 1
+  name   = "runner-vpc-eni"
+  role   = aws_iam_role.gha_runner.id
+  policy = data.aws_iam_policy_document.gha_runner_vpc[0].json
 }
 
-data "aws_iam_policy_document" "destroy" {
-  statement {
-    sid       = "NoSavedPlanAccess"
-    effect    = "Deny"
-    actions   = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"]
-    resources = local.plan_objects
-  }
-}
-
-resource "aws_iam_role_policy" "plan_access" {
-  name   = "saved-plan-access"
-  role   = aws_iam_role.terraform["plan"].id
-  policy = data.aws_iam_policy_document.plan.json
-}
-
-resource "aws_iam_role_policy" "apply_access" {
-  name   = "saved-plan-access"
-  role   = aws_iam_role.terraform["apply"].id
-  policy = data.aws_iam_policy_document.apply.json
-}
-
-resource "aws_iam_role_policy" "destroy_access" {
-  name   = "saved-plan-access"
-  role   = aws_iam_role.terraform["destroy"].id
-  policy = data.aws_iam_policy_document.destroy.json
-}
-
-# 자원별 권한은 검토된 정책만 입력한다. 기본 구성은 AWS 자원 생성 권한이 없다.
-resource "aws_iam_role_policy" "resources" {
-  for_each = var.project_resource_policies
-  name     = "reviewed-resource-permissions"
-  role     = aws_iam_role.terraform[each.key].id
-  policy   = each.value
-}
-
-resource "aws_codebuild_project" "terraform" {
-  for_each               = local.projects
-  name                   = "papers-terraform-${each.key}"
-  service_role           = aws_iam_role.terraform[each.key].arn
-  build_timeout          = 60
-  queued_timeout         = 60
-  concurrent_build_limit = 1
-  source_version         = "refs/heads/main"
+# Private EKS API 접속이 필요한 GitHub Actions job을 일회성(ephemeral)으로 실행하는 러너 프로젝트다.
+resource "aws_codebuild_project" "gha_runner" {
+  name          = "papers-gha-runner"
+  service_role  = aws_iam_role.gha_runner.arn
+  build_timeout = 60
 
   artifacts {
     type = "NO_ARTIFACTS"
   }
 
   source {
-    type            = "GITHUB"
-    location        = "https://github.com/hwaryongsunjeong/Papers.git"
-    buildspec       = "infra/operations/codebuild/buildspec-${each.key}.yml"
-    git_clone_depth = 1
+    type     = "GITHUB"
+    location = "https://github.com/hwaryongsunjeong/Papers.git"
 
     auth {
       type     = "CODECONNECTIONS"
@@ -248,23 +133,11 @@ resource "aws_codebuild_project" "terraform" {
   }
 
   environment {
-    compute_type    = "BUILD_GENERAL1_SMALL"
-    image           = "aws/codebuild/standard:7.0"
-    type            = "LINUX_CONTAINER"
-    privileged_mode = false
-
-    dynamic "environment_variable" {
-      for_each = merge(
-        local.project_environment_variables[each.key],
-        { for name, value in var.terraform_variables : "TF_VAR_${name}" => value },
-      )
-
-      content {
-        name  = environment_variable.key
-        value = environment_variable.value
-        type  = "PLAINTEXT"
-      }
-    }
+    compute_type                = "BUILD_GENERAL1_SMALL"
+    image                       = "aws/codebuild/standard:7.0"
+    type                        = "LINUX_CONTAINER"
+    image_pull_credentials_type = "CODEBUILD"
+    privileged_mode             = false
   }
 
   dynamic "vpc_config" {
@@ -279,8 +152,8 @@ resource "aws_codebuild_project" "terraform" {
 
   logs_config {
     cloudwatch_logs {
-      group_name  = aws_cloudwatch_log_group.terraform[each.key].name
-      stream_name = "terraform"
+      group_name  = aws_cloudwatch_log_group.gha_runner.name
+      stream_name = "runner"
     }
   }
 
@@ -292,10 +165,19 @@ resource "aws_codebuild_project" "terraform" {
   }
 
   depends_on = [
-    aws_iam_role_policy.execution,
-    aws_iam_role_policy.plan_access,
-    aws_iam_role_policy.apply_access,
-    aws_iam_role_policy.destroy_access,
-    aws_iam_role_policy.resources,
+    aws_iam_role_policy.gha_runner_base,
+    aws_iam_role_policy.gha_runner_vpc,
   ]
+}
+
+resource "aws_codebuild_webhook" "gha_runner" {
+  project_name = aws_codebuild_project.gha_runner.name
+  build_type   = "BUILD"
+
+  filter_group {
+    filter {
+      type    = "EVENT"
+      pattern = "WORKFLOW_JOB_QUEUED"
+    }
+  }
 }
