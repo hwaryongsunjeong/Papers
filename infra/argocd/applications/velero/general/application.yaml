@@ -9,7 +9,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/hwaryongsunjeong/Papers.git
-    targetRevision: develop
+    targetRevision: main
     path: infra/argocd/applications/velero/general/resources
   destination:
     server: https://kubernetes.default.svc

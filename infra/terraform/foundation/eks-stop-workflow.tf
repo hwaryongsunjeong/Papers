@@ -61,7 +61,7 @@ resource "aws_sfn_state_machine" "eks_stop" {
         ResultPath = "$.backup"
         Parameters = {
           ProjectName   = "papers-terraform-destroy"
-          SourceVersion = "develop"
+          SourceVersion = "main"
           EnvironmentVariablesOverride = [
             { Name = "TF_ROOT", Value = "cluster", Type = "PLAINTEXT" },
             { Name = "BACKUP_ONLY", Value = "true", Type = "PLAINTEXT" },

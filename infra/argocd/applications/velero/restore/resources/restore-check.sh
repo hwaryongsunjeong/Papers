@@ -63,9 +63,10 @@ restore_url="$api$base/restores/papers-restore"
 status=$(curl --silent --show-error --max-time 15 --cacert "$ca_file" \
   -H "Authorization: Bearer $(cat "$token_file")" -o /tmp/restore.json -w '%{http_code}' "$restore_url")
 if [[ "$status" == 404 ]]; then
+  restore_body=$(jq -n --arg backup "$expected" \
+    '{apiVersion:"velero.io/v1",kind:"Restore",metadata:{name:"papers-restore",namespace:"velero"},spec:{backupName:$backup,restorePVs:true}}')
   kube -X POST -H 'Content-Type: application/json' \
-    --data '{"apiVersion":"velero.io/v1","kind":"Restore","metadata":{"name":"papers-restore","namespace":"velero"},"spec":{"scheduleName":"pvc-data","restorePVs":true}}' \
-    "$api$base/restores" >/dev/null
+    --data "$restore_body" "$api$base/restores" >/dev/null
 elif [[ "$status" != 200 ]]; then
   echo "Restore lookup failed: HTTP $status" >&2
   exit 1

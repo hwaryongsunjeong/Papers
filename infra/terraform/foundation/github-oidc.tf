@@ -1,4 +1,4 @@
-# GitHub Actions의 develop 브랜치만 웹 이미지 게시 역할을 획득한다.
+# GitHub Actions의 main 브랜치만 웹 이미지 게시 역할을 획득한다.
 resource "aws_iam_openid_connect_provider" "github" {
   url            = "https://token.actions.githubusercontent.com"
   client_id_list = ["sts.amazonaws.com"]
@@ -16,7 +16,7 @@ resource "aws_iam_role" "github_web_ecr" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:hwaryongsunjeong@360544457/Papers@1469735675:ref:refs/heads/develop"
+          "token.actions.githubusercontent.com:sub" = "repo:hwaryongsunjeong@360544457/Papers@1469735675:ref:refs/heads/main"
         }
       }
     }]

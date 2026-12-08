@@ -46,7 +46,7 @@ resource "aws_sfn_state_machine" "eks_start" {
   role_arn = aws_iam_role.eks_start_workflow.arn
   type     = "STANDARD"
   definition = jsonencode({
-    Comment = "클러스터 생성 후 같은 develop 커밋으로 플랫폼을 설치한다."
+    Comment = "클러스터 생성 후 같은 main 커밋으로 플랫폼을 설치한다."
     StartAt = "AcquireLock"
     States = {
       AcquireLock = {
@@ -67,7 +67,7 @@ resource "aws_sfn_state_machine" "eks_start" {
         ResultPath = "$.clusterPlan"
         Parameters = {
           ProjectName   = "papers-terraform-plan"
-          SourceVersion = "develop"
+          SourceVersion = "main"
           EnvironmentVariablesOverride = [{
             Name  = "TF_ROOT"
             Value = "cluster"

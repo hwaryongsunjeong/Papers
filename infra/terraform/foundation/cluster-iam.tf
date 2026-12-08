@@ -71,31 +71,35 @@ resource "aws_iam_role_policy_attachment" "eks_addon" {
   policy_arn = each.value
 }
 
-resource "aws_iam_user" "eks_admin" {
-  name = "papers-eks-admin"
+# 관리자 역할은 기존 IAM 사용자만 신뢰한다.
+data "aws_iam_user" "eks_admin" {
+  user_name = var.eks_admin_user_name
 }
 
 resource "aws_iam_role" "eks_admin" {
-  name = "eks-admin-role"
+  name = "papers-eks-admin"
+
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
-      Principal = { AWS = aws_iam_user.eks_admin.arn }
+      Principal = { AWS = data.aws_iam_user.eks_admin.arn }
       Action    = "sts:AssumeRole"
     }]
   })
 }
 
+# 기본 읽기 전용 권한은 유지하고 EKS 관리자 역할 전환만 추가한다.
 resource "aws_iam_user_policy" "eks_admin_assume" {
   name = "papers-eks-admin-assume"
-  user = aws_iam_user.eks_admin.name
+  user = data.aws_iam_user.eks_admin.user_name
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      { Effect = "Allow", Action = "sts:AssumeRole", Resource = aws_iam_role.eks_admin.arn },
-      { Effect = "Allow", Action = "eks:DescribeCluster", Resource = "arn:aws:eks:${var.aws_region}:${var.expected_account_id}:cluster/papers" }
-    ]
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "sts:AssumeRole"
+      Resource = aws_iam_role.eks_admin.arn
+    }]
   })
 }
 
@@ -151,6 +155,21 @@ resource "aws_iam_role" "eks_developer" {
       Effect    = "Allow"
       Principal = { AWS = [for user in data.aws_iam_user.eks_developers : user.arn] }
       Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+# 각 사용자는 AWS 읽기 전용 권한 외에 이 EKS 조회 역할로만 전환할 수 있다.
+resource "aws_iam_user_policy" "eks_developer_assume" {
+  for_each = data.aws_iam_user.eks_developers
+  name     = "papers-eks-developer-assume"
+  user     = each.value.user_name
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "sts:AssumeRole"
+      Resource = aws_iam_role.eks_developer.arn
     }]
   })
 }

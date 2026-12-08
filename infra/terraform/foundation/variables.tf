@@ -10,12 +10,24 @@ variable "expected_account_id" {
 }
 
 variable "eks_developer_user_names" {
-  description = "eks-developer-role을 사용할 기존 IAM 사용자 이름. 현재 승인된 네 명을 입력한다."
+  description = "eks-developer-role을 사용할 기존 IAM 사용자 이름."
   type        = set(string)
+  default     = ["papers-user1", "papers-user2", "papers-user3", "papers-user4"]
 
   validation {
     condition     = length(var.eks_developer_user_names) > 0 && alltrue([for name in var.eks_developer_user_names : can(regex("^[A-Za-z0-9+=,.@_-]{1,64}$", name))])
     error_message = "하나 이상의 유효한 IAM 사용자 이름을 지정해야 합니다."
+  }
+}
+
+variable "eks_admin_user_name" {
+  description = "EKS 관리자 역할로 전환할 IAM 사용자 이름."
+  type        = string
+  default     = "papers-user1"
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9+=,.@_-]{1,64}$", var.eks_admin_user_name))
+    error_message = "유효한 IAM 사용자 이름이 필요합니다."
   }
 }
 

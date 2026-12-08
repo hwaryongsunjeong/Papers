@@ -1,0 +1,26 @@
+# 새 AWS 실행 기반
+
+이 문서는 새 `papers` 환경의 Terraform 실행 기반과 코드 의존성을 설명한다. 대상은 AWS 도쿄 리전이며, 이전 `paperbird` 환경은 삭제됐다. 실제 복구 자동화와 애플리케이션 배포는 후속 단계다.
+
+## 구성 순서와 관계
+
+1. [bootstrap-storage](../terraform/bootstrap-storage/README.md)는 state와 저장 plan에 각각 별도 S3 버킷을 만든다. 두 버킷은 클러스터 종료 시에도 유지한다.
+2. [bootstrap-identity](../terraform/bootstrap-identity/README.md)는 운영자 네 명과 AWS 읽기 전용 정책 연결을 관리한다. 콘솔 초기 비밀번호는 담당자가 직접 설정한다.
+3. [bootstrap-cicd](../terraform/bootstrap-cicd/README.md)는 GitHub 연결, CodeBuild plan·apply·destroy 프로젝트, 각각의 IAM 역할과 로그 그룹을 만든다. 이 root의 state는 S3의 `bootstrap-cicd/terraform.tfstate`에 보관한다.
+4. [CodeBuild 실행기](../operations/codebuild/README.md)는 `main`의 소스를 확인해 Terraform plan을 저장한다. apply는 지정된 plan의 메타데이터와 해시를 확인한 후 실행한다. 리소스별 IAM 정책과 GitHub 앱 승인이 추가되어야 실제 작업이 가능하다.
+5. `foundation`은 이후 VPC·ECR·클러스터 IAM 등 유지할 기반을 소유한다. EKS와 플랫폼은 별도 `cluster`, `platform` root가 소유한다. 현재 기존 코드는 목표 아키텍처에 맞는지 후속 검토가 필요하다.
+
+## 운영자 접근
+
+`papers-user1`~`papers-user4`의 AWS 기본 권한은 `ReadOnlyAccess`다. foundation이 적용된 뒤 네 사용자에게 EKS 조회 역할로 전환하는 권한을 추가한다. 클러스터의 모든 리소스와 Secret을 조회할 수 있지만 변경할 수는 없다. `papers-user1`은 별도의 EKS 관리자 역할로도 전환할 수 있다. 해당 역할에는 계정 전체 관리자 권한이 없으며 MFA 조건은 설정하지 않는다. Kubernetes 접근 설정은 EKS와 Argo CD가 실제로 배포된 뒤 사용할 수 있다.
+
+## 현재 적용 상태와 남은 일
+
+- state·plan S3 버킷, 네 IAM 사용자, CodeBuild 세 프로젝트와 기본 실행 역할을 Terraform으로 생성했다.
+- GitHub 앱 승인 후 연결이 `AVAILABLE` 상태인 것을 확인했다.
+- CodeBuild 역할에는 리소스별 AWS 조회·변경 권한을 아직 부여하지 않았다. 기본 역할만으로 foundation을 생성할 수 없다.
+- 초기 IAM과 저장소 state를 각각 S3의 `bootstrap-identity/terraform.tfstate`, `bootstrap-storage/terraform.tfstate`에 복사했다. 기존 로컬 원본도 보존한다. 이관 후 리소스 내용은 같고 원격 lineage·serial은 새 값으로 바뀌었다. 두 root의 원격 state로 실행한 plan은 변경 없음이었다. 로컬 state를 다시 사용하거나 덮어쓰지 않는다.
+- GitHub Actions 웹 이미지 게시 변경과 인프라 변경은 각각 별도 PR을 통해 `main`에 반영해야 한다. `main` 반영 전에는 새로운 CodeBuild 실행기가 사용되지 않는다.
+- EKS 관리자 역할과 조회 권한은 코드에 반영했으며 클러스터 생성·접근 검증은 아직 하지 않았다.
+
+각 root의 README에 Terraform 실행 명령, 입력과 순서를 정리했다. state·plan 파일에는 민감한 정보가 포함될 수 있으므로 Git에 추가하지 않는다.

@@ -1,3 +1,5 @@
+> **이전 환경 기록:** 기존 paperbird 환경과 수동 구성은 삭제되어 아래 내용은 현재 적용 절차가 아니다. 새 환경의 저장소 준비는 [bootstrap-storage](../terraform/bootstrap-storage/README.md), CodeBuild 실행은 [실행기 설명](../operations/codebuild/README.md)을 따른다. AWS 적용과 복구 검증은 별도로 필요하다.
+
 # AWS 콘솔에서 Terraform 실행 환경 구성하기
 
 ## v8 실행 기준
