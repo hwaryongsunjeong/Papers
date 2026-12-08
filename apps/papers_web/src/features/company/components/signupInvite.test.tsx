@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, it, vi } from 'vitest';
 import Signup from '@/app/(auth)/signup/page';
-import { SignupDraftProvider } from '@/features/auth/model/SignupDraftProvider';
 import { inviteOptions } from '../api/invitations';
 
 // Server rendering disables every field until hydration. Report the hydrated
@@ -41,9 +40,7 @@ it('화면이 준비된 초대 가입에서도 이메일만 잠긴다', () => {
   });
   const html = renderToStaticMarkup(
     <QueryClientProvider client={client}>
-      <SignupDraftProvider>
-        <Signup />
-      </SignupDraftProvider>
+      <Signup />
     </QueryClientProvider>,
   );
   const input = (id: string) =>

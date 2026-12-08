@@ -1,4 +1,5 @@
 'use client';
+import { readRaw } from '@/lib/storage/preview-store';
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { ServerNotifications, ServerSearch } from './ServerDiscovery';
 import { Button } from '@/components/ui/button';
@@ -48,9 +49,7 @@ function customLibrarySnapshot() {
   const spaces = localName === null ? sampleIds : [...sampleIds, 'local'];
   return JSON.stringify({
     localName,
-    templates: customTemplateSearchEntries(spaces, (key) =>
-      sessionStorage.getItem(key),
-    ),
+    templates: customTemplateSearchEntries(spaces, (key) => readRaw(key)),
   });
 }
 const emptyCustomLibrary = '{"localName":null,"templates":[]}';

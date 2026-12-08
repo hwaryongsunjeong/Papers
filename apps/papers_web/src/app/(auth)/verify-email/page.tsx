@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, Mail } from 'lucide-react';
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
 import { useSignupPreview } from '@/features/auth/model/authPreview';
-import { useSignupDraft } from '@/features/auth/model/SignupDraftProvider';
+import { useSignupDraft } from '@/features/auth/store/signup-draft-store';
 import { EmailVerification } from '@/features/auth/components/EmailVerification';
 import { useEmailVerification } from '@/features/auth/model/useEmailVerification';
 

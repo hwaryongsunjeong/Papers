@@ -1,4 +1,5 @@
 'use client';
+import { writeRaw } from '@/lib/storage/preview-store';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -670,14 +671,9 @@ export function Account({
             variant="outline"
             disabled={!name || confirm !== name}
             onClick={() => {
-              try {
-                sessionStorage.removeItem('pb-ui-' + key);
-                if (space === 'local') deleteSpace();
-                window.dispatchEvent(new Event('pb-storage'));
-              } catch {
-                window.dispatchEvent(new Event('pb-save-error'));
-                return;
-              }
+              // 실패하면 스토어의 saveFailed가 저장 실패 안내를 띄운다.
+              if (!writeRaw('pb-ui-' + key, null)) return;
+              if (space === 'local') deleteSpace();
               setDialogOpen(false);
               router.push('/');
             }}

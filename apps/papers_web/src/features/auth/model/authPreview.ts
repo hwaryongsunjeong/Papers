@@ -1,17 +1,6 @@
-import { useSyncExternalStore } from 'react';
+import { usePreviewRaw, writeRaw } from '@/lib/storage/preview-store';
 
 const key = 'pb-signup-preview';
-const subscribe = (listener: () => void) => {
-  window.addEventListener('pb-auth-preview', listener);
-  return () => window.removeEventListener('pb-auth-preview', listener);
-};
-const snapshot = () => {
-  try {
-    return sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-};
 type SignupPreview = { name: string; email: string; agreements: boolean[] };
 const fallback: SignupPreview = {
   name: '',
@@ -20,7 +9,7 @@ const fallback: SignupPreview = {
 };
 
 export function useSignupPreview(): SignupPreview {
-  const raw = useSyncExternalStore(subscribe, snapshot, () => null);
+  const raw = usePreviewRaw(key);
   try {
     const data = JSON.parse(raw ?? 'null');
     return data &&
@@ -46,15 +35,10 @@ export function rememberSignupPreview({
   email,
   agreements,
 }: SignupPreview) {
-  sessionStorage.setItem(key, JSON.stringify({ name, email, agreements }));
-  window.dispatchEvent(new Event('pb-auth-preview'));
+  writeRaw(key, JSON.stringify({ name, email, agreements }));
 }
 
 export function clearSignupPreview() {
-  try {
-    sessionStorage.removeItem(key);
-    window.dispatchEvent(new Event('pb-auth-preview'));
-  } catch {
-    // Account creation has already succeeded; storage cleanup must not undo it.
-  }
+  // Account creation has already succeeded; storage cleanup must not undo it.
+  writeRaw(key, null);
 }

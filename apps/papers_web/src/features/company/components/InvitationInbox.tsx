@@ -1,4 +1,5 @@
 'use client';
+import { readJson, writeJson } from '@/lib/storage/preview-store';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -23,12 +24,8 @@ import '@/styles/invitation.css';
 // The letter flies in once per tab; afterwards the home alarm reopens it.
 const seenKey = (userId: string) => 'pb-invitation-seen:' + userId;
 function readSeen(userId: string): string[] {
-  try {
-    const value = JSON.parse(sessionStorage.getItem(seenKey(userId)) ?? '[]');
-    return Array.isArray(value) ? value : [];
-  } catch {
-    return [];
-  }
+  const value = readJson<unknown>(seenKey(userId), []);
+  return Array.isArray(value) ? value : [];
 }
 
 export function InvitationInbox({
@@ -67,11 +64,8 @@ export function InvitationInbox({
   function remember(id: string) {
     const next = seen.includes(id) ? seen : [...seen, id];
     setSeen(next);
-    try {
-      sessionStorage.setItem(seenKey(userId), JSON.stringify(next));
-    } catch {
-      // Without storage the letter simply flies in again next time.
-    }
+    // Without storage the letter simply flies in again next time.
+    writeJson(seenKey(userId), next);
   }
   async function close() {
     if (!open || busy) return;

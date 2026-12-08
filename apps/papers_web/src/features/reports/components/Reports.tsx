@@ -194,7 +194,6 @@ function PreviewReports({
       setQuoteError(true);
       return;
     }
-    window.dispatchEvent(new Event('pb-storage'));
     router.push(base + '/docs/' + docId + '/edit');
   }
   const weekSelect = (

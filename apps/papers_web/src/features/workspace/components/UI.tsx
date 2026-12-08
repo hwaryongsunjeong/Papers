@@ -1,4 +1,5 @@
 'use client';
+import { useSaveFailed } from '@/lib/storage/preview-store';
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import {
   Tabs as TabRoot,
@@ -15,20 +16,10 @@ import {
   sampleSpaces,
 } from '@/features/home/model/sample';
 
-import { useState, useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 function StorageNotice() {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    const fail = () => setFailed(true),
-      reset = () => setFailed(false);
-    window.addEventListener('pb-save-error', fail);
-    window.addEventListener('pb-storage', reset);
-    return () => {
-      window.removeEventListener('pb-save-error', fail);
-      window.removeEventListener('pb-storage', reset);
-    };
-  }, []);
+  const failed = useSaveFailed();
   return failed ? (
     <p role="alert">
       변경사항을 저장하지 못했어요. 브라우저 저장 공간을 확인하고 다시 시도해

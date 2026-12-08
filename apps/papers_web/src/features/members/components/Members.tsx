@@ -1,4 +1,5 @@
 'use client';
+import { writeRawMany } from '@/lib/storage/preview-store';
 import {
   useProduct,
   roleLabel,
@@ -174,25 +175,16 @@ export function Members({
   const changeMembership = (next: typeof seed, archive: typeof removed) => {
     const memberKey = 'pb-ui-' + base + '/members',
       archiveKey = 'pb-ui-' + base + '/removed-members';
-    let oldMembers: string | null = null,
-      oldArchive: string | null = null;
-    try {
-      oldMembers = sessionStorage.getItem(memberKey);
-      oldArchive = sessionStorage.getItem(archiveKey);
-      sessionStorage.setItem(archiveKey, JSON.stringify(archive));
-      sessionStorage.setItem(memberKey, JSON.stringify(next));
-      window.dispatchEvent(new Event('pb-storage'));
+    // 두 키를 함께 쓰고, 실패하면 스토어가 이전 값으로 되돌린다.
+    if (
+      writeRawMany([
+        [archiveKey, JSON.stringify(archive)],
+        [memberKey, JSON.stringify(next)],
+      ])
+    )
       return true;
-    } catch {
-      try {
-        if (oldMembers === null) sessionStorage.removeItem(memberKey);
-        else sessionStorage.setItem(memberKey, oldMembers);
-        if (oldArchive === null) sessionStorage.removeItem(archiveKey);
-        else sessionStorage.setItem(archiveKey, oldArchive);
-      } catch {}
-      M('변경을 저장하지 못했어요. 다시 시도해 주세요.');
-      return false;
-    }
+    M('변경을 저장하지 못했어요. 다시 시도해 주세요.');
+    return false;
   };
   const [roleFilter, setRoleFilter] = useState('전체'),
     [q, Q] = useState(''),

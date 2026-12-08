@@ -1,4 +1,5 @@
 'use client';
+import { readRaw, writeRawMany } from '@/lib/storage/preview-store';
 
 import {
   useState,
@@ -24,11 +25,7 @@ import { FormField } from '@/components/common/FormField';
 
 const subscribe = () => () => {};
 const previewSession = () => {
-  try {
-    return sessionStorage.getItem('pb-auth-preview-signed-in') === 'true';
-  } catch {
-    return false;
-  }
+  return readRaw('pb-auth-preview-signed-in') === 'true';
 };
 type Field = 'email' | 'name' | 'password' | 'confirm';
 export function AccountFlow({
@@ -170,12 +167,11 @@ export function AccountFlow({
     await new Promise((resolve) => setTimeout(resolve, 300));
     setBusy(false);
     if (invite) {
-      try {
-        sessionStorage.setItem('pb-auth-preview-signed-in', 'true');
-        sessionStorage.setItem('pb-auth-preview-invite', token || '');
-      } catch {
-        /* Only preview navigation depends on this form. */
-      }
+      // Only preview navigation depends on this form; a failed write is ignored.
+      writeRawMany([
+        ['pb-auth-preview-signed-in', 'true'],
+        ['pb-auth-preview-invite', token || ''],
+      ]);
       setValues((old) => ({ ...old, password: '', confirm: '' }));
       router.push('/');
     } else if (reset) {

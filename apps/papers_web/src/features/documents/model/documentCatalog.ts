@@ -1,3 +1,4 @@
+import { readRaw, storedKeys } from '@/lib/storage/preview-store';
 import { documents, sampleIds } from '@/features/home/model/sample';
 import { useSyncExternalStore } from 'react';
 import { subscribe } from '@/features/workspace/model/useStored';
@@ -45,8 +46,7 @@ function storedDocuments(space: string) {
   const prefix = 'pb-ui-' + space + '/docs/';
   try {
     return JSON.stringify(
-      Object.keys(sessionStorage)
-        .filter((key) => key.startsWith(prefix))
+      storedKeys(prefix)
         .sort(
           (a, b) =>
             Number(a === decodeDocumentId(a)) -
@@ -54,7 +54,7 @@ function storedDocuments(space: string) {
         )
         .flatMap((key) => {
           try {
-            const item = JSON.parse(sessionStorage.getItem(key) || 'null');
+            const item = JSON.parse(readRaw(key) || 'null');
             return typeof item?.title === 'string' &&
               typeof item?.status === 'string'
               ? [

@@ -1,3 +1,9 @@
+import {
+  readJson,
+  storedKeys,
+  writeRaw,
+  writeRawMany,
+} from '@/lib/storage/preview-store';
 // Keep persisted color keys stable; use a single light palette in every form.
 export const colors = {
   차콜: '#d9dee7',
@@ -22,20 +28,18 @@ export function saveSpace(space: Space) {
   const id = space.id || previous?.id || 'local';
   const next = { ...space, id };
   const entries = readSpaces().filter((item) => (item.id || 'local') !== id);
-  const original = sessionStorage.getItem('pb-spaces');
-  sessionStorage.setItem('pb-spaces', JSON.stringify([...entries, next]));
-  try {
-    sessionStorage.setItem(key, JSON.stringify(next));
-  } catch (error) {
-    if (original === null) sessionStorage.removeItem('pb-spaces');
-    else sessionStorage.setItem('pb-spaces', original);
-    throw error;
-  }
-  window.dispatchEvent(new Event('pb-storage'));
+  // 두 키를 함께 쓰고, 하나라도 실패하면 되돌린 뒤 호출한 쪽에 알린다.
+  if (
+    !writeRawMany([
+      ['pb-spaces', JSON.stringify([...entries, next])],
+      [key, JSON.stringify(next)],
+    ])
+  )
+    throw new Error('스페이스를 저장하지 못했어요.');
 }
 export function readSpace(): Space | null {
   try {
-    const item = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+    const item = readJson<Space | null>(key, null);
     return item &&
       typeof item.name === 'string' &&
       Object.hasOwn(colors, item.color)
@@ -47,7 +51,7 @@ export function readSpace(): Space | null {
 }
 export function readSpaces(): Space[] {
   try {
-    const items = JSON.parse(sessionStorage.getItem('pb-spaces') || 'null');
+    const items = readJson<Space[] | null>('pb-spaces', null);
     if (Array.isArray(items))
       return items.filter(
         (item) =>
@@ -59,10 +63,7 @@ export function readSpaces(): Space[] {
 }
 export function selectSpace(id: string) {
   const found = readSpaces().find((space) => (space.id || 'local') === id);
-  if (found) {
-    sessionStorage.setItem(key, JSON.stringify(found));
-    window.dispatchEvent(new Event('pb-storage'));
-  }
+  if (found) writeRaw(key, JSON.stringify(found));
 }
 export function steamId(link: string) {
   try {
@@ -80,19 +81,18 @@ export function steamId(link: string) {
 export function deleteSpace() {
   const active = readSpace();
   const id = active?.id || 'local';
-  for (const entry of Object.keys(sessionStorage)) {
-    if (
+  const removed = storedKeys('pb-').filter(
+    (entry) =>
       entry.startsWith('pb-ui-' + id + '/') ||
       entry.startsWith('pb-ui-/spaces/' + id + '/') ||
-      ['pb-ui-' + id + 'templates', 'pb-ui-' + id + 'blocks'].includes(entry)
-    )
-      sessionStorage.removeItem(entry);
-  }
+      ['pb-ui-' + id + 'templates', 'pb-ui-' + id + 'blocks'].includes(entry),
+  );
   const remaining = readSpaces().filter(
     (space) => (space.id || 'local') !== id,
   );
-  sessionStorage.setItem('pb-spaces', JSON.stringify(remaining));
-  if (remaining[0]) sessionStorage.setItem(key, JSON.stringify(remaining[0]));
-  else sessionStorage.removeItem(key);
-  window.dispatchEvent(new Event('pb-storage'));
+  writeRawMany([
+    ...removed.map((entry): [string, null] => [entry, null]),
+    ['pb-spaces', JSON.stringify(remaining)],
+    [key, remaining[0] ? JSON.stringify(remaining[0]) : null],
+  ]);
 }

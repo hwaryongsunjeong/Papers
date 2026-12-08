@@ -1,5 +1,5 @@
 'use client';
-import { useSignupDraft } from '@/features/auth/model/SignupDraftProvider';
+import { useSignupDraft } from '@/features/auth/store/signup-draft-store';
 import { api, type Account } from '@/lib/api/client';
 import { useSession } from '@/features/auth/api/session';
 import { AccountSteps } from '@/features/auth/components/AccountSteps';

@@ -1,3 +1,4 @@
+import { readJson, writeJson } from '@/lib/storage/preview-store';
 import { reusableBlocks } from '@/features/catalog/model/reusableBlocks';
 import { templateCatalog } from '@/features/catalog/model/templateCatalog';
 export { templateCatalog };
@@ -64,22 +65,11 @@ Steam 추천 비율이 82%로 지난주보다 4%p 떨어졌다. 최적화와 버
 4. 다음 주 계획
 / 를 눌러 블록을 추가해 보세요.`;
 export function load<T>(key: string, fallback: T): T {
-  try {
-    return (
-      JSON.parse(sessionStorage.getItem('pb-ui-' + key) ?? 'null') ?? fallback
-    );
-  } catch {
-    return fallback;
-  }
+  return readJson('pb-ui-' + key, fallback);
 }
+/** 저장 실패는 스토어의 saveFailed로 알려진다 (lib/storage/preview-store). */
 export function save(key: string, value: unknown) {
-  try {
-    sessionStorage.setItem('pb-ui-' + key, JSON.stringify(value));
-    return true;
-  } catch {
-    window.dispatchEvent(new Event('pb-save-error'));
-    return false;
-  }
+  return writeJson('pb-ui-' + key, value);
 }
 
 export const improvementBody = `1. 문제 상황

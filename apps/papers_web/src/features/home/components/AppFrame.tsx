@@ -26,7 +26,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   createContext,
   useContext,
   type ComponentProps,
@@ -57,14 +56,10 @@ import {
   roleName,
   type NavIcon,
 } from '@/features/department/model/identity';
+import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { usePreviewIdentity } from '@/features/department/model/usePreviewIdentity';
 
 const compactQuery = '(max-width: 1440px)';
-function subscribeCompact(change: () => void) {
-  const query = window.matchMedia(compactQuery);
-  query.addEventListener('change', change);
-  return () => query.removeEventListener('change', change);
-}
 function Mark() {
   return <Image {...logoMark} alt="" />;
 }
@@ -212,11 +207,7 @@ function AppFrameShell({
     document.addEventListener('keydown', openSearch);
     return () => document.removeEventListener('keydown', openSearch);
   }, [path]);
-  const narrow = useSyncExternalStore(
-    subscribeCompact,
-    () => window.matchMedia(compactQuery).matches,
-    () => false,
-  );
+  const narrow = useMediaQuery(compactQuery);
   const [preferredCompact, setPreferredCompact] = useStored<boolean | null>(
     'sidebar-compact',
     null,

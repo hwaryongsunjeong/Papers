@@ -206,7 +206,7 @@ export function useDocument(
       { ...(template ? { template } : {}), ...(block ? { block } : {}) },
       latest,
     );
-    if (save(key, initial)) window.dispatchEvent(new Event('pb-storage'));
+    save(key, initial);
   }, [space, id, template, block, templateBlocked]);
   const [doc, persist] = useStored(
     space + '/docs/' + id,

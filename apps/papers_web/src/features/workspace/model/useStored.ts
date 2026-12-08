@@ -1,12 +1,13 @@
-import { useSyncExternalStore } from 'react';
-import { save } from '@/features/workspace/model/fixtures';
+import {
+  readRaw,
+  subscribePreview,
+  usePreviewRaw,
+  writeJson,
+} from '@/lib/storage/preview-store';
+
+/** 프리뷰 저장소 변경 구독. useSyncExternalStore와 함께 쓴다 (lib/storage/preview-store). */
 export function subscribe(listener: () => void) {
-  window.addEventListener('pb-storage', listener);
-  window.addEventListener('storage', listener);
-  return () => {
-    window.removeEventListener('pb-storage', listener);
-    window.removeEventListener('storage', listener);
-  };
+  return subscribePreview(listener);
 }
 function parseStored<T>(raw: string | null | undefined, fallback: T): T {
   try {
@@ -21,32 +22,23 @@ export function useStored<T>(
   fallback: T,
   legacyKey?: string,
 ): [T, (next: T | ((current: T) => T)) => boolean] {
-  const snapshot = () => {
-    try {
-      return (
-        sessionStorage.getItem('pb-ui-' + key) ??
-        (legacyKey && legacyKey !== key
-          ? sessionStorage.getItem('pb-ui-' + legacyKey)
-          : null)
-      );
-    } catch {
-      return null;
-    }
-  };
-  const raw = useSyncExternalStore(subscribe, snapshot, () => null);
+  const legacy = legacyKey && legacyKey !== key ? 'pb-ui-' + legacyKey : null;
+  const primary = usePreviewRaw('pb-ui-' + key);
+  const secondary = usePreviewRaw(legacy ?? 'pb-ui-' + key);
+  const raw = primary ?? (legacy ? secondary : null);
   const value = parseStored(raw, fallback);
   return [
     value,
     (next) => {
-      const current = parseStored(snapshot(), fallback);
+      const currentRaw =
+        readRaw('pb-ui-' + key) ?? (legacy ? readRaw(legacy) : null);
+      const current = parseStored(currentRaw, fallback);
       const resolved =
         typeof next === 'function'
           ? (next as (current: T) => T)(current)
           : next;
       if (typeof next === 'function' && resolved === current) return true;
-      if (!save(key, resolved)) return false;
-      window.dispatchEvent(new Event('pb-storage'));
-      return true;
+      return writeJson('pb-ui-' + key, resolved);
     },
   ];
 }

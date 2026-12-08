@@ -105,7 +105,6 @@ function PreviewOmok({
     draftId.current = id;
     setSaveError('');
     setSaved(true);
-    window.dispatchEvent(new Event('pb-storage'));
     return id;
   }
   function startDocument() {
