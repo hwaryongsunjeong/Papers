@@ -32,7 +32,18 @@
   - 이전 세션의 29개 경로 × 2개 폭(1300·600px) 비교 자료를 재분석했다. 최초 비교에서 문서 두 경로의 로딩 시점 차이가 있었고, 4초 대기한 재촬영 자료에서는 두 경로 모두 차이 0이다. 다른 27개 경로도 차이 0이다. 이번 인계 세션에서 브라우저를 새로 촬영한 것은 아니다.
   - 인계 후 typecheck·lint 재실행 통과, test 32개 파일 133개 통과. format은 기존 README.md 1건만 실패했다.
   - 미리보기·mock 및 미사용 컴포넌트는 삭제하지 않았다. 자세한 다음 작업과 비교 도구 위치는 [인계 문서](design/2026-12-08-web-foundation-handoff.md)에 있다.
-- 다음: 4단계 Board. push·PR은 아직 하지 않았다. company 도메인의 InvitationInbox·InvitationLetter(invitation.css)는 아직 옮기지 않았다.
+- **4단계 Board**
+  - Board 648줄 → 106줄. 필터·열·카드·메뉴·이동 대화상자와 상태 훅·순수 함수로 분리했다. Board 도메인의 화면 파일은 모두 300줄 이하다.
+  - board.css를 삭제했다. 보드 외곽 스타일도 `Workspace`의 선택적 `className`으로 전달하므로 다른 CSS로 옮겨 쌓지 않았다. `boardLanes` 클래스는 알아보기 가이드의 대상 식별용으로만 남겼다.
+  - 카드 hover·드래그 변환은 공통 GSAP `useCardMotion`으로 옮겼다. 움직임 줄이기·언마운트 시 이벤트와 tween을 정리하고, 드래그 종료·화면 이탈 때 전역 커서를 복구한다.
+  - `model/boardReference.ts`는 `__fixtures__/`로 옮겼다. 샘플 데이터는 유지했다. 문서 목록·세션은 기존 공용 ProductProvider에서 계속 제공한다.
+  - 서버 상태 변경은 `api/move.ts`·Zod·`useServerMove`/`useApiMutation`으로 옮겼다. 변경 직전 조회는 사용자별 queryOptions로 검증하며 버전 필드만 담는 캐시가 에디터의 전체 문서 캐시를 덮지 않도록 키를 분리했다. 성공 후 private 쿼리를 무효화한다.
+  - 버전 확인 → 필요 시 리뷰어 저장 → 반환된 버전으로 상태 변경 순서를 유지했다. 부분 성공 시 저장된 버전과 안내를 보존한다. 의도한 동작 차이: 409 충돌은 대화상자를 닫고 토스트로 알리며 목록을 재조회한다. 자동 재시도·덮어쓰기는 하지 않는다.
+  - typecheck·lint 통과, test 34개 파일 145개 통과. format은 기존 README.md 1건만 실패했다. 버전 충돌·부분 성공 후 재시도·사용자/전체 문서 캐시 격리·필터/이동 권한을 테스트했다. 실제 백엔드 연동 검사는 하지 않았다.
+  - 브라우저: 검색·빈 결과·열 접기/펼치기·정렬·검토 요청·반려·새로고침 후 저장 상태·GSAP hover·reduced-motion·드래그/커서 복구 통과, page error 0. 기준 `05f37e8`과 기본 화면을 450·451·540·541·600·700·701·1300·1500·1501·1600px에서 비교해 계산 스타일 및 요소 위치·크기 차이 0을 확인했다. 로컬 비교 자료는 `/tmp/papers-board-final`, 상태별 자료는 `/tmp/papers-board-states2`다.
+  - 접기·열 메뉴·카드 메뉴·검색 빈 결과·우선순위 필터 열림·검토 요청·반려 대화상자를 각각 1300·600px에서 비교한 14개 조합도 차이 0이다. 카드 메뉴가 열렸을 때 Radix의 배경 클릭 차단 중에도 기존 트리거의 pointer-events·hover가 유지되도록 옮겼다.
+  - CSS 전체는 22개 16,250줄이다. 현재 서버가 응답하지 않아 Orca 터미널 `Papers Board 검증 서버`에서 3000 포트를 재시작했고, 기준 서버 3100은 유지했다.
+- 다음: 4단계 documents. push·PR은 아직 하지 않았다. company 도메인의 InvitationInbox·InvitationLetter(invitation.css)는 아직 옮기지 않았다.
 
 ## 2026-12-07 v7 화면 A묶음: 공통 기반 (`/seq`)
 

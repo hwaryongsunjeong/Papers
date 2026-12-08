@@ -8,7 +8,7 @@ import { AppFrame, Initial } from '@/features/home/components/AppFrame';
 import { Button } from '@/components/ui';
 import { useStored } from '@/features/workspace/model/useStored';
 import { documents } from '@/features/home/model/sample';
-import { boardReference } from '@/features/board/model/boardReference';
+import { boardReference } from '@/features/board/__fixtures__/boardReference';
 import { useHomeSpaces } from '@/features/home/model/useHomeSpaces';
 import { SpaceFolders } from '@/features/home/components/SpaceFolders';
 import { MonthCalendar } from '@/features/home/components/MonthCalendar';

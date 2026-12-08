@@ -63,7 +63,7 @@
 
 ## 6. 남은 작업 (순서대로)
 
-1. 4단계 2번 **Board** (`features/board/components/Board.tsx` 645줄, `board.css`). v8 칸반의 토대다.
+1. 4단계 2번 **Board 완료**: Board 106줄, 화면 파일 모두 300줄 이하. board.css 삭제, 순수 로직·훅·API·스키마·fixture 분리, GSAP 카드 모션 적용. 서버 문서 목록은 기존 ProductProvider가 계속 제공한다. 상세 검증은 STATUS의 4단계 Board 항목을 본다.
 2. 3번 **documents** (`DocumentView`, `ServerDocumentEditor`, `Documents` / `doc-view.css`, `server-document.css`). server-document.css는 레이어 없는 editor.css·doc-view.css를 덮어쓰는 규칙이라 세 파일을 함께 옮긴다.
 3. 4번 **home** (`Dashboard`, `AppFrame`, `CalendarPage` / `home.css`, `home-v3.css`, `calendar.css`). `styles.tsx` 래퍼(`pb-home-styles-*`)를 해체하고, home.css 끝으로 옮겨 둔 계정 설정 예외 규칙(`data-page='account-settings'`)도 정리한다.
 4. 5번 reports, members, account, search, catalog, auth(AuthLayout·FormField `pb-components-*` 포함), marketing, company의 InvitationInbox·InvitationLetter(invitation.css)
@@ -105,10 +105,14 @@ Papers 웹 기반 공사 이어받기. 먼저 tracks/fullstack/docs/design/2026-
 
 ## 9. 현재 위치
 
-- 마지막 커밋: 이 문서와 같은 커밋(`git log --oneline -1`로 확인)
-- 끝난 것: 0~3단계, 4단계 company, motion.css 해체, ui index.ts, 쓰이지 않는 CSS 정리
-- CSS는 23개 16,679줄이 남았다(기준 30개 20,096줄).
+- 마지막 단계: 이 문서와 같은 커밋의 Board 전환(`git log --oneline -1`로 확인)
+- 끝난 것: 0~3단계, 4단계 company·Board, motion.css 해체, ui index.ts, 쓰이지 않는 CSS 정리
+- CSS는 22개 16,250줄이 남았다(기준 30개 20,096줄).
 - 미사용 CSS 정리 직전 커밋 `8db78eb`은 25개 18,998줄이다. 이전 대화의 19,051줄은 재측정 결과와 달라 정정한다.
 - 인계 후 typecheck·lint 및 test(32개 파일 133개)를 다시 실행해 통과했다. format은 기존 README.md만 실패했다. 기존 화면 비교 자료 재분석 결과는 STATUS에 기록했다.
 - 인계 당시부터 있던 미추적 `apps/papers_web/AGENTS.md`, `apps/web/AGENTS.md`, `apps/web/next-env.d.ts`는 CSS 정리 커밋에 포함하지 않았다.
-- 다음: §6의 1번 Board
+- Board 검사: typecheck·lint 통과, test 34개 파일 145개 통과. format은 기존 README.md만 실패했다. 기본 화면 11개 폭의 계산 스타일 및 요소 위치·크기 차이 0, 프리뷰 브라우저 동작 검사 통과. 서버 변경 요청은 단위 테스트로 검증했고 실제 백엔드 통합 검사는 하지 않았다.
+- 상태별 비교: 접기·열/카드 메뉴·빈 검색·필터·검토 요청·반려 7개 상태 × 1300·600px도 차이 0이다. 비교 도구의 `BOX=1` 옵션으로 위치·크기도 확인했다.
+- 작업 서버는 Orca 터미널 `Papers Board 검증 서버`에서 3000 포트로 다시 띄웠다. 기준 서버는 3100 그대로다.
+- Board 작업 중 다른 변경으로 나타난 루트 `claude_message.md` 삭제는 Board 커밋에 포함하지 않는다.
+- 다음: §6의 2번 documents

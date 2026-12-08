@@ -31,10 +31,12 @@ export function Workspace({
   title,
   children,
   space = 'demo',
+  className,
 }: {
   title: string;
   children: ReactNode;
   space?: string;
+  className?: string;
 }) {
   const product = useProduct();
   const selected = !product && sampleSpaces[sampleIds.indexOf(space)];
@@ -45,7 +47,7 @@ export function Workspace({
       base={'/spaces/' + encodeURIComponent(space)}
       sample={!!selected}
     >
-      <Surface data-view={title}>
+      <Surface data-view={title} className={className}>
         {selected &&
           reaction &&
           ['보드', '블록', '템플릿', '구성원', '부서 설정'].includes(title) && (

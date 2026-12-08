@@ -2,7 +2,7 @@ import { readRaw, storedKeys } from '@/store/preview-store';
 import { documents, sampleIds } from '@/features/home/model/sample';
 import { useSyncExternalStore } from 'react';
 import { subscribe } from '@/features/workspace/model/useStored';
-import { boardReference } from '@/features/board/model/boardReference';
+import { boardReference } from '@/features/board/__fixtures__/boardReference';
 export type BoardDocument = {
   id: string;
   title: string;
