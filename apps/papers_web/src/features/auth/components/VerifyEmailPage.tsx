@@ -71,10 +71,7 @@ export function VerifyEmailPage() {
                     />
                   </Motion>
                   <Motion preset="otpCheck" enabled={verification.verified}>
-                    <path
-                      d="m20 32 8 8 16-17"
-                      pathLength="1"
-                    />
+                    <path d="m20 32 8 8 16-17" pathLength="1" />
                   </Motion>
                 </svg>
               </Motion>

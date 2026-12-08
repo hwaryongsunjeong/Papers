@@ -115,7 +115,7 @@ export function BoardCard({
       {doc.status === '반려' && (
         <div className="rounded-xl bg-[#fdf1ea] p-3 text-[11px] leading-5 text-[#994016]">
           <b>반려 사유</b>
-          <p className="mt-1">{doc.reason}</p>
+          <p className="[&:only-of-type]:mt-1">{doc.reason}</p>
         </div>
       )}
       <footer className="mt-0 flex items-center justify-between gap-2 border-0 border-t border-solid border-[#f3f3f5] pt-2.5">
