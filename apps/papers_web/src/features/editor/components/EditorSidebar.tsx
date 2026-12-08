@@ -59,8 +59,7 @@ export function EditorSidebar(
                     height: 36,
                     minHeight: 0,
                     padding: '0 8px',
-                    background:
-                      tab === value ? 'var(--background)' : 'transparent',
+                    background: tab === value ? '#ffffff' : 'transparent',
                     color:
                       tab === value
                         ? 'var(--primary)'
