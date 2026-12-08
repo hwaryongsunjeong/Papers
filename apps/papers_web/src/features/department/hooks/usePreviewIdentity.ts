@@ -1,10 +1,15 @@
 'use client';
+import { useSyncExternalStore } from 'react';
 import { useStored } from '@/features/workspace/hooks/useStored';
 import {
   normalizeIdentity,
   type DepartmentKey,
   type Role,
 } from '@/features/department/utils/identity';
+
+const subscribeReady = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
 
 /**
  * 부서·역할 프리뷰 신원. 서버가 없는 화면 단계에서만 쓰며 권한을 대신하지 않는다.
@@ -25,8 +30,10 @@ function changeIdentity(action: () => void) {
 export function usePreviewIdentity() {
   const [stored, save] = useStored<unknown>('preview-identity', null);
   const identity = normalizeIdentity(stored);
+  const ready = useSyncExternalStore(subscribeReady, clientReady, serverReady);
   return {
     identity,
+    ready,
     setRole(role: Role) {
       changeIdentity(() =>
         save(normalizeIdentity({ role, department: identity.department })),

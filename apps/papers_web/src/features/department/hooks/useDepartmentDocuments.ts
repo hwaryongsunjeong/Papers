@@ -17,7 +17,7 @@ import {
 const listSchema = z.array(departmentDocumentSchema);
 // Screen-only repository. Backend integration replaces this boundary, not presentation components.
 export function useDepartmentDocuments() {
-  const { identity } = usePreviewIdentity();
+  const { identity, ready } = usePreviewIdentity();
   const [stored, save] = useStored<unknown>(
     'v8-department-documents',
     departmentDocuments,
@@ -40,6 +40,7 @@ export function useDepartmentDocuments() {
   };
   return {
     documents,
+    ready,
     identity,
     create(
       title: string,

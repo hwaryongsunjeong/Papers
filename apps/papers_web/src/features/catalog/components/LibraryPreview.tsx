@@ -2,7 +2,6 @@ import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
 import { FavoriteStar } from '@/components/common/FavoriteStar';
 
 import { WorkspaceChip } from '@/features/workspace/components/WorkspacePrimitives';
-import { ActionTooltip as ShellTooltip } from '@/components/common/ActionTooltip';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { Copy, X } from 'lucide-react';
@@ -72,16 +71,14 @@ export function LibraryPreview({
           </span>
         </WorkspaceChip>
         <div>
-          <ShellTooltip label="복사하기">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={name + ' 복제'}
-              onClick={onDuplicate}
-            >
-              <Copy />
-            </Button>
-          </ShellTooltip>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={name + ' 복제'}
+            onClick={onDuplicate}
+          >
+            <Copy />
+          </Button>
           <Button
             variant="ghost"
             size="icon"

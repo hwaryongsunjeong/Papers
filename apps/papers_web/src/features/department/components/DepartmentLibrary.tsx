@@ -1,6 +1,7 @@
 'use client';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { SkeletonState } from '@/components/common/LoadingState';
 import { Library } from '@/features/catalog/components/Library';
 import { useDepartmentDocuments } from '../hooks/useDepartmentDocuments';
 export function DepartmentLibrary({
@@ -13,6 +14,7 @@ export function DepartmentLibrary({
   const repository = useDepartmentDocuments();
   const router = useRouter();
   const params = useSearchParams();
+  if (!repository.ready) return <SkeletonState />;
   if (
     repository.identity.role === 'CEO' ||
     repository.identity.department !== department

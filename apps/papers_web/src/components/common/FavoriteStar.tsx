@@ -43,7 +43,12 @@ export function FavoriteStar({
   }, [active]);
   return (
     <>
-      <Star ref={icon} size={size} fill={active ? 'currentColor' : 'none'} />
+      <Star
+        ref={icon}
+        size={size}
+        style={{ color: active ? '#f5b301' : undefined }}
+        fill={active ? '#f5b301' : 'none'}
+      />
       {burst && (
         <span
           ref={ring}

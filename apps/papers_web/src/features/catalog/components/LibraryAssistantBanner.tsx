@@ -11,7 +11,7 @@ export function LibraryAssistantBanner({ space }: { space: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="relative isolate my-4 flex min-h-28 w-full items-center justify-start overflow-hidden rounded-xl border-0 bg-[#fbf1e5] px-5 text-left"
+        className="relative isolate my-4 flex min-h-40 w-full items-center justify-start overflow-hidden rounded-xl border-0 bg-[#fbf1e5] px-5 text-left"
       >
         <Image
           src="/images/templates-banner.webp"
@@ -24,8 +24,8 @@ export function LibraryAssistantBanner({ space }: { space: string }) {
           aria-hidden
           className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#fff5e9_0%,#fff5e9e8_35%,transparent_75%)]"
         />
-        <span className="max-w-[65%]">
-          <strong className="block text-[16px] leading-snug font-semibold">
+        <span className="max-w-[65%] mr-auto">
+          <strong className="block text-[18px] leading-snug font-semibold">
             어떤 글이 필요한가요?
           </strong>
           <span className="mt-1 block text-[12px] text-secondary-foreground">
