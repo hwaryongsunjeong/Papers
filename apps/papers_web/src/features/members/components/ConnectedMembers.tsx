@@ -28,12 +28,11 @@ export function ConnectedMembers({
   companyId: string;
   onChanged: () => Promise<unknown>;
 }) {
-  const [error, E] = useState(''),
-    [pending, S] = useState<{
-      person: Person;
-      role?: string;
-      status?: string;
-    } | null>(null);
+  const [pending, S] = useState<{
+    person: Person;
+    role?: string;
+    status?: string;
+  } | null>(null);
   const admin =
     account.companies?.find((c) => c.id === companyId)?.role === 'admin';
   const query = useQuery(membersOptions(account.user!.id, companyId));
@@ -63,6 +62,7 @@ export function ConnectedMembers({
     },
   });
   const busy = mutation.isPending;
+  const error = mutation.error?.message ?? '';
   const people = query.isError ? [] : (query.data ?? []);
   if (account.companies?.find((c) => c.id === companyId)?.policyVersion === 2)
     return (
@@ -177,16 +177,11 @@ export function ConnectedMembers({
             disabled={busy}
             onClick={async () => {
               if (!pending || busy) return;
-              E('');
-              try {
-                await mutation.mutateAsync({
-                  id: pending.person.id,
-                  ...(pending.role ? { role: pending.role } : {}),
-                  ...(pending.status ? { status: pending.status } : {}),
-                });
-              } catch (e) {
-                E(e instanceof Error ? e.message : '변경하지 못했어요.');
-              }
+              mutation.mutate({
+                id: pending.person.id,
+                ...(pending.role ? { role: pending.role } : {}),
+                ...(pending.status ? { status: pending.status } : {}),
+              });
             }}
           >
             {busy ? '적용 중…' : '변경'}

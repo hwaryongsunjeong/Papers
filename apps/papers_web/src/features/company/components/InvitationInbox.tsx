@@ -60,7 +60,7 @@ export function InvitationInbox({
       client.invalidateQueries({ queryKey: pendingInvitationsKey(userId) }),
   });
   const busy = mutation.isPending;
-  const [error, setError] = useState('');
+  const error = mutation.error?.message ?? '';
   const invitations = query.data?.invitations ?? [];
   const open = openLetter(invitations, {
     picked,
@@ -79,7 +79,7 @@ export function InvitationInbox({
     if (!open || busy) return;
     remember(open.id);
     setPicked(null);
-    setError('');
+    mutation.reset();
     if (accepted) {
       setAccepted(false);
       await refreshSession(client).catch(() => undefined);
@@ -87,16 +87,10 @@ export function InvitationInbox({
   }
   async function accept(invite: PendingInvitation) {
     if (busy) return;
-    setError('');
+    mutation.reset();
     // Keep this letter on screen even after the pending list drops it.
     setPicked(invite);
-    try {
-      await mutation.mutateAsync(invite.id);
-    } catch (error) {
-      setError(
-        error instanceof Error ? error.message : '초대를 수락하지 못했어요.',
-      );
-    }
+    mutation.mutate(invite.id);
   }
 
   return (
@@ -130,7 +124,7 @@ export function InvitationInbox({
           </p>
           <Button
             onClick={() => {
-              setError('');
+              mutation.reset();
               setAccepted(false);
               setPicked(invite);
             }}

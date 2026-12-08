@@ -19,14 +19,14 @@ export const notificationLabels = {
 };
 export function ServerNotifications() {
   const product = useProduct()!;
-  const [tab, setTab] = useState('전체'),
-    [error, setError] = useState('');
+  const [tab, setTab] = useState('전체');
   const mutation = useApiMutation({
     mutationFn: markNotifications,
     invalidate: () => [['private', product.account.user!.id]],
     errorToast: false,
   });
   const busy = mutation.isPending;
+  const error = mutation.error?.message ?? '';
   const router = useRouter();
   const unread = product.notifications.filter((n) => !n.readAt);
   const shown = product.notifications
@@ -37,12 +37,11 @@ export function ServerNotifications() {
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   async function mark(ids: string[]) {
-    setError('');
+    mutation.reset();
     try {
       await mutation.mutateAsync(ids);
       return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '알림을 갱신하지 못했어요.');
+    } catch {
       return false;
     }
   }
