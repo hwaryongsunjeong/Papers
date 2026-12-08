@@ -1,4 +1,6 @@
 
+import { managementClassNames } from "@/components/common/ManagementStyles";
+
 import { EditorItemSearch, EditorTemplateGroups, EditorTemplateLabel, EditorTemplateRow, EditorTemplateIcon, EditorApplied, EditorPanelHint, EditorBlockChoices, EditorTemplatePreview, EditorHoverPreview, EditorPreviewSheet } from '@/features/editor/components/EditorLibrary';
 import { EditorReplaceCopy } from '@/features/editor/components/EditorLayout';
 import { WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
@@ -59,7 +61,7 @@ export function ServerLibraryPanel({
   });
   return (
     <>
-      <EditorItemSearch><label className="writeItemSearch">
+      <EditorItemSearch><label className={managementClassNames("writeItemSearch")}>
         <Search size={15} />
         <input
           value={query}
@@ -72,20 +74,20 @@ export function ServerLibraryPanel({
         />
       </label></EditorItemSearch>
       {kind === '템플릿' ? (
-        <EditorTemplateGroups><div className="writeTemplateGroups" onScroll={() => setPreview(null)}>
+        <EditorTemplateGroups><div className={managementClassNames("writeTemplateGroups")} onScroll={() => setPreview(null)}>
           {groups.map((group) => {
             const entries = filtered.filter((item) => item.category === group);
             return (
               <section key={group}>
                 <h3>
-                  <EditorTemplateLabel><span className="writeTemplateLabel">{group}</span></EditorTemplateLabel>
+                  <EditorTemplateLabel><span className={managementClassNames("writeTemplateLabel")}>{group}</span></EditorTemplateLabel>
                   <small>{entries.length}</small>
                 </h3>
                 {entries.map((item) => (
                   <EditorTemplateRow key={item.id}><button
                     type="button"
                     key={item.id}
-                    className="writeTemplateRow"
+                    className={managementClassNames("writeTemplateRow")}
                     disabled={disabled}
                     {...hover(item)}
                     onClick={() => {
@@ -93,7 +95,7 @@ export function ServerLibraryPanel({
                       setCandidate(item);
                     }}
                   >
-                    <EditorTemplateIcon><span className="writeTemplateIcon">
+                    <EditorTemplateIcon><span className={managementClassNames("writeTemplateIcon")}>
                       <File size={17} />
                     </span></EditorTemplateIcon>
                     <span>
@@ -101,7 +103,7 @@ export function ServerLibraryPanel({
                       <small>{item.description}</small>
                     </span>
                     {appliedId === item.id && (
-                      <EditorApplied><span className="writeApplied">적용됨</span></EditorApplied>
+                      <EditorApplied><span className={managementClassNames("writeApplied")}>적용됨</span></EditorApplied>
                     )}
                   </button></EditorTemplateRow>
                 ))}
@@ -109,15 +111,15 @@ export function ServerLibraryPanel({
             );
           })}
           {!filtered.length && (
-            <EditorPanelHint><p className="writePanelHint">맞는 템플릿이 없어요</p></EditorPanelHint>
+            <EditorPanelHint><p className={managementClassNames("writePanelHint")}>맞는 템플릿이 없어요</p></EditorPanelHint>
           )}
         </div></EditorTemplateGroups>
       ) : (
         <>
-          <EditorPanelHint><p className="writePanelHint">
+          <EditorPanelHint><p className={managementClassNames("writePanelHint")}>
             누르면 커서가 있는 곳에 블록이 들어가요.
           </p></EditorPanelHint>
-          <EditorBlockChoices><div className="writeBlockChoices" onScroll={() => setPreview(null)}>
+          <EditorBlockChoices><div className={managementClassNames("writeBlockChoices")} onScroll={() => setPreview(null)}>
             {filtered.map((item) => (
               <button
                 type="button"
@@ -133,19 +135,19 @@ export function ServerLibraryPanel({
             ))}
           </div></EditorBlockChoices>
           {!filtered.length && (
-            <EditorPanelHint><p className="writePanelHint">맞는 블록이 없어요</p></EditorPanelHint>
+            <EditorPanelHint><p className={managementClassNames("writePanelHint")}>맞는 블록이 없어요</p></EditorPanelHint>
           )}
         </>
       )}
       {preview &&
         createPortal(
           <EditorTemplatePreview><EditorHoverPreview><aside
-            className="writeTemplatePreview writeHoverPreview"
+            className={managementClassNames("writeTemplatePreview writeHoverPreview")}
             style={{ left: preview.left, top: preview.top }}
            aria-label={preview.item.name + ' 미리보기'}
           >
             <small>미리보기</small>
-            <EditorPreviewSheet><div className="writePreviewSheet">
+            <EditorPreviewSheet><div className={managementClassNames("writePreviewSheet")}>
               <TemplateThumbnail
                 name={preview.item.name}
                 tone={tone}
@@ -156,19 +158,19 @@ export function ServerLibraryPanel({
           document.body,
         )}
       <WorkspaceDialog
-        className="sm:max-w-[460px]"
+        className={managementClassNames("sm:max-w-[460px]")}
         title="이 템플릿을 선택하시겠습니까?"
         open={!!candidate}
         onOpenChange={() => setCandidate(null)}
       >
-        <EditorReplaceCopy><div className="writeReplaceCopy">
-          <EditorTemplateLabel><span className="writeTemplateLabel">{candidate?.name}</span></EditorTemplateLabel>
+        <EditorReplaceCopy><div className={managementClassNames("writeReplaceCopy")}>
+          <EditorTemplateLabel><span className={managementClassNames("writeTemplateLabel")}>{candidate?.name}</span></EditorTemplateLabel>
           <p>
             지금 본문이 선택한 템플릿으로 대체돼요. 저장하기 전에는 서버 원문이
             바뀌지 않아요.
           </p>
         </div></EditorReplaceCopy>
-        <WorkspaceActions><div className="actions">
+        <WorkspaceActions><div className={managementClassNames("actions")}>
           <Button variant="outline" onClick={() => setCandidate(null)}>
             취소
           </Button>

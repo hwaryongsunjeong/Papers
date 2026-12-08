@@ -1,4 +1,6 @@
 'use client';
+import { managementClassNames } from "@/components/common/ManagementStyles";
+
 import { WorkspaceTabs, WorkspaceField } from '@/features/workspace/components/WorkspacePrimitives';
 
 import { useSaveFailed } from '@/store/preview-store';
@@ -50,7 +52,7 @@ export function Workspace({
       base={'/spaces/' + encodeURIComponent(space)}
       sample={!!selected}
     >
-      <Surface data-document-view={title === '문서 열람' ? 'read' : undefined} data-view={title} className={cn(title === '문서 열람' && '-m-8 max-compact:m-0 min-[1101px]:m-0 min-[1101px]:h-full min-[1101px]:min-h-0 min-[1101px]:flex min-[1101px]:flex-col', className)}>
+      <Surface data-document-view={title === '문서 열람' ? 'read' : undefined} data-view={title} className={managementClassNames(cn(title === '문서 열람' && '-m-8 max-compact:m-0 min-[1101px]:m-0 min-[1101px]:h-full min-[1101px]:min-h-0 min-[1101px]:flex min-[1101px]:flex-col', className))}>
         {selected &&
           reaction &&
           ['보드', '블록', '템플릿', '구성원', '부서 설정'].includes(title) && (
@@ -83,13 +85,13 @@ export function Tabs({
 }) {
   return (
     <TabRoot value={value} onValueChange={onChange}>
-      <WorkspaceTabs><TabsList className="tabs h-auto flex-wrap justify-start">
+      <WorkspaceTabs><TabsList className={managementClassNames("tabs h-auto flex-wrap justify-start")}>
         {items.map((t) => (
           <TabsTrigger
             {...(!children ? { 'aria-controls': undefined } : {})}
             key={t}
             value={t}
-            className="rounded-full px-4 text-sm data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold"
+            className={managementClassNames("rounded-full px-4 text-sm data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold")}
           >
             {label?.(t) ?? t}
           </TabsTrigger>
@@ -115,7 +117,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <WorkspaceField><label className="field">
+    <WorkspaceField><label className={managementClassNames("field")}>
       {name}
       {children}
     </label></WorkspaceField>

@@ -1,31 +1,16 @@
 'use client';
 import { WorkspacePapersEditor } from '@/features/workspace/components/WorkspacePrimitives2';
 
-import {
-  getDefaultReactSlashMenuItems,
-  SuggestionMenuController,
-  useCreateBlockNote,
-  BlockNoteViewEditor,
-} from '@blocknote/react';
-import {
-  filterSuggestionItems,
-  insertOrUpdateBlockForSlashMenu,
-} from '@blocknote/core/extensions';
+import { getDefaultReactSlashMenuItems, SuggestionMenuController, useCreateBlockNote, BlockNoteViewEditor } from '@blocknote/react';
+import { filterSuggestionItems, insertOrUpdateBlockForSlashMenu } from '@blocknote/core/extensions';
 import { BlockNoteView } from '@blocknote/shadcn';
 import { ko } from '@blocknote/core/locales';
-import {
-  editorSchema,
-  type EditorBlock as PartialBlock,
-} from '@/features/editor/components/editorSchema';
+import { editorSchema, type EditorBlock as PartialBlock } from '@/features/editor/components/editorSchema';
 import { blocks, blockGroups } from '@/features/workspace/model/fixtures';
 import { Blocks } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import '@blocknote/shadcn/style.css';
-import {
-  legacyBlocks,
-  documentContent,
-  blockContent,
-} from '@/features/editor/model/editorContent';
+import { legacyBlocks, documentContent, blockContent } from '@/features/editor/model/editorContent';
 import type { Doc } from '@/features/documents/utils/document';
 import { EditorToolbar } from '@/features/editor/components/EditorToolbar';
 

@@ -8,7 +8,6 @@
 @import './auth.css';
 @import './library.css';
 @import './public.css';
-@import './directory.css';
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 

@@ -1,4 +1,6 @@
 'use client';
+import { managementClassNames } from "@/components/common/ManagementStyles";
+
 import { WorkspaceField } from '@/features/workspace/components/WorkspacePrimitives';
 
 import { useServerMove } from '../hooks/useServerMove';
@@ -44,16 +46,16 @@ export function ServerMoveDialog({
         if (!open && !busy) close();
       }}
     >
-      <p className="break-words">{doc.title || '제목 없음'}</p>
+      <p className={managementClassNames("break-words")}>{doc.title || '제목 없음'}</p>
       <form
-        className="grid gap-4"
+        className={managementClassNames("grid gap-4")}
         onSubmit={(event) => {
           event.preventDefault();
           submit();
         }}
       >
         {review && (
-          <WorkspaceField><label className="field">
+          <WorkspaceField><label className={managementClassNames("field")}>
             리뷰어
             <select
               required
@@ -71,7 +73,7 @@ export function ServerMoveDialog({
           </label></WorkspaceField>
         )}
         {target === '반려' && (
-          <WorkspaceField><label className="field">
+          <WorkspaceField><label className={managementClassNames("field")}>
             반려 사유
             <textarea
               required
@@ -83,7 +85,7 @@ export function ServerMoveDialog({
           </label></WorkspaceField>
         )}
         {error && <p role="alert">{error}</p>}
-        <div className="flex justify-end gap-2">
+        <div className={managementClassNames("flex justify-end gap-2")}>
           <Button
             type="button"
             variant="outline"

@@ -4,10 +4,7 @@ import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/features/auth/api/session';
 import { apiKey } from '@/lib/api/query-client';
-import type {
-  Profile,
-  SpaceSettings,
-} from '@/features/account/model/settingsModel';
+import type { Profile, SpaceSettings } from '@/features/account/utils/settingsModel';
 import Link from 'next/link';
 import { api, type Account as AccountData } from '@/lib/api/client';
 import { Account } from '@/features/account/components/Account';

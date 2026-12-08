@@ -18,7 +18,7 @@ import { readAllPages } from '@/lib/api/pagination';
 import type {
   Profile,
   SpaceSettings,
-} from '@/features/account/model/settingsModel';
+} from '@/features/account/utils/settingsModel';
 import type {
   Preferences,
   ProductSpace,

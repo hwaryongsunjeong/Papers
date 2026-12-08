@@ -20,7 +20,7 @@ import {
   type CatalogItem,
 } from '@/lib/api/client';
 import { sessionKey } from '@/lib/api/query-client';
-import type { Profile } from '@/features/account/model/settingsModel';
+import type { Profile } from '@/features/account/utils/settingsModel';
 import { Button } from '@/components/ui';
 import { Welcome } from '@/features/marketing/components/Welcome';
 

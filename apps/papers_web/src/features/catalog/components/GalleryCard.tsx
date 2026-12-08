@@ -3,21 +3,9 @@ import { WorkspaceGalleryCardTile, WorkspacePreview, WorkspaceBlockLabels, Works
 import { WorkspaceCard, WorkspaceChip } from '@/features/workspace/components/WorkspacePrimitives';
 import { TemplateThumbnail } from '@/features/catalog/components/TemplateThumbnail';
 import type { TemplateContent } from '@/features/catalog/model/customTemplates';
-import {
-  blockSamples,
-  templateCatalog,
-} from '@/features/workspace/model/fixtures';
+import { blockSamples, templateCatalog } from '@/features/workspace/model/fixtures';
 import { Button } from '@/components/ui';
-import {
-  Info,
-  FileText,
-  CircleCheck,
-  Quote,
-  TriangleAlert,
-  Star,
-  Check,
-  ChevronRight,
-} from 'lucide-react';
+import { Info, FileText, CircleCheck, Quote, TriangleAlert, Star, Check, ChevronRight } from 'lucide-react';
 
 const tones = [
   '#6e44e0',

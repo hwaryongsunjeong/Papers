@@ -1,8 +1,9 @@
+import { managementSurfaceClassName } from '@/components/common/ManagementStyles';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 export function Surface({ className, ...props }: ComponentProps<'div'>) {
-  return <div {...props} data-workspace className={cn(
+  return <div {...props} data-workspace className={cn(managementSurfaceClassName, 
       "[:where(&)]:min-w-0 [:where(&)]:block",
       "[:where(&[data-view='문서_작성'])]:mt-[-32px] [:where(&[data-view='문서_작성'])]:mr-[-32px] [:where(&[data-view='문서_작성'])]:mb-[-32px] [:where(&[data-view='문서_작성'])]:ml-[-32px]",
       "max-[1101px]:[:where(&[data-view='문서_작성'])]:[margin:0]",

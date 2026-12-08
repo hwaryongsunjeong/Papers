@@ -1,4 +1,6 @@
 'use client';
+import { managementClassNames } from "@/components/common/ManagementStyles";
+
 import Link from 'next/link';
 
 import { useState } from 'react';
@@ -17,7 +19,7 @@ export default function Directory() {
   const [selected, setSelected] = useState<string | null>(null);
   const selectedPage = pages.find(([, , url]) => url === selected);
   return (
-    <main className="pb-pages-page-page">
+    <main className={managementClassNames("pb-pages-page-page")}>
       <header>
         <h1>페이지 현황</h1>
         <p>
@@ -79,7 +81,7 @@ export default function Directory() {
                 </td>
                 <td data-label="시안">
                   {references[url] ? (
-                    <div className="directoryReference">
+                    <div className={managementClassNames("directoryReference")}>
                       <a
                         href={
                           '/design-reference/' +
@@ -103,7 +105,7 @@ export default function Directory() {
                     '별도 시안 없음'
                   )}
                   {latestScreens[url] && (
-                    <div className="directoryReference">
+                    <div className={managementClassNames("directoryReference")}>
                       <a
                         href={
                           '/design-review/latest/' +

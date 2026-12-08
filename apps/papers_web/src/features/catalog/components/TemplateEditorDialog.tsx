@@ -1,4 +1,6 @@
 
+import { managementClassNames } from "@/components/common/ManagementStyles";
+
 import { WorkspaceField, WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
 import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui';
@@ -81,17 +83,17 @@ export function TemplateEditorDialog({
             ? '새 블록 만들기'
             : '새 템플릿 만들기'
       }
-      className="templateComposerDialog sm:max-w-[calc(100vw-80px)]"
+      className={managementClassNames("templateComposerDialog sm:max-w-[calc(100vw-80px)]")}
       wide
       onEscapeKeyDown={deferEscapeToEditor}
     >
-      <div className="templateComposer">
-        <section className="templateComposerEditor">
-          <p className="mb-3 text-sm text-muted-foreground">
+      <div className={managementClassNames("templateComposer")}>
+        <section className={managementClassNames("templateComposerEditor")}>
+          <p className={managementClassNames("mb-3 text-sm text-muted-foreground")}>
             문서에 반복해서 사용할 본문을 작성하세요. / 를 누르면 블록을 추가할
             수 있어요.
           </p>
-          <div ref={editorRoot} className="min-h-56 rounded-xl border-0">
+          <div ref={editorRoot} className={managementClassNames("min-h-56 rounded-xl border-0")}>
             <DynamicEditor
               body={draft.body}
               sections={draft.sections}
@@ -104,7 +106,7 @@ export function TemplateEditorDialog({
             />
           </div>
         </section>
-        <aside className="templateComposerMeta">
+        <aside className={managementClassNames("templateComposerMeta")}>
           <form
             id={formId}
             onSubmit={async (e) => {
@@ -137,7 +139,7 @@ export function TemplateEditorDialog({
               }
             }}
           >
-            <WorkspaceField><label className="field">
+            <WorkspaceField><label className={managementClassNames("field")}>
               양식 이름 *
               <input
                 required
@@ -147,7 +149,7 @@ export function TemplateEditorDialog({
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               />
             </label></WorkspaceField>
-            <WorkspaceField><label className="field">
+            <WorkspaceField><label className={managementClassNames("field")}>
               설명
               <textarea
                 rows={2}
@@ -164,7 +166,7 @@ export function TemplateEditorDialog({
             <p role="alert">같은 이름의 템플릿이 있어요.</p>
           )}
           {error && <p role="alert">{error}</p>}
-          <WorkspaceActions><div className="actions mt-auto">
+          <WorkspaceActions><div className={managementClassNames("actions mt-auto")}>
             <Button
               type="button"
               variant="outline"

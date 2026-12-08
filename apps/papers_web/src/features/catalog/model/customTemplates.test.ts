@@ -1,13 +1,7 @@
 import { expect, it } from 'vitest';
-import {
-  libraryContent,
-  normalizeTemplates,
-} from '@/features/catalog/model/customTemplates';
+import { libraryContent, normalizeTemplates } from '@/features/catalog/model/customTemplates';
 import { createDocument } from '@/features/documents/__fixtures__/createDocument';
-import {
-  blockContent,
-  documentContent,
-} from '@/features/editor/model/editorContent';
+import { blockContent, documentContent } from '@/features/editor/model/editorContent';
 
 it('이름만 저장된 사용자 템플릿도 동일한 이름으로 다시 사용할 수 있다', () => {
   const items = normalizeTemplates(['나의 양식']);

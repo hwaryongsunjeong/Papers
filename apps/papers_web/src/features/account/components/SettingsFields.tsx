@@ -1,22 +1,12 @@
+
+import { managementClassNames } from "@/components/common/ManagementStyles";
 import { spaceTextColor } from '@/features/spaces/model/spaceAppearance';
-import {
-  cloneElement,
-  isValidElement,
-  useId,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
-import '@/styles/management.css';
+import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from 'react';
 import { SpaceColorPicker } from '@/features/spaces/components/SpaceColorPicker';
 import { SpaceAvatarPicker } from '@/components/common/SpaceAvatarPicker';
 import { Switch } from '@/components/ui';
 import { inputClass } from '@/features/workspace/model/fields';
-import {
-  spaceColors,
-  type Profile,
-  type SpaceSettings,
-  type emptyPasswords,
-} from '@/features/account/model/settingsModel';
+import { spaceColors, type Profile, type SpaceSettings, type emptyPasswords } from '@/features/account/utils/settingsModel';
 
 export function SettingsField({
   label,
@@ -27,7 +17,7 @@ export function SettingsField({
 }) {
   const id = useId();
   return (
-    <div className="grid min-w-0 gap-2 text-sm font-medium">
+    <div className={managementClassNames("grid min-w-0 gap-2 text-sm font-medium")}>
       <label htmlFor={id}>{label}</label>
       {isValidElement(children)
         ? cloneElement(children as ReactElement<{ id?: string }>, { id })
@@ -48,12 +38,12 @@ export function SettingSwitch({
 }) {
   const id = useId();
   return (
-    <div className="accountSwitches flex items-center justify-between gap-5 border-b border-border py-5 last:border-0">
+    <div className={managementClassNames("accountSwitches flex items-center justify-between gap-5 border-b border-border py-5 last:border-0")}>
       <div>
-        <label htmlFor={id} className="text-sm font-semibold">
+        <label htmlFor={id} className={managementClassNames("text-sm font-semibold")}>
           {title}
         </label>
-        <p id={id + '-help'} className="mt-1 text-sm text-muted-foreground">
+        <p id={id + '-help'} className={managementClassNames("mt-1 text-sm text-muted-foreground")}>
           {description}
         </p>
       </div>
@@ -76,7 +66,7 @@ export function ProfileFields({
   email: string;
 }) {
   return (
-    <div className="flex flex-col gap-7">
+    <div className={managementClassNames("flex flex-col gap-7")}>
       <SpaceAvatarPicker
         density="compact"
         value={p.avatar}
@@ -85,13 +75,13 @@ export function ProfileFields({
         label="프로필 이미지"
         description="동료들이 나를 알아볼 수 있는 사진을 골라보세요."
         fallback={
-          <span className="text-xl font-bold">{p.name.slice(0, 1)}</span>
+          <span className={managementClassNames("text-xl font-bold")}>{p.name.slice(0, 1)}</span>
         }
       />
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className={managementClassNames("grid gap-6 sm:grid-cols-2")}>
         <SettingsField label="이름">
           <input
-            className={inputClass}
+            className={managementClassNames(inputClass)}
             autoComplete="name"
             required
             maxLength={120}
@@ -101,7 +91,7 @@ export function ProfileFields({
         </SettingsField>
         <SettingsField label="직무">
           <input
-            className={inputClass}
+            className={managementClassNames(inputClass)}
             maxLength={120}
             placeholder="예: 게임 기획자 · 라이브 운영"
             value={p.job}
@@ -110,7 +100,7 @@ export function ProfileFields({
         </SettingsField>
         <SettingsField label="이메일">
           <input
-            className={inputClass}
+            className={managementClassNames(inputClass)}
             value={email}
             readOnly
             aria-readonly="true"
@@ -118,7 +108,7 @@ export function ProfileFields({
         </SettingsField>
         <SettingsField label="집중하고 있는 업무">
           <input
-            className={inputClass}
+            className={managementClassNames(inputClass)}
             maxLength={120}
             placeholder="예: 겨울 업데이트 준비"
             value={p.focus}
@@ -127,7 +117,7 @@ export function ProfileFields({
         </SettingsField>
         <SettingsField label="업무 시간">
           <input
-            className={inputClass}
+            className={managementClassNames(inputClass)}
             maxLength={60}
             value={p.hours}
             onChange={(e) => change({ ...p, hours: e.target.value })}
@@ -135,7 +125,7 @@ export function ProfileFields({
         </SettingsField>
         <SettingsField label="시간대">
           <select
-            className={inputClass}
+            className={managementClassNames(inputClass)}
             value={p.timezone}
             onChange={(e) => change({ ...p, timezone: e.target.value })}
           >
@@ -155,7 +145,7 @@ export function ProfileFields({
       </div>
       <SettingsField label="소개">
         <textarea
-          className={inputClass + ' min-h-32 resize-y'}
+          className={managementClassNames(inputClass + ' min-h-32 resize-y')}
           maxLength={1000}
           placeholder="함께 일하는 동료에게 나를 소개해 주세요."
           value={p.bio}
@@ -173,14 +163,14 @@ export function SpaceFields({
   onChange: (s: SpaceSettings) => void;
 }) {
   return (
-    <div className="flex flex-col gap-7">
+    <div className={managementClassNames("flex flex-col gap-7")}>
       <SpaceAvatarPicker
         density="compact"
         value={s.avatar}
         onChange={(avatar) => change({ ...s, avatar })}
         fallback={
           <span
-            className="grid size-full place-items-center font-bold text-[#303036]"
+            className={managementClassNames("grid size-full place-items-center font-bold text-[#303036]")}
             style={{ background: s.color, color: spaceTextColor(s.color) }}
           >
             {s.name.slice(0, 2)}
@@ -196,7 +186,7 @@ export function SpaceFields({
       />
       <SettingsField label="부서 이름">
         <input
-          className={inputClass}
+          className={managementClassNames(inputClass)}
           required
           maxLength={120}
           value={s.name}
@@ -205,7 +195,7 @@ export function SpaceFields({
       </SettingsField>
       <SettingsField label="설명">
         <textarea
-          className={inputClass + ' min-h-32'}
+          className={managementClassNames(inputClass + ' min-h-32')}
           maxLength={1000}
           value={s.description}
           onChange={(e) => change({ ...s, description: e.target.value })}
@@ -213,7 +203,7 @@ export function SpaceFields({
       </SettingsField>
       <SettingsField label="Steam 게임 ID (선택)">
         <input
-          className={inputClass}
+          className={managementClassNames(inputClass)}
           maxLength={100}
           placeholder="예: 570"
           value={s.gameId ?? ''}
@@ -231,8 +221,8 @@ export function PasswordFields({
   onChange: (p: typeof emptyPasswords) => void;
 }) {
   return (
-    <div className="max-w-xl space-y-5">
-      <p className="text-sm text-muted-foreground">
+    <div className={managementClassNames("max-w-xl space-y-5")}>
+      <p className={managementClassNames("text-sm text-muted-foreground")}>
         비밀번호를 변경하면 다른 기기에서 로그아웃됩니다. 현재 기기의 로그인은
         유지돼요.
       </p>
@@ -245,7 +235,7 @@ export function PasswordFields({
       ).map(([key, label, complete]) => (
         <SettingsField key={key} label={label}>
           <input
-            className={inputClass}
+            className={managementClassNames(inputClass)}
             type="password"
             autoComplete={complete}
             required
@@ -256,7 +246,7 @@ export function PasswordFields({
           />
         </SettingsField>
       ))}
-      <p className="text-xs text-muted-foreground">
+      <p className={managementClassNames("text-xs text-muted-foreground")}>
         새 비밀번호는 12~128자로 입력해 주세요.
       </p>
     </div>

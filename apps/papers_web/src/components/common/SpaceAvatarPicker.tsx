@@ -1,4 +1,6 @@
 'use client';
+import { managementClassNames } from "@/components/common/ManagementStyles";
+
 import Image from 'next/image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { springEase, useEnter } from '@/lib/motion/use-enter';
@@ -109,25 +111,25 @@ export function SpaceAvatarPicker({
   }
   return (
     // spaceAvatarPicker: management.css·페이지 안내(usePageGuide)가 찾는 이름
-    <div className="spaceAvatarPicker">
-      <div className={upload({ density })}>
-        <div className={thumbnail({ density })}>
+    <div className={managementClassNames("spaceAvatarPicker")}>
+      <div className={managementClassNames(upload({ density }))}>
+        <div className={managementClassNames(thumbnail({ density }))}>
           {value ? (
             <AvatarImage src={value} alt={label} />
           ) : (
-            fallback || <ImagePlus className="text-muted-foreground" />
+            fallback || <ImagePlus className={managementClassNames("text-muted-foreground")} />
           )}
         </div>
-        <div className="min-w-0 flex-1 max-[401px]:w-full">
-          <strong className="block text-[14px] text-[#27272a]">{label}</strong>
-          <p className="mt-[5px] text-caption leading-[1.6] text-muted-foreground">
+        <div className={managementClassNames("min-w-0 flex-1 max-[401px]:w-full")}>
+          <strong className={managementClassNames("block text-[14px] text-[#27272a]")}>{label}</strong>
+          <p className={managementClassNames("mt-[5px] text-caption leading-[1.6] text-muted-foreground")}>
             {description}
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <label className="inline-flex min-h-[34px] cursor-pointer items-center justify-center rounded-lg border border-[#d9cbd0] bg-white px-3 py-1.5 text-caption font-semibold text-primary focus-within:outline-2 focus-within:outline-offset-3 focus-within:outline-primary">
+          <div className={managementClassNames("mt-3 flex flex-wrap items-center gap-2")}>
+            <label className={managementClassNames("inline-flex min-h-[34px] cursor-pointer items-center justify-center rounded-lg border border-[#d9cbd0] bg-white px-3 py-1.5 text-caption font-semibold text-primary focus-within:outline-2 focus-within:outline-offset-3 focus-within:outline-primary")}>
               {value ? '이미지 변경' : '이미지 업로드'}
               <input
-                className="sr-only"
+                className={managementClassNames("sr-only")}
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 onChange={(e) => {
@@ -168,10 +170,10 @@ export function SpaceAvatarPicker({
             )}
           </div>
           <small
-            className={cn(
+            className={managementClassNames(cn(
               'mt-2 block leading-[1.6] text-muted-foreground',
               density === 'compact' ? 'text-[11px]' : 'text-[10px]',
-            )}
+            ))}
           >
             PNG, JPG, WebP · 최대 10MB · 업로드 후 자르기
           </small>
@@ -180,7 +182,7 @@ export function SpaceAvatarPicker({
       {error && <p role="alert">{error}</p>}
       <Dialog open={!!source} onOpenChange={(open) => !open && setSource('')}>
         <DialogContent
-          className="max-h-[90dvh] overflow-auto rounded-3xl border-[#e4e4e7] p-6 shadow-2xl sm:max-w-[420px]"
+          className={managementClassNames("max-h-[90dvh] overflow-auto rounded-3xl border-[#e4e4e7] p-6 shadow-2xl sm:max-w-[420px]")}
           onPointerDownOutside={(e) => e.preventDefault()}
         >
           <DialogTitle>{title}</DialogTitle>
@@ -192,7 +194,7 @@ export function SpaceAvatarPicker({
             width={320}
             height={320}
             aria-label="이미지 자르기 프레임"
-            className="mx-auto aspect-square w-full max-w-80 touch-none cursor-move rounded-2xl"
+            className={managementClassNames("mx-auto aspect-square w-full max-w-80 touch-none cursor-move rounded-2xl")}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               drag.current = { x: e.clientX, y: e.clientY };
@@ -213,7 +215,7 @@ export function SpaceAvatarPicker({
               drag.current = null;
             }}
           />
-          <label className="flex items-center gap-3">
+          <label className={managementClassNames("flex items-center gap-3")}>
             <ZoomOut size={16} />
             <input
               aria-label="이미지 확대"
@@ -223,12 +225,12 @@ export function SpaceAvatarPicker({
               step="0.01"
               value={zoom}
               onChange={(e) => update(Number(e.target.value), offset)}
-              className="w-full accent-[#7a1f2e]"
+              className={managementClassNames("w-full accent-[#7a1f2e]")}
             />
             <ZoomIn size={16} />
           </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs">
+          <div className={managementClassNames("grid grid-cols-2 gap-3")}>
+            <label className={managementClassNames("text-xs")}>
               가로 위치
               <input
                 aria-label="가로 위치"
@@ -239,10 +241,10 @@ export function SpaceAvatarPicker({
                 onChange={(e) =>
                   update(zoom, { ...offset, x: Number(e.target.value) })
                 }
-                className="w-full accent-[#7a1f2e]"
+                className={managementClassNames("w-full accent-[#7a1f2e]")}
               />
             </label>
-            <label className="text-xs">
+            <label className={managementClassNames("text-xs")}>
               세로 위치
               <input
                 aria-label="세로 위치"
@@ -253,11 +255,11 @@ export function SpaceAvatarPicker({
                 onChange={(e) =>
                   update(zoom, { ...offset, y: Number(e.target.value) })
                 }
-                className="w-full accent-[#7a1f2e]"
+                className={managementClassNames("w-full accent-[#7a1f2e]")}
               />
             </label>
           </div>
-          <div className="flex justify-end gap-2">
+          <div className={managementClassNames("flex justify-end gap-2")}>
             <Button
               type="button"
               variant="outline"
@@ -294,7 +296,7 @@ function AvatarImage({ src, alt }: { src: string; alt: string }) {
       height={320}
       src={src}
       alt={alt}
-      className="size-full object-cover"
+      className={managementClassNames("size-full object-cover")}
     />
   );
 }

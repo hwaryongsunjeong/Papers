@@ -1,24 +1,12 @@
 
+import { managementClassNames } from "@/components/common/ManagementStyles";
+
 import { EditorFormattingToolbar, EditorToolbarDivider } from '@/features/editor/components/EditorLayout';
 import { WorkspaceField, WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
 import { useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useBlockNoteEditor, useEditorState } from '@blocknote/react';
-import {
-  ListOrdered,
-  Quote,
-  Undo2,
-  Redo2,
-  Bold,
-  Italic,
-  Underline,
-  Strikethrough,
-  List,
-  ListChecks,
-  Table2,
-  Image as ImageIcon,
-  Link as LinkIcon,
-} from 'lucide-react';
+import { ListOrdered, Quote, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, List, ListChecks, Table2, Image as ImageIcon, Link as LinkIcon } from 'lucide-react';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { Button } from '@/components/ui';
 import type { EditorActions } from '@/features/editor/components/RichEditor';
@@ -47,7 +35,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
   );
   const toolbar = (
     <EditorFormattingToolbar><div
-      className="writeFormattingToolbar"
+      className={managementClassNames("writeFormattingToolbar")}
       role="toolbar"
       aria-label="문서 서식"
     >
@@ -73,7 +61,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
         <option value="2">제목 2</option>
         <option value="3">제목 3</option>
       </select>
-      <EditorToolbarDivider><span className="writeToolbarDivider" /></EditorToolbarDivider>
+      <EditorToolbarDivider><span className={managementClassNames("writeToolbarDivider")} /></EditorToolbarDivider>
       {(
         [
           ['bold', '굵게', Bold],
@@ -97,7 +85,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
           <Icon size={15} />
         </button>
       ))}
-      <EditorToolbarDivider><span className="writeToolbarDivider" /></EditorToolbarDivider>
+      <EditorToolbarDivider><span className={managementClassNames("writeToolbarDivider")} /></EditorToolbarDivider>
       <button
         type="button"
         aria-label="글머리 목록"
@@ -233,14 +221,14 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
               setLink(null);
             }}
           >
-            <WorkspaceField><label className="field">
+            <WorkspaceField><label className={managementClassNames("field")}>
               표시할 텍스트
               <input
                 value={link.text}
                 onChange={(e) => setLink({ ...link, text: e.target.value })}
               />
             </label></WorkspaceField>
-            <WorkspaceField><label className="field">
+            <WorkspaceField><label className={managementClassNames("field")}>
               링크 주소
               <input
                 required
@@ -253,7 +241,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
               />
             </label></WorkspaceField>
             {linkError && <p role="alert">{linkError}</p>}
-            <WorkspaceActions><div className="actions">
+            <WorkspaceActions><div className={managementClassNames("actions")}>
               <Button
                 type="button"
                 variant="outline"

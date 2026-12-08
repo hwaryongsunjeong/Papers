@@ -1,4 +1,6 @@
 
+import { managementClassNames } from "@/components/common/ManagementStyles";
+
 import { WorkspaceTabs } from '@/features/workspace/components/WorkspacePrimitives';
 import type { ReactNode } from 'react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui';
@@ -17,7 +19,7 @@ export function AccountTabs({
 }) {
   return (
     <Tabs value={value} onValueChange={onChange} activationMode="manual">
-      <WorkspaceTabs><TabsList className="tabs">
+      <WorkspaceTabs><TabsList className={managementClassNames("tabs")}>
         {items.map((tab) => (
           <TabsTrigger key={tab} value={tab}>
             {tab}

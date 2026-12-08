@@ -1,4 +1,6 @@
 
+import { managementClassNames } from "@/components/common/ManagementStyles";
+
 import { EditorPeopleField, EditorPeopleChips, EditorPersonChip, EditorAddPerson, EditorPersonPicker, EditorSelectAll, EditorPersonOptions } from '@/features/editor/components/EditorPeople';
 import { EditorItemSearch } from '@/features/editor/components/EditorLibrary';
 import { WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
@@ -36,11 +38,11 @@ export function ServerPeopleField({
   const [query, setQuery] = useState('');
   const matches = choices.filter((m) => m.name.includes(query.trim()));
   return (
-    <EditorPeopleField><section className="writePeopleField">
+    <EditorPeopleField><section className={managementClassNames("writePeopleField")}>
       <h3>{reviewer ? '리뷰어 · 팀장 1명' : '참조자 · 댓글 가능'}</h3>
-      <EditorPeopleChips><div className="writePeopleChips">
+      <EditorPeopleChips><div className={managementClassNames("writePeopleChips")}>
         {selected.map((id) => (
-          <EditorPersonChip key={id}><span className="writePersonChip" key={id}>
+          <EditorPersonChip key={id}><span className={managementClassNames("writePersonChip")} key={id}>
             <UserAvatar name={names(id)} size="group" />
             {names(id)}
             {!disabled && (
@@ -57,7 +59,7 @@ export function ServerPeopleField({
         {!disabled && (
           <EditorAddPerson><button
             type="button"
-            className="writeAddPerson"
+            className={managementClassNames("writeAddPerson")}
            aria-label={label + ' 추가'}
             onClick={() => {
               setDraft(selected);
@@ -76,13 +78,13 @@ export function ServerPeopleField({
         onOpenChange={setOpen}
         title={label + ' 선택'}
       >
-        <EditorPersonPicker><div className="writePersonPicker">
+        <EditorPersonPicker><div className={managementClassNames("writePersonPicker")}>
           <p>
             {reviewer
               ? '검토를 맡을 팀장 1명을 선택해 주세요.'
               : '이 문서를 함께 확인할 사람을 선택해 주세요.'}
           </p>
-          <EditorItemSearch><label className="writeItemSearch">
+          <EditorItemSearch><label className={managementClassNames("writeItemSearch")}>
             <Search size={15} />
             <input
              aria-label="사람 이름 검색"
@@ -94,7 +96,7 @@ export function ServerPeopleField({
           {!reviewer && (
             <EditorSelectAll><button
               type="button"
-              className="writeSelectAll"
+              className={managementClassNames("writeSelectAll")}
               onClick={() =>
                 setDraft(
                   selectAll(
@@ -109,7 +111,7 @@ export function ServerPeopleField({
             </button></EditorSelectAll>
           )}
           <EditorPersonOptions><div
-            className="writePersonOptions"
+            className={managementClassNames("writePersonOptions")}
            role={reviewer ? 'radiogroup' : 'group'}
            aria-label={label}
           >
@@ -143,7 +145,7 @@ export function ServerPeopleField({
               참조자는 {limit}명까지 지정할 수 있어요. ({draft.length}/{limit})
             </p>
           )}
-          <WorkspaceActions><div className="actions">
+          <WorkspaceActions><div className={managementClassNames("actions")}>
             <Button variant="outline" onClick={() => setOpen(false)}>
               취소
             </Button>
