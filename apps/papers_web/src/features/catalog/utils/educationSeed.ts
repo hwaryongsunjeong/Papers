@@ -78,8 +78,18 @@ export const educationTemplates = definitions.map(
     label: scope,
     description: headings.replaceAll('|', ' · '),
     author: 'Papers',
-    color: '#7A1F2E',
-    background: '#F6E7EA',
+    color:
+      scope === '서비스팀'
+        ? '#237866'
+        : scope === 'LAB팀'
+          ? '#6952A3'
+          : '#506580',
+    background:
+      scope === '서비스팀'
+        ? '#E7F4EF'
+        : scope === 'LAB팀'
+          ? '#F0EBFA'
+          : '#EDF1F6',
     previewSections: headings.split('|'),
     uses: 0,
     aliases: [] as string[],

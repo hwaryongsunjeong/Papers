@@ -9,10 +9,8 @@ import {
   EditorTemplateRow,
   EditorTemplateIcon,
   EditorApplied,
-  EditorBlockPreviewLink,
 } from '@/features/editor/components/EditorLibrary';
 
-import Link from 'next/link';
 import { Search, Star, File, FileText } from 'lucide-react';
 
 import {
@@ -24,7 +22,6 @@ import { blockIcons } from '@/features/editor/utils/EditorSidebarSupport';
 import type { EditorSidebarState } from '../hooks/useEditorSidebarState';
 export function EditorLibraryBrowser(model: EditorSidebarState) {
   const {
-    base,
     doc,
     tab,
     applyTemplate,
@@ -240,16 +237,6 @@ export function EditorLibraryBrowser(model: EditorSidebarState) {
               <p className="writePanelHint">맞는 블록이 없어요</p>
             </EditorPanelHint>
           )}
-          <EditorBlockPreviewLink>
-            <Link
-              className="writeBlockPreviewLink"
-              href={base + '/blocks'}
-              target="_blank"
-              rel="noreferrer"
-            >
-              블록 페이지에서 미리보기
-            </Link>
-          </EditorBlockPreviewLink>
         </>
       )}
     </>
