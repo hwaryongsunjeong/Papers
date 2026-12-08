@@ -12,12 +12,14 @@ import {
   Search,
   ClipboardList,
   FlaskConical,
-  ChevronLeft,
-  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
   type LucideIcon,
 } from 'lucide-react';
 
 import Image from 'next/image';
+import { useLayoutEffect, useRef } from 'react';
+import { gsap } from 'gsap';
 import { logoMark } from '@/components/common/papersLogo';
 import Link from 'next/link';
 
@@ -50,31 +52,72 @@ export function ShellSidebar(model: AppFrameState) {
     setOpened,
     isActive,
   } = model;
+  const sidebar = useRef<HTMLDivElement>(null);
+  const previousWidth = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const shell = sidebar.current?.closest<HTMLElement>('[data-app-shell]');
+    if (!shell || window.innerWidth <= 681) return;
+    const target = compact ? 84 : 300;
+    const start = previousWidth.current ?? target;
+    shell.style.transition = 'none';
+    const tween = gsap.fromTo(
+      shell,
+      { gridTemplateColumns: `${start}px minmax(0, 1fr) 52px` },
+      {
+        gridTemplateColumns: `${target}px minmax(0, 1fr) 52px`,
+        duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 0
+          : 0.32,
+        ease: 'power2.out',
+        onComplete: () => {
+          shell.style.removeProperty('grid-template-columns');
+          shell.style.removeProperty('transition');
+        },
+      },
+    );
+    return () => {
+      previousWidth.current = tween.isActive()
+        ? parseFloat(getComputedStyle(shell).gridTemplateColumns)
+        : target;
+      tween.kill();
+      shell.style.removeProperty('grid-template-columns');
+      shell.style.removeProperty('transition');
+    };
+  }, [compact]);
   return (
     <Side aria-label="사이드바">
-      <button
-        type="button"
-        className={homeClassNames('collapseButton')}
-        aria-label={compact ? '사이드바 펼치기' : '사이드바 접기'}
-        aria-expanded={!compact}
-        onClick={() => {
-          setOpened('');
-          if (product)
-            void product.savePreferences(() => ({ compact: !compact }));
-          else setPreferredCompact(!compact);
-        }}
-      >
-        {compact ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
-      </button>
       <header>
-        <Link
-          className={homeClassNames('shellLogo')}
-          href="/"
-          aria-label="Papers 홈"
+        <div
+          ref={sidebar}
+          className="flex w-full min-w-0 items-center justify-between gap-1"
         >
-          <Mark />
-          <strong className={homeClassNames('wide')}>Papers</strong>
-        </Link>
+          <Link
+            className={homeClassNames('shellLogo')}
+            href="/"
+            aria-label="Papers 홈"
+          >
+            <Mark />
+            <strong className={homeClassNames('wide')}>Papers</strong>
+          </Link>
+          <button
+            type="button"
+            className="ml-auto flex shrink-0 items-center justify-center border-0 bg-transparent p-0 text-white/60 shadow-none hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+            aria-label={compact ? '사이드바 펼치기' : '사이드바 접기'}
+            aria-expanded={!compact}
+            onClick={() => {
+              setOpened('');
+              if (product)
+                void product.savePreferences(() => ({ compact: !compact }));
+              else setPreferredCompact(!compact);
+            }}
+          >
+            {compact ? (
+              <PanelLeftOpen size={20} />
+            ) : (
+              <PanelLeftClose size={20} />
+            )}
+          </button>
+        </div>
       </header>
       <IdentitySwitcher
         compact={compact}
