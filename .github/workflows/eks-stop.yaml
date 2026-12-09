@@ -27,7 +27,7 @@ jobs:
   backup-and-check:
     name: 1. 사전 검사 및 지정 PVC 백업
     if: github.ref == 'refs/heads/main'
-    runs-on: codebuild-papers-gha-runner-${{ github.run_id }}-${{ github.run_attempt }}-stop-backup
+    runs-on: codebuild-papers-gha-runner-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - name: Verify stop confirmation
         shell: bash

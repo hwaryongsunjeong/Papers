@@ -94,7 +94,7 @@ jobs:
     # AWS API만 호출하는 bootstrap·foundation·cluster는 공용 러너(ubuntu-latest)에서 실행한다.
     runs-on: >-
       ${{ inputs.tf_root == 'platform'
-        && format('codebuild-papers-gha-runner-{0}-{1}-{2}', github.run_id, github.run_attempt, inputs.tf_root)
+        && format('codebuild-papers-gha-runner-{0}-{1}', github.run_id, github.run_attempt)
         || 'ubuntu-latest' }}
     steps:
       - name: Checkout main
