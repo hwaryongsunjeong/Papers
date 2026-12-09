@@ -19,16 +19,22 @@ resource "helm_release" "argocd" {
   name             = "argocd"
   namespace        = "argocd"
   create_namespace = true
+  cleanup_on_fail  = true
+  replace          = true
   repository       = "https://argoproj.github.io/argo-helm"
   chart            = "argo-cd"
   version          = "10.20.2"
   values           = [file("${path.module}/../../argocd/applications/argocd/values.yaml")]
+
+  depends_on = [helm_release.load_balancer_controller]
 }
 
 resource "helm_release" "velero" {
   name             = "velero"
   namespace        = "velero"
   create_namespace = true
+  cleanup_on_fail  = true
+  replace          = true
   repository       = "https://vmware-tanzu.github.io/helm-charts"
   chart            = "velero"
   version          = "12.2.1"
@@ -45,6 +51,8 @@ resource "helm_release" "velero" {
       }
     })
   ]
+
+  depends_on = [helm_release.load_balancer_controller]
 }
 
 resource "kubectl_manifest" "root_application" {
