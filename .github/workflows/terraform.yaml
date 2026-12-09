@@ -255,6 +255,9 @@ jobs:
           }
           if [[ -n "$EKS_PUBLIC_ACCESS_CIDRS" ]]; then
             export TF_VAR_eks_public_access_cidrs="$EKS_PUBLIC_ACCESS_CIDRS"
+          elif [[ "$TARGET_ROOTS" == "cluster" ]]; then
+            # destroy 시에는 CIDR 값이 실제 반영되지 않으므로 필수 변수 검증 통과용 더미 /32만 전달한다.
+            export TF_VAR_eks_public_access_cidrs='["127.0.0.1/32"]'
           fi
           for root in $TARGET_ROOTS; do
             echo "=== [DESTROY] ${root} ==="
