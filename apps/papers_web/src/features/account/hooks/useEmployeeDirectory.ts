@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { useStored } from '@/features/workspace/hooks/useStored';
 import { usePreviewIdentity } from '@/features/department/hooks/usePreviewIdentity';
-export const employeeSchema = z.object({
+const storedEmployeeSchema = z.object({
   id: z.string(),
   name: z.string().trim().min(1).max(40),
   loginId: z
@@ -15,12 +15,19 @@ export const employeeSchema = z.object({
   department: z.enum(['service', 'lab']),
   active: z.boolean(),
 });
+export const employeeSchema = storedEmployeeSchema.extend({
+  loginId: z
+    .string()
+    .trim()
+    .email('올바른 이메일 주소를 입력해 주세요.')
+    .max(80),
+});
 export type Employee = z.infer<typeof employeeSchema>;
 const seed: Employee[] = [
   {
     id: 'staff-service',
     name: '이서준',
-    loginId: 'seojun',
+    loginId: 'seojun@example.com',
     role: 'STAFF',
     department: 'service',
     active: true,
@@ -28,7 +35,7 @@ const seed: Employee[] = [
   {
     id: 'lead-service',
     name: '김민서',
-    loginId: 'minseo',
+    loginId: 'minseo@example.com',
     role: 'LEAD',
     department: 'service',
     active: true,
@@ -36,7 +43,7 @@ const seed: Employee[] = [
   {
     id: 'staff-lab',
     name: '박지우',
-    loginId: 'jiwoo',
+    loginId: 'jiwoo@example.com',
     role: 'STAFF',
     department: 'lab',
     active: true,
@@ -45,7 +52,7 @@ const seed: Employee[] = [
 export function useEmployeeDirectory() {
   const { identity } = usePreviewIdentity();
   const [raw, save] = useStored<unknown>('v8-employees', seed);
-  const result = z.array(employeeSchema).safeParse(raw);
+  const result = z.array(storedEmployeeSchema).safeParse(raw);
   const employees = result.success ? result.data : seed;
   return {
     employees,

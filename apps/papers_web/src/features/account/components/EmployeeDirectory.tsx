@@ -56,10 +56,12 @@ export function EmployeeDirectory() {
       `${e.name} ${e.loginId}`.toLowerCase().includes(query.toLowerCase()),
   );
   return (
-    <section data-workspace className="flex flex-col gap-5">
+    <section
+      data-workspace
+      className="flex w-full max-w-[1200px] self-center flex-col gap-5"
+    >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs text-muted-foreground">관리 · 구성원</p>
           <PageTitle className="m-0 pt-1 text-3xl font-bold">
             직원 관리
           </PageTitle>
@@ -81,20 +83,45 @@ export function EmployeeDirectory() {
         화면 프리뷰 · 여기서 만든 계정과 임시 비밀번호로 실제 로그인할 수는
         없어요. 실제 계정 발급·초기화·접근 차단은 서버 연동 후 적용됩니다.
       </div>
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          { label: '전체 구성원', count: directory.employees.length },
+          {
+            label: '서비스팀',
+            count: directory.employees.filter((e) => e.department === 'service')
+              .length,
+          },
+          {
+            label: 'LAB팀',
+            count: directory.employees.filter((e) => e.department === 'lab')
+              .length,
+          },
+        ].map((item) => (
+          <div key={item.label} className="rounded-xl bg-muted/40 p-5">
+            <p className="text-xs text-muted-foreground">{item.label}</p>
+            <strong className="mt-2 block text-2xl font-semibold tabular-nums">
+              {item.count}
+              <span className="ml-1 text-xs font-normal text-muted-foreground">
+                명
+              </span>
+            </strong>
+          </div>
+        ))}
+      </div>
       <div className="flex flex-wrap gap-3">
-        <label className="flex items-center gap-2 rounded-xl border border-input px-3">
+        <label className="flex h-11 w-full items-center gap-2 rounded-xl bg-muted/70 px-3 sm:w-80">
           <Search size={16} />
           <Input
             aria-label="직원 검색"
-            placeholder="이름 또는 아이디 검색"
+            placeholder="이름 또는 이메일 검색"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="border-0 shadow-none focus-visible:ring-0"
+            className="border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
           />
         </label>
         <FormSelect
           aria-label="부서 필터"
-          className={selectClass}
+          className="h-11 w-44 shrink-0 rounded-xl border-border bg-white text-sm"
           value={department}
           onValueChange={(value) => setDepartment(value)}
         >
@@ -121,7 +148,10 @@ export function EmployeeDirectory() {
           </thead>
           <tbody>
             {filtered.map((e) => (
-              <tr key={e.id} className="border-t border-border">
+              <tr
+                key={e.id}
+                className="border-t border-border/60 transition-colors hover:bg-muted/30"
+              >
                 <td className="px-5 py-4">
                   <span className="flex items-center gap-3">
                     <UserAvatar name={e.name} />
@@ -166,13 +196,11 @@ export function EmployeeDirectory() {
         )}
       </div>
       <Dialog open={creating} onOpenChange={setCreating}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>직원 계정 생성</DialogTitle>
-            <DialogDescription>
-              이름, 아이디와 소속을 입력하세요. 처음 로그인할 때 비밀번호를
-              바꾸게 됩니다.
-            </DialogDescription>
+        <DialogContent aria-describedby={undefined} className="p-7 sm:max-w-md">
+          <DialogHeader className="mb-3">
+            <DialogTitle className="text-center text-2xl font-bold">
+              직원 계정 생성
+            </DialogTitle>
           </DialogHeader>
           <form
             className="space-y-4"
@@ -188,9 +216,7 @@ export function EmployeeDirectory() {
                 active: true,
               });
               if (!parsed.success) {
-                setError(
-                  '이름과 아이디를 확인해 주세요. 아이디는 영문·숫자·@._-를 사용해 3자 이상 입력해 주세요.',
-                );
+                setError('이름과 이메일 주소를 확인해 주세요.');
                 return;
               }
               if (
@@ -216,8 +242,15 @@ export function EmployeeDirectory() {
               <Input name="name" required maxLength={40} autoComplete="off" />
             </label>
             <label className="grid gap-2 text-sm">
-              로그인 아이디
-              <Input name="loginId" required autoComplete="off" />
+              로그인 이메일
+              <Input
+                name="loginId"
+                type="email"
+                placeholder="name@company.com"
+                required
+                maxLength={80}
+                autoComplete="off"
+              />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="grid gap-2 text-sm">
