@@ -1,14 +1,16 @@
 # 인프라 STATUS 및 인수인계
 
-**2026-12-08 KST 기준.** 제품 요구는 [기획서 v8](../../../docs/product/Papers_기획서_v8.md), 서비스·데이터 경계는 [SPEC](../../../docs/SPEC.md), 기존 구현의 차이는 [v8 전환 현황](../../../docs/product/v8-transition.md)을 따른다. 인프라 설계는 [v8 아키텍처](architecture-v8.md), 실행 순서는 이 문서와 [AWS 실행 기반 안내](../../../infra/docs/bootstrap-guide.md), 복구 수용 기준은 [기존 코드와 v8 복구 비교](eks-recovery-v8-gap.md)를 먼저 읽는다. 아래 상태는 원격 `main`의 `4da8603`([PR #12](https://github.com/hwaryongsunjeong/Papers/pull/12)) 및 1단계 검증 완료 결과를 기준으로 한다. 설계 문서에 남은 수동 bootstrap·`develop` 설명보다 아래의 후속 결정을 따른다.
+**2026-12-09 KST 기준.** 제품 요구는 [기획서 v8](../../../docs/product/Papers_기획서_v8.md), 서비스·데이터 경계는 [SPEC](../../../docs/SPEC.md), 기존 구현의 차이는 [v8 전환 현황](../../../docs/product/v8-transition.md)을 따른다. 인프라 설계는 [v8 아키텍처](architecture-v8.md), 실행 순서는 이 문서와 [AWS 실행 기반 안내](../../../infra/docs/bootstrap-guide.md), 복구 수용 기준은 [기존 코드와 v8 복구 비교](eks-recovery-v8-gap.md)를 먼저 읽는다. 아래 상태는 원격 `main`의 `bf4fa1f`([PR #26](https://github.com/hwaryongsunjeong/Papers/pull/26)) 및 **2단계 검증 완료 결과**를 기준으로 한다. 설계 문서에 남은 수동 bootstrap·`develop` 설명보다 아래의 후속 결정을 따른다.
 
 ## 지금 재개할 곳
 
-1. **1단계 마감 완료 (기초 CI/CD·실행 기반 검증 및 시험 자원 정리).**
-   - 웹 OIDC 신뢰 정책 선행 적용(`-target=aws_iam_role.github_web_ecr`) 후 `main`에서 `papers_web.yaml` 실행([run #48021494038](https://github.com/hwaryongsunjeong/Papers/actions/runs/48021494038))으로 `papers/web:4da86032e065afd58a47bac00e7643c1fb1a09e6` ARM64 이미지 게시 및 ECR digest(`sha256:d43b68a067170701209d7a3664a2d8d79f0e69c0b971f02bc40d3663c4357b2e`) 일치를 검증했다.
-   - CodeBuild 실행기를 프로젝트별 자체 완결형 buildspec 3개(`buildspec-plan.yml`, `buildspec-apply.yml`, `buildspec-destroy.yml`)와 프로젝트별 환경변수로 분리하고, Terraform `1.17.3`으로 통일했다. S3 `plan-diagnostics/` 중복 로그 업로드도 제거하고 CloudWatch Logs로 일원화했다.
-   - 고정 이름 비민감 SSM 파라미터 1개(`/papers/execution-check/verification`)로 CodeBuild `plan` → 저장 plan `apply` → 재`plan`(변경 없음) 실증을 완료했다. 검증 후 시험 SSM 파라미터와 `execution-check` root·임시 SSM IAM 정책을 정리했다(이 PR 머지 후 `bootstrap-cicd` 재적용으로 임시 IAM 정책 회수 마감).
-2. **2단계 시작 조건 (다음 작업).** 다음 대계획의 범위, 적용 순서, 관리 대상, 격리 경계, CodeBuild 리소스별 최소 권한(`iam:PassRole`·권한 상승 방지 포함)과 검증 기준을 사용자에게 상세히 설명하고 승인받는다. 첫 대상은 격리 state·백업 저장소와 최소 EKS, EBS CSI·Velero·Argo CD다. 실제 Qdrant·Prometheus가 준비되기 전에는 합성 PVC로 복구 흐름부터 시험한다. 아직 EKS 및 Argo CD 실제 배포가 확인된 상태는 아니다.
+1. **2단계 마감 완료 (실행 기반 전환, 최소 EKS·GitOps·RBAC·합성 PVC 백업/복구 실증).** [2단계 검증 결과 보고서](stage2-verification-report.md)
+   - **실행 기반 전환 ([PR #15](https://github.com/hwaryongsunjeong/Papers/pull/15)~[#25](https://github.com/hwaryongsunjeong/Papers/pull/25))**: 독립 CodeBuild 3프로젝트·구 Step Functions를 제거하고 **GitHub Actions(`workflow_dispatch`) + Private VPC CodeBuild GHA 러너(`papers-gha-runner`, ENI+Logs 최소 권한) + GitHub OIDC 역할 분리(`plan`/`apply`/`destroy`/`bootstrap`)**로 전환했다. 비민감 root 간 출력 전달을 SSM Parameter Store(`/papers/network/*`, `/papers/eks/iam/*`, `/papers/velero/*`)로 일원화했다. [교훈 기록](lessons/2026-12-08-infra-codebuild-gha-runner-oidc.md) · [ADR-20261208](adr/ADR-20261208-codebuild-and-eks-api-access.md)
+   - **실인프라 배포**: `bootstrap-*` 적용 후 `foundation`([run #48203831682](https://github.com/hwaryongsunjeong/Papers/actions/runs/48203831682)), `cluster`([run #48212124411](https://github.com/hwaryongsunjeong/Papers/actions/runs/48212124411), EKS 1.36 + `t4g.xlarge` ARM64 노드 1대 + EBS CSI·Pod Identity·CoreDNS·VPC CNI), `platform`([run #48229087092](https://github.com/hwaryongsunjeong/Papers/actions/runs/48229087092), [PR #26](https://github.com/hwaryongsunjeong/Papers/pull/26) 반영 후 [run #48254115398](https://github.com/hwaryongsunjeong/Papers/actions/runs/48254115398))을 모두 GHA 저장 plan → apply 경로로 적용 완료했다.
+   - **Argo CD·구조 정리**: `velero.io_Schedule` 커스텀 헬스체크(`paused == true` → `Healthy`) 추가, `gp3` 기본 StorageClass + RBAC을 `cluster-baseline`(wave `-25`)으로 통합, Helm values를 `infra/terraform/platform/values/`로 이동, 순환 `root-definition`을 제거했다. 클러스터 내 전체 앱(`root`, `cluster-baseline`, `velero-config`, `velero-restore-check`) `Synced`/`Healthy` 및 `papers-restore-check` Job `Complete`(15s)를 확인했다. [커스텀 헬스체크 설명](../../../infra/docs/argocd-custom-health-checks.md)
+   - **접근 제어·RBAC 분리**: 운영자 4명에게 `ReadOnlyAccess`, `SignInLocalDevelopmentAccess`(`aws login`), 데이터 플레인 전용 정책(`papers-operator-data-plane`, state/plan/velero 버킷 명시적 거부)을 적용했다. IP 제한 Public EKS API로 `papers-user1` → `papers-eks-admin`(관리자) 및 `eks-developer-role`(`get pods`/`get secrets` 허용, `create`/`delete pods` 거부) 분리를 실측 확인했다.
+   - **합성 `gp3` PVC Velero 백업·복구 실증**: `velero-smoke-test/smoke-pvc`(1 GiB `gp3`, PV `pvc-5dd0a0d1-82a6-4a74-9923-e3c07e393622`)에 센티넬 데이터(`papers-stage2-velero-sentinel-20261209`) 기록 → 수동 Velero 백업 `stage2-smoke-20261209` `Completed`(S3 오브젝트 및 AWS EBS 스냅샷 `snap-075cb5bc7de31f81b` `completed` 확인) → Pod·PVC·PV 완전 삭제 → Velero 복구 `stage2-smoke-restore-20261209` `Completed`(새 PV `pvc-c4059a32-4380-4467-9d77-fbb4b8113337` 바인딩) → 센티넬 데이터 100% 일치 확인 후 시험 네임스페이스·백업·스냅샷 정리 완료.
+2. **3단계 시작 조건 (다음 작업).** 지정 백업·복구점·최초 설치 분기·점검 페이지·NLB 정리·종료/재기동 GHA 오케스트레이션(`platform → cluster` 종료 및 `cluster → platform` 재기동) 대계획을 사용자와 확정하고 착수한다. 유휴 시간 비용 절감이 필요하면 GHA `destroy`로 `platform → cluster`를 내릴 수 있다.
 
 ## 1단계 구성과 검증 증거
 
@@ -29,7 +31,7 @@
 - 외부 경로는 CloudFront VPC origin → 사설 NLB → Istio Ingress Gateway다. Argo CD와 Grafana도 공개 HTTPS 경로에 두고 각 제품의 아이디·비밀번호로 접근을 제한한다. 서비스 간 통신은 Istio Ambient mTLS를 사용한다. 사용자 인증 정보 전달과 세부 인가 정책은 풀스택·보안·인프라가 설계한다.
 - 네임스페이스는 `argocd`, `velero`, `kube-system`, `papers`, `lms`, `omoki`, `ailab`, `observability`, `istio-system`, `external-secrets`다. Prometheus·Loki·Alloy·OpenTelemetry·Grafana를 사용하고 트레이스 저장소는 Tempo다. 메트릭은 단일 Prometheus와 gp3 PVC가 초기 검증안이다. Mimir 도입은 확정되지 않았다. Loki와 Tempo는 S3에 보존하고 종료 전에 로컬 WAL과 수집 중인 데이터가 반영되는지 검증한다.
 - 클러스터 종료 시 CloudFront 점검 오류 페이지를 제공한다. RDS·업무 S3·backup/state·실행 기반을 보존한다. 계획 종료에만 Velero로 지정 PVC를 백업하며 정기 자동 백업은 제외한다. Qdrant와 Prometheus를 우선 대상으로 하고, 신규 PVC는 재구축 가능성과 허용 복구 시간을 기준으로 추가한다. 보관 설계는 7일이다. 백업과 스냅샷을 검증한 뒤 platform → cluster 순으로 내리고, cluster → platform 순으로 재생성한다. 빈 PVC는 최초 설치에만 허용한다. 복구에 필요한 백업이 없거나 만료됐거나 조회에 실패하면 중단한다. 지정 복원점 이후의 문서 변경을 원본에서 재처리하고, 사설 NLB 연결·검색과 권한·종료 전 메트릭을 확인한다. 첫 격리 복구 실측 뒤 RTO를 정한다.
-- Karpenter로 GPU Spot을 관리하고, KEDA는 필요할 때 쓴다. 도쿄 GPU Spot 8 vCPU는 사용자 제공 쿼터다. 오목이와 바둑이는 각각 vLLM으로 서빙하고, 독립 GPU 두 개를 확보할 수 있는지는 인스턴스 유형·메모리·Spot 공급을 확인한다. 오목이 모델은 추가 페르소나로 가드레일도 수행한다. 임베딩은 OpenAI Embeddings API, 문서 생성은 OpenAI API를 사용한다. 이미지 처리 필요 여부는 미정이다.
+- Karpenter로 GPU Spot을 관리하고, KEDA는 필요할 때 쓴다. 도쿄 GPU Spot 8 vCPU 쿼터를 `g6.xlarge`(4 vCPU, L4 24 GiB) 2대로 배분한다. **Node 1**은 `ailab`(및 바둑이)용 vLLM(Qwen 9B-FP8), **Node 2**는 **LLM 가드레일·플래너**와 **대시보드 문서/보고서 생성**을 동시 서빙하는 단일 vLLM(Qwen 9B-FP8, `--enable-prefix-caching`, `--enable-chunked-prefill`)으로 운영하며, CPU 노드의 경량 **LLM 게이트웨이(예: LiteLLM Proxy)**가 가상 모델명(`papers-guardrail-planner`, `papers-report-generator`)별로 정책·메트릭·로그를 분리한다. `ailab`과 가드레일·플래너는 반드시 GPU Spot에서 서빙한다. 임베딩은 OpenAI Embeddings API를 사용한다. 이미지 처리 필요 여부는 미정이다.
 
 ## 서비스·제품 합의
 
@@ -44,8 +46,8 @@
 ## 후속 단계와 작업 규칙
 
 1. ~~기초 CI/CD와 실행 기반을 마감한다.~~ *(완료 — PR #12 및 1단계 검증 통과)*
-2. 격리된 최소 복구 시험 환경을 만든다. *(다음 착수 — 대계획 승인 필요)*
-3. 지정 백업·복구점·최초 설치 분기·점검 페이지·NLB 정리·동시 실행 방지를 구현한다.
+2. ~~격리된 최소 복구 시험 환경을 만든다.~~ *(완료 — PR #15~#26, GHA+CodeBuild 러너, EKS 1.36, Argo CD, RBAC, `gp3` PVC Velero 백업·복구 실증 통과)*
+3. 지정 백업·복구점·최초 설치 분기·점검 페이지·NLB 정리·동시 실행 방지를 구현한다. *(다음 착수 — 대계획 승인 필요)*
 4. 격리 종료·복구를 시험해 PVC 복원, 과거 메트릭, 외부 경로, 인덱스 검색과 권한, 단계별 소요 시간을 확인한다.
 5. 진입 경로, 서비스 보안과 네임스페이스를 구성한다.
 6. 영속 데이터, 메시징, 관측성을 구성한다.

@@ -16,9 +16,10 @@ flowchart LR
     EDA --> OM[오목이 인덱서]
     OM --> Q[Qdrant]
     OM --> EM[OpenAI Embeddings API]
-    OM --> OLLM[오목이 vLLM · GPU Spot]
-    API --> GEN[문서 생성 OpenAI API]
-    WEB --> BLLM[바둑이 vLLM · GPU Spot]
+    OM --> LGW[LLM 게이트웨이 · CPU]
+    API --> LGW
+    LGW --> OLLM[가드레일·플래너·보고서 vLLM · 9B-FP8 GPU Spot]
+    WEB --> BLLM[AI Lab · 바둑이 vLLM · 9B-FP8 GPU Spot]
 ```
 
 | 영역 | 구성 |
@@ -89,10 +90,17 @@ RDS와 S3 원본은 EKS 종료 대상에서 분리한다. Velero는 복구가 �
 
 ## GPU와 AI Lab 모델 교체
 
-도쿄 리전의 GPU Spot **8 vCPU는 사용자 제공 쿼터**다. GPU 개수나 메모리, Spot 공급을 보장하지 않는다. 예를 들어 `g6.xlarge`는 4 vCPU와 GPU 1개(24GB), `g6.2xlarge`는 8 vCPU와 GPU 1개(24GB)다. 두 워크로드에 GPU를 각각 주려면 4 vCPU 인스턴스 두 대가 가능한지 검증한다. 8 vCPU 노드 한 대의 CPU를 4+4로 나누어도 GPU가 두 개로 나뉘지 않으며, Pod CPU 요청량은 노드의 시스템 예약분을 빼고 산정한다. [EC2 리전별 쿼터](https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html) · [G6 사양](https://aws.amazon.com/ec2/instance-types/g6/) · [Kubernetes GPU 스케줄링](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/)
+도쿄 리전의 GPU Spot **8 vCPU 쿼터**를 `g6.xlarge`(4 vCPU, 16 GiB RAM, NVIDIA L4 24 GiB VRAM) **2대(4 + 4 = 8 vCPU)**로 배분한다 `[확정]`. 8 vCPU 쿼터를 전부 사용하므로 Spot 중단 시 기존 노드 종료 후 새 노드가 기동되며(선제 교체 불가), 호출 측에는 짧은 재시도와 일시 이용 불가 처리를 둔다. [EC2 리전별 쿼터](https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html) · [G6 사양](https://aws.amazon.com/ec2/instance-types/g6/) · [Kubernetes GPU 스케줄링](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/)
 
-- 오목이의 검색 API·Qdrant는 CPU에 둔다. 임베딩은 **OpenAI Embeddings API**를 사용한다. 오목이 답변 모델과 바둑이 모델은 각각 GPU Spot에서 vLLM으로 서빙한다. 오목이 모델은 추가 페르소나를 통해 LLM 가드레일 역할도 수행한다. 두 서비스의 동시 운영을 위해 각자 독립 GPU를 우선 검토하며 모델 종류·메모리와 가드레일의 판정 방식은 미정이다. 보안 담당이 권한 및 입출력 통제를 설계한다. 문서 생성용 LLM은 OpenAI API를 사용하며 이미지 처리 필요 여부는 미정이다.
-- 바둑이 추론 엔드포인트와 AI Lab 실험 엔드포인트는 분리한다. 실험 GPU가 비면 별도 노드에서 사용하고, 오목이와 바둑이가 쿼터를 소진하면 실험은 GPU가 비는 시간에 실행한다. 서비스와 실험이 한 GPU를 공유하는 방식은 초기 평가 기준에서 제외한다. Spot 중단 시 실험 진행 상태를 저장하고 재실행한다. 사용자 서비스에는 일시 이용 불가 처리를 두며, 대체 모델 사용 여부는 별도 정책으로 정한다. Karpenter의 GPU Spot 노드 프로비저닝·중단 처리·축소를 검증한다. KEDA는 큐 소비량 등 이벤트에 따른 워크로드 스케일링이 필요할 때 적용 여부와 기준을 정한다.
+| GPU Spot 노드 | 스펙 | 담당 워크로드 | 서빙 방식 |
+|---|---|---|---|
+| **Node 1** | `g6.xlarge` Spot (4 vCPU, L4 24 GiB) | `ailab`(및 바둑이) | 단일 vLLM (`Qwen 9B-FP8` 계열). **반드시 GPU Spot 서빙.** |
+| **Node 2** | `g6.xlarge` Spot (4 vCPU, L4 24 GiB) | **LLM 가드레일·플래너** + **대시보드 문서/보고서 생성**(긴 입출력 토큰) | 단일 vLLM (`Qwen 9B-FP8` 계열, `--enable-prefix-caching`, `--enable-chunked-prefill`). **가드레일·플래너는 반드시 GPU Spot 서빙.** |
+
+- **Node 2 단일 vLLM + LLM 게이트웨이 설계 배경**: 별도 모델 학습(LoRA 파인튜닝) 없이, `g6.xlarge`의 16 GiB Host RAM 한계와 24 GiB VRAM을 안전하게 쓰면서 9B 품질과 동시 처리를 모두 확보하기 위해 **단일 vLLM 프로세스(Continuous Batching)**로 두 역할을 동시 서빙한다. `--enable-prefix-caching`으로 역할별 시스템 프롬프트의 TTFT를 줄이고, `--enable-chunked-prefill`로 긴 보고서 입력 중에도 가드레일·플래너 요청의 지연 간섭을 최소화한다.
+- **역할·정책·관측 분리 (LLM 게이트웨이)**: CPU 노드에 경량 **LLM 게이트웨이(예: LiteLLM Proxy)**를 배치해 가상 모델명 2개(`papers-guardrail-planner`, `papers-report-generator`)를 Node 2 vLLM으로 라우팅한다. 게이트웨이가 역할별로 `temperature`, `max_tokens`, `timeout`, RPM 제한을 다르게 적용하고, Prometheus·Loki·Tempo에 가상 모델명 라벨을 남겨 Grafana에서 역할별 RPS·TTFT·p95 지연·토큰 사용량·에러율을 완전히 분리 조회한다. 추후 보고서 생성을 별도 GPU나 외부 API로 분리할 때도 앱 코드 수정 없이 게이트웨이 라우팅만 변경한다.
+- 오목이의 검색 API·Qdrant는 CPU에 두고, 임베딩은 **OpenAI Embeddings API**를 사용한다. 보안 담당이 권한 및 입출력 통제를 설계한다. 이미지 처리 필요 여부는 미정이다.
+- **Node 1 (`ailab` 및 바둑이)**: AI Lab 평가 실행과 바둑이 서빙의 지표 오염·중단을 방지하기 위해 시간대 또는 명시적 전환 정책을 둔다. Spot 중단 시 실험 진행 상태를 저장하고 재실행한다. Karpenter의 GPU Spot 노드 프로비저닝·중단 처리·축소를 검증한다. KEDA는 큐 소비량 등 이벤트에 따른 워크로드 스케일링이 필요할 때 적용 여부와 기준을 정한다.
 - AI Lab은 YAML에 모델 ID·고정 revision, 런타임 이미지 digest, 로그에 남길 추론 옵션을 지정한다. 호환 모델의 기본안은 **vLLM GPU Deployment + 내부 Service**다. 동일한 실험 Series에서 GPU 하나에 모델을 하나씩 띄운다. 기존 Pod 종료와 GPU 반환을 기다린 뒤 다음 revision을 띄우고, 준비 상태와 실제 응답 모델을 확인하고 워밍업한다. 기본 롤링 배포 대신 겹치지 않는 교체를 구성한다.
 - 모델 A → B → C에 동일 CSV·초당 요청 수·대화별 맥락 옵션을 적용한다. 모델 로딩·워밍업 시간을 별도로 기록하고 같은 GPU·설정으로 응답 지연과 처리량을 비교한다. 모델 교체와 요청·지표 수집은 별도 평가 실행기가 조정한다. 초기에는 운영자가 모델 설정을 변경하고 검증하며, 자동화가 필요해지면 실험용 리소스로 권한을 제한한 실행기를 설계한다. 바둑이 모델 승격은 담당자가 검토 후 별도 Git 변경으로 적용하는 안이다.
 - **Kubeflow와 KServe는 사용하지 않는다.** 학습 파이프라인이 없고, 순차 교체의 핵심은 GPU 반환·모델 준비 대기·평가 조정이므로 KServe를 추가해도 그 과정은 남는다. 다수의 동시 엔드포인트, 트래픽 분할, 서빙 런타임 표준화 등이 실제 요구가 되면 KServe를 재검토할 수 있다. [vLLM OpenAI 호환 서버](https://docs.vllm.ai/en/latest/serving/openai_compatible_server/) · [KServe 서빙 기능](https://kserve.github.io/website/docs/concepts/architecture/control-plane)
