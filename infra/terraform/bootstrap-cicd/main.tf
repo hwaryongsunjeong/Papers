@@ -1,6 +1,25 @@
+# foundation이 SSM Parameter Store에 게시한 네트워크 ID를 읽어 CodeBuild GHA 러너를 Private VPC에 연결한다.
+data "aws_ssm_parameter" "vpc_id" {
+  name = "/papers/network/vpc-id"
+}
+
+data "aws_ssm_parameter" "private_subnet_ids" {
+  name = "/papers/network/private-subnet-ids"
+}
+
+data "aws_ssm_parameter" "codebuild_security_group_id" {
+  name = "/papers/network/terraform-codebuild-security-group-id"
+}
+
 locals {
   state_bucket_arn = "arn:aws:s3:::${var.state_bucket_name}"
   plan_bucket_arn  = "arn:aws:s3:::${var.plan_bucket_name}"
+
+  effective_vpc_config = var.vpc_config != null ? var.vpc_config : {
+    vpc_id             = data.aws_ssm_parameter.vpc_id.value
+    subnet_ids         = split(",", data.aws_ssm_parameter.private_subnet_ids.value)
+    security_group_ids = [data.aws_ssm_parameter.codebuild_security_group_id.value]
+  }
 }
 
 # GitHub 앱 설치·저장소 승인은 생성 후 담당자가 콘솔에서 완료한다.
@@ -68,10 +87,8 @@ resource "aws_iam_role_policy" "gha_runner_base" {
   policy = data.aws_iam_policy_document.gha_runner_base.json
 }
 
-# VPC 연결 활성화 시 Private Subnet ENI 관리 권한만 추가한다.
+# Private Subnet ENI 관리 권한만 추가한다.
 data "aws_iam_policy_document" "gha_runner_vpc" {
-  count = var.vpc_config == null ? 0 : 1
-
   statement {
     sid = "ManageRunnerVpcNetworkInterfaces"
     actions = [
@@ -100,16 +117,15 @@ data "aws_iam_policy_document" "gha_runner_vpc" {
     condition {
       test     = "ArnEquals"
       variable = "ec2:Subnet"
-      values   = [for subnet_id in var.vpc_config.subnet_ids : "arn:aws:ec2:ap-northeast-1:${var.expected_account_id}:subnet/${subnet_id}"]
+      values   = [for subnet_id in local.effective_vpc_config.subnet_ids : "arn:aws:ec2:ap-northeast-1:${var.expected_account_id}:subnet/${subnet_id}"]
     }
   }
 }
 
 resource "aws_iam_role_policy" "gha_runner_vpc" {
-  count  = var.vpc_config == null ? 0 : 1
   name   = "runner-vpc-eni"
   role   = aws_iam_role.gha_runner.id
-  policy = data.aws_iam_policy_document.gha_runner_vpc[0].json
+  policy = data.aws_iam_policy_document.gha_runner_vpc.json
 }
 
 # Private EKS API 접속이 필요한 GitHub Actions job을 일회성(ephemeral)으로 실행하는 러너 프로젝트다.
@@ -140,14 +156,10 @@ resource "aws_codebuild_project" "gha_runner" {
     privileged_mode             = false
   }
 
-  dynamic "vpc_config" {
-    for_each = var.vpc_config == null ? [] : [var.vpc_config]
-
-    content {
-      vpc_id             = vpc_config.value.vpc_id
-      subnets            = vpc_config.value.subnet_ids
-      security_group_ids = vpc_config.value.security_group_ids
-    }
+  vpc_config {
+    vpc_id             = local.effective_vpc_config.vpc_id
+    subnets            = local.effective_vpc_config.subnet_ids
+    security_group_ids = local.effective_vpc_config.security_group_ids
   }
 
   logs_config {
