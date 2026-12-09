@@ -6,21 +6,44 @@ import { ServerNotifications } from '@/features/search/components/ServerDiscover
 import { Button } from '@/components/ui';
 import { Bell } from 'lucide-react';
 import { useStored } from '@/features/workspace/hooks/useStored';
+import { useDepartmentDocuments } from '@/features/department/hooks/useDepartmentDocuments';
+import { canReadDocument } from '@/features/department/utils/board';
+import { departmentName } from '@/features/department/utils/identity';
 import { Fragment, useState } from 'react';
 import Link from 'next/link';
 
 import { Workspace } from '@/features/workspace/components/UI';
 
-import {
-  initialReadNotifications,
-  notificationCatalog,
-} from '@/features/workspace/utils/notificationCatalog';
 import { moveGroupFocus } from '@/features/search/utils/discoveryKeyboard';
 
 import { notificationIcons } from '@/features/search/__fixtures__/discovery';
 
 export function PreviewNotifications() {
-  const [read, setRead] = useStored<number[]>('read', initialReadNotifications);
+  const { documents, identity } = useDepartmentDocuments();
+  const [read, setRead] = useStored<string[]>(
+    `v8-notification-read-${identity.role}-${identity.department}`,
+    [],
+  );
+  const notificationCatalog = documents
+    .filter((d) => canReadDocument(identity, d) && d.status !== '작성')
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map((d) => ({
+      id: `${d.id}:${d.updatedAt}`,
+      group: '최근 소식',
+      kind: d.status === '검토' ? '검토 요청' : d.status,
+      filter: d.status === '검토' ? '검토 요청' : '확정 · 반려',
+      title: `${d.title} · ${d.status === '검토' ? '검토를 기다리고 있어요' : d.status === '반려' ? '보완이 필요해요' : '확정됐어요'}`,
+      description: `${departmentName[d.department]} · ${d.author}`,
+      time: new Date(d.updatedAt).toLocaleDateString('ko-KR'),
+      href: `/documents/${d.id}`,
+      action: '문서 보기',
+      tone:
+        d.status === '검토'
+          ? ('review' as const)
+          : d.status === '반려'
+            ? ('rejected' as const)
+            : ('confirmed' as const),
+    }));
   const [tab, setTab] = useState('전체');
   const unread = notificationCatalog.filter(
     (item) => !read.includes(item.id),
@@ -32,11 +55,9 @@ export function PreviewNotifications() {
       item.filter === tab,
   );
   return (
-    <Workspace title="알림">
+    <Workspace title="알림" className="w-full max-w-[1040px] self-center">
       <div className={searchClassNames('notificationHeading')}>
         <div>
-          <small>계정</small>
-          <h2>알림</h2>
           <p>안 읽은 알림 {unread}건</p>
         </div>
         <div>
@@ -65,14 +86,7 @@ export function PreviewNotifications() {
         aria-label="알림 유형"
         onKeyDown={moveGroupFocus}
       >
-        {[
-          '전체',
-          '안 읽음',
-          '검토 요청',
-          '확정 · 반려',
-          '유저 반응 보고서',
-          '구성원',
-        ].map((value) => (
+        {['전체', '안 읽음', '검토 요청', '확정 · 반려'].map((value) => (
           <button
             type="button"
             key={value}
@@ -89,7 +103,7 @@ export function PreviewNotifications() {
         aria-label="알림 목록"
       >
         {shown.length ? (
-          ['오늘', '이번 주', '지난주'].map((group) => {
+          ['최근 소식'].map((group) => {
             const items = shown.filter((item) => item.group === group);
             if (!items.length) return null;
             return (

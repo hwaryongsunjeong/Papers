@@ -46,11 +46,9 @@ export function ServerNotifications() {
     }
   }
   return (
-    <Workspace title="알림">
+    <Workspace title="알림" className="w-full max-w-[1040px] self-center">
       <div className={searchClassNames('notificationHeading')}>
         <div>
-          <small>계정</small>
-          <h2>알림</h2>
           <p>안 읽은 알림 {unread.length}건</p>
         </div>
         <Button
