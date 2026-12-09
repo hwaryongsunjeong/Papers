@@ -1,5 +1,7 @@
 # CodeBuild 기반 GitHub Actions 러너 및 OIDC 역할 (`bootstrap-cicd`)
 
+> **한 줄 요약**: GitHub Actions가 AWS 인프라를 자동으로 `plan`/`apply`/`destroy`할 수 있게 해 주는 **실행 엔진(Private VPC CodeBuild GHA 러너 1개)**과 **작업별 최소 권한 열쇠(GitHub OIDC 역할 4개)**를 관리하는 기반입니다.
+
 이 root는 EKS 밖에서 유지할 GitHub 연결(`papers-github-source`), **CodeBuild 기반 GitHub Actions 러너(`papers-gha-runner`)**, 그리고 **GitHub OIDC Terraform 실행 역할 4개**를 관리한다. 상세 결정 근거는 [ADR-20261208](../../../tracks/infra/docs/adr/ADR-20261208-codebuild-and-eks-api-access.md)을 따른다.
 
 ## 구성과 권한 경계
