@@ -1,6 +1,6 @@
 # Argo CD 커스텀 헬스체크
 
-[Argo CD values.yaml](../argocd/applications/argocd/values.yaml)의 `configs.cm`에 정의된 `resource.customizations.health.*` 항목이 무엇인지, 왜 필요한지, 각각 어떤 기준으로 상태를 판정하는지 설명한다.
+[Argo CD values](../terraform/platform/values/argocd.yaml)의 `configs.cm`에 정의된 `resource.customizations.health.*` 항목이 무엇인지, 왜 필요한지, 각각 어떤 기준으로 상태를 판정하는지 설명한다.
 
 ## 1. 커스텀 헬스체크란?
 
@@ -15,10 +15,9 @@ Argo CD는 관리 대상 Kubernetes 리소스마다 **Health 상태**(`Healthy`,
 Papers는 **App-of-Apps 패턴**(`root` Application이 하위 Application들을 생성·동기화)과 **`argocd.argoproj.io/sync-wave` 순서 제어**를 사용한다.
 
 ```text
-sync-wave -25 : storage              (gp3 StorageClass)
+sync-wave -25 : cluster-baseline     (gp3 StorageClass, 개발자·tf-plan 읽기 전용 RBAC)
 sync-wave -20 : velero-config        (VolumeSnapshotClass, Schedule/pvc-data, restore-check RBAC)
-sync-wave -10 : developer-access     (개발자 읽기 전용 RBAC)
-                velero-restore-check (기존 백업 존재 시 복구 수행 Job)
+sync-wave -10 : velero-restore-check (기존 백업 존재 시 복구 수행 Job)
 sync-wave   0 : 업무 워크로드         (PVC가 복구된 뒤에 기동)
 ```
 
@@ -26,11 +25,11 @@ Argo CD의 `sync-wave`는 **이전 wave의 모든 리소스가 `Healthy`가 될 
 커스텀 헬스체크가 없거나 어긋나면 두 가지 문제가 생긴다.
 
 1. **순서 보장 실패**: `Application`이나 `Restore`의 완료를 기다리지 않고 바로 다음 wave로 넘어가, PVC 복구가 끝나기 전에 워크로드가 빈 PVC로 기동될 수 있다.
-2. **무한 대기(교착)**: 의도적으로 일시 정지(`paused: true`)한 `Schedule`을 Argo CD가 `Progressing`으로 계속 붙잡고 있으면, `root`가 wave `-20`에서 영원히 멈춰 뒤따르는 `developer-access`, `velero-restore-check`가 아예 동기화되지 않는다.
+2. **무한 대기(교착)**: 의도적으로 일시 정지(`paused: true`)한 `Schedule`을 Argo CD가 `Progressing`으로 계속 붙잡고 있으면, `root`가 wave `-20`에서 영원히 멈춰 뒤따르는 `velero-restore-check`와 업무 워크로드가 아예 동기화되지 않는다.
 
 ## 3. Papers에 등록된 3가지 커스텀 헬스체크
 
-모두 [infra/argocd/applications/argocd/values.yaml](../argocd/applications/argocd/values.yaml)에 정의되어 있으며, `platform` Terraform 적용 시 `argocd` 네임스페이스의 `argocd-cm` ConfigMap으로 반영된다.
+모두 [infra/terraform/platform/values/argocd.yaml](../terraform/platform/values/argocd.yaml)에 정의되어 있으며, `platform` Terraform 적용 시 `argocd` 네임스페이스의 `argocd-cm` ConfigMap으로 반영된다.
 
 ### 3-1. `argoproj.io_Application`
 
