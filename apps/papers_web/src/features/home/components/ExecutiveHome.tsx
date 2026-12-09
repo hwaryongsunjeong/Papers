@@ -16,7 +16,7 @@ export function ExecutiveHome() {
     <section
       data-workspace
       data-executive-home
-      className="mx-auto w-full max-w-[1600px] space-y-6"
+      className="mx-auto w-full max-w-[1440px] self-center space-y-6"
     >
       <header>
         <p className="text-xs text-muted-foreground">대표 · 보고함</p>

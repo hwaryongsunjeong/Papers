@@ -81,7 +81,7 @@ export function EmployeeHome() {
       ref={root}
       data-workspace
       data-employee-home
-      className="flex min-h-[calc(100dvh-96px)] w-full min-w-0 flex-col gap-4"
+      className="flex min-h-[calc(100dvh-96px)] w-full max-w-[1440px] self-center min-w-0 flex-col gap-4"
     >
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>

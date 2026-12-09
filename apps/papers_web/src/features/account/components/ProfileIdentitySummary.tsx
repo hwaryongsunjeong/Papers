@@ -12,19 +12,19 @@ export function ProfileIdentitySummary({
   settings: boolean;
 }) {
   return (
-    <aside className="overflow-hidden rounded-xl bg-[#f0f3f6]">
-      <div className="flex h-24 items-start justify-between bg-[#344a5c] px-6 pt-5 text-white/60">
+    <aside className="overflow-hidden rounded-xl bg-[#e6ebf0]">
+      <div className="flex h-24 items-start justify-between bg-[#344a5c] px-6 pt-5 text-white/85">
         <span className="text-[10px] tracking-[.2em]">PAPERS / PEOPLE</span>
         <Building2 size={18} strokeWidth={1.4} />
       </div>
       <div className="px-6 pb-6">
-        <div className="-mt-10 mb-4 inline-flex rounded-full bg-[#f0f3f6] p-1.5">
+        <div className="-mt-10 mb-4 inline-flex rounded-full bg-[#e6ebf0] p-1.5">
           <UserAvatar name={profile.name} size="portrait" />
         </div>
         <h2 className="m-0 text-[24px] font-semibold tracking-tight">
           {profile.name}
         </h2>
-        <p className="mt-2 text-[12px] text-[#637587]">
+        <p className="mt-2 text-[12px] text-[#40556a]">
           {identity.department === 'lab'
             ? 'LAB팀'
             : identity.department === 'service'
@@ -49,13 +49,13 @@ export function ProfileIdentitySummary({
         <nav className="mt-6 space-y-1">
           <Link
             href="/me"
-            className={`flex items-center gap-2 rounded-lg p-3 text-sm ${!settings ? 'bg-background font-semibold text-primary' : 'text-muted-foreground'}`}
+            className={`flex items-center gap-2 rounded-lg p-3 text-sm ${!settings ? 'bg-[#344a5c] font-semibold text-white' : 'text-secondary-foreground hover:bg-white/60'}`}
           >
             <UserRound size={16} />내 프로필
           </Link>
           <Link
             href="/account/settings"
-            className={`flex items-center gap-2 rounded-lg p-3 text-sm ${settings ? 'bg-background font-semibold text-primary' : 'text-muted-foreground'}`}
+            className={`flex items-center gap-2 rounded-lg p-3 text-sm ${settings ? 'bg-[#344a5c] font-semibold text-white' : 'text-secondary-foreground hover:bg-white/60'}`}
           >
             <ShieldCheck size={16} />
             계정 설정

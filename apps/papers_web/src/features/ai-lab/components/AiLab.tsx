@@ -76,7 +76,7 @@ function AiLabWorkspace({
       data-workspace
       data-view="AI LAB"
       data-ai-lab
-      className="mx-auto flex w-full max-w-[1200px] min-w-0 flex-col gap-5"
+      className="mx-auto flex w-full max-w-[1200px] self-center min-w-0 flex-col gap-5"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>

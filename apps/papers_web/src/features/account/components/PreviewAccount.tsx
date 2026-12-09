@@ -31,7 +31,7 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
   return (
     <section
       data-workspace
-      className="w-full min-h-[calc(100dvh-96px)] space-y-7"
+      className="w-full max-w-[1080px] self-center space-y-6 py-2"
     >
       <header>
         <p className="text-[10px] tracking-[.15em] text-muted-foreground">
@@ -46,13 +46,13 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
             : '함께 일하는 동료에게 보여줄 내 정보를 정리하세요.'}
         </p>
       </header>
-      <div className="grid items-start gap-8 lg:grid-cols-[320px_minmax(0,1fr)] min-[1700px]:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
         <ProfileIdentitySummary
           profile={profile}
           identity={identity}
           settings={settings}
         />
-        <div className="max-w-[900px] space-y-5">
+        <div className="min-w-0 space-y-5">
           {!settings ? (
             <ProfileEditForm
               profile={profile}
@@ -88,7 +88,7 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
               </div>
               {section === 'security' ? (
                 <form
-                  className="rounded-xl bg-[#f8f9fb] p-6 md:p-8"
+                  className="rounded-xl bg-muted p-6 md:p-8"
                   onSubmit={(e) => {
                     e.preventDefault();
                     const data = new FormData(e.currentTarget);
@@ -132,7 +132,7 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
                     ].map(([key, label]) => (
                       <label
                         key={key}
-                        className="grid gap-2 text-[12px] text-muted-foreground"
+                        className="grid gap-2 text-[13px] font-medium text-foreground"
                       >
                         {label}
                         <Input
@@ -157,7 +157,7 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
                   </div>
                 </form>
               ) : (
-                <div className="rounded-xl bg-[#f8f9fb] p-6 md:p-8">
+                <div className="rounded-xl bg-muted p-6 md:p-8">
                   <h2 className="m-0 text-base font-semibold">
                     받고 싶은 알림
                   </h2>
@@ -217,7 +217,7 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
             <div className="grid gap-3 sm:grid-cols-2">
               <Link
                 href="/calendar"
-                className="flex items-center justify-between rounded-xl bg-[#eef3f1] p-5 text-foreground"
+                className="flex items-center justify-between rounded-xl bg-[#e5ede9] p-5 text-foreground"
               >
                 <div>
                   <strong className="block text-[13px] font-medium">
@@ -231,7 +231,7 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
               </Link>
               <Link
                 href="/account/settings"
-                className="flex items-center justify-between rounded-xl bg-[#f4f1f6] p-5 text-foreground"
+                className="flex items-center justify-between rounded-xl bg-[#ebe7f0] p-5 text-foreground"
               >
                 <div>
                   <strong className="block text-[13px] font-medium">

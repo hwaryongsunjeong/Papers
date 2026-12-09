@@ -44,7 +44,7 @@ export function ServerSettings(
           Papers · {company?.name ?? '내 계정'}
         </span>
       </header>
-      <div className="mx-auto w-full max-w-[1400px] p-5 max-[681px]:px-4 max-[401px]:px-3 max-[401px]:py-4 md:p-8">
+      <div className="mx-auto w-full max-w-[1120px] p-5 max-[681px]:px-4 max-[401px]:px-3 max-[401px]:py-4 md:p-8">
         <div className="mb-7">
           <p className="mb-2 text-xs text-muted-foreground">
             계정과 스페이스 관리
