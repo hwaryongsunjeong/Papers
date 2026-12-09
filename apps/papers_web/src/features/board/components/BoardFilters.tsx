@@ -51,7 +51,7 @@ export function BoardFilters({
         onChange={(v) => onChange('date', v)}
         options={options('수정일', ['전체', '이번 주', '오늘'])}
       />
-      <label className="flex w-[280px] items-center gap-2.5 rounded-xl border border-solid border-border pl-3.5 text-muted-foreground focus-within:border-[#a6858d] focus-within:shadow-[0_0_0_2px_#7a1f2e12] max-narrow:w-full">
+      <label className="flex w-[280px] items-center gap-2.5 rounded-xl border-0 bg-muted/60 pl-3.5 text-muted-foreground focus-within:border-[#a6858d] focus-within:shadow-[0_0_0_2px_#7a1f2e12] max-narrow:w-full">
         <Search size={16} />
         <Input
           type="search"

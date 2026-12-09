@@ -45,7 +45,7 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
         )}
       </header>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex min-w-[200px] flex-1 items-center gap-2 rounded-xl border border-input px-3 focus-within:ring-2 focus-within:ring-ring sm:max-w-[300px]">
+        <label className="flex min-w-[200px] flex-1 items-center gap-2 rounded-xl border-0 bg-muted/60 px-3 focus-within:ring-2 focus-within:ring-ring sm:max-w-[300px]">
           <Search size={16} className="text-muted-foreground" />
           <Input
             type="search"
@@ -53,7 +53,7 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
             placeholder="제목·작성자 검색"
             value={board.query}
             onChange={(e) => board.setQuery(e.target.value)}
-            className="h-10 border-0 px-0 shadow-none focus-visible:ring-0"
+            className="h-10 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
           />
         </label>
         <OptionSelect
