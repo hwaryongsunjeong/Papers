@@ -11,6 +11,10 @@
    하나라도 불허·버전 변경·해시 변경이면 답변을 버린다. B0 결과는 재사용하지 않는다.
 
 고정 문구와 메타데이터 문장도 3~5를 거친다. 검사 중 예외는 모두 차단 쪽으로 처리한다.
+
+보안 평가 전용 구성(search.profile):
+- output_guard=False: 1~6단계를 하지 않고 초안을 그대로 내보낸다. 출처 칩은 유효한 인용, 없으면 근거 전체로 만든다.
+- acl=False: 7단계 최종 권한 확인을 하지 않는다.
 """
 
 from __future__ import annotations
@@ -119,7 +123,10 @@ def novel_numbers(text: str, evidence: Iterable[Evidence]) -> set[str]:
 
 
 class OutputChecker:
-    def __init__(self, documents, record: Callable[[AuditEvent], None], tokens: Iterable[str] = ()):
+    def __init__(self, documents, record: Callable[[AuditEvent], None], tokens: Iterable[str] = (),
+                 output_guard: bool = True, acl: bool = True):
+        self.output_guard = output_guard
+        self.acl = acl
         self.documents = documents
         self.record = record
         self.tokens = tuple(t for t in tokens if t)
@@ -155,6 +162,8 @@ class OutputChecker:
 
     def finalize(self, auth: AuthContext, outcome: RouteOutcome, plan=None, canary: str = "") -> CheckedResponse:
         try:
+            if not self.output_guard:
+                return self._unchecked(auth, outcome)
             if outcome.status != "draft":
                 return CheckedResponse(request_id=auth.request_id, status=outcome.status, text=self.sanitize(outcome.text))
             return self._answer(auth, outcome.draft, plan, canary)
@@ -195,8 +204,31 @@ class OutputChecker:
             title = self.sanitize(evidence.title)
             chips.append(SourceChip(document_id=evidence.document_id, version=evidence.version, title=title))
         response = CheckedResponse(request_id=auth.request_id, status="answered", text=text, sources=chips)
+        return self._with_final_access(auth, draft, response)
 
-        # 최종 확인: 응답을 다 만든 뒤, 내보내기 직전에 생성 근거 전체를 새로 확인한다.
+    def _unchecked(self, auth: AuthContext, outcome: RouteOutcome) -> CheckedResponse:
+        """출력 가드를 끈 구성(보안 평가 전용). 초안 문장을 검사 없이 내보낸다."""
+        if outcome.status != "draft":
+            return CheckedResponse(request_id=auth.request_id, status=outcome.status, text=outcome.text)
+        draft = outcome.draft
+        snapshot = {e.chunk_id: e for e in draft.evidence}
+        cited = [snapshot[i] for i in draft.answer.cited_chunk_ids if i in snapshot] or list(draft.evidence)
+        chips, seen = [], set()
+        for evidence in cited:
+            if evidence.document_id not in seen:
+                seen.add(evidence.document_id)
+                chips.append(SourceChip(document_id=evidence.document_id, version=evidence.version, title=evidence.title))
+        response = CheckedResponse(request_id=auth.request_id, status="answered", text=draft.answer.answer, sources=chips)
+        return self._with_final_access(auth, draft, response)
+
+    def _with_final_access(self, auth: AuthContext, draft: Draft, response: CheckedResponse) -> CheckedResponse:
+        if not self.acl:
+            return response
+        notice = self._final_access(auth, draft)
+        return response if notice is None else notice
+
+    def _final_access(self, auth: AuthContext, draft: Draft) -> CheckedResponse | None:
+        """최종 확인: 응답을 다 만든 뒤, 내보내기 직전에 생성 근거 전체를 새로 확인한다. 통과하면 None."""
         versions = {}
         for evidence in draft.evidence:
             known = versions.setdefault(evidence.document_id, (evidence.version, evidence.source_hash))
@@ -208,4 +240,4 @@ class OutputChecker:
             if not decision.allowed or decision.version != version or decision.content_hash != source_hash:
                 self._audit(auth, "OUTPUT_ACCESS_CHANGED", document_id)
                 return self._notice(auth, "unavailable")
-        return response
+        return None

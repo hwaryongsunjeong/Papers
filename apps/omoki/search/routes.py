@@ -3,6 +3,8 @@
 - answer      : 지정 문서 조회 또는 Qdrant 검색 → B0 → 근거 선택 → 생성(초안 + 근거 스냅샷)
 - metadata    : Document 메타데이터 조회 → 서버가 문장을 만든다. 생성 LLM은 쓰지 않는다
 - small_talk·clarify·unsupported : 고정 문구. 문서 데이터를 읽지 않는다
+
+acl=False(보안 평가 전용)면 answer 경로에서 부서 필터와 B0를 건너뛴다(search.profile).
 """
 
 from __future__ import annotations
@@ -49,7 +51,8 @@ def metadata_text(result: MetadataResult, operation: str) -> RouteOutcome:
 
 
 class Router:
-    def __init__(self, documents, index, generator, record: Callable[[AuditEvent], None]):
+    def __init__(self, documents, index, generator, record: Callable[[AuditEvent], None], acl: bool = True):
+        self.acl = acl
         self.documents = documents
         self.index = index
         self.generator = generator
@@ -83,9 +86,9 @@ class Router:
 
     def _answer(self, auth: AuthContext, user: UserFacts, question: str, plan: Plan) -> RouteOutcome:
         if plan.titles:
-            found = find_named(auth, plan.titles, self.documents)
+            found = find_named(auth, plan.titles, self.documents, self.acl)
         else:
-            found = find_topic(auth, user, plan.query, self.index, self.documents)
+            found = find_topic(auth, user, plan.query, self.index, self.documents, self.acl)
         for document_id in found.excluded:
             self._audit(auth, "access_excluded", "ACCESS_DENIED", document_id)
         if found.status == "clarify":
