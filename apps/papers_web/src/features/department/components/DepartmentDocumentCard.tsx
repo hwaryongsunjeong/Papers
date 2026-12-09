@@ -15,25 +15,31 @@ export function DepartmentDocumentCard({ doc }: { doc: DepartmentDocument }) {
       href={`/documents/${doc.id}`}
       aria-label={`${doc.title} 문서 열기`}
       draggable={false}
-      className="group grid shrink-0 gap-3 rounded-xl bg-white p-[15px] text-foreground no-underline shadow-none outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="group relative grid shrink-0 gap-3 rounded-xl bg-white p-[15px] text-foreground no-underline shadow-none outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
-      <div className="flex min-h-5 items-center justify-between gap-2 text-muted-foreground">
-        {doc.kind !== 'general' && (
+      <ArrowUpRight
+        size={15}
+        aria-hidden
+        className="pointer-events-none absolute right-[15px] top-[15px] text-muted-foreground"
+      />
+      {doc.kind !== 'general' && (
+        <div className="flex min-h-5 items-center pr-6">
           <Badge
             variant="secondary"
             className="bg-[#f6e7ea] text-[10px] text-primary"
           >
             {kindLabels[doc.kind]}
           </Badge>
-        )}
-        <ArrowUpRight size={15} aria-hidden className="ml-auto shrink-0" />
-      </div>
-      <h3 className="my-0 text-sm leading-relaxed font-semibold [overflow-wrap:anywhere]">
+        </div>
+      )}
+      <h3 className="my-0 pr-6 text-sm leading-relaxed font-semibold [overflow-wrap:anywhere]">
         {doc.title}
       </h3>
-      <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-        {doc.body.replace(/#+\s*/g, '').replace(/\n/g, ' ')}
-      </p>
+      {doc.body.trim() && (
+        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+          {doc.body.replace(/#+\s*/g, '').replace(/\n/g, ' ')}
+        </p>
+      )}
       {doc.status === '반려' && doc.reason && (
         <div className="rounded-xl bg-[#fdf1ea] p-2.5 text-xs text-[#994016]">
           <b>반려 사유</b>
