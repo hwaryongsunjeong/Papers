@@ -12,5 +12,8 @@ spec:
     includedNamespaces: ["*"]
     includedResources: ["persistentvolumeclaims", "persistentvolumes"]
     includeClusterResources: true
+    labelSelector:
+      matchLabels:
+        papers.io/velero-backup: required
     ttl: 168h
     snapshotVolumes: true

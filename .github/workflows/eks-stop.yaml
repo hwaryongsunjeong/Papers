@@ -1,0 +1,308 @@
+name: EKS Stop
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_stop:
+        description: "실수 방지용 확인 입력 (stop 을 그대로 입력)"
+        required: true
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: papers-eks-lifecycle
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-northeast-1
+  EXPECTED_ACCOUNT_ID: "973042980684"
+  CLUSTER_NAME: papers
+  BACKUP_LABEL_SELECTOR: "papers.io/velero-backup=required"
+
+jobs:
+  backup-and-check:
+    name: 1. 사전 검사 및 지정 PVC 백업
+    if: github.ref == 'refs/heads/main'
+    runs-on: codebuild-papers-gha-runner-${{ github.run_id }}-${{ github.run_attempt }}-stop-backup
+    steps:
+      - name: Verify stop confirmation
+        shell: bash
+        env:
+          CONFIRM_STOP: ${{ inputs.confirm_stop }}
+        run: |
+          set -euo pipefail
+          [[ "$CONFIRM_STOP" == "stop" ]] || { echo "confirm_stop must be 'stop'" >&2; exit 1; }
+
+      - name: Assume GitHub OIDC destroy role
+        uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-destroy
+          aws-region: ap-northeast-1
+
+      - name: Ensure kubectl is installed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v kubectl >/dev/null 2>&1; then
+            arch=$(dpkg --print-architecture 2>/dev/null || echo amd64)
+            curl -fsSL "https://dl.k8s.io/release/v1.36.0/bin/linux/${arch}/kubectl" -o /usr/local/bin/kubectl
+            chmod +x /usr/local/bin/kubectl
+          fi
+          kubectl version --client
+
+      - name: Backup required PVCs and verify EBS snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          export KUBECONFIG=/tmp/papers-stop-kubeconfig
+          aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" --kubeconfig "$KUBECONFIG"
+
+          # 1) LoadBalancer Service / Ingress 잔존 시 LBC가 살아 있는 동안 정리가 선행되어야 하므로 종료를 차단한다.
+          lb_count=$(kubectl get svc -A -o json | jq '[.items[] | select(.spec.type == "LoadBalancer")] | length')
+          ing_count=$(kubectl get ingress -A -o json | jq '.items | length')
+          if [[ "$lb_count" != "0" || "$ing_count" != "0" ]]; then
+            echo "LoadBalancer(${lb_count}) 또는 Ingress(${ing_count})가 남아 있어 종료를 중단합니다." >&2
+            exit 1
+          fi
+
+          # 2) 백업 대상 라벨이 붙은 PVC 인벤토리 수집 및 EBS CSI 바인딩 검증
+          collect_inventory() {
+            kubectl get pvc -A -l "$BACKUP_LABEL_SELECTOR" -o json > /tmp/pvcs.json
+            kubectl get pv -o json > /tmp/pvs.json
+            jq -ce --slurpfile pvs /tmp/pvs.json '
+              ($pvs[0].items | map({(.metadata.name): .}) | add // {}) as $pvmap |
+              [ .items[] |
+                .metadata.namespace as $ns |
+                .metadata.name as $name |
+                (.status.phase // "") as $phase |
+                (.spec.volumeName // "") as $pvname |
+                ($pvmap[$pvname] // null) as $pv |
+                if $phase != "Bound" or $pv == null then
+                  error("PVC is not bound: \($ns)/\($name)")
+                elif ($pv.spec.csi.driver // "") != "ebs.csi.aws.com" or (($pv.spec.csi.volumeHandle // "") == "") then
+                  error("PVC is not backed by EBS CSI: \($ns)/\($name)")
+                else
+                  {namespace: $ns, name: $name, pv: $pvname, volume_id: $pv.spec.csi.volumeHandle}
+                end
+              ] | sort_by(.namespace, .name)
+            ' /tmp/pvcs.json
+          }
+
+          before_inv=$(collect_inventory)
+          echo "Required PVC inventory before backup: ${before_inv}"
+
+          # 3) Velero BackupStorageLocation 상태 확인
+          bsl=$(kubectl -n velero get backupstoragelocation default -o json)
+          [[ "$(jq -r '.status.phase // ""' <<<"$bsl")" == "Available" ]] || {
+            echo "Velero BackupStorageLocation default is not Available" >&2
+            exit 1
+          }
+          bucket=$(jq -er '.spec.objectStorage.bucket' <<<"$bsl")
+          prefix=$(jq -r '.spec.objectStorage.prefix // ""' <<<"$bsl")
+          [[ -z "$prefix" ]] || { echo "Unexpected Velero bucket prefix: $prefix" >&2; exit 1; }
+
+          # 4) 지정 Schedule 템플릿으로 수동 백업 생성 및 완료 대기
+          backup_name="pvc-data-${GITHUB_RUN_ID}"
+          kubectl -n velero exec deployment/velero -- /velero backup create "$backup_name" --from-schedule pvc-data
+
+          deadline=$((SECONDS + 1500))
+          while :; do
+            phase=$(kubectl -n velero get backup "$backup_name" -o jsonpath='{.status.phase}' 2>/dev/null || true)
+            echo "Velero backup ${backup_name} phase: ${phase:-pending}"
+            if [[ "$phase" == "Completed" ]]; then
+              break
+            fi
+            if [[ "$phase" == "Failed" || "$phase" == "PartiallyFailed" || "$phase" == "FailedValidation" ]]; then
+              echo "Velero backup failed: ${phase}" >&2
+              exit 1
+            fi
+            (( SECONDS < deadline )) || { echo "Timed out waiting for Velero backup" >&2; exit 1; }
+            sleep 5
+          done
+
+          # 5) 백업 도중 PVC 인벤토리 변경 여부 재확인
+          after_inv=$(collect_inventory)
+          [[ "$before_inv" == "$after_inv" ]] || {
+            echo "Required PVC inventory changed during backup" >&2
+            exit 1
+          }
+
+          # 6) S3 volumeinfo 및 AWS EBS 스냅샷 교차 검증
+          pvc_count=$(jq 'length' <<<"$before_inv")
+          volumes_json="[]"
+          if [[ "$pvc_count" -gt 0 ]]; then
+            aws s3api get-object --bucket "$bucket" \
+              --key "backups/${backup_name}/${backup_name}-volumeinfo.json.gz" \
+              /tmp/volumeinfo.json.gz >/dev/null
+            gzip -dc /tmp/volumeinfo.json.gz > /tmp/volumeinfo.json
+
+            volumes_json=$(jq -ce --argjson inv "$before_inv" '
+              [ .[] | select(
+                  .backupMethod == "CSISnapshot" and
+                  (.skipped | not) and
+                  (.result == null or .result == "succeeded") and
+                  (.csiSnapshotInfo.driver == "ebs.csi.aws.com") and
+                  (.csiSnapshotInfo.ReadyToUse == true) and
+                  ((.csiSnapshotInfo.snapshotHandle // "") != "")
+                ) | {
+                  namespace: .pvcNamespace,
+                  name: .pvcName,
+                  pv: .pvName,
+                  snapshot_id: .csiSnapshotInfo.snapshotHandle
+                }
+              ] as $snaps |
+              if ($snaps | length) != ($inv | length) then
+                error("Completed CSI snapshot count does not match required PVC inventory")
+              else
+                [ $inv[] as $i |
+                  ($snaps | map(select(.namespace == $i.namespace and .name == $i.name and .pv == $i.pv))) as $m |
+                  if ($m | length) != 1 then
+                    error("Missing or duplicate snapshot for \($i.namespace)/\($i.name)")
+                  else
+                    {volume_id: $i.volume_id, snapshot_id: $m[0].snapshot_id, pvc: "\($i.namespace)/\($i.name)"}
+                  end
+                ]
+              end
+            ' /tmp/volumeinfo.json)
+
+            # 각 EBS 스냅샷의 소유 계정·완료 상태·원본 볼륨 일치 검증
+            while IFS= read -r row; do
+              vol_id=$(jq -r '.volume_id' <<<"$row")
+              snap_id=$(jq -r '.snapshot_id' <<<"$row")
+              snap_info=$(aws ec2 describe-snapshots --region "$AWS_REGION" --snapshot-ids "$snap_id" --output json)
+              jq -e --arg acct "$EXPECTED_ACCOUNT_ID" --arg vol "$vol_id" '
+                (.Snapshots | length) == 1 and
+                .Snapshots[0].OwnerId == $acct and
+                .Snapshots[0].State == "completed" and
+                .Snapshots[0].VolumeId == $vol
+              ' <<<"$snap_info" >/dev/null || {
+                echo "Snapshot verification failed for ${snap_id} (expected volume ${vol_id})" >&2
+                exit 1
+              }
+            done < <(jq -c '.[]' <<<"$volumes_json")
+          fi
+
+          # 7) 정리 매핑 및 최신 복구 지점 기록 (S3 + SSM)
+          created_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          jq -n \
+            --arg backup "$backup_name" \
+            --arg commit "$GITHUB_SHA" \
+            --arg run_id "$GITHUB_RUN_ID" \
+            --arg created_at "$created_at" \
+            --argjson volumes "$volumes_json" \
+            '{backup: $backup, commit: $commit, run_id: $run_id, created_at: $created_at, volumes: $volumes}' \
+            > /tmp/cleanup-manifest.json
+
+          aws s3api put-object --bucket "$bucket" \
+            --key "metadata/cleanup/${GITHUB_RUN_ID}.json" \
+            --body /tmp/cleanup-manifest.json \
+            --if-none-match '*' \
+            --server-side-encryption AES256 >/dev/null
+
+          aws s3api put-object --bucket "$bucket" \
+            --key "metadata/recovery/latest.json" \
+            --body /tmp/cleanup-manifest.json \
+            --server-side-encryption AES256 >/dev/null
+
+          aws ssm put-parameter --region "$AWS_REGION" \
+            --name "/papers/recovery/last-backup" \
+            --type String \
+            --value "$backup_name" \
+            --overwrite >/dev/null
+
+          echo "Verified backup and recovery manifest recorded: ${backup_name} (PVCs=${pvc_count})"
+
+  destroy-platform:
+    name: 2. Platform 제거
+    needs: backup-and-check
+    uses: ./.github/workflows/terraform.yaml
+    with:
+      tf_root: platform
+      action: destroy
+      confirm_destroy: destroy
+
+  destroy-cluster:
+    name: 3. Cluster 제거
+    needs: destroy-platform
+    uses: ./.github/workflows/terraform.yaml
+    with:
+      tf_root: cluster
+      action: destroy
+      confirm_destroy: destroy
+
+  cleanup-ebs:
+    name: 4. 분리된 원본 EBS 볼륨 정리
+    needs: destroy-cluster
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assume GitHub OIDC destroy role
+        uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-destroy
+          aws-region: ap-northeast-1
+
+      - name: Verify cluster deletion and clean detached source EBS volumes
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 1) EKS 클러스터 완전 삭제 확인
+          if err=$(aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" 2>&1); then
+            echo "EKS cluster still exists; refusing EBS cleanup" >&2
+            exit 1
+          elif [[ "$err" != *"ResourceNotFoundException"* ]]; then
+            echo "Unexpected error checking EKS cluster: $err" >&2
+            exit 1
+          fi
+
+          # 2) 종료 실행에서 기록한 정리 매핑 조회
+          bucket=$(aws ssm get-parameter --region "$AWS_REGION" --name "/papers/velero/bucket" --query Parameter.Value --output text)
+          aws s3api get-object --bucket "$bucket" \
+            --key "metadata/cleanup/${GITHUB_RUN_ID}.json" \
+            /tmp/cleanup-manifest.json >/dev/null
+
+          expected_backup="pvc-data-${GITHUB_RUN_ID}"
+          actual_backup=$(jq -r '.backup // ""' /tmp/cleanup-manifest.json)
+          [[ "$actual_backup" == "$expected_backup" ]] || {
+            echo "Cleanup manifest backup mismatch: ${actual_backup} != ${expected_backup}" >&2
+            exit 1
+          }
+
+          # 3) 스냅샷 재검증 후 available(분리) 상태인 원본 볼륨만 삭제
+          while IFS= read -r row; do
+            vol_id=$(jq -r '.volume_id' <<<"$row")
+            snap_id=$(jq -r '.snapshot_id' <<<"$row")
+
+            snap_info=$(aws ec2 describe-snapshots --region "$AWS_REGION" --snapshot-ids "$snap_id" --output json)
+            jq -e --arg acct "$EXPECTED_ACCOUNT_ID" --arg vol "$vol_id" '
+              (.Snapshots | length) == 1 and
+              .Snapshots[0].OwnerId == $acct and
+              .Snapshots[0].State == "completed" and
+              .Snapshots[0].VolumeId == $vol
+            ' <<<"$snap_info" >/dev/null || {
+              echo "Snapshot re-verification failed: ${snap_id} / ${vol_id}" >&2
+              exit 1
+            }
+
+            if ! vol_info=$(aws ec2 describe-volumes --region "$AWS_REGION" --volume-ids "$vol_id" --output json 2>&1); then
+              if [[ "$vol_info" == *"InvalidVolume.NotFound"* ]]; then
+                echo "Source volume already deleted: ${vol_id}"
+                continue
+              fi
+              echo "Failed to describe volume ${vol_id}: ${vol_info}" >&2
+              exit 1
+            fi
+
+            jq -e '.Volumes[0].State == "available" and ((.Volumes[0].Attachments | length) == 0)' <<<"$vol_info" >/dev/null || {
+              echo "Source volume is not detached/available: ${vol_id}" >&2
+              exit 1
+            }
+
+            aws ec2 delete-volume --region "$AWS_REGION" --volume-id "$vol_id"
+            echo "Deleted detached source EBS volume: ${vol_id} (backed up by ${snap_id})"
+          done < <(jq -c '.volumes[]' /tmp/cleanup-manifest.json)
+
+          echo "EKS stop and source EBS cleanup completed."

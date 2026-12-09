@@ -1,0 +1,204 @@
+name: EKS Start
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "기동 모드 (restore: 지정 백업 복구 / fresh: 백업 없는 최초 설치)"
+        required: true
+        type: choice
+        default: restore
+        options:
+          - restore
+          - fresh
+      target_backup:
+        description: "restore 모드에서 복구할 백업 이름 (비우면 S3 metadata/recovery/latest.json 사용)"
+        required: false
+        type: string
+        default: ""
+      eks_public_access_cidrs:
+        description: "cluster 전용: 운영자 kubectl 허용 CIDR JSON 배열 (선택)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: papers-eks-lifecycle
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-northeast-1
+  EXPECTED_ACCOUNT_ID: "973042980684"
+  CLUSTER_NAME: papers
+
+jobs:
+  prepare-recovery:
+    name: 1. 기동 모드 및 복구 지점 사전 검증
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assume GitHub OIDC apply role
+        uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-apply
+          aws-region: ap-northeast-1
+
+      - name: Validate recovery mode and write SSM parameters
+        shell: bash
+        env:
+          START_MODE: ${{ inputs.mode }}
+          TARGET_BACKUP_INPUT: ${{ inputs.target_backup }}
+        run: |
+          set -euo pipefail
+          bucket=$(aws ssm get-parameter --region "$AWS_REGION" --name "/papers/velero/bucket" --query Parameter.Value --output text)
+
+          if [[ "$START_MODE" == "fresh" ]]; then
+            existing=$(aws s3api list-objects-v2 --bucket "$bucket" --prefix "backups/" --max-items 1 --query 'length(Contents || `[]`)' --output text)
+            if [[ "$existing" != "0" ]]; then
+              echo "Refusing fresh start: existing backups found in s3://${bucket}/backups/" >&2
+              exit 1
+            fi
+            target_backup="none"
+          else
+            target_backup="$TARGET_BACKUP_INPUT"
+            if [[ -z "$target_backup" ]]; then
+              aws s3api get-object --bucket "$bucket" \
+                --key "metadata/recovery/latest.json" \
+                /tmp/latest-recovery.json >/dev/null
+              target_backup=$(jq -er '.backup | select(type == "string" and length > 0)' /tmp/latest-recovery.json)
+            fi
+
+            # 클러스터 생성 전에 지정 백업의 메타데이터 존재·완료·만료 여부를 사전 검증한다.
+            aws s3api get-object --bucket "$bucket" \
+              --key "backups/${target_backup}/velero-backup.json" \
+              /tmp/velero-backup.json >/dev/null
+
+            jq -e --arg name "$target_backup" '
+              .metadata.name == $name and .status.phase == "Completed"
+            ' /tmp/velero-backup.json >/dev/null || {
+              echo "Target backup ${target_backup} is not Completed or metadata mismatch" >&2
+              exit 1
+            }
+
+            expiration=$(jq -r '.status.expiration // ""' /tmp/velero-backup.json)
+            if [[ -n "$expiration" ]]; then
+              exp_epoch=$(date -u -d "$expiration" +%s)
+              now_epoch=$(date -u +%s)
+              if (( exp_epoch <= now_epoch )); then
+                echo "Target backup ${target_backup} is expired (${expiration})" >&2
+                exit 1
+              fi
+            fi
+          fi
+
+          aws ssm put-parameter --region "$AWS_REGION" \
+            --name "/papers/recovery/mode" \
+            --type String \
+            --value "$START_MODE" \
+            --overwrite >/dev/null
+
+          aws ssm put-parameter --region "$AWS_REGION" \
+            --name "/papers/recovery/target-backup" \
+            --type String \
+            --value "$target_backup" \
+            --overwrite >/dev/null
+
+          echo "Prepared recovery state: mode=${START_MODE}, target_backup=${target_backup}"
+
+  plan-cluster:
+    name: 2. Cluster Plan
+    needs: prepare-recovery
+    uses: ./.github/workflows/terraform.yaml
+    with:
+      tf_root: cluster
+      action: plan
+      eks_public_access_cidrs: ${{ inputs.eks_public_access_cidrs }}
+
+  apply-cluster:
+    name: 3. Cluster Apply
+    needs: plan-cluster
+    uses: ./.github/workflows/terraform.yaml
+    with:
+      tf_root: cluster
+      action: apply
+      plan_key: ${{ needs.plan-cluster.outputs.plan_key }}
+
+  plan-platform:
+    name: 4. Platform Plan
+    needs: apply-cluster
+    uses: ./.github/workflows/terraform.yaml
+    with:
+      tf_root: platform
+      action: plan
+
+  apply-platform:
+    name: 5. Platform Apply
+    needs: plan-platform
+    uses: ./.github/workflows/terraform.yaml
+    with:
+      tf_root: platform
+      action: apply
+      plan_key: ${{ needs.plan-platform.outputs.plan_key }}
+
+  verify-start:
+    name: 6. Argo CD 동기화 및 복구 게이트 확인
+    needs: apply-platform
+    runs-on: codebuild-papers-gha-runner-${{ github.run_id }}-${{ github.run_attempt }}-start-verify
+    steps:
+      - name: Assume GitHub OIDC apply role
+        uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-apply
+          aws-region: ap-northeast-1
+
+      - name: Ensure kubectl is installed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v kubectl >/dev/null 2>&1; then
+            arch=$(dpkg --print-architecture 2>/dev/null || echo amd64)
+            curl -fsSL "https://dl.k8s.io/release/v1.36.0/bin/linux/${arch}/kubectl" -o /usr/local/bin/kubectl
+            chmod +x /usr/local/bin/kubectl
+          fi
+          kubectl version --client
+
+      - name: Wait for Argo CD root sync and restore gate completion
+        shell: bash
+        run: |
+          set -euo pipefail
+          export KUBECONFIG=/tmp/papers-start-kubeconfig
+          aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" --kubeconfig "$KUBECONFIG"
+
+          deadline=$((SECONDS + 1800))
+          while (( SECONDS < deadline )); do
+            if root_json=$(kubectl -n argocd get application root -o json 2>/dev/null); then
+              rev=$(jq -r '.status.sync.revision // ""' <<<"$root_json")
+              sync_status=$(jq -r '.status.sync.status // ""' <<<"$root_json")
+              health_status=$(jq -r '.status.health.status // ""' <<<"$root_json")
+              health_msg=$(jq -r '.status.health.message // ""' <<<"$root_json")
+              echo "root: revision=${rev} sync=${sync_status} health=${health_status}"
+
+              if [[ "$health_status" == "Degraded" ]]; then
+                echo "Root Application is Degraded: ${health_msg}" >&2
+                exit 1
+              fi
+
+              if [[ "$rev" == "$GITHUB_SHA" && "$sync_status" == "Synced" && "$health_status" == "Healthy" ]]; then
+                job_json=$(kubectl -n velero get job papers-restore-check -o json 2>/dev/null || echo '{}')
+                complete=$(jq -r '[.status.conditions[]? | select(.type == "Complete" and .status == "True")] | length' <<<"$job_json")
+                if [[ "$complete" -ge 1 ]]; then
+                  echo "Restore gate and Argo CD root Application are healthy at ${GITHUB_SHA}"
+                  kubectl -n argocd get applications
+                  exit 0
+                fi
+              fi
+            fi
+            sleep 10
+          done
+
+          echo "Timed out waiting for Argo CD root Application and restore gate" >&2
+          exit 1

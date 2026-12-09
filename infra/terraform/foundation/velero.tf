@@ -124,6 +124,11 @@ data "aws_iam_policy_document" "velero_restore_check" {
     actions   = ["s3:GetObject"]
     resources = ["${aws_s3_bucket.velero.arn}/backups/*/velero-backup.json"]
   }
+
+  statement {
+    actions   = ["ssm:GetParameter"]
+    resources = ["arn:aws:ssm:${var.aws_region}:${var.expected_account_id}:parameter/papers/recovery/*"]
+  }
 }
 
 resource "aws_iam_role_policy" "velero_restore_check" {

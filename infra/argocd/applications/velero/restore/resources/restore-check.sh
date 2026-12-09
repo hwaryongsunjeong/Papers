@@ -12,7 +12,7 @@ kube() {
     -H "Authorization: Bearer $(cat "$token_file")" "$@"
 }
 
-# BSL은 사용 가능해질 때까지 기다리되 API 접근 오류는 성공으로 취급하지 않는다.
+# 1) Velero BackupStorageLocation이 Available 상태가 될 때까지 대기한다.
 while :; do
   bsl=$(kube "$api$base/backupstoragelocations/default")
   [[ "$(jq -r '.status.phase // ""' <<<"$bsl")" == Available ]] && break
@@ -25,40 +25,61 @@ prefix=$(jq -r '.spec.objectStorage.prefix // ""' <<<"$bsl")
 [[ -z "$prefix" ]] || { echo 'Unexpected Velero storage prefix' >&2; exit 1; }
 export AWS_DEFAULT_REGION="$region" AWS_PAGER=""
 
-# S3 목록 조회 실패와 빈 백업 저장소를 구분한다. AWS CLI는 기본적으로 모든 페이지를 읽는다.
-aws s3api list-objects-v2 --bucket "$bucket" --prefix backups/ --output json > /tmp/objects.json
-jq -r '.Contents[]?.Key' /tmp/objects.json > /tmp/keys
-if [[ ! -s /tmp/keys ]]; then
-  echo 'No backup exists; start with new PVCs'
-  exit 0
-fi
-awk '/^backups\/[^/]+\/velero-backup\.json$/ { print }' /tmp/keys > /tmp/metadata-keys
-[[ -s /tmp/metadata-keys ]] || { echo 'Backup objects exist but metadata is missing' >&2; exit 1; }
-awk -F/ 'NF >= 3 && $1 == "backups" { print $2 }' /tmp/keys | sort -u > /tmp/backup-directories
-awk -F/ '{ print $2 }' /tmp/metadata-keys | sort -u > /tmp/metadata-directories
-[[ "$(cat /tmp/backup-directories)" == "$(cat /tmp/metadata-directories)" ]] || { echo 'A backup directory is missing metadata' >&2; exit 1; }
-: > /tmp/backups.jsonl
-while IFS= read -r key; do
-  aws s3api get-object --bucket "$bucket" --key "$key" /tmp/metadata.json >/dev/null
-  jq -e '(.metadata.name | type == "string") and (.status.phase | type == "string")' /tmp/metadata.json >/dev/null
-  directory=${key#backups/}
-  directory=${directory%%/*}
-  [[ "$(jq -r '.metadata.name' /tmp/metadata.json)" == "$directory" ]] || { echo 'Backup metadata name does not match its directory' >&2; exit 1; }
-  jq -c 'select(.metadata.labels["velero.io/schedule-name"] == "pvc-data" and .status.phase == "Completed") | {name: .metadata.name, started: .status.startTimestamp}' /tmp/metadata.json >> /tmp/backups.jsonl
-done < /tmp/metadata-keys
-[[ -s /tmp/backups.jsonl ]] || { echo 'Backup objects exist but no completed pvc-data backup was found' >&2; exit 1; }
-expected=$(jq -ser 'sort_by(.started) | last | select(.started != null) | .name' /tmp/backups.jsonl)
+# 2) 클러스터 밖 SSM 파라미터로 최초 설치(fresh)와 복구 재기동(restore)을 명시적으로 분기한다.
+mode=$(aws ssm get-parameter --name "/papers/recovery/mode" --query Parameter.Value --output text)
+expected=$(aws ssm get-parameter --name "/papers/recovery/target-backup" --query Parameter.Value --output text)
+echo "Recovery gate config: mode=${mode}, target_backup=${expected}"
 
-# 마지막 동기화 시각만으로는 개별 metadata 동기화 성공을 보장할 수 없다.
+if [[ "$mode" == "fresh" ]]; then
+  aws s3api list-objects-v2 --bucket "$bucket" --prefix backups/ --output json > /tmp/objects.json
+  count=$(jq '.Contents | length // 0' /tmp/objects.json)
+  if [[ "$count" != "0" ]]; then
+    echo "Refusing fresh start: existing backup objects found in s3://${bucket}/backups/" >&2
+    exit 1
+  fi
+  echo 'Fresh install confirmed with empty backup storage; start with new PVCs'
+  exit 0
+elif [[ "$mode" != "restore" ]]; then
+  echo "Invalid recovery mode in SSM /papers/recovery/mode: ${mode}" >&2
+  exit 1
+fi
+
+# 3) restore 모드: 지정된 백업의 S3 메타데이터 존재·완료·미만료 여부를 엄격히 검증한다.
+[[ -n "$expected" && "$expected" != "none" ]] || {
+  echo 'Restore mode requires a valid /papers/recovery/target-backup' >&2
+  exit 1
+}
+
+aws s3api get-object --bucket "$bucket" --key "backups/${expected}/velero-backup.json" /tmp/metadata.json >/dev/null
+jq -e --arg name "$expected" '
+  .metadata.name == $name and .status.phase == "Completed"
+' /tmp/metadata.json >/dev/null || {
+  echo "Specified backup ${expected} is not Completed or metadata mismatch" >&2
+  exit 1
+}
+
+expiration=$(jq -r '.status.expiration // ""' /tmp/metadata.json)
+if [[ -n "$expiration" ]]; then
+  exp_epoch=$(date -u -d "$expiration" +%s)
+  now_epoch=$(date -u +%s)
+  if (( exp_epoch <= now_epoch )); then
+    echo "Specified backup ${expected} is expired (${expiration})" >&2
+    exit 1
+  fi
+fi
+
+# 4) Velero API에 지정 백업 메타데이터가 Completed 상태로 동기화될 때까지 대기한다.
 while :; do
-  backups=$(kube "$api$base/backups?labelSelector=velero.io%2Fschedule-name%3Dpvc-data")
-  actual=$(jq -r '[.items[] | select(.status.phase == "Completed")] | sort_by(.status.startTimestamp) | last | .metadata.name // ""' <<<"$backups")
-  [[ "$actual" == "$expected" ]] && break
-  (( SECONDS < deadline )) || { echo 'S3 and Velero backup metadata did not converge' >&2; exit 1; }
+  if backup=$(kube "$api$base/backups/${expected}" 2>/dev/null); then
+    if [[ "$(jq -r '.status.phase // ""' <<<"$backup")" == "Completed" ]]; then
+      break
+    fi
+  fi
+  (( SECONDS < deadline )) || { echo "Velero did not sync completed backup ${expected}" >&2; exit 1; }
   sleep 5
 done
 
-# 같은 클러스터에서 재시도할 때 이미 존재하는 Restore를 재사용한다.
+# 5) 같은 클러스터에서 재시도할 때 이미 존재하는 Restore를 재사용하고 지정 백업 일치를 확인한다.
 restore_url="$api$base/restores/papers-restore"
 status=$(curl --silent --show-error --max-time 15 --cacert "$ca_file" \
   -H "Authorization: Bearer $(cat "$token_file")" -o /tmp/restore.json -w '%{http_code}' "$restore_url")
@@ -80,11 +101,11 @@ while :; do
   case "$phase" in
     Completed)
       [[ "$selected" == "$expected" ]] || { echo 'Restore backup was not confirmed' >&2; exit 1; }
-      echo "Restore completed from $expected"
+      echo "Restore completed from ${expected}"
       exit 0
       ;;
     Failed|PartiallyFailed|FailedValidation)
-      echo "Restore failed: $phase" >&2
+      echo "Restore failed: ${phase}" >&2
       exit 1
       ;;
   esac

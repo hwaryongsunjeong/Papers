@@ -334,6 +334,15 @@ data "aws_iam_policy_document" "gha_tf_apply" {
   }
 
   statement {
+    sid     = "ReadVeleroRecoveryMetadata"
+    actions = ["s3:GetObject"]
+    resources = [
+      "arn:aws:s3:::papers-velero-${var.expected_account_id}/backups/*",
+      "arn:aws:s3:::papers-velero-${var.expected_account_id}/metadata/*",
+    ]
+  }
+
+  statement {
     sid = "ManageFoundationWorkloadIam"
     actions = [
       "iam:CreateRole",
@@ -530,6 +539,7 @@ data "aws_iam_policy_document" "gha_tf_destroy" {
       "ec2:RevokeSecurityGroupIngress",
       "ec2:RevokeSecurityGroupEgress",
       "ec2:DeleteLaunchTemplate",
+      "ec2:DeleteVolume",
       "autoscaling:DescribeAutoScalingGroups",
       "eks:Describe*",
       "eks:List*",
@@ -571,6 +581,21 @@ data "aws_iam_policy_document" "gha_tf_destroy" {
       "s3:ListBucket",
     ]
     resources = ["*"]
+  }
+
+  statement {
+    sid     = "ManageVeleroRecoveryMetadataOnStop"
+    actions = ["s3:GetObject", "s3:PutObject"]
+    resources = [
+      "arn:aws:s3:::papers-velero-${var.expected_account_id}/backups/*",
+      "arn:aws:s3:::papers-velero-${var.expected_account_id}/metadata/*",
+    ]
+  }
+
+  statement {
+    sid       = "WriteRecoveryStateParametersOnStop"
+    actions   = ["ssm:PutParameter"]
+    resources = ["arn:aws:ssm:ap-northeast-1:${var.expected_account_id}:parameter/papers/recovery/*"]
   }
 
   statement {
