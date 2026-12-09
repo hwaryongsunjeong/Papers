@@ -54,9 +54,3 @@ resource "helm_release" "velero" {
 
   depends_on = [helm_release.load_balancer_controller]
 }
-
-resource "kubectl_manifest" "root_application" {
-  yaml_body = file("${path.module}/../../argocd/root-app.yaml")
-
-  depends_on = [helm_release.argocd, helm_release.velero]
-}

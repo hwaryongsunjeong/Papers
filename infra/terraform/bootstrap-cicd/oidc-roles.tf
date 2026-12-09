@@ -427,7 +427,6 @@ data "aws_iam_policy_document" "gha_tf_apply" {
       "arn:aws:iam::${var.expected_account_id}:role/papers-eks-ebs-csi",
       "arn:aws:iam::${var.expected_account_id}:role/papers-eks-load-balancer-controller",
       "arn:aws:iam::${var.expected_account_id}:role/papers-velero",
-      "arn:aws:iam::${var.expected_account_id}:role/papers-velero-restore-check",
     ]
     condition {
       test     = "StringEquals"

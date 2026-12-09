@@ -73,77 +73,12 @@ resource "aws_iam_role_policy" "velero_s3" {
   policy = data.aws_iam_policy_document.velero_s3.json
 }
 
-# 복원 판정 Job은 백업을 읽기만 하며 Velero 서버 역할과 분리한다.
-data "aws_iam_policy_document" "velero_restore_check_trust" {
-  statement {
-    actions = ["sts:AssumeRole", "sts:TagSession"]
-
-    principals {
-      type        = "Service"
-      identifiers = ["pods.eks.amazonaws.com"]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "aws:RequestTag/eks-cluster-arn"
-      values   = ["arn:aws:eks:${var.aws_region}:${var.expected_account_id}:cluster/papers"]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "aws:RequestTag/kubernetes-namespace"
-      values   = ["velero"]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "aws:RequestTag/kubernetes-service-account"
-      values   = ["papers-restore-check"]
-    }
-  }
-}
-
-resource "aws_iam_role" "velero_restore_check" {
-  name               = "papers-velero-restore-check"
-  assume_role_policy = data.aws_iam_policy_document.velero_restore_check_trust.json
-}
-
-data "aws_iam_policy_document" "velero_restore_check" {
-  statement {
-    actions   = ["s3:ListBucket"]
-    resources = [aws_s3_bucket.velero.arn]
-
-    condition {
-      test     = "StringLike"
-      variable = "s3:prefix"
-      values   = ["backups/", "backups/*"]
-    }
-  }
-
-  statement {
-    actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.velero.arn}/backups/*/velero-backup.json"]
-  }
-
-  statement {
-    actions   = ["ssm:GetParameter"]
-    resources = ["arn:aws:ssm:${var.aws_region}:${var.expected_account_id}:parameter/papers/recovery/*"]
-  }
-}
-
-resource "aws_iam_role_policy" "velero_restore_check" {
-  name   = "velero-backup-read"
-  role   = aws_iam_role.velero_restore_check.id
-  policy = data.aws_iam_policy_document.velero_restore_check.json
-}
-
 resource "aws_ssm_parameter" "velero" {
-  for_each = toset(["bucket", "role-arn", "restore-check-role-arn"])
+  for_each = toset(["bucket", "role-arn"])
   name     = "/papers/velero/${each.key}"
   type     = "String"
   value = {
-    bucket                 = aws_s3_bucket.velero.id
-    role-arn               = aws_iam_role.velero.arn
-    restore-check-role-arn = aws_iam_role.velero_restore_check.arn
+    bucket   = aws_s3_bucket.velero.id
+    role-arn = aws_iam_role.velero.arn
   }[each.key]
 }

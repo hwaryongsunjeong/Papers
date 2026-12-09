@@ -16,16 +16,15 @@ Papers는 **App-of-Apps 패턴**(`root` Application이 하위 Application들을 
 
 ```text
 sync-wave -25 : cluster-baseline     (gp3 StorageClass, 개발자·tf-plan 읽기 전용 RBAC)
-sync-wave -20 : velero-config        (VolumeSnapshotClass, Schedule/pvc-data, restore-check RBAC)
-sync-wave -10 : velero-restore-check (기존 백업 존재 시 복구 수행 Job)
-sync-wave   0 : 업무 워크로드         (PVC가 복구된 뒤에 기동)
+sync-wave -20 : velero-config        (VolumeSnapshotClass, Schedule/pvc-data)
+sync-wave   0 : 업무 워크로드         (eks-start.yaml의 Velero 복구 완료 후 root-app 적용 시 기동)
 ```
 
 Argo CD의 `sync-wave`는 **이전 wave의 모든 리소스가 `Healthy`가 될 때까지 다음 wave를 시작하지 않는다.**
 커스텀 헬스체크가 없거나 어긋나면 두 가지 문제가 생긴다.
 
 1. **순서 보장 실패**: `Application`이나 `Restore`의 완료를 기다리지 않고 바로 다음 wave로 넘어가, PVC 복구가 끝나기 전에 워크로드가 빈 PVC로 기동될 수 있다.
-2. **무한 대기(교착)**: 의도적으로 일시 정지(`paused: true`)한 `Schedule`을 Argo CD가 `Progressing`으로 계속 붙잡고 있으면, `root`가 wave `-20`에서 영원히 멈춰 뒤따르는 `velero-restore-check`와 업무 워크로드가 아예 동기화되지 않는다.
+2. **무한 대기(교착)**: 의도적으로 일시 정지(`paused: true`)한 `Schedule`을 Argo CD가 `Progressing`으로 계속 붙잡고 있으면, `root`가 wave `-20`에서 영원히 멈춰 뒤따르는 업무 워크로드가 아예 동기화되지 않는다.
 
 ## 3. Papers에 등록된 3가지 커스텀 헬스체크
 

@@ -40,6 +40,8 @@ jobs:
     name: 1. 기동 모드 및 복구 지점 사전 검증
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      target_backup: ${{ steps.validate.outputs.target_backup }}
     steps:
       - name: Assume GitHub OIDC apply role
         uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
@@ -47,7 +49,8 @@ jobs:
           role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-apply
           aws-region: ap-northeast-1
 
-      - name: Validate recovery mode and write SSM parameters
+      - name: Validate recovery mode and backup metadata
+        id: validate
         shell: bash
         env:
           START_MODE: ${{ inputs.mode }}
@@ -95,19 +98,8 @@ jobs:
             fi
           fi
 
-          aws ssm put-parameter --region "$AWS_REGION" \
-            --name "/papers/recovery/mode" \
-            --type String \
-            --value "$START_MODE" \
-            --overwrite >/dev/null
-
-          aws ssm put-parameter --region "$AWS_REGION" \
-            --name "/papers/recovery/target-backup" \
-            --type String \
-            --value "$target_backup" \
-            --overwrite >/dev/null
-
-          echo "Prepared recovery state: mode=${START_MODE}, target_backup=${target_backup}"
+          echo "target_backup=${target_backup}" >> "$GITHUB_OUTPUT"
+          echo "Validated recovery plan: mode=${START_MODE}, target_backup=${target_backup}"
 
   plan-cluster:
     name: 2. Cluster Plan
@@ -144,11 +136,14 @@ jobs:
       action: apply
       plan_key: ${{ needs.plan-platform.outputs.plan_key }}
 
-  verify-start:
-    name: 6. Argo CD 동기화 및 복구 게이트 확인
-    needs: apply-platform
-    runs-on: codebuild-papers-gha-runner-${{ github.run_id }}-${{ github.run_attempt }}-start-verify
+  restore-and-start:
+    name: 6. Velero PVC 복구 및 Argo CD 기동 검증
+    needs: [prepare-recovery, apply-platform]
+    runs-on: codebuild-papers-gha-runner-${{ github.run_id }}-${{ github.run_attempt }}-start-restore
     steps:
+      - name: Checkout main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
       - name: Assume GitHub OIDC apply role
         uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
@@ -166,15 +161,89 @@ jobs:
           fi
           kubectl version --client
 
-      - name: Wait for Argo CD root sync and restore gate completion
+      - name: Restore PVCs before enabling Argo CD root Application
         shell: bash
+        env:
+          START_MODE: ${{ inputs.mode }}
+          TARGET_BACKUP: ${{ needs.prepare-recovery.outputs.target_backup }}
         run: |
           set -euo pipefail
           export KUBECONFIG=/tmp/papers-start-kubeconfig
           aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" --kubeconfig "$KUBECONFIG"
 
-          deadline=$((SECONDS + 1800))
-          while (( SECONDS < deadline )); do
+          # 1) 복원 PVC가 참조할 gp3 StorageClass와 VolumeSnapshotClass를 먼저 적용한다.
+          kubectl apply -f infra/argocd/applications/cluster-baseline/resources/storage-class.yaml
+          kubectl apply -f infra/argocd/applications/velero/general/resources/snapshot-class.yaml
+
+          # 2) Velero BackupStorageLocation Available 대기
+          deadline=$((SECONDS + 1500))
+          while :; do
+            phase=$(kubectl -n velero get backupstoragelocation default -o jsonpath='{.status.phase}' 2>/dev/null || true)
+            echo "Velero BSL default phase: ${phase:-pending}"
+            [[ "$phase" == "Available" ]] && break
+            (( SECONDS < deadline )) || { echo "Velero BackupStorageLocation is unavailable" >&2; exit 1; }
+            sleep 5
+          done
+
+          # 3) restore 모드이면 지정 백업으로 Velero Restore 실행 및 완료 대기 (실패 시 앱 기동 전 즉시 중단)
+          if [[ "$START_MODE" == "restore" ]]; then
+            [[ -n "$TARGET_BACKUP" && "$TARGET_BACKUP" != "none" ]] || {
+              echo "Restore mode requires a valid target_backup" >&2
+              exit 1
+            }
+
+            while :; do
+              b_phase=$(kubectl -n velero get backup "$TARGET_BACKUP" -o jsonpath='{.status.phase}' 2>/dev/null || true)
+              echo "Waiting for Velero backup ${TARGET_BACKUP} sync: ${b_phase:-missing}"
+              [[ "$b_phase" == "Completed" ]] && break
+              (( SECONDS < deadline )) || { echo "Velero did not sync completed backup ${TARGET_BACKUP}" >&2; exit 1; }
+              sleep 5
+            done
+
+            if ! kubectl -n velero get restore papers-restore >/dev/null 2>&1; then
+              cat <<EOF | kubectl apply -f -
+          apiVersion: velero.io/v1
+          kind: Restore
+          metadata:
+            name: papers-restore
+            namespace: velero
+          spec:
+            backupName: ${TARGET_BACKUP}
+            restorePVs: true
+          EOF
+            fi
+
+            while :; do
+              r_json=$(kubectl -n velero get restore papers-restore -o json)
+              r_phase=$(jq -r '.status.phase // ""' <<<"$r_json")
+              r_backup=$(jq -r '.spec.backupName // ""' <<<"$r_json")
+              echo "Velero restore papers-restore: backup=${r_backup} phase=${r_phase:-pending}"
+              [[ -z "$r_backup" || "$r_backup" == "$TARGET_BACKUP" ]] || {
+                echo "Restore selected unexpected backup: ${r_backup} != ${TARGET_BACKUP}" >&2
+                exit 1
+              }
+              case "$r_phase" in
+                Completed)
+                  echo "Velero restore completed from ${TARGET_BACKUP}"
+                  break
+                  ;;
+                Failed|PartiallyFailed|FailedValidation)
+                  echo "Velero restore failed: ${r_phase}" >&2
+                  exit 1
+                  ;;
+              esac
+              (( SECONDS < deadline )) || { echo "Velero restore timed out" >&2; exit 1; }
+              sleep 5
+            done
+          else
+            echo "Fresh mode confirmed; skipping Velero restore."
+          fi
+
+          # 4) PVC 복구 완료 후 Argo CD root Application 적용 및 전체 Synced/Healthy 대기
+          kubectl apply -f infra/argocd/root-app.yaml
+
+          sync_deadline=$((SECONDS + 1800))
+          while (( SECONDS < sync_deadline )); do
             if root_json=$(kubectl -n argocd get application root -o json 2>/dev/null); then
               rev=$(jq -r '.status.sync.revision // ""' <<<"$root_json")
               sync_status=$(jq -r '.status.sync.status // ""' <<<"$root_json")
@@ -188,17 +257,13 @@ jobs:
               fi
 
               if [[ "$rev" == "$GITHUB_SHA" && "$sync_status" == "Synced" && "$health_status" == "Healthy" ]]; then
-                job_json=$(kubectl -n velero get job papers-restore-check -o json 2>/dev/null || echo '{}')
-                complete=$(jq -r '[.status.conditions[]? | select(.type == "Complete" and .status == "True")] | length' <<<"$job_json")
-                if [[ "$complete" -ge 1 ]]; then
-                  echo "Restore gate and Argo CD root Application are healthy at ${GITHUB_SHA}"
-                  kubectl -n argocd get applications
-                  exit 0
-                fi
+                echo "Argo CD root Application is Synced and Healthy at ${GITHUB_SHA}"
+                kubectl -n argocd get applications
+                exit 0
               fi
             fi
             sleep 10
           done
 
-          echo "Timed out waiting for Argo CD root Application and restore gate" >&2
+          echo "Timed out waiting for Argo CD root Application" >&2
           exit 1
