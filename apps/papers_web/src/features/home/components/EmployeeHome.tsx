@@ -18,6 +18,7 @@ import {
 import { HomeDocumentList } from './EmployeeHomeParts';
 import { HomeMiniCalendar } from './HomeMiniCalendar';
 import { HomeTeamDesk } from './HomeTeamDesk';
+import { HomeWorkNotes } from '@/features/work-notes/components/HomeWorkNotes';
 import { useDepartmentDocuments } from '@/features/department/hooks/useDepartmentDocuments';
 import { useStored } from '@/features/workspace/hooks/useStored';
 import { useEnter } from '@/lib/motion/use-enter';
@@ -234,6 +235,7 @@ export function EmployeeHome() {
           </Link>
         </aside>
       </div>
+      <HomeWorkNotes identity={identity} />
     </div>
   );
 }

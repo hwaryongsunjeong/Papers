@@ -5,6 +5,7 @@ import {
   departmentName,
 } from '@/features/department/utils/identity';
 import { ExecutiveDepartmentReports } from './ExecutiveDepartmentReports';
+import { HomeWorkNotes } from '@/features/work-notes/components/HomeWorkNotes';
 import { reportDate, reportExcerpt } from '../utils/reportPresentation';
 import {
   ArrowUpRight,
@@ -237,6 +238,7 @@ export function ExecutiveHome() {
         </section>
       </div>
       <ExecutiveDepartmentReports reports={reports} />
+      <HomeWorkNotes identity={identity} />
     </section>
   );
 }
