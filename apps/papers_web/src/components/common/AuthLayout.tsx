@@ -1,7 +1,6 @@
 import type { ComponentProps, MouseEventHandler } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
 import { logoMark } from '@/components/common/papersLogo';
 import { cn } from '@/lib/utils';
 
@@ -56,15 +55,8 @@ export function Panel({
         >
           <Brand />
         </Link>
-        <Link
-          href="/"
-          onClick={onHomeClick}
-          className="inline-flex min-h-9 items-center gap-2 rounded-full bg-white/60 px-4 text-xs text-secondary-foreground backdrop-blur-sm transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-        >
-          홈으로 <ArrowUpRight size={14} aria-hidden />
-        </Link>
       </div>
-      <div className="px-6 pt-24 pb-7 text-center md:px-10 md:pt-16 md:pb-12 lg:pb-16 [&_h2]:m-0 [&_h2]:text-2xl [&_h2]:font-medium [&_h2]:leading-snug [&_h2]:tracking-tight md:[&_h2]:text-4xl lg:[&_h2]:text-[36px] [&_p]:mx-auto [&_p]:mt-4 [&_p]:mb-0 [&_p]:max-w-80 [&_p]:text-sm [&_p]:leading-relaxed [&_p]:text-secondary-foreground max-md:[&_p]:hidden">
+      <div className="px-6 pt-24 pb-7 text-center md:px-10 md:pt-16 md:pb-12 lg:pb-16 [&_h2]:m-0 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:leading-snug [&_h2]:tracking-tight md:[&_h2]:text-4xl lg:[&_h2]:text-4xl [&_p]:mx-auto [&_p]:mt-4 [&_p]:mb-0 [&_p]:max-w-80 [&_p]:text-sm [&_p]:leading-relaxed [&_p]:text-secondary-foreground max-md:[&_p]:hidden">
         {children}
       </div>
     </aside>
@@ -78,7 +70,7 @@ export function Right({ className, ...props }: ComponentProps<'section'>) {
       className={cn(
         'authContent flex min-w-0 flex-col justify-center px-5 py-10 text-sm leading-relaxed md:px-10 md:py-12 xl:px-20',
         '[&>*]:mx-auto [&>*]:w-full [&>*]:max-w-[420px]',
-        '[&_[data-slot=input]]:h-12 [&_[data-slot=input]]:rounded-lg [&_[data-slot=input]]:border-transparent [&_[data-slot=input]]:bg-muted [&_[data-slot=input]]:shadow-none [&_[data-slot=input]:focus-visible]:border-primary [&_[data-slot=input]:focus-visible]:ring-2 [&_[data-slot=input]:focus-visible]:ring-primary/15 [&_[data-slot=input][aria-invalid=true]]:border-destructive',
+        '[&_[data-slot=input]]:h-12 [&_[data-slot=input]]:rounded-lg [&_[data-slot=input]]:border [&_[data-slot=input]]:border-border [&_[data-slot=input]]:bg-white [&_[data-slot=input]]:shadow-none [&_[data-slot=input]:focus-visible]:border-primary [&_[data-slot=input]:focus-visible]:ring-0 [&_[data-slot=input][aria-invalid=true]]:border-destructive',
         '[&_[data-slot=button]]:min-h-12 [&_[data-slot=button]]:rounded-lg [&_[data-slot=button]]:text-sm [&_[data-slot=button]]:shadow-none [&_[data-slot=button][type=submit]]:w-full',
         '[&_input[type=checkbox]]:size-4 [&_input[type=checkbox]]:accent-primary [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_a:focus-visible]:outline-primary',
         className,
