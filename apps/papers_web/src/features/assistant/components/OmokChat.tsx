@@ -7,7 +7,8 @@ import { useProduct } from '@/providers/ProductProvider';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, X } from 'lucide-react';
 import { useStored } from '@/features/workspace/hooks/useStored';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui';
+import { DialogClose, DialogTitle } from '@/components/ui';
+import { OmokChatFrame } from './OmokChatFrame';
 import { OmokProfileSheet } from '@/features/assistant/components/OmokProfileSheet';
 import { OmokThinking } from '@/features/assistant/components/OmokThinking';
 const thinking = [
@@ -80,26 +81,13 @@ function PreviewOmokChat({
     setPending(true);
   }
   return (
-    <Dialog
-      modal={false}
+    <OmokChatFrame
       open={open}
-      onOpenChange={(value) => {
-        if (!value) onClose();
-      }}
+      onClose={onClose}
+      profile={profile}
+      closeProfile={() => setProfile(false)}
     >
-      <DialogContent
-        className={assistantClassNames('floatingOmokChat')}
-        showOverlay={false}
-        showCloseButton={false}
-        onInteractOutside={(e) => e.preventDefault()}
-        onEscapeKeyDown={(event) => {
-          if (profile) {
-            event.preventDefault();
-            setProfile(false);
-          }
-        }}
-        aria-describedby={undefined}
-      >
+      <>
         <div
           className={assistantClassNames('floatingOmokConversation')}
           inert={profile}
@@ -118,9 +106,11 @@ function PreviewOmokChat({
                 <small>문서를 찾아주는 작은 동료</small>
               </span>
             </button>
-            <button onClick={onClose} aria-label="오목이 대화 닫기">
-              <X size={18} />
-            </button>
+            <DialogClose asChild>
+              <button aria-label="오목이 대화 닫기">
+                <X size={18} />
+              </button>
+            </DialogClose>
           </header>
           <div
             ref={list}
@@ -191,8 +181,8 @@ function PreviewOmokChat({
           </footer>
         </div>
         {profile && <OmokProfileSheet onClose={() => setProfile(false)} />}
-      </DialogContent>
-    </Dialog>
+      </>
+    </OmokChatFrame>
   );
 }
 

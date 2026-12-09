@@ -6,9 +6,10 @@ import { homeClassNames } from '@/features/home/components/homeStyles';
 import Link from 'next/link';
 
 import { useState } from 'react';
-import { ArrowUpRight, Search, X } from 'lucide-react';
+import { ArrowUpRight, House, X } from 'lucide-react';
 
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui';
+import { DialogClose, DialogTitle } from '@/components/ui';
+import { OmokChatFrame } from './OmokChatFrame';
 import { OmokProfileSheet } from '@/features/assistant/components/OmokProfileSheet';
 
 export function ConnectedOmokChat({
@@ -20,24 +21,13 @@ export function ConnectedOmokChat({
 }) {
   const [profile, setProfile] = useState(false);
   return (
-    <Dialog
-      modal={false}
+    <OmokChatFrame
       open={open}
-      onOpenChange={(value) => !value && onClose()}
+      onClose={onClose}
+      profile={profile}
+      closeProfile={() => setProfile(false)}
     >
-      <DialogContent
-        className={assistantClassNames('floatingOmokChat')}
-        showOverlay={false}
-        showCloseButton={false}
-        aria-describedby={undefined}
-        onInteractOutside={(e) => e.preventDefault()}
-        onEscapeKeyDown={(e) => {
-          if (profile) {
-            e.preventDefault();
-            setProfile(false);
-          }
-        }}
-      >
+      <>
         <div
           className={assistantClassNames('floatingOmokConversation')}
           inert={profile}
@@ -56,13 +46,14 @@ export function ConnectedOmokChat({
                 <small>문서와 동료를 연결하는 작은 도우미</small>
               </span>
             </button>
-            <button
-              className={assistantClassNames('omokClose')}
-              onClick={onClose}
-              aria-label="오목이 대화 닫기"
-            >
-              <X size={18} />
-            </button>
+            <DialogClose asChild>
+              <button
+                className={assistantClassNames('omokClose')}
+                aria-label="오목이 대화 닫기"
+              >
+                <X size={18} />
+              </button>
+            </DialogClose>
           </header>
           <div
             className={assistantClassNames(
@@ -84,29 +75,26 @@ export function ConnectedOmokChat({
               <p>
                 오목이의 AI 답변은 아직 연결되지 않았어요.
                 <br />
-                지금은 통합 검색으로 문서를 찾을 수 있어요.
+                업무 홈에서 팀의 문서를 확인해 주세요.
               </p>
             </div>
             <Link
               className={assistantClassNames('omokSearchAction')}
-              href="/search"
+              href="/"
               onClick={onClose}
             >
               <span className={assistantClassNames('omokSearchIcon')}>
-                <Search size={20} />
+                <House size={20} />
               </span>
               <span>
-                <strong>문서 검색하기</strong>
-                <small>제목이나 기억나는 내용으로 찾아보세요</small>
+                <strong>업무 홈으로</strong>
+                <small>진행 중인 문서와 팀의 확정 문서 확인</small>
               </span>
               <ArrowUpRight size={18} />
             </Link>
             <div className={assistantClassNames('omokSearchTips')}>
-              <strong>이렇게 검색해 보세요</strong>
-              <p>
-                문서 제목의 일부나 업무 키워드를 입력하고, 부서와 문서 상태로
-                범위를 좁혀보세요.
-              </p>
+              <strong>문서를 확인하는 방법</strong>
+              <p>칸반 보드에서 제목으로 문서를 찾거나 상태별로 확인하세요.</p>
               <p>내 계정에 허용된 문서와 정보만 표시돼요.</p>
             </div>
           </div>
@@ -116,7 +104,7 @@ export function ConnectedOmokChat({
           </footer>
         </div>
         {profile && <OmokProfileSheet onClose={() => setProfile(false)} />}
-      </DialogContent>
-    </Dialog>
+      </>
+    </OmokChatFrame>
   );
 }
