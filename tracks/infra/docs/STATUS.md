@@ -1,16 +1,14 @@
 # 인프라 STATUS 및 인수인계
 
-**2026-12-09 KST 기준.** 제품 요구는 [기획서 v8](../../../docs/product/Papers_기획서_v8.md), 서비스·데이터 경계는 [SPEC](../../../docs/SPEC.md), 기존 구현의 차이는 [v8 전환 현황](../../../docs/product/v8-transition.md)을 따른다. 인프라 설계는 [v8 아키텍처](architecture-v8.md), 실행 순서는 이 문서와 [AWS 실행 기반 안내](../../../infra/docs/bootstrap-guide.md), 복구 수용 기준은 [기존 코드와 v8 복구 비교](eks-recovery-v8-gap.md)를 먼저 읽는다. 아래 상태는 원격 `main`의 `bf4fa1f`([PR #26](https://github.com/hwaryongsunjeong/Papers/pull/26)) 및 **2단계 검증 완료 결과**를 기준으로 한다. 설계 문서에 남은 수동 bootstrap·`develop` 설명보다 아래의 후속 결정을 따른다.
+**2026-12-10 KST 기준.** 제품 요구는 [기획서 v8](../../../docs/product/Papers_기획서_v8.md), 서비스·데이터 경계는 [SPEC](../../../docs/SPEC.md), 기존 구현의 차이는 [v8 전환 현황](../../../docs/product/v8-transition.md)을 따른다. 인프라 설계는 [v8 아키텍처](architecture-v8.md), 실행 순서는 이 문서와 [AWS 실행 기반 안내](../../../infra/docs/bootstrap-guide.md), 복구 수용 기준은 [기존 코드와 v8 복구 비교](eks-recovery-v8-gap.md)를 먼저 읽는다. 아래 상태는 원격 `main`의 `181e824`([PR #37](https://github.com/hwaryongsunjeong/Papers/pull/37)) 및 **3·4단계 종료·복구 실증 완료 결과**를 기준으로 한다. 설계 문서에 남은 수동 bootstrap·`develop` 설명보다 아래의 후속 결정을 따른다.
 
 ## 지금 재개할 곳
 
-1. **2단계 마감 완료 (실행 기반 전환, 최소 EKS·GitOps·RBAC·합성 PVC 백업/복구 실증).** [2단계 검증 결과 보고서](stage2-verification-report.md)
-   - **실행 기반 전환 ([PR #15](https://github.com/hwaryongsunjeong/Papers/pull/15)~[#25](https://github.com/hwaryongsunjeong/Papers/pull/25))**: 독립 CodeBuild 3프로젝트·구 Step Functions를 제거하고 **GitHub Actions(`workflow_dispatch`) + Private VPC CodeBuild GHA 러너(`papers-gha-runner`, ENI+Logs 최소 권한) + GitHub OIDC 역할 분리(`plan`/`apply`/`destroy`/`bootstrap`)**로 전환했다. 비민감 root 간 출력 전달을 SSM Parameter Store(`/papers/network/*`, `/papers/eks/iam/*`, `/papers/velero/*`)로 일원화했다. [교훈 기록](lessons/2026-12-08-infra-codebuild-gha-runner-oidc.md) · [ADR-20261208](adr/ADR-20261208-codebuild-and-eks-api-access.md)
-   - **실인프라 배포**: `bootstrap-*` 적용 후 `foundation`([run #48203831682](https://github.com/hwaryongsunjeong/Papers/actions/runs/48203831682)), `cluster`([run #48212124411](https://github.com/hwaryongsunjeong/Papers/actions/runs/48212124411), EKS 1.36 + `t4g.xlarge` ARM64 노드 1대 + EBS CSI·Pod Identity·CoreDNS·VPC CNI), `platform`([run #48229087092](https://github.com/hwaryongsunjeong/Papers/actions/runs/48229087092), [PR #26](https://github.com/hwaryongsunjeong/Papers/pull/26) 반영 후 [run #48254115398](https://github.com/hwaryongsunjeong/Papers/actions/runs/48254115398))을 모두 GHA 저장 plan → apply 경로로 적용 완료했다.
-   - **Argo CD·구조 정리**: `velero.io_Schedule` 커스텀 헬스체크(`paused == true` → `Healthy`) 추가, `gp3` 기본 StorageClass + RBAC을 `cluster-baseline`(wave `-25`)으로 통합, Helm values를 `infra/terraform/platform/values/`로 이동, 순환 `root-definition`을 제거했다. 클러스터 내 전체 앱(`root`, `cluster-baseline`, `velero-config`, `velero-restore-check`) `Synced`/`Healthy` 및 `papers-restore-check` Job `Complete`(15s)를 확인했다. [커스텀 헬스체크 설명](../../../infra/docs/argocd-custom-health-checks.md)
-   - **접근 제어·RBAC 분리**: 운영자 4명에게 `ReadOnlyAccess`, `SignInLocalDevelopmentAccess`(`aws login`), 데이터 플레인 전용 정책(`papers-operator-data-plane`, state/plan/velero 버킷 명시적 거부)을 적용했다. IP 제한 Public EKS API로 `papers-user1` → `papers-eks-admin`(관리자) 및 `eks-developer-role`(`get pods`/`get secrets` 허용, `create`/`delete pods` 거부) 분리를 실측 확인했다.
-   - **합성 `gp3` PVC Velero 백업·복구 실증**: `velero-smoke-test/smoke-pvc`(1 GiB `gp3`, PV `pvc-5dd0a0d1-82a6-4a74-9923-e3c07e393622`)에 센티넬 데이터(`papers-stage2-velero-sentinel-20261209`) 기록 → 수동 Velero 백업 `stage2-smoke-20261209` `Completed`(S3 오브젝트 및 AWS EBS 스냅샷 `snap-075cb5bc7de31f81b` `completed` 확인) → Pod·PVC·PV 완전 삭제 → Velero 복구 `stage2-smoke-restore-20261209` `Completed`(새 PV `pvc-c4059a32-4380-4467-9d77-fbb4b8113337` 바인딩) → 센티넬 데이터 100% 일치 확인 후 시험 네임스페이스·백업·스냅샷 정리 완료.
-2. **3단계 시작 조건 (다음 작업).** 지정 백업·복구점·최초 설치 분기·점검 페이지·NLB 정리·종료/재기동 GHA 오케스트레이션(`platform → cluster` 종료 및 `cluster → platform` 재기동) 대계획을 사용자와 확정하고 착수한다. 유휴 시간 비용 절감이 필요하면 GHA `destroy`로 `platform → cluster`를 내릴 수 있다.
+1. **3·4단계 마감 완료 (GHA Reusable Workflow 종료·복구 파이프라인, 비용 최적화, 전체 사이클 실증).** [3·4단계 실증 보고서](stage3-4-recovery-report.md) · [파이프라인 구조](../../../infra/docs/eks-lifecycle-workflows.md)
+   - **파이프라인 통합 ([PR #28](https://github.com/hwaryongsunjeong/Papers/pull/28)~[#37](https://github.com/hwaryongsunjeong/Papers/pull/37))**: 구 Python 스크립트와 내부 `papers-restore-check` Job·IAM·Pod Identity를 전부 제거하고, `eks-stop.yaml`·`eks-start.yaml` + `terraform.yaml`(`workflow_call`)으로 통합했다. `papers.io/velero-backup=required` 라벨 셀렉터, 복구 완료 후 `root-app.yaml` 적용, `mode=fresh`/`restore` 명시적 분기를 구현했다.
+   - **비용 최적화**: NAT Gateway·EIP를 `foundation` → `cluster`(`ubuntu-latest` 실행)로 이동해 종료 시 **유휴 NAT 비용 \$0**을 달성했고([교훈](lessons/2026-12-09-infra-nat-gateway-lifecycle-and-runner-split.md)), 무료 **S3 Gateway VPC Endpoint**를 `foundation`에 추가했다([run #48326330791](https://github.com/hwaryongsunjeong/Papers/actions/runs/48326330791)).
+   - **전체 사이클 실증**: 라벨 있는 `required-pvc`만 백업(`pvc-data-48330114370`, `snap-035faee32da390984`) → `platform` 삭제(53s) → `cluster`(EKS+노드+NAT+EIP) 삭제([run #48334288731](https://github.com/hwaryongsunjeong/Papers/actions/runs/48334288731), 7m51s, 유휴 EKS·NAT 0개 확인) → 안전장치 실패 시험 2건 통과(`mode=fresh` 13s 차단, 미존재 백업 7s 차단) → **`EKS Start(mode=restore)`([run #48336712662](https://github.com/hwaryongsunjeong/Papers/actions/runs/48336712662)) 총 RTO 18m50s 무인 복구** → 새 클러스터에서 센티넬 데이터 100% 일치 및 비대상 `ephemeral-pvc` 미복원 확인 후 테스트 자원 정리 완료.
+2. **5단계 시작 조건 (다음 작업).** 진입 경로(CloudFront VPC origin → 사설 NLB → Istio Ingress Gateway), Istio Ambient mTLS, 업무 네임스페이스(`papers`, `lms`, `omoki`, `ailab`, `observability`, `istio-system`, `external-secrets`) 및 점검 페이지 전환 대계획을 사용자와 확정하고 착수한다. 유휴 시간 비용 절감이 필요하면 `EKS Stop` 워크플로로 클러스터와 NAT Gateway를 함께 내릴 수 있다.
 
 ## 1단계 구성과 검증 증거
 
@@ -47,9 +45,9 @@
 
 1. ~~기초 CI/CD와 실행 기반을 마감한다.~~ *(완료 — PR #12 및 1단계 검증 통과)*
 2. ~~격리된 최소 복구 시험 환경을 만든다.~~ *(완료 — PR #15~#26, GHA+CodeBuild 러너, EKS 1.36, Argo CD, RBAC, `gp3` PVC Velero 백업·복구 실증 통과)*
-3. 지정 백업·복구점·최초 설치 분기·점검 페이지·NLB 정리·동시 실행 방지를 구현한다. *(다음 착수 — 대계획 승인 필요)*
-4. 격리 종료·복구를 시험해 PVC 복원, 과거 메트릭, 외부 경로, 인덱스 검색과 권한, 단계별 소요 시간을 확인한다.
-5. 진입 경로, 서비스 보안과 네임스페이스를 구성한다.
+3. ~~지정 백업·복구점·최초 설치 분기·점검 페이지·NLB 정리·동시 실행 방지를 구현한다.~~ *(완료 — PR #28~#37, GHA Reusable Workflow + NAT 수명 이동 + S3 Gateway Endpoint)*
+4. ~~격리 종료·복구를 시험해 PVC 복원, 과거 메트릭, 외부 경로, 인덱스 검색과 권한, 단계별 소요 시간을 확인한다.~~ *(합성 PVC 전체 종료·복구 사이클 및 안전장치 실증 완료 — RTO 18m50s, Qdrant·Prometheus·CloudFront 실물 복구는 5~6단계 구축 후 재측정)*
+5. 진입 경로, 서비스 보안과 네임스페이스를 구성한다. *(다음 착수 — 대계획 승인 필요)*
 6. 영속 데이터, 메시징, 관측성을 구성한다.
 7. 서비스와 AI 서빙·실험을 연동한다.
 8. 장애·복구 및 비용을 종합 검증하고 운영 문서를 인계한다.
