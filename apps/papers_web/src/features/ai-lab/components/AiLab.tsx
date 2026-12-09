@@ -10,7 +10,7 @@ import { useDepartmentDocuments } from '@/features/department/hooks/useDepartmen
 import { useLabExperiment } from '../hooks/useLabExperiment';
 import { ModelCard } from './ModelCard';
 import { LabRunControls } from './LabRunControls';
-import { demoCriteria, demoCriterionValues } from '../utils/comparison';
+import { demoMetrics } from '../utils/metrics';
 import { useEnter } from '@/lib/motion/use-enter';
 export function AiLab() {
   const repository = useDepartmentDocuments();
@@ -50,7 +50,11 @@ function AiLabWorkspace({
     const results = lab.models
       .map(
         (m, i) =>
-          `${String.fromCharCode(65 + i)} · ${m}: ${lab.scores[i]}% (모의 정확도)\n${demoCriteria.map((criterion, j) => `${criterion.name}: ${demoCriterionValues(m)[j]}`).join(' · ')}`,
+          `${String.fromCharCode(65 + i)} · ${m}: ${lab.scores[i]}% (모의 정확도)\n${demoMetrics(
+            m,
+          )
+            .map((metric) => `${metric.name}: ${metric.value}${metric.unit}`)
+            .join(' · ')}`,
       )
       .join('\n\n');
     const id = repository.createLabReport(
@@ -68,16 +72,13 @@ function AiLabWorkspace({
       data-workspace
       data-view="AI LAB"
       data-ai-lab
-      className="mx-auto flex w-full max-w-[1200px] self-center min-w-0 flex-col gap-5"
+      className="mx-auto flex w-full max-w-[1200px] self-center min-w-0 flex-col gap-4"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <PageTitle className="m-0 text-2xl font-bold tracking-tight sm:text-3xl">
             AI LAB
           </PageTitle>
-          <p className="pt-2 text-xs text-muted-foreground">
-            같은 조건으로 바둑이 후보 모델을 비교해 보세요.
-          </p>
         </div>
       </header>
       <section

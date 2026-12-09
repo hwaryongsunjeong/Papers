@@ -23,7 +23,7 @@ export function LabRunControls({
   const running = lab.phase === 'running',
     done = lab.phase === 'done';
   return (
-    <div className="mx-auto w-full max-w-[900px] space-y-3">
+    <div className="mx-auto w-full max-w-[900px] space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <label className="flex items-center gap-2 text-xs font-medium">
           <Switch
@@ -50,7 +50,7 @@ export function LabRunControls({
           {done ? (
             <Button
               variant="ghost"
-              className="h-14 w-full rounded-xl bg-muted text-xs"
+              className="h-12 w-full rounded-xl bg-muted text-xs"
               onClick={() => {
                 lab.reset();
                 onReset();
@@ -75,7 +75,7 @@ export function LabRunControls({
                 setDrag(false);
                 lab.accept(Array.from(e.dataTransfer.files));
               }}
-              className={`flex h-14 w-full items-center gap-3 rounded-xl border-0 px-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${drag ? 'bg-primary/10' : 'bg-[#f3f4f6] hover:bg-[#eaecef]'}`}
+              className={`flex h-12 w-full items-center gap-3 rounded-xl border-0 px-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${drag ? 'bg-primary/10' : 'bg-[#f3f4f6] hover:bg-[#eaecef]'}`}
             >
               <span className="shrink-0 text-muted-foreground">
                 {running ? (
@@ -111,7 +111,7 @@ export function LabRunControls({
         <Button
           disabled={running || (!done && !lab.file)}
           onClick={done ? onReport : lab.start}
-          className="h-14 min-w-40 rounded-xl px-6 text-xs"
+          className="h-12 min-w-40 rounded-xl px-6 text-xs"
         >
           {running ? (
             <>

@@ -7,12 +7,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui';
-import {
-  demoCriteria,
-  demoCriterionValues,
-  modelTones,
-} from '../utils/comparison';
-import { demoMetrics } from '../utils/metrics';
+import { modelTones } from '../utils/comparison';
+import { demoMetrics, demoMetricDetails } from '../utils/metrics';
 export function EvaluationDetails({
   model,
   index,
@@ -55,7 +51,7 @@ export function EvaluationDetails({
       window.removeEventListener('resize', update);
     };
   }, []);
-  const values = demoCriterionValues(model),
+  const details = demoMetricDetails(model),
     metrics = demoMetrics(model),
     tone = modelTones[index];
   return (
@@ -105,15 +101,16 @@ export function EvaluationDetails({
           <span className="break-all">평가 파일 · {fileName}</span>
           <span>가드레일 · {guardrail ? 'ON' : 'OFF'}</span>
           <span>
-            차트의 시간·토큰은 낮을수록 높은 점수로 환산한 시연값입니다.
+            복합 하락폭·첫 글자 시간·포화 응답 시간은 낮을수록 차트가
+            넓어집니다. 환산 기준은 시연용입니다.
           </span>
         </div>
         <section>
           <h3 className="mb-4 text-base font-semibold">
-            세부 평가 · 24개 항목
+            세부 평가 · {details.length}개 항목
           </h3>
           <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {demoCriteria.map((c, i) => (
+            {details.map((c) => (
               <div key={c.name} className="rounded-xl bg-muted/50 p-4">
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-sm font-semibold">{c.name}</dt>
@@ -121,17 +118,19 @@ export function EvaluationDetails({
                     className="m-0 text-sm font-semibold"
                     style={{ color: tone }}
                   >
-                    {values[i]}
-                    <span className="ml-1 text-xs font-normal">/ 100</span>
+                    {c.value}
+                    <span className="ml-1 text-xs font-normal">{c.unit}</span>
                   </dd>
                 </div>
                 <p className="mt-2 min-h-10 text-xs leading-relaxed text-muted-foreground">
-                  {c.description}
+                  {c.name === '실패·타임아웃률' && c.value > 0
+                    ? '요청 실패가 발생했어요. 실행 내역을 확인해 주세요.'
+                    : ''}
                 </p>
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-background">
                   <div
                     className="h-full rounded-full"
-                    style={{ width: `${values[i]}%`, background: tone }}
+                    style={{ width: `${c.value}%`, background: tone }}
                   />
                 </div>
               </div>

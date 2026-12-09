@@ -80,8 +80,8 @@ export function ModelEvaluation({
   return (
     <div ref={root} data-model-evaluation>
       <svg
-        viewBox="0 0 300 300"
-        className="mx-auto block aspect-square w-full max-w-72 overflow-visible"
+        viewBox="-20 0 340 300"
+        className="mx-auto block aspect-square w-full max-w-64 md:h-[clamp(160px,calc(100dvh-540px),250px)] md:w-auto overflow-visible"
         role="img"
         aria-label={`${model} 6개 항목 평가 차트${score === null ? ' 결과 대기' : ` 정확도 ${score}%`}`}
       >
@@ -136,15 +136,6 @@ export function ModelEvaluation({
         )}
         {score !== null ? (
           <g ref={center} style={{ opacity: 0 }}>
-            <rect
-              x="115"
-              y="119"
-              width="70"
-              height="60"
-              rx="12"
-              fill="white"
-              fillOpacity=".85"
-            />
             <text
               ref={counter}
               x="150"
@@ -154,14 +145,6 @@ export function ModelEvaluation({
               className="fill-foreground text-3xl font-bold"
             >
               0
-            </text>
-            <text
-              x="150"
-              y="170"
-              textAnchor="middle"
-              className="fill-muted-foreground text-xs"
-            >
-              정확도 %
             </text>
           </g>
         ) : (
@@ -175,17 +158,17 @@ export function ModelEvaluation({
           </text>
         )}
       </svg>
-      <dl className="space-y-3 pb-4">
+      <dl className="space-y-2.5 py-2 pb-4">
         {metrics.map((m) => (
           <div key={m.name} className="space-y-1.5">
             <div className="flex items-baseline gap-2 text-xs">
               <dt className="flex-1 font-medium">{m.name}</dt>
               <dd className="m-0 font-semibold tabular-nums">
                 {score === null ? '—' : m.value.toLocaleString('ko-KR')}
+                <span className="ml-1 font-normal text-muted-foreground">
+                  {m.unit}
+                </span>
               </dd>
-              <span className="w-7 text-right text-muted-foreground">
-                {m.unit}
-              </span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-white/80">
               <div
