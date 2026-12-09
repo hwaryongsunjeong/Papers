@@ -161,13 +161,11 @@ try {
       await p.getByRole('switch', { name: '가드레일' }).click();
       await s('guardrail-off');
       await p.getByRole('switch', { name: '가드레일' }).click();
-      await p
-        .getByLabel('평가 CSV 첨부')
-        .setInputFiles({
-          name: 'visual-questions.csv',
-          mimeType: 'text/csv',
-          buffer: Buffer.from('question,answer\n1+1,2\n2+3,5\n'),
-        });
+      await p.getByLabel('평가 CSV 첨부').setInputFiles({
+        name: 'visual-questions.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from('question,answer\n1+1,2\n2+3,5\n'),
+      });
       await s('uploaded');
       await p.getByRole('button', { name: '비교하기', exact: true }).click();
       await p

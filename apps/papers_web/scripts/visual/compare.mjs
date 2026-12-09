@@ -8,20 +8,34 @@ import {
 } from './environment.mjs';
 import { removedRoutes, intentionalRoutes } from './cases.mjs';
 const phase = process.argv[2] || 'after';
-const dir = `${output}/${phase}`,
-  diffDir = `${output}/diff-${phase}`;
+const baseline = process.env.PAPERS_VISUAL_BASELINE || 'before';
+const replays = (process.env.PAPERS_VISUAL_REPLAYS || '')
+  .split(',')
+  .filter(Boolean)
+  .map((pair) => pair.split(':'));
+const diffDir = `${output}/diff-${phase}`;
 mkdirSync(diffDir, { recursive: true });
-const manifest = readJSON(`${output}/before/manifest.json`).concat(
-  existsSync(`${output}/before/flows-manifest.json`)
-    ? readJSON(`${output}/before/flows-manifest.json`)
+const manifest = readJSON(`${output}/${baseline}/manifest.json`).concat(
+  existsSync(`${output}/${baseline}/flows-manifest.json`)
+    ? readJSON(`${output}/${baseline}/flows-manifest.json`)
     : [],
 );
 const selected = process.env.PAPERS_VISUAL_CASES?.split(',');
 const results = [];
-for (const item of manifest) {
+for (const original of manifest) {
+  const item = { ...original, beforePhase: baseline, afterPhase: phase };
   if (selected && !selected.some((s) => item.key.startsWith(s))) continue;
-  const before = `${output}/before/${item.key}`,
-    after = `${dir}/${item.key}`;
+  for (const [beforePhase, afterPhase] of replays) {
+    if (
+      existsSync(`${output}/${beforePhase}/${item.key}.png`) &&
+      existsSync(`${output}/${afterPhase}/${item.key}.png`)
+    ) {
+      item.beforePhase = beforePhase;
+      item.afterPhase = afterPhase;
+    }
+  }
+  const before = `${output}/${item.beforePhase}/${item.key}`,
+    after = `${output}/${item.afterPhase}/${item.key}`;
   if (
     phase === 'after' &&
     removedRoutes.includes(item.url) &&
@@ -29,16 +43,37 @@ for (const item of manifest) {
   )
     continue;
   if (!existsSync(`${after}.png`)) {
-    results.push({ ...item, missing: true });
+    results.push({
+      ...item,
+      missing: true,
+      intentional: phase === 'after' && intentionalRoutes.includes(item.url),
+    });
     continue;
   }
-  const a = PNG.sync.read(readFileSync(`${before}.png`)),
-    b = PNG.sync.read(readFileSync(`${after}.png`));
+  const old = readJSON(`${before}.json`),
+    next = readJSON(`${after}.json`);
+  const controlsEqual =
+    JSON.stringify(old.controls) === JSON.stringify(next.controls);
+  const beforePNG = readFileSync(`${before}.png`),
+    afterPNG = readFileSync(`${after}.png`);
+  if (beforePNG.equals(afterPNG)) {
+    results.push({
+      ...item,
+      pixels: 0,
+      meaningfulPixels: 0,
+      maxDelta: 0,
+      controlsEqual,
+      intentional: phase === 'after' && intentionalRoutes.includes(item.url),
+    });
+    continue;
+  }
+  const a = PNG.sync.read(beforePNG),
+    b = PNG.sync.read(afterPNG);
   let pixels = 0,
     maxDelta = 0;
   const diff = new PNG({ width: a.width, height: a.height });
   if (a.width !== b.width || a.height !== b.height) pixels = a.width * a.height;
-  else
+  else if (!a.data.equals(b.data))
     for (let i = 0; i < a.data.length; i += 4) {
       let delta = 0;
       for (let j = 0; j < 4; j++)
@@ -62,16 +97,14 @@ for (const item of manifest) {
       }
     }
   const meaningfulPixels =
-    a.width === b.width && a.height === b.height
-      ? pixelmatch(a.data, b.data, null, a.width, a.height, {
-          threshold: 0,
-          includeAA: false,
-        })
-      : pixels;
-  const old = readJSON(`${before}.json`),
-    next = readJSON(`${after}.json`);
-  const controlsEqual =
-    JSON.stringify(old.controls) === JSON.stringify(next.controls);
+    pixels === 0
+      ? 0
+      : a.width === b.width && a.height === b.height
+        ? pixelmatch(a.data, b.data, null, a.width, a.height, {
+            threshold: 0,
+            includeAA: false,
+          })
+        : pixels;
   if (pixels) writeFileSync(`${diffDir}/${item.key}.png`, PNG.sync.write(diff));
   results.push({
     ...item,
@@ -87,6 +120,8 @@ const changed = results.filter(
   ),
   unexpected = changed.filter((r) => !r.intentional);
 writeJSON(`${output}/comparison-${phase}.json`, {
+  baseline,
+  replays,
   total: results.length,
   identical: results.length - changed.length,
   changed: changed.length,
@@ -103,7 +138,7 @@ const escape = (s) =>
   );
 writeFileSync(
   `${output}/comparison-${phase}.html`,
-  `<!doctype html><meta charset="utf-8"><title>Papers 화면 비교</title><style>body{font:14px system-ui;margin:24px;background:#faf8f6}article{margin:24px 0;padding:16px;background:white;border:1px solid #ddd;border-radius:12px}section{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}img{width:100%;border:1px solid #eee}h1{font-size:24px}summary{cursor:pointer}code{font-size:12px}a{color:#7a1f2e}</style><h1>Papers 화면 비교 · ${escape(phase)}</h1><p>${results.length}개 기록 / 동일 ${results.length - changed.length} / 차이 ${changed.length} / 검토 대상 ${unexpected.length}</p>${changed.map((r) => `<article><details><summary>${escape(r.key)} · ${escape(r.url)} · ${r.missing ? '기록 누락' : r.pixels + 'px 차이'} · 요소 ${r.controlsEqual ? '동일' : '차이'} ${r.intentional ? '(삭제 관련 변경)' : ''}</summary><section>${['before', phase, `diff-${phase}`].map((p) => `<div><p>${p}</p><a href="${p}/${r.key}.png"><img loading="lazy" src="${p}/${r.key}.png"></a></div>`).join('')}</section></details></article>`).join('')}`,
+  `<!doctype html><meta charset="utf-8"><title>Papers 화면 비교</title><style>body{font:14px system-ui;margin:24px;background:#faf8f6}article{margin:24px 0;padding:16px;background:white;border:1px solid #ddd;border-radius:12px}section{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}img{width:100%;border:1px solid #eee}h1{font-size:24px}summary{cursor:pointer}code{font-size:12px}a{color:#7a1f2e}</style><h1>Papers 화면 비교 · ${escape(phase)}</h1><p>${results.length}개 기록 / 동일 ${results.length - changed.length} / 차이 ${changed.length} / 검토 대상 ${unexpected.length}</p>${changed.map((r) => `<article><details><summary>${escape(r.key)} · ${escape(r.url)} · ${r.missing ? '기록 누락' : r.pixels + 'px 차이'} · 요소 ${r.controlsEqual ? '동일' : '차이'} ${r.intentional ? '(삭제 관련 변경)' : ''}</summary><section>${[r.beforePhase, r.afterPhase, `diff-${phase}`].map((p) => `<div><p>${p}</p><a href="${p}/${r.key}.png"><img loading="lazy" src="${p}/${r.key}.png"></a></div>`).join('')}</section></details></article>`).join('')}`,
 );
 console.log(
   JSON.stringify(

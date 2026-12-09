@@ -17,6 +17,12 @@ export function recorder(phase, suite = 'flows') {
   };
   async function capture(page, key, state = key) {
     await page.waitForTimeout(250);
+    await page.waitForFunction(
+      () =>
+        !document.querySelector('[aria-label="콘텐츠 로딩"][aria-busy="true"]'),
+      undefined,
+      { timeout: 30000 },
+    );
     const controls = await page.locator(controlSelector).evaluateAll((es) =>
       es
         .filter((e) => e.getClientRects().length)
@@ -81,6 +87,7 @@ export function recorder(phase, suite = 'flows') {
       const t = targets.nth(i);
       if (!(await t.isVisible())) continue;
       await t.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(150);
       const r = await t.boundingBox(),
         { width, height } = page.viewportSize();
       if (

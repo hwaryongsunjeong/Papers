@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve, dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 const require = createRequire(import.meta.url);
@@ -19,6 +20,7 @@ export const writeJSON = (path, data) => {
   writeFileSync(path, JSON.stringify(data, null, 2));
 };
 export const readJSON = (path) => JSON.parse(readFileSync(path, 'utf8'));
+const fontRequests = new Map();
 export async function createPage(
   browser,
   width,
@@ -36,6 +38,39 @@ export async function createPage(
     reducedMotion: 'reduce',
     deviceScaleFactor: 1,
   });
+  // Replay the same font responses across baseline and verification runs.
+  await context.route(
+    /https:\/\/(?:fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net\/gh\/orioncactus\/pretendard)/,
+    async (route) => {
+      const url = route.request().url();
+      if (!fontRequests.has(url)) {
+        fontRequests.set(
+          url,
+          (async () => {
+            const key = createHash('sha256').update(url).digest('hex');
+            const file = `${output}/fonts/${key}.json`;
+            if (existsSync(file)) return readJSON(file);
+            const response = await route.fetch({ timeout: 60000 });
+            if (!response.ok())
+              throw new Error(`Font response ${response.status()}: ${url}`);
+            const data = {
+              url,
+              contentType: response.headers()['content-type'],
+              body: (await response.body()).toString('base64'),
+            };
+            writeJSON(file, data);
+            return data;
+          })(),
+        );
+      }
+      const data = await fontRequests.get(url);
+      await route.fulfill({
+        status: 200,
+        contentType: data.contentType,
+        body: Buffer.from(data.body, 'base64'),
+      });
+    },
+  );
   await context.addInitScript(
     ({ role, department }) => {
       sessionStorage.setItem(
@@ -76,11 +111,31 @@ export async function createPage(
 }
 export async function settle(page) {
   await page.waitForLoadState('domcontentloaded');
-  await page.evaluate(() =>
-    Promise.race([
-      document.fonts.ready,
-      new Promise((r) => setTimeout(r, 5000)),
-    ]),
+  await page.waitForTimeout(700);
+  await page.waitForFunction(
+    () =>
+      [...document.querySelectorAll('[data-app-shell]')].every(
+        (e) =>
+          e.getAttribute('data-compact') ===
+          String(matchMedia('(max-width: 1440px)').matches),
+      ),
+    undefined,
+    { timeout: 20000 },
+  );
+  await page.evaluate(async () => {
+    await Promise.all(
+      [400, 500, 600, 700, 800].flatMap((weight) => [
+        document.fonts.load(`${weight} 14px "Plus Jakarta Sans"`, '1234567890'),
+        document.fonts.load(`${weight} 14px Pretendard`, '화면 기록'),
+      ]),
+    );
+    await document.fonts.ready;
+  });
+  await page.waitForFunction(
+    () =>
+      !document.querySelector('[aria-label="콘텐츠 로딩"][aria-busy="true"]'),
+    undefined,
+    { timeout: 30000 },
   );
   await page.addStyleTag({
     content:
@@ -99,7 +154,12 @@ export async function settle(page) {
           })
           .map((i) => i.decode().catch(() => {})),
       ),
-      new Promise((r) => setTimeout(r, 1500)),
+      new Promise((_, reject) =>
+        setTimeout(
+          () => reject(new Error('Visible images did not finish decoding')),
+          15000,
+        ),
+      ),
     ]),
   );
 }
