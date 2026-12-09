@@ -404,7 +404,7 @@ data "aws_iam_policy_document" "gha_tf_apply" {
     condition {
       test     = "StringEquals"
       variable = "iam:PassedToService"
-      values   = ["ec2.amazonaws.com"]
+      values   = ["ec2.amazonaws.com", "eks.amazonaws.com"]
     }
   }
 
