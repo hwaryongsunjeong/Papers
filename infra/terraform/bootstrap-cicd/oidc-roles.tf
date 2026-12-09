@@ -226,6 +226,7 @@ data "aws_iam_policy_document" "gha_tf_apply" {
       "ec2:CreateLaunchTemplateVersion",
       "ec2:ModifyLaunchTemplate",
       "ec2:DeleteLaunchTemplate",
+      "ec2:RunInstances",
       "ec2:CreateTags",
       "ec2:DeleteTags",
       "autoscaling:DescribeAutoScalingGroups",
