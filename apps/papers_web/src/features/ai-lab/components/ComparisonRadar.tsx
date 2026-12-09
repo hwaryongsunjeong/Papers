@@ -1,5 +1,6 @@
 'use client';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { LockKeyhole } from 'lucide-react';
 import { gsap } from 'gsap';
 import { motionOk } from '@/lib/motion/use-enter';
 import {
@@ -87,14 +88,14 @@ export function ComparisonRadar({
   const count = scores.filter((s) => s !== null).length;
   return (
     <section
-      className="min-w-0 overflow-hidden rounded-xl border border-border/80 bg-[#fafafa] p-4"
+      className="mx-auto w-full max-w-[1040px] min-w-0 py-2"
       aria-label="모델별 스파이더 차트"
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-baseline gap-2">
-          <h2 className="m-0 text-[13px] font-semibold">평가 프로필</h2>
+          <h2 className="m-0 text-[15px] font-semibold">모델별 성능 비교</h2>
           <span className="text-[10px] text-muted-foreground">
-            예시 지표 · 모의 데이터
+            6개 항목을 나란히 확인하세요
           </span>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -122,11 +123,11 @@ export function ComparisonRadar({
           ))}
         </div>
       </header>
-      <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_minmax(220px,.8fr)]">
+      <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(280px,1fr)]">
         <div className="relative min-w-0">
           <svg
             viewBox="0 0 340 246"
-            className="mx-auto block h-[225px] max-w-full"
+            className="mx-auto block h-[285px] w-full max-w-[440px]"
             role="img"
             aria-label={`6가지 예시 지표의 모델 비교, ${count}개 모델 평가 완료. 상세 수치는 오른쪽 지표 선택에서 확인하세요.`}
           >
@@ -180,15 +181,16 @@ export function ComparisonRadar({
           </svg>
           {!count && (
             <div className="pointer-events-none absolute inset-0 grid place-items-center">
-              <span className="rounded-full bg-white/90 px-3 py-2 text-[10px] text-muted-foreground shadow-sm">
-                비교 결과가 여기에 그려져요
+              <span className="flex flex-col items-center gap-2 rounded-xl bg-white/90 px-5 py-4 text-[11px] font-medium tracking-[.16em] text-muted-foreground">
+                <LockKeyhole size={20} strokeWidth={1.5} />
+                LOCK
               </span>
             </div>
           )}
         </div>
-        <div className="min-w-0 rounded-lg bg-white p-3">
+        <div className="min-w-0 py-4">
           <div
-            className="mb-3 flex flex-wrap gap-1"
+            className="mb-5 grid grid-cols-3 gap-1.5"
             aria-label="비교 지표 선택"
           >
             {demoAxes.map((label, i) => (
@@ -197,35 +199,35 @@ export function ComparisonRadar({
                 type="button"
                 aria-pressed={axis === i}
                 onClick={() => setAxis(i)}
-                className={`rounded-md border-0 px-2 py-1 text-[10px] ${axis === i ? 'bg-foreground text-white' : 'bg-muted/70 text-muted-foreground'}`}
+                className={`rounded-md border-0 px-2 py-2 text-[11px] ${axis === i ? 'bg-foreground text-white' : 'bg-muted/70 text-muted-foreground'}`}
               >
                 {label}
               </button>
             ))}
           </div>
-          <div className="space-y-2.5">
+          <div className="space-y-5">
             {models.map((model, i) => {
               const value =
                 scores[i] === null ? null : demoProfile(model)[axis];
               return (
                 <div
                   key={i}
-                  className="grid grid-cols-[1fr_40px] items-center gap-x-3 gap-y-1"
+                  className="grid grid-cols-[1fr_65px] items-center gap-x-3 gap-y-2"
                 >
-                  <span className="flex min-w-0 items-center gap-2 text-[11px]">
+                  <span className="flex min-w-0 items-center gap-2 text-[12px]">
                     <span
                       className="size-1.5 shrink-0 rounded-full"
                       style={{ background: modelTones[i] }}
                     />
                     {String.fromCharCode(65 + i)} · {model.split(' · ')[0]}
                   </span>
-                  <span className="text-right text-[12px] font-semibold tabular-nums">
+                  <span className="text-right text-[20px] font-semibold tabular-nums">
                     {value ?? '—'}
-                    <span className="ml-1 text-[9px] font-normal text-muted-foreground">
+                    <span className="ml-1 text-[10px] font-normal text-muted-foreground">
                       /100
                     </span>
                   </span>
-                  <div className="col-span-2 h-1 overflow-hidden rounded-full bg-muted">
+                  <div className="col-span-2 h-2 overflow-hidden rounded-full bg-muted">
                     <div
                       className="h-full rounded-full transition-[width] duration-700 motion-reduce:transition-none"
                       style={{

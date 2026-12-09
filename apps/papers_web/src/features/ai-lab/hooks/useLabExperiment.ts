@@ -9,7 +9,6 @@ export function useLabExperiment() {
   const [active, setActive] = useState(-1);
   const [scores, setScores] = useState<(number | null)[]>([null, null, null]);
   const [requests, setRequests] = useState(1);
-  const [context, setContext] = useState(true);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   function accept(files: File[]) {
@@ -71,8 +70,6 @@ export function useLabExperiment() {
     scores,
     requests,
     setRequests,
-    context,
-    setContext,
     accept,
     start,
     reset,

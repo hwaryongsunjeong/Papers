@@ -1,5 +1,5 @@
 'use client';
-import { LockKeyhole, ArrowUpRight, Check } from 'lucide-react';
+import { LockKeyhole, ArrowUpRight, Check, Cpu } from 'lucide-react';
 import { Button, FormSelect } from '@/components/ui';
 import { demoModels } from '../utils/models';
 import { modelTones } from '../utils/comparison';
@@ -37,21 +37,15 @@ export function ModelCard({
     <article
       ref={card}
       data-model-card
-      className={`relative min-w-0 overflow-hidden rounded-xl border bg-white p-4 transition-colors ${active ? 'border-primary/40' : 'border-border/80'}`}
+      className="relative min-w-0 overflow-hidden rounded-xl bg-[#f4f5f7] p-4"
+      style={{ background: ['#f0f4f7', '#f3f0f6', '#eff5f2'][index] }}
     >
-      <span
-        className="absolute inset-x-0 top-0 h-0.5"
-        style={{ background: tone }}
-      />
-      <header className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2">
-          <span
-            className="grid size-6 place-items-center rounded-md text-[11px] font-semibold"
-            style={{ color: tone, background: tone + '16' }}
-          >
-            {letter}
-          </span>
-          <span className="text-[11px] text-muted-foreground">후보 모델</span>
+      <header className="flex items-center justify-between gap-3">
+        <span
+          className="text-[10px] font-semibold tracking-[.12em]"
+          style={{ color: tone }}
+        >
+          MODEL {letter}
         </span>
         <span
           ref={lock}
@@ -62,48 +56,60 @@ export function ModelCard({
           ) : running ? (
             <LockKeyhole size={12} />
           ) : (
-            <span className="size-1.5 rounded-full bg-border" />
+            <span className="size-1 rounded-full bg-current" />
           )}
           {score !== null
             ? '평가 완료'
             : active
               ? '평가 중'
               : running
-                ? '대기 · 잠김'
-                : '선택 완료'}
+                ? '대기 중'
+                : '비교 모델'}
         </span>
       </header>
-      <div className="mt-3 flex items-baseline justify-between gap-2">
-        <h2 className="m-0 truncate text-[19px] font-semibold tracking-tight">
-          {model.split(' · ')[0]}
-        </h2>
-        <span className="truncate text-[10px] text-muted-foreground">
-          {model.split(' · ')[1]}
+      <div className="mt-3 flex items-center gap-3">
+        <span
+          className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/80"
+          style={{ color: tone }}
+        >
+          <Cpu size={22} strokeWidth={1.4} />
         </span>
+        <div className="min-w-0">
+          <h2 className="m-0 truncate text-[20px] font-semibold tracking-tight">
+            {model.split(' · ')[0]}
+          </h2>
+          <p className="m-0 mt-0.5 text-[10px] text-muted-foreground">
+            {model.split(' · ')[1]}
+          </p>
+        </div>
       </div>
-      <ScoreGauge score={score} active={active} />
+      <div className="py-1">
+        <ScoreGauge score={score} active={active} />
+      </div>
       {completed ? (
         <Button
-          variant="outline"
-          className="h-8 w-full rounded-lg text-[11px] shadow-none"
+          variant="ghost"
+          className="h-9 w-full rounded-lg bg-white/80 text-[12px] shadow-none hover:bg-white"
           onClick={onDetails}
         >
-          자세히 보기 <ArrowUpRight size={13} />
+          평가 결과 보기
+          <ArrowUpRight size={14} />
         </Button>
       ) : running ? (
         <Button
-          variant="outline"
+          variant="ghost"
           disabled
-          className="h-8 w-full rounded-lg bg-muted/50 text-[11px] shadow-none"
+          className="h-9 w-full rounded-lg bg-white/40 text-[12px]"
         >
-          <LockKeyhole size={13} /> 모델 변경 잠김
+          <LockKeyhole size={13} />
+          모델 변경 잠김
         </Button>
       ) : (
         <FormSelect
           aria-label={`모델 ${letter} 선택`}
           value={model}
           onValueChange={onChange}
-          className="h-8 min-h-8 text-[11px]"
+          className="h-9 min-h-9 border-0 bg-white/80 text-[12px] shadow-none"
         >
           {demoModels.map((m) => (
             <option key={m} value={m}>

@@ -60,7 +60,7 @@ function AiLabWorkspace({
       .join('\n\n');
     const id = repository.createLabReport(
       `AI LAB 모델 비교 — ${new Date().toLocaleDateString('ko-KR')}`,
-      `모의 실험 보고서입니다. 실제 모델 평가 결과가 아닙니다.\n\n평가 입력: ${lab.file?.name}\n공통 요청 속도: 초당 ${lab.requests}개\n대화 맥락 유지: ${lab.context ? '사용' : '미사용'}\n\n${results}\n\n지표와 점수는 화면 시연용입니다. 실제 평가지표와 선정 기준은 AI 담당 설계 예정이며, 위 예시 점수로 실제 모델의 품질을 판단하지 않습니다.`,
+      `모의 실험 보고서입니다. 실제 모델 평가 결과가 아닙니다.\n\n평가 입력: ${lab.file?.name}\n공통 요청 속도: 초당 ${lab.requests}개\n\n${results}\n\n지표와 점수는 화면 시연용입니다. 실제 평가지표와 선정 기준은 AI 담당 설계 예정이며, 위 예시 점수로 실제 모델의 품질을 판단하지 않습니다.`,
     );
     if (id) {
       setReportId(id);
@@ -73,7 +73,7 @@ function AiLabWorkspace({
       data-workspace
       data-view="AI LAB"
       data-ai-lab
-      className="flex w-full min-w-0 flex-col gap-4"
+      className="mx-auto flex w-full max-w-[1200px] min-w-0 flex-col gap-5"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -87,13 +87,9 @@ function AiLabWorkspace({
             같은 조건으로 바둑이 후보 모델을 비교해 보세요.
           </p>
         </div>
-        <span className="rounded-full border border-border px-3 py-1 text-[10px] text-muted-foreground">
-          모의 실험 ·{' '}
-          {lab.phase === 'ready' ? '준비' : running ? '평가 중' : '완료'}
-        </span>
       </header>
       <section
-        className="grid gap-3 md:grid-cols-3"
+        className="grid gap-4 md:grid-cols-3"
         aria-label="비교 후보 모델"
       >
         {lab.models.map((model, i) => (
@@ -120,10 +116,6 @@ function AiLabWorkspace({
         onReport={report}
         onReset={() => setReportId(null)}
       />
-      <p className="text-[10px] leading-relaxed text-muted-foreground">
-        시연용 모델·점수·지표입니다. 실제 평가 기준은 AI 담당 설계 후 연결하며,
-        첨부 파일은 서버로 전송되지 않아요.
-      </p>
       <Dialog
         open={detail !== null}
         onOpenChange={(open) => {
@@ -165,8 +157,7 @@ function AiLabWorkspace({
                 ))}
               </dl>
               <p className="break-all text-[11px] text-muted-foreground">
-                {lab.file?.name} · 초당 {lab.requests}개 · 맥락{' '}
-                {lab.context ? '유지' : '미유지'}
+                {lab.file?.name} · 초당 {lab.requests}개
               </p>
             </div>
           )}

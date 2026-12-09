@@ -79,7 +79,7 @@ export function ScoreGauge({
     <svg
       ref={root}
       viewBox="0 0 240 180"
-      className="mx-auto block h-[168px] w-full max-w-[250px] overflow-visible"
+      className="mx-auto block h-[140px] w-full max-w-[250px] overflow-visible"
       role="img"
       aria-label={
         score !== null
