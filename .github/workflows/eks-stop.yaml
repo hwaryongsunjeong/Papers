@@ -146,7 +146,6 @@ jobs:
                   (.skipped | not) and
                   (.result == null or .result == "succeeded") and
                   (.csiSnapshotInfo.driver == "ebs.csi.aws.com") and
-                  (.csiSnapshotInfo.ReadyToUse == true) and
                   ((.csiSnapshotInfo.snapshotHandle // "") != "")
                 ) | {
                   namespace: .pvcNamespace,

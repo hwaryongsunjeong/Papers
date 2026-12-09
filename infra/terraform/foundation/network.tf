@@ -80,6 +80,16 @@ resource "aws_route_table_association" "private" {
   route_table_id = aws_route_table.private.id
 }
 
+# Private 서브넷에서 S3(Velero, ECR 이미지 레이어, Loki/Tempo, 업무 S3 등)로 나가는 트래픽이
+# NAT Gateway를 우회해 AWS 내부망으로 직결되도록 무료 S3 Gateway VPC Endpoint를 연결한다.
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.${var.aws_region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = [aws_route_table.private.id]
+  tags              = { Name = "papers-s3-gateway" }
+}
+
 # DB subnet에는 인터넷 기본 경로를 추가하지 않는다.
 resource "aws_route_table" "database" {
   vpc_id = aws_vpc.main.id
