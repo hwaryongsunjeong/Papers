@@ -1,4 +1,3 @@
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 import { useId } from 'react';
 import { Check } from 'lucide-react';
 import { colors, type Color } from '@/features/spaces/utils/spacePreview';
@@ -43,7 +42,7 @@ export function SpaceColorPicker({
       <fieldset
         disabled={disabled}
         aria-describedby={id + '-help'}
-        className={marketingClassNames('group m-0 min-w-0 border-0 p-0')}
+        className={'group m-0 min-w-0 border-0 p-0'}
       >
         <legend className={'mb-3 p-0 text-sm font-semibold'}>
           아이콘 색상

@@ -1,7 +1,5 @@
 'use client';
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
-
-import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
+import { actionClassNames } from '@/components/common/actionStyles';
 
 import { managementClassNames } from '@/components/common/ManagementStyles';
 import { WorkspaceInviteForm } from '@/features/workspace/components/WorkspacePeople';
@@ -79,11 +77,7 @@ export function InviteMembers(
             </p>
           )}
           <WorkspaceActions>
-            <div
-              className={marketingClassNames(
-                catalogClassNames(managementClassNames('actions')),
-              )}
-            >
+            <div className={actionClassNames('actions')}>
               <Button
                 type="button"
                 variant="outline"

@@ -8,8 +8,3 @@ export function MarketingShell(
   const model = useMarketingShellState(props);
   return <MarketingSiteLayout {...model} />;
 }
-
-export {
-  ProductCapture,
-  PublicCTA,
-} from '@/features/marketing/components/MarketingShellSupport';

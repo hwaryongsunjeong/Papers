@@ -1,5 +1,3 @@
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
-
 import { homeClassNames } from '@/features/home/components/homeStyles';
 
 import { WorkspaceStack } from '@/features/workspace/components/WorkspacePrimitives';
@@ -26,22 +24,20 @@ export function UserAvatar({
     <WorkspaceStack>
       <Avatar
         aria-hidden="true"
-        className={marketingClassNames(
-          homeClassNames(
-            cn(
-              'inline-flex aspect-square flex-none overflow-visible align-middle',
-              size === 'portrait'
-                ? 'size-[88px]'
-                : size === 'editor'
-                  ? 'size-[68px]'
-                  : size === 'profile'
+        className={homeClassNames(
+          cn(
+            'inline-flex aspect-square flex-none overflow-visible align-middle',
+            size === 'portrait'
+              ? 'size-[88px]'
+              : size === 'editor'
+                ? 'size-[68px]'
+                : size === 'profile'
+                  ? 'size-9'
+                  : size === 'stack'
                     ? 'size-9'
-                    : size === 'stack'
-                      ? 'size-9'
-                      : size === 'group'
-                        ? 'size-6'
-                        : 'size-7',
-            ),
+                    : size === 'group'
+                      ? 'size-6'
+                      : 'size-7',
           ),
         )}
       >
@@ -54,11 +50,9 @@ export function UserAvatar({
         )}
         <AvatarFallback
           style={{ backgroundColor: 'var(--pb-avatar-' + color + ')' }}
-          className={marketingClassNames(
-            cn(
-              'font-semibold text-white',
-              size === 'portrait' || size === 'editor' ? 'text-2xl' : 'text-xs',
-            ),
+          className={cn(
+            'font-semibold text-white',
+            size === 'portrait' || size === 'editor' ? 'text-2xl' : 'text-xs',
           )}
         >
           {initial}

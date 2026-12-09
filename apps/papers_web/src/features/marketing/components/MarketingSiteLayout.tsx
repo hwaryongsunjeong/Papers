@@ -10,7 +10,7 @@ import { ArrowUpRight, CircleHelp } from 'lucide-react';
 
 import type { MarketingShellState } from '../hooks/useMarketingShellState';
 export function MarketingSiteLayout(model: MarketingShellState) {
-  const { children, root, path, guide } = model;
+  const { children, root, guide } = model;
   return (
     <div className={marketingClassNames('marketingSite')} ref={root}>
       <a
@@ -24,21 +24,7 @@ export function MarketingSiteLayout(model: MarketingShellState) {
           <Image {...logoMark} alt="" />
           Papers<span>®</span>
         </Link>
-        <nav aria-label="주 메뉴">
-          {[
-            ['소개', '/about'],
-            ['사용 가이드', '/guide'],
-            ['요금제', '/pricing'],
-          ].map(([label, href]) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={path === href ? 'page' : undefined}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+        <nav aria-label="주 메뉴" />
         <div className={marketingClassNames('marketingNavActions')}>
           <Link href="/login">로그인</Link>
           <Link
@@ -61,13 +47,10 @@ export function MarketingSiteLayout(model: MarketingShellState) {
         </div>
         <div>
           <b>제품</b>
-          <Link href="/about">Papers 소개</Link>
-          <Link href="/pricing">요금제</Link>
           <Link href="/preview/home">화면 둘러보기</Link>
         </div>
         <div>
           <b>도움말</b>
-          <Link href="/guide">사용 가이드</Link>
           <Link href="/contact">문의하기</Link>
           <button onClick={guide}>이 페이지 알아보기</button>
         </div>

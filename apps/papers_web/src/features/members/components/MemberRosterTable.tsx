@@ -1,5 +1,4 @@
 'use client';
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 
 import { managementClassNames } from '@/components/common/ManagementStyles';
 
@@ -20,9 +19,7 @@ export function MemberRosterTable(model: MembersState) {
   return (
     <WorkspaceScroll>
       <div
-        className={marketingClassNames(
-          managementClassNames('scroll memberTable'),
-        )}
+        className={managementClassNames('scroll memberTable')}
         hidden={view !== 'list'}
       >
         <table>

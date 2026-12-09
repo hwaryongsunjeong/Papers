@@ -1,7 +1,5 @@
 'use client';
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
-
-import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
+import { actionClassNames } from '@/components/common/actionStyles';
 
 import { managementClassNames } from '@/components/common/ManagementStyles';
 
@@ -172,11 +170,7 @@ export function Members(props: Parameters<typeof useMembersState>[0]) {
         </p>
         {roleError && <p role="alert">{roleError}</p>}
         <WorkspaceActions>
-          <div
-            className={marketingClassNames(
-              catalogClassNames(managementClassNames('actions')),
-            )}
-          >
+          <div className={actionClassNames('actions')}>
             <Button
               disabled={busy}
               variant="outline"

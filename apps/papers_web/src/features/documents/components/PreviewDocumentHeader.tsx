@@ -1,9 +1,7 @@
 'use client';
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
+import { actionClassNames } from '@/components/common/actionStyles';
 
 import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
-
-import { managementClassNames } from '@/components/common/ManagementStyles';
 
 import {
   WorkspaceActions,
@@ -41,11 +39,7 @@ export function PreviewDocumentHeader(state: PreviewDocumentState) {
     <>
       <WorkspaceActions>
         <WorkspaceEditorActions>
-          <div
-            className={marketingClassNames(
-              catalogClassNames(managementClassNames('actions editorActions')),
-            )}
-          >
+          <div className={actionClassNames('actions editorActions')}>
             {edit ? (
               <>
                 <EditorBack>

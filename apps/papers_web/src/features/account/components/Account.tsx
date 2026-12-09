@@ -1,8 +1,6 @@
 'use client';
+import { actionClassNames } from '@/components/common/actionStyles';
 import { AccountProfileForm } from './AccountProfileForm';
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
-
-import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
 
 import { managementClassNames } from '@/components/common/ManagementStyles';
 
@@ -180,11 +178,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
           이동할까요?
         </p>
         <WorkspaceActions>
-          <div
-            className={marketingClassNames(
-              catalogClassNames(managementClassNames('actions')),
-            )}
-          >
+          <div className={actionClassNames('actions')}>
             <Button variant="outline" onClick={() => setPendingTab('')}>
               계속 편집
             </Button>
@@ -209,11 +203,7 @@ export function Account(props: Parameters<typeof useAccountState>[0]) {
           <input value={confirm} onChange={(e) => C(e.target.value)} />
         </Field>
         <WorkspaceActions>
-          <div
-            className={marketingClassNames(
-              catalogClassNames(managementClassNames('actions')),
-            )}
-          >
+          <div className={actionClassNames('actions')}>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
               취소
             </Button>

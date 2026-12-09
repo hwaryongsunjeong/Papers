@@ -1,8 +1,6 @@
 'use client';
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
-import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
+import { actionClassNames } from '@/components/common/actionStyles';
 import { managementClassNames } from '@/components/common/ManagementStyles';
-import { homeClassNames } from '@/features/home/components/homeStyles';
 
 import { WorkspaceActions } from '@/features/workspace/components/WorkspacePrimitives';
 
@@ -53,19 +51,9 @@ export function AccountProfileForm(model: AccountState) {
       key={tab}
       method="post"
       noValidate
-      className={marketingClassNames(
-        catalogClassNames(
-          managementClassNames(
-            homeClassNames(
-              'accountForm accountForm-' +
-                (tab === '프로필'
-                  ? 'profile'
-                  : tab === '일반'
-                    ? 'general'
-                    : 'other'),
-            ),
-          ),
-        ),
+      className={managementClassNames(
+        'accountForm accountForm-' +
+          (tab === '프로필' ? 'profile' : tab === '일반' ? 'general' : 'other'),
       )}
       onSubmit={accountOnSubmit}
     >
@@ -232,11 +220,7 @@ export function AccountProfileForm(model: AccountState) {
       )}
       {tab !== '알림' && (
         <WorkspaceActions>
-          <div
-            className={marketingClassNames(
-              catalogClassNames(managementClassNames('actions')),
-            )}
-          >
+          <div className={actionClassNames('actions')}>
             <Button type="button" variant="outline" onClick={cancel}>
               취소
             </Button>

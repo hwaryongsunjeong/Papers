@@ -89,7 +89,6 @@ const styles: Record<string, string> = {
     '[&]:min-w-0 [&]:overflow-auto [&]:[border:1px_solid_#e4e4e8] [&]:rounded-[14px] [&]:pt-5 [&]:pr-5 [&]:pb-5 [&]:pl-5 max-[1001px]:[&]:max-h-[55dvh] [&_>_div]:[border:0] [.templateComposerDialog_&]:pt-0 [.templateComposerDialog_&]:pr-0 [.templateComposerDialog_&]:pb-0 [.templateComposerDialog_&]:pl-0 [&_>_p]:pt-0 [&_>_p]:pr-5 [&_>_p]:pb-0 [&_>_p]:pl-5',
   templateComposerMeta:
     '[&]:flex [&]:flex-col [&]:[border:1px_solid_#e4e4e8] [&]:rounded-[14px] [&]:pt-5 [&]:pr-5 [&]:pb-5 [&]:pl-5 [&]:gap-4 [&_textarea]:min-h-35',
-  actions: '[.templateComposerMeta_&]:mt-auto',
   templateComposerDialog: 'max-[1001px]:[&]:max-w-[calc(100vw_-_24px)]',
   inviteEmailBox:
     '[:is(.librarySearch,_.reportSearch,_&):focus-within]:[border-color:#a6858d] [:is(.librarySearch,_.reportSearch,_&):focus-within]:[box-shadow:0_0_0_2px_#7a1f2e12] [:is(.librarySearch,_.reportSearch,_&)_input:focus]:[outline:none]! [:is(.librarySearch,_.reportSearch,_&)_input:focus]:shadow-none!',

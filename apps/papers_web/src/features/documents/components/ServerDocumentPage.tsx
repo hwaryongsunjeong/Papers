@@ -1,10 +1,6 @@
 'use client';
+import { actionClassNames } from '@/components/common/actionStyles';
 import { LoadingState } from '@/components/common/LoadingState';
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
-
-import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
-
-import { managementClassNames } from '@/components/common/ManagementStyles';
 
 import {
   EditorSaveError,
@@ -52,13 +48,7 @@ export function ServerDocumentPage(
         <>
           <WorkspaceActions>
             <WorkspaceEditorActions>
-              <div
-                className={marketingClassNames(
-                  catalogClassNames(
-                    managementClassNames('actions editorActions'),
-                  ),
-                )}
-              >
+              <div className={actionClassNames('actions editorActions')}>
                 <EditorBack>
                   <button
                     type="button"
@@ -113,11 +103,7 @@ export function ServerDocumentPage(
                   </p>
                 )}
                 <WorkspaceActions>
-                  <div
-                    className={marketingClassNames(
-                      catalogClassNames(managementClassNames('actions')),
-                    )}
-                  >
+                  <div className={actionClassNames('actions')}>
                     <Button variant="outline" onClick={back}>
                       보드로 돌아가기
                     </Button>

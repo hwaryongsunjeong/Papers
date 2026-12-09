@@ -1,9 +1,5 @@
 'use client';
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
-
-import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
-
-import { managementClassNames } from '@/components/common/ManagementStyles';
+import { actionClassNames } from '@/components/common/actionStyles';
 
 import {
   WorkspaceSuccessMark,
@@ -58,11 +54,7 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
         <p>작성자가 사유를 확인하고 문서를 수정할 수 있어요.</p>
         {doc.reason && <blockquote>{doc.reason}</blockquote>}
         <WorkspaceActions>
-          <div
-            className={marketingClassNames(
-              catalogClassNames(managementClassNames('actions')),
-            )}
-          >
+          <div className={actionClassNames('actions')}>
             <Button variant="outline" onClick={() => setDialog('closed')}>
               문서 보기
             </Button>
@@ -162,11 +154,7 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
           </div>
         )}
         <WorkspaceActions>
-          <div
-            className={marketingClassNames(
-              catalogClassNames(managementClassNames('actions')),
-            )}
-          >
+          <div className={actionClassNames('actions')}>
             <Button
               variant="outline"
               onClick={() => {
@@ -217,11 +205,7 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
         <p>{doc.reviewer} 님에게 검토를 요청해요.</p>
         {requestError && <p role="alert">{requestError}</p>}
         <WorkspaceActions>
-          <div
-            className={marketingClassNames(
-              catalogClassNames(managementClassNames('actions')),
-            )}
-          >
+          <div className={actionClassNames('actions')}>
             <Button variant="outline" onClick={() => setDialog('closed')}>
               취소
             </Button>
@@ -247,11 +231,7 @@ export function PreviewDocumentDialogs(state: PreviewDocumentState) {
       >
         <p>저장하지 않고 나가거나, 변경사항을 저장한 뒤 이동할 수 있어요.</p>
         <WorkspaceActions>
-          <div
-            className={marketingClassNames(
-              catalogClassNames(managementClassNames('actions')),
-            )}
-          >
+          <div className={actionClassNames('actions')}>
             <Button
               variant="outline"
               onClick={() => {

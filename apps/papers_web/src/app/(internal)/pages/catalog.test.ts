@@ -16,10 +16,10 @@ it('현황판의 시안 링크는 등록된 화면의 실제 이미지로 연결
   }
 });
 
-it('팀장이 이후 요청한 공개 페이지를 현황판에 포함한다', () => {
+it('삭제된 공개 페이지는 현황판에 남기지 않는다', () => {
   const urls = pages.map(([, , url]) => url);
   for (const url of ['/welcome', '/about', '/guide', '/pricing'])
-    expect(urls).toContain(url);
+    expect(urls).not.toContain(url);
   expect(
     Object.values(references).some((name) => name.startsWith('90-marketing-')),
   ).toBe(false);

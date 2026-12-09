@@ -1,5 +1,3 @@
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
-
 import {
   WorkspaceProse,
   WorkspaceScroll,
@@ -34,7 +32,7 @@ export function DocumentBody({ body }: { body: string }) {
               <section key={index}>
                 <h3>{heading}</h3>
                 <WorkspaceScroll>
-                  <div className={marketingClassNames('scroll')}>
+                  <div className={'scroll'}>
                     <table>
                       <thead>
                         <tr>

@@ -1,7 +1,5 @@
 'use client';
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
-
-import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
+import { actionClassNames } from '@/components/common/actionStyles';
 
 import { managementClassNames } from '@/components/common/ManagementStyles';
 
@@ -56,9 +54,7 @@ export function ServerDocumentWrite(model: ServerEditorState) {
   const back = (className: string) => (
     <button
       type="button"
-      className={marketingClassNames(
-        catalogClassNames(managementClassNames(className)),
-      )}
+      className={managementClassNames(className)}
       aria-label="목록"
       disabled={busy}
       onClick={leave}
@@ -70,11 +66,7 @@ export function ServerDocumentWrite(model: ServerEditorState) {
     <>
       <WorkspaceActions>
         <WorkspaceEditorActions>
-          <div
-            className={marketingClassNames(
-              catalogClassNames(managementClassNames('actions editorActions')),
-            )}
-          >
+          <div className={actionClassNames('actions editorActions')}>
             {back(
               "writeBack cursor-pointer [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:grid [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:place-items-center [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:w-10 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:h-10 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:[flex:0_0_40px] [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:pt-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:pr-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:pb-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:pl-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:mt-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:mr-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:mb-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:ml-0 [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:[border:0] [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:rounded-[12px] [[data-workspace][data-view='문서_작성']_.editorActions_>_&:first-child]:bg-muted",
             )}

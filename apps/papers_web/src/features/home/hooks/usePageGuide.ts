@@ -167,55 +167,6 @@ function hints(path: string): Hint[] {
         '재현 상황과 스크린샷을 첨부할 수 있어요. 현재는 화면 프리뷰이며 실제 문의를 전송하지 않아요.',
       ],
     ];
-  if (path === '/welcome')
-    return [
-      [
-        '.welcomeCopy',
-        'Papers 시작하기',
-        '문서 작성·검토·공유를 연결하는 팀 협업 플랫폼이에요. 시작하기로 가입하거나 소개에서 실제 화면을 살펴보세요.',
-      ],
-      [
-        '.marketWorkflow',
-        '하나로 이어지는 작업',
-        '작성, 검토, 전달, 발견 순서로 문서의 흐름을 확인하세요.',
-      ],
-      [
-        '.marketBento',
-        '기능 둘러보기',
-        '보드, 템플릿과 블록, 오목이의 역할을 알아볼 수 있어요.',
-      ],
-    ];
-  if (path === '/about')
-    return [
-      [
-        '.aboutHero',
-        '서비스 이해하기',
-        'Papers가 문서를 팀의 지식으로 연결하는 과정을 소개해요.',
-      ],
-      [
-        '.aboutAnchorNav',
-        '원하는 기능으로 이동',
-        '작성·검토·공유·발견을 눌러 실제 제품 화면과 설명을 함께 살펴보세요.',
-      ],
-    ];
-  if (path === '/pricing')
-    return [
-      [
-        '.billingSwitch',
-        '결제 주기',
-        '월간·연간 예시 금액을 비교할 수 있어요.',
-      ],
-      [
-        '.pricingCards',
-        '팀에 맞는 플랜',
-        '팀 규모별 제공량을 비교하세요. 결제 버튼은 준비 중 안내만 표시하며 결제하지 않아요.',
-      ],
-      [
-        '.planComparison',
-        '상세 비교',
-        '각 플랜의 기능과 수량을 한눈에 확인하세요.',
-      ],
-    ];
   if (path === '/terms' || path === '/privacy')
     return [
       [
@@ -227,24 +178,6 @@ function hints(path: string): Hint[] {
         '.policyBody',
         '정책 읽기',
         '현재 정책은 검토용 초안이에요. 확정 문서는 출시 전에 안내합니다.',
-      ],
-    ];
-  if (path === '/guide')
-    return [
-      [
-        '.guideSearch',
-        '사용법 검색',
-        '궁금한 기능 이름으로 가이드를 찾아보세요.',
-      ],
-      [
-        '.guideFilters',
-        '주제 선택',
-        '시작하기·문서 작성·검토·보고서로 범위를 좁혀보세요.',
-      ],
-      [
-        '.guideGrid',
-        '따라 해보기',
-        '단계별로 알아보기를 펼친 뒤 제품 화면으로 이동해 직접 사용해 보세요.',
       ],
     ];
   if (path === '/calendar')
@@ -403,11 +336,7 @@ export function usePageGuide() {
   return () => {
     active.current?.destroy();
     const trigger = document.activeElement as HTMLElement | null;
-    const route =
-      path === '/' && document.querySelector('.welcomeCopy')
-        ? '/welcome'
-        : path;
-    const steps: DriveStep[] = hints(route).flatMap(
+    const steps: DriveStep[] = hints(path).flatMap(
       ([selector, title, description]) => {
         const element = document.querySelector(selector);
         return element && element.getBoundingClientRect().width > 0

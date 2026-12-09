@@ -42,21 +42,15 @@ export function PageSkeleton({ variant }: { variant?: string }) {
                     ? 'auth'
                     : /\/omok$/.test(path)
                       ? 'chat'
-                      : /\/guide$/.test(path)
-                        ? 'guide'
-                        : /\/dashboard\/learning$/.test(path)
-                          ? 'status'
-                          : /\/(privacy|terms)$/.test(path)
-                            ? 'article'
-                            : /\/contact$/.test(path)
-                              ? 'form'
-                              : /\/pricing$/.test(path)
-                                ? 'plans'
-                                : /\/(welcome|about)$/.test(path)
-                                  ? 'landing'
-                                  : path === '/' || path === '/preview/home'
-                                    ? 'home'
-                                    : 'table');
+                      : /\/dashboard\/learning$/.test(path)
+                        ? 'status'
+                        : /\/(privacy|terms)$/.test(path)
+                          ? 'article'
+                          : /\/contact$/.test(path)
+                            ? 'form'
+                            : path === '/' || path === '/preview/home'
+                              ? 'home'
+                              : 'table');
   return (
     <div
       role="status"

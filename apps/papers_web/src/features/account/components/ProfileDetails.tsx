@@ -36,8 +36,8 @@ export function ProfileDetails() {
           <span>MY WORKSPACE</span>
           <h2>나의 업무 공간</h2>
         </div>
-        <Link href="/guide">
-          활용 가이드 <ArrowUpRight size={15} />
+        <Link href="/contact">
+          문의하기 <ArrowUpRight size={15} />
         </Link>
       </div>
       <div className={managementClassNames('profileOverview')}>

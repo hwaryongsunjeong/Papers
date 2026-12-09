@@ -1,8 +1,4 @@
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
-
-import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
-
-import { managementClassNames } from '@/components/common/ManagementStyles';
+import { actionClassNames } from '@/components/common/actionStyles';
 
 import {
   EditorItemSearch,
@@ -226,11 +222,7 @@ export function ServerLibraryPanel({
           </div>
         </EditorReplaceCopy>
         <WorkspaceActions>
-          <div
-            className={marketingClassNames(
-              catalogClassNames(managementClassNames('actions')),
-            )}
-          >
+          <div className={actionClassNames('actions')}>
             <Button variant="outline" onClick={() => setCandidate(null)}>
               취소
             </Button>

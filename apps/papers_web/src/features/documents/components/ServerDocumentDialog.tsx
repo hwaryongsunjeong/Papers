@@ -1,7 +1,5 @@
 'use client';
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
-
-import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
+import { actionClassNames } from '@/components/common/actionStyles';
 
 import { managementClassNames } from '@/components/common/ManagementStyles';
 
@@ -49,11 +47,7 @@ export function ServerDocumentDialog(model: ServerEditorState) {
         </WorkspaceField>
       )}
       <WorkspaceActions>
-        <div
-          className={marketingClassNames(
-            catalogClassNames(managementClassNames('actions')),
-          )}
-        >
+        <div className={actionClassNames('actions')}>
           <Button
             variant="outline"
             onClick={() => {

@@ -1,8 +1,4 @@
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
-
-import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
-
-import { managementClassNames } from '@/components/common/ManagementStyles';
+import { actionClassNames } from '@/components/common/actionStyles';
 
 import {
   EditorPeopleField,
@@ -176,11 +172,7 @@ export function ServerPeopleField({
                 </p>
               )}
               <WorkspaceActions>
-                <div
-                  className={marketingClassNames(
-                    catalogClassNames(managementClassNames('actions')),
-                  )}
-                >
+                <div className={actionClassNames('actions')}>
                   <Button variant="outline" onClick={() => setOpen(false)}>
                     취소
                   </Button>

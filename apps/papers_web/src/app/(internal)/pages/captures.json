@@ -296,15 +296,6 @@
     "capturedAt": "2026-12-02T10:39:25.971021+00:00",
     "note": "2026-12-02 클릭 메뉴·조직도·고정 필터 수정 후 실제 화면입니다. 폰트 축소·우측 도구 폭·메뉴 기본 접힘 등 최신 사용자 지시는 원본 시안보다 우선합니다. 화면 캡처이며 전체 기능 검증이나 최종 디자인 승인을 뜻하지 않습니다."
   },
-  "25-pricing": {
-    "desktop": "/design-review/25-pricing-desktop.webp",
-    "mobile": "/design-review/25-pricing-mobile.webp",
-    "url": "/pricing",
-    "height": 3933,
-    "referenceHeight": 3919,
-    "capturedAt": "2026-12-01T09:49:48.330Z",
-    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
-  },
   "20-doc-view": {
     "desktop": "/design-review/20-doc-view-desktop.webp",
     "mobile": "/design-review/20-doc-view-mobile.webp",

@@ -1,4 +1,3 @@
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui';
 import { cn } from '@/lib/utils';
@@ -35,13 +34,11 @@ export function RosterRow({
   const statusLabel = inactive ? '다시 활성화' : '비활성화';
   return (
     <tr data-disabled={inactive}>
-      <td className={marketingClassNames(rosterCell)}>
+      <td className={rosterCell}>
         <div
-          className={marketingClassNames(
-            cn(
-              'flex min-w-[200px] items-center gap-3',
-              inactive && 'opacity-48',
-            ),
+          className={cn(
+            'flex min-w-[200px] items-center gap-3',
+            inactive && 'opacity-48',
           )}
         >
           <span
@@ -60,12 +57,12 @@ export function RosterRow({
           {inactive && <Pill>비활성</Pill>}
         </div>
       </td>
-      <td className={marketingClassNames(rosterCell)}>
+      <td className={rosterCell}>
         {mode === 'administrators' ? (
           <button
-            className={marketingClassNames(
-              'group relative flex h-7 w-[58px] items-center justify-end gap-1.5 rounded-2xl border-0 bg-[#d7d6de] px-[7px] py-1 text-xs font-bold text-[#5e5b69] disabled:cursor-not-allowed disabled:opacity-45 aria-checked:justify-start aria-checked:bg-primary aria-checked:text-white',
-            )}
+            className={
+              'group relative flex h-7 w-[58px] items-center justify-end gap-1.5 rounded-2xl border-0 bg-[#d7d6de] px-[7px] py-1 text-xs font-bold text-[#5e5b69] disabled:cursor-not-allowed disabled:opacity-45 aria-checked:justify-start aria-checked:bg-primary aria-checked:text-white'
+            }
             role="switch"
             aria-label={`${person.email} 사원 권한`}
             aria-checked={person.employeeEnabled}
@@ -94,7 +91,7 @@ export function RosterRow({
           </small>
         )}
       </td>
-      <td className={marketingClassNames(rosterCell)}>
+      <td className={rosterCell}>
         <div className={'flex min-w-[100px] flex-wrap gap-[5px]'}>
           {mode !== 'administrators' || person.employeeEnabled ? (
             person.spaceIds?.length ? (
@@ -111,7 +108,7 @@ export function RosterRow({
           )}
         </div>
       </td>
-      <td className={marketingClassNames(rosterCell)}>
+      <td className={rosterCell}>
         <div className={'flex gap-1.5 whitespace-nowrap'}>
           {mode === 'employees' && (
             <>

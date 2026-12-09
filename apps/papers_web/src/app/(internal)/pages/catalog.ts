@@ -1,10 +1,7 @@
 export const pages = [
-  ['공개', 'Papers 메인', '/welcome'],
-  ['공개', '서비스 소개', '/about'],
   ['서버 연결', '회사·문서 워크스페이스', '/workspace'],
   ['협업', '홈', '/'],
   ['협업', '캘린더', '/calendar?preview=1'],
-  ['협업', '사용 가이드', '/guide'],
   ['협업', '홈 · 시안 데이터', '/preview/home'],
   ['협업', '홈 · 문서 없음', '/preview/home?state=empty'],
   ['협업', '홈 · 전달 보고서 없음', '/preview/home?state=no-report'],
@@ -43,7 +40,6 @@ export const pages = [
   ['공개', '개인정보 처리방침', '/privacy'],
   ['공개', '문의하기', '/contact'],
   ['공개', '404', '/missing-page'],
-  ['공개', '요금제', '/pricing'],
   ['협업', '문서 작성 · 블록', '/spaces/demo/docs/demo/edit?tab=블록'],
   ['협업', '문서 작성 · 템플릿', '/spaces/demo/docs/demo/edit?tab=템플릿'],
   [
@@ -70,9 +66,6 @@ export const pages = [
   ],
 ] as const;
 const verifiedPages = [
-  '/welcome',
-  '/about',
-  '/guide',
   '/',
   '/preview/home',
   '/spaces/demo/board',
@@ -103,7 +96,6 @@ const verifiedPages = [
   '/privacy',
   '/contact',
   '/missing-page',
-  '/pricing',
   '/spaces/demo/docs/demo/edit?tab=블록',
   '/spaces/demo/docs/demo/edit?tab=템플릿',
   '/spaces/demo/docs/demo/edit?tab=템플릿&confirm=성과보고',
@@ -117,7 +109,6 @@ export const implemented = new Set<string>([
   ...verifiedPages,
   '/workspace',
   '/calendar?preview=1',
-  '/guide',
   '/preview/home?state=empty',
   '/preview/home?state=no-report',
   '/spaces/new',
@@ -158,7 +149,6 @@ export const references: Record<string, string> = {
   '/privacy': '23-privacy',
   '/contact': '23-contact',
   '/missing-page': '24-notfound',
-  '/pricing': '25-pricing',
   '/spaces/demo/docs/demo/edit?tab=블록': '04-write-blocks',
   '/spaces/demo/docs/demo/edit?tab=템플릿': '04-write-templates',
   '/spaces/demo/docs/demo/edit?tab=템플릿&confirm=성과보고': '04-write-confirm',
@@ -172,10 +162,6 @@ export const references: Record<string, string> = {
 };
 
 export const latestScreens: Record<string, string> = {
-  '/welcome': 'welcome',
-  '/about': 'about',
-  '/pricing': 'pricing',
-  '/guide': 'guide',
   '/terms': 'terms',
   '/privacy': 'privacy',
   '/contact': 'contact',

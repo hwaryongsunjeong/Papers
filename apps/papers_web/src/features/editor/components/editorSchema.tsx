@@ -1,5 +1,3 @@
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
-
 import {
   EditorPanel,
   EditorColumn,
@@ -33,10 +31,7 @@ const panel = createReactBlockSpec(
       const { icon: Icon } = panelTones[block.props.tone];
       return (
         <EditorPanel>
-          <div
-            data-tone={block.props.tone}
-            className={marketingClassNames('group relative')}
-          >
+          <div data-tone={block.props.tone} className={'group relative'}>
             {editor.isEditable && (
               <div
                 contentEditable={false}
@@ -87,7 +82,7 @@ const column = createReactBlockSpec(
   {
     renderFrame: ({ slotRef }) => (
       <EditorColumn>
-        <div className={''} ref={slotRef} />
+        <div ref={slotRef} />
       </EditorColumn>
     ),
   },
@@ -104,7 +99,7 @@ const columns = createReactBlockSpec(
   },
   {
     renderFrame: ({ block, editor, slotRef }) => (
-      <div className={marketingClassNames('group relative')}>
+      <div className={'group relative'}>
         {editor.isEditable && (
           <div
             contentEditable={false}
@@ -133,7 +128,7 @@ const columns = createReactBlockSpec(
           </div>
         )}
         <EditorColumns>
-          <div data-ratio={block.props.ratio} className={''} ref={slotRef} />
+          <div data-ratio={block.props.ratio} ref={slotRef} />
         </EditorColumns>
       </div>
     ),
@@ -144,7 +139,7 @@ const decision = createReactBlockSpec(
   {
     render: ({ contentRef }) => (
       <EditorDecision>
-        <div className={''}>
+        <div>
           <span contentEditable={false}>결정</span>
           <div ref={contentRef} />
         </div>
@@ -166,11 +161,7 @@ const status = createReactBlockSpec(
   {
     render: ({ block, editor }) => (
       <EditorStatus>
-        <span
-          className={''}
-          data-status={block.props.value}
-          contentEditable={false}
-        >
+        <span data-status={block.props.value} contentEditable={false}>
           {editor.isEditable ? (
             <select
               aria-label="상태 라벨"

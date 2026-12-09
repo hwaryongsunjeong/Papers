@@ -1,5 +1,5 @@
+import { actionClassNames } from '@/components/common/actionStyles';
 import { subscribeToolbar } from '../hooks/toolbarSubscription';
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
 import { managementClassNames } from '@/components/common/ManagementStyles';
 
@@ -276,11 +276,7 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
             </WorkspaceField>
             {linkError && <p role="alert">{linkError}</p>}
             <WorkspaceActions>
-              <div
-                className={marketingClassNames(
-                  catalogClassNames(managementClassNames('actions')),
-                )}
-              >
+              <div className={actionClassNames('actions')}>
                 <Button
                   type="button"
                   variant="outline"
