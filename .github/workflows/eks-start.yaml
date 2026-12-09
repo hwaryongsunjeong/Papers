@@ -139,7 +139,7 @@ jobs:
   restore-and-start:
     name: 6. Velero PVC 복구 및 Argo CD 기동 검증
     needs: [prepare-recovery, apply-platform]
-    runs-on: codebuild-papers-gha-runner-${{ github.run_id }}-${{ github.run_attempt }}-start-restore
+    runs-on: codebuild-papers-gha-runner-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - name: Checkout main
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
