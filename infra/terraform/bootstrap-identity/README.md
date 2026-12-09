@@ -1,4 +1,6 @@
-# 초기 IAM 사용자
+# 초기 IAM 사용자 (`bootstrap-identity`)
+
+> **한 줄 요약**: AWS 콘솔에 로그인해 인프라를 조회·운영하는 **팀원 IAM 계정 4개(`papers-user1`~`4`, 기본 `ReadOnlyAccess`)**를 관리하는 기반입니다. 서비스 앱 계정이 아니라 인프라 운영자 계정 전용입니다.
 
 이 root의 목표는 `papers-user1`부터 `papers-user4`까지 네 사용자를 관리하고 모두 AWS 관리형 `ReadOnlyAccess` 정책에 연결하는 것이다. 기존 `papers-user`는 `papers-user1`로 이름을 변경하도록 선언한다. 기존 Terraform 주소 `aws_iam_user.papers_user`, `aws_iam_user_policy_attachment.read_only`를 유지하여 실제 state의 소유권을 이어간다. `papers-user2`~`papers-user4`는 `additional_users`와 `additional_read_only`가 이름별로 관리한다. 모든 사용자에 삭제 보호를 설정한다.
 

@@ -1,4 +1,6 @@
-# Terraform state와 저장 plan 준비
+# Terraform state와 저장 plan 준비 (`bootstrap-storage`)
+
+> **한 줄 요약**: 모든 Terraform이 공유하는 **원격 상태 저장소(`papers-tfstate-*` 버킷)**와 **검토용 저장 plan 저장소(`papers-tfplan-*` 버킷)**를 만드는 가장 바닥(1번) 기반입니다. EKS를 껐다 켜도 절대 지우지 않습니다.
 
 이 root는 도쿄 리전의 Terraform 실행 저장소만 소유한다. 현재 state는 S3의 `bootstrap-storage/terraform.tfstate`에 있고, 기존 로컬 원본은 보존한다. 아래 최초 생성과 이관은 새 환경을 준비할 때 사용하는 절차다. AWS 리소스를 콘솔로 미리 만들지 않고 Terraform으로 준비한다. CodeBuild·실행 역할은 다른 실행 기반 구성에서 소유하며, 이 root의 출력 버킷 이름을 입력받는다. EKS 종료·재생성 시 이 root를 destroy하지 않는다.
 
