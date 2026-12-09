@@ -16,6 +16,7 @@ export function LibraryAssistantBanner({ space }: { space: string }) {
         <Image
           src="/images/templates-banner.webp"
           alt=""
+          loading="eager"
           fill
           sizes="900px"
           className="-z-20 object-cover object-center"

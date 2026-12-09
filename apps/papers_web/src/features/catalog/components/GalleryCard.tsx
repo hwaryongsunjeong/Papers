@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 
 export function GalleryCard({
   id,
+  content,
   name,
   template,
   choose,
@@ -38,11 +39,16 @@ export function GalleryCard({
         )}
       >
         <div
-          className="aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted p-2 pb-0"
+          className="aspect-[32/21] w-full shrink-0 overflow-hidden bg-muted/70 p-2"
           aria-hidden
         >
           <div className="h-full overflow-hidden rounded-t-md bg-white">
-            <TemplateThumbnail id={id ?? name} name={name} />
+            <TemplateThumbnail
+              id={id ?? name}
+              name={name}
+              content={content}
+              liveFallback
+            />
           </div>
         </div>
         <div className="grid w-full content-start gap-1.5 p-3 text-left">

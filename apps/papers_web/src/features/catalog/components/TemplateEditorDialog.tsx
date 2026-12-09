@@ -1,16 +1,10 @@
 import { useMutation } from '@tanstack/react-query';
-import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
-
-import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
 
 import { managementClassNames } from '@/components/common/ManagementStyles';
 
-import {
-  WorkspaceField,
-  WorkspaceActions,
-} from '@/features/workspace/components/WorkspacePrimitives';
+import { WorkspaceField } from '@/features/workspace/components/WorkspacePrimitives';
 import { useId, useRef, useState } from 'react';
-import { Button } from '@/components/ui';
+import { Button, Input, Textarea } from '@/components/ui';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
 import type { CustomTemplate } from '@/features/catalog/utils/customTemplates';
@@ -94,19 +88,21 @@ export function TemplateEditorDialog({
             ? '새 블록 만들기'
             : '새 템플릿 만들기'
       }
-      className={catalogClassNames(
-        'templateComposerDialog sm:max-w-[calc(100vw-80px)]',
-      )}
+      fitToMain
+      className="templateComposerDialog flex min-h-0 flex-col gap-4 overflow-hidden"
       wide
       onEscapeKeyDown={deferEscapeToEditor}
     >
-      <div className={catalogClassNames('templateComposer')}>
-        <section className={catalogClassNames('templateComposerEditor')}>
+      <div className="grid h-full min-h-0 gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <section className="flex min-h-0 flex-col overflow-auto rounded-xl bg-muted/40 p-4">
           <p className={'mb-3 text-sm text-muted-foreground'}>
             문서에 반복해서 사용할 본문을 작성하세요. / 를 누르면 블록을 추가할
             수 있어요.
           </p>
-          <div ref={editorRoot} className={'min-h-56 rounded-xl border-0'}>
+          <div
+            ref={editorRoot}
+            className="min-h-80 flex-1 rounded-xl bg-white px-5 pb-8 pt-2"
+          >
             <DynamicEditor
               body={draft.body}
               sections={draft.sections}
@@ -119,7 +115,7 @@ export function TemplateEditorDialog({
             />
           </div>
         </section>
-        <aside className={catalogClassNames('templateComposerMeta')}>
+        <aside className="flex min-h-0 flex-col gap-5 rounded-xl bg-muted/40 p-4">
           <form
             id={formId}
             onSubmit={async (e) => {
@@ -153,7 +149,7 @@ export function TemplateEditorDialog({
             <WorkspaceField>
               <label className={managementClassNames('field')}>
                 양식 이름 *
-                <input
+                <Input
                   required
                   disabled={saving}
                   maxLength={120}
@@ -165,7 +161,7 @@ export function TemplateEditorDialog({
             <WorkspaceField>
               <label className={managementClassNames('field')}>
                 설명
-                <textarea
+                <Textarea
                   rows={2}
                   disabled={saving}
                   maxLength={1000}
@@ -181,29 +177,24 @@ export function TemplateEditorDialog({
             <p role="alert">같은 이름의 템플릿이 있어요.</p>
           )}
           {error && <p role="alert">{error}</p>}
-          <WorkspaceActions>
-            <div
-              className={marketingClassNames(
-                catalogClassNames(managementClassNames('actions mt-auto')),
-              )}
+
+          <div className="mt-auto flex justify-end gap-2 pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={saving}
+              onClick={onClose}
             >
-              <Button
-                type="button"
-                variant="outline"
-                disabled={saving}
-                onClick={onClose}
-              >
-                취소
-              </Button>
-              <Button type="submit" form={formId} disabled={invalid || saving}>
-                {saving
-                  ? '저장 중…'
-                  : initial.kind === 'block'
-                    ? '블록 저장'
-                    : '템플릿 저장'}
-              </Button>
-            </div>
-          </WorkspaceActions>
+              취소
+            </Button>
+            <Button type="submit" form={formId} disabled={invalid || saving}>
+              {saving
+                ? '저장 중…'
+                : initial.kind === 'block'
+                  ? '블록 저장'
+                  : '템플릿 저장'}
+            </Button>
+          </div>
         </aside>
       </div>
     </WorkspaceDialog>

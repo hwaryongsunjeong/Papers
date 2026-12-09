@@ -8,6 +8,7 @@ import {
   EditorStatus,
 } from '@/features/editor/components/EditorBlocks';
 import { BlockNoteSchema } from '@blocknote/core';
+import { chartBlock } from './ChartBlock';
 import { educationMetric } from './EducationMetric';
 import { createReactBlockSpec } from '@blocknote/react';
 import { CircleCheck, FileText, Info, TriangleAlert } from 'lucide-react';
@@ -195,6 +196,7 @@ const status = createReactBlockSpec(
 
 export const editorSchema = BlockNoteSchema.create().extend({
   blockSpecs: {
+    pbChart: chartBlock(),
     educationMetric: educationMetric(),
     pbPanel: panel(),
     pbColumns: columns(),

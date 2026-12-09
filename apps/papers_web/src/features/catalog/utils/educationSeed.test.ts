@@ -21,12 +21,12 @@ describe('v8 교육 회사 양식', () => {
       templatesForDepartment('service').some((t) => t.scope === 'LAB팀'),
     ).toBe(false);
   });
-  it('모든 양식과 11종의 교육 블록이 실제 편집 가능한 콘텐츠를 가진다', () => {
+  it('모든 양식과 14종의 교육 블록이 실제 편집 가능한 콘텐츠를 가진다', () => {
     for (const t of educationTemplates)
       expect(
         educationTemplateContent(t.id)?.filter((b) => b.type === 'heading'),
       ).toHaveLength(t.previewSections.length);
-    expect(educationBlocks).toHaveLength(11);
+    expect(educationBlocks).toHaveLength(14);
     for (const b of educationBlocks)
       expect(b.content().length).toBeGreaterThan(0);
     expect(

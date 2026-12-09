@@ -118,15 +118,17 @@ export default function RichEditor({
       actionsRef.current = null;
     };
   });
+  const defaultSlashItems = getDefaultReactSlashMenuItems(editor);
+  const defaultTitles = new Set(defaultSlashItems.map((item) => item.title));
   const suggestionMenu = editable && (
     <SuggestionMenuController
       triggerCharacter="/"
       getItems={async (query) =>
         filterSuggestionItems(
           [
-            ...getDefaultReactSlashMenuItems(editor),
+            ...defaultSlashItems,
             ...blocks.map((name, index) => ({
-              title: name,
+              title: defaultTitles.has(name) ? `${name} 양식` : name,
               subtext: `Papers ${blockGroups[index]} 블록`,
               aliases: [name.replaceAll(' ', ''), blockGroups[index]],
               group: 'Papers 블록',

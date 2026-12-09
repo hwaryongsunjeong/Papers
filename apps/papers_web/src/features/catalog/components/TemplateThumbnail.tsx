@@ -27,7 +27,7 @@ export function TemplateThumbnail({
       alt={`${name} 본문 미리보기`}
       width={640}
       height={420}
-      className="h-full w-full object-cover object-top"
+      className="h-full w-full object-contain object-top"
       sizes="(min-width: 1500px) 200px, 240px"
     />
   ) : (

@@ -110,7 +110,7 @@ export function LibraryCollection(model: LibraryState) {
           }}
         />
       )}
-      <div ref={filters} className="mb-5 overflow-x-auto pb-1">
+      <div ref={filters} className="mb-5 min-w-0">
         <Tabs
           value={tab}
           onValueChange={(value) => {
@@ -118,7 +118,7 @@ export function LibraryCollection(model: LibraryState) {
             setTab(value);
           }}
         >
-          <TabsList className="h-auto w-max justify-start gap-1 p-1">
+          <TabsList className="h-auto max-w-full flex-wrap justify-start gap-1 p-1">
             {tabs.map((value) => (
               <TabsTrigger
                 key={value}
@@ -140,11 +140,9 @@ export function LibraryCollection(model: LibraryState) {
           ref={gallery}
           style={{
             gridTemplateColumns:
-              'repeat(var(--library-columns), minmax(0, 1fr))',
+              'repeat(auto-fill, minmax(min(100%, 220px), 1fr))',
           }}
-          className={catalogClassNames(
-            'grid gap-3 [--library-columns:2] min-[1000px]:[--library-columns:3] min-[1500px]:[--library-columns:5]',
-          )}
+          className="grid gap-4"
         >
           {filtered.slice(0, visibleCount).map((id) => (
             <GalleryCard

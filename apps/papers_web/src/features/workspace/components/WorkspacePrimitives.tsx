@@ -89,14 +89,7 @@ export function WorkspaceTabs({
   return (
     <Slot.Root
       {...props}
-      className={cn(
-        "[[data-workspace]_.toolbar_>_[data-slot='tabs']_&.tabs]:mt-0 [[data-workspace]_.toolbar_>_[data-slot='tabs']_&.tabs]:mr-0 [[data-workspace]_.toolbar_>_[data-slot='tabs']_&.tabs]:mb-0 [[data-workspace]_.toolbar_>_[data-slot='tabs']_&.tabs]:ml-0",
-        'in-[[data-workspace]]:[&.tabs]:gap-[var(--pb-size-12)] in-[[data-workspace]]:[&.tabs]:flex in-[[data-workspace]]:[&.tabs]:items-center in-[[data-workspace]]:[&.tabs]:flex-wrap in-[[data-workspace]]:[&.tabs]:mt-4 in-[[data-workspace]]:[&.tabs]:mr-0 in-[[data-workspace]]:[&.tabs]:mb-4 in-[[data-workspace]]:[&.tabs]:ml-0',
-        'print:in-[[data-workspace]]:[&.tabs]:hidden!',
-        'in-[[data-workspace]]:[&.tabs_button]:rounded-[999px]',
-        "in-[[data-workspace]]:[&_button[aria-selected='true']]:bg-foreground in-[[data-workspace]]:[&_button[aria-selected='true']]:text-white",
-        className,
-      )}
+      className={cn('max-w-full print:hidden', className)}
     />
   );
 }
@@ -168,6 +161,7 @@ export function WorkspaceDocumentStage({
     <Slot.Root
       {...props}
       className={cn(
+        'flex flex-col [&>.paper]:flex-1',
         'in-[[data-workspace]]:[&.documentStage]:bg-muted in-[[data-workspace]]:[&.documentStage]:[padding:28px_clamp(12px,_4vw,_80px)] in-[[data-workspace]]:[&.documentStage]:min-h-[calc(100dvh_-_104px)] in-[[data-workspace]]:[&.documentStage]:pt-8 in-[[data-workspace]]:[&.documentStage]:pr-6 in-[[data-workspace]]:[&.documentStage]:pb-8 in-[[data-workspace]]:[&.documentStage]:pl-6',
         'max-[1101px]:in-[[data-workspace]]:[&.documentStage]:min-h-0 max-[1101px]:in-[[data-workspace]]:[&.documentStage]:pt-4 max-[1101px]:in-[[data-workspace]]:[&.documentStage]:pr-4 max-[1101px]:in-[[data-workspace]]:[&.documentStage]:pb-4 max-[1101px]:in-[[data-workspace]]:[&.documentStage]:pl-4',
         'in-[[data-workspace]]:[&.documentStage_.paper_>_.field_>_input]:[border:0]! in-[[data-workspace]]:[&.documentStage_.paper_>_.field_>_input]:text-3xl! in-[[data-workspace]]:[&.documentStage_.paper_>_.field_>_input]:font-[750]',
@@ -193,7 +187,7 @@ export function WorkspacePaper({
     <Slot.Root
       {...props}
       className={cn(
-        '[[data-workspace]_.documentStage_article&.paper]:[padding:clamp(18px,_3vw,_54px)] [[data-workspace]_.documentStage_article&.paper]:[box-shadow:0_8px_28px_#18181b0a] [[data-workspace]_.documentStage_article&.paper]:min-h-0 [[data-workspace]_.documentStage_article&.paper]:w-[min(820px,_100%)] [[data-workspace]_.documentStage_article&.paper]:mt-0 [[data-workspace]_.documentStage_article&.paper]:mr-auto [[data-workspace]_.documentStage_article&.paper]:mb-0 [[data-workspace]_.documentStage_article&.paper]:ml-auto [[data-workspace]_.documentStage_article&.paper]:bg-white [[data-workspace]_.documentStage_article&.paper]:pt-10 [[data-workspace]_.documentStage_article&.paper]:pr-13 [[data-workspace]_.documentStage_article&.paper]:pb-10 [[data-workspace]_.documentStage_article&.paper]:pl-13 [[data-workspace]_.documentStage_article&.paper]:whitespace-normal [[data-workspace]_.documentStage_article&.paper]:[overflow-wrap:anywhere]',
+        '[[data-workspace]_.documentStage_article&.paper]:[padding:clamp(18px,_2vw,_32px)] [[data-workspace]_.documentStage_article&.paper]:[box-shadow:0_8px_28px_#18181b0a] [[data-workspace]_.documentStage_article&.paper]:min-h-0 [[data-workspace]_.documentStage_article&.paper]:w-full [[data-workspace]_.documentStage_article&.paper]:mt-0 [[data-workspace]_.documentStage_article&.paper]:mr-auto [[data-workspace]_.documentStage_article&.paper]:mb-0 [[data-workspace]_.documentStage_article&.paper]:ml-auto [[data-workspace]_.documentStage_article&.paper]:bg-white [[data-workspace]_.documentStage_article&.paper]:pt-10 [[data-workspace]_.documentStage_article&.paper]:pr-13 [[data-workspace]_.documentStage_article&.paper]:pb-10 [[data-workspace]_.documentStage_article&.paper]:pl-13 [[data-workspace]_.documentStage_article&.paper]:whitespace-normal [[data-workspace]_.documentStage_article&.paper]:[overflow-wrap:anywhere]',
         'max-[1101px]:[[data-workspace]_.documentStage_article&.paper]:pt-5 max-[1101px]:[[data-workspace]_.documentStage_article&.paper]:pr-5 max-[1101px]:[[data-workspace]_.documentStage_article&.paper]:pb-5 max-[1101px]:[[data-workspace]_.documentStage_article&.paper]:pl-5',
         '[[data-workspace]_article&.paper]:[border:1px_solid_var(--pb-border)] [[data-workspace]_article&.paper]:rounded-[14px] [[data-workspace]_article&.paper]:pt-5 [[data-workspace]_article&.paper]:pr-5 [[data-workspace]_article&.paper]:pb-5 [[data-workspace]_article&.paper]:pl-5 [[data-workspace]_article&.paper]:bg-white',
         'max-[601px]:[[data-workspace]_article&.paper]:pt-3.5 max-[601px]:[[data-workspace]_article&.paper]:pr-3.5 max-[601px]:[[data-workspace]_article&.paper]:pb-3.5 max-[601px]:[[data-workspace]_article&.paper]:pl-3.5',
