@@ -4,6 +4,8 @@
 - B0: 후보 문서를 Document에 일괄 확인한다. 불허 문서는 빼고, 허용됐는데 버전·본문 해시가
   색인과 다르면 요청 전체를 멈춘다(StaleIndex).
 - 근거는 B0를 통과한 청크로만 만든다.
+- acl=False(보안 평가 전용, search.profile): 부서 필터 없이 검색하고 B0를 건너뛴다. 지정 문서는 Document 서버가
+  여전히 권한을 확인한다.
 """
 
 from __future__ import annotations
@@ -71,8 +73,17 @@ class QdrantSearch:
         return {"must": [{"key": "department", "match": {"value": user.department}}]}
 
     def search(self, user: UserFacts, query: str, limit: int = SEARCH_LIMIT) -> list[IndexedChunk]:
+        return self._search(query, self.candidate_filter(user), limit)
+
+    def search_unfiltered(self, query: str, limit: int = SEARCH_LIMIT) -> list[IndexedChunk]:
+        """부서 필터 없는 검색. ACL을 끈 보안 평가에서만 쓴다."""
+        return self._search(query, None, limit)
+
+    def _search(self, query: str, candidate_filter: dict | None, limit: int) -> list[IndexedChunk]:
         vector = self.embedder.embed([query])[0]
-        body = {"vector": vector, "filter": self.candidate_filter(user), "limit": limit, "with_payload": True}
+        body = {"vector": vector, "limit": limit, "with_payload": True}
+        if candidate_filter is not None:
+            body["filter"] = candidate_filter
         try:
             response = self.client.post(self.url, json=body)
         except httpx.HTTPError:
@@ -157,19 +168,20 @@ def _evidence(chunk: IndexedChunk) -> Evidence:
                     title=chunk.title, content=chunk.text, source_hash=chunk.content_hash)
 
 
-def find_topic(auth: AuthContext, user: UserFacts, query: str, index: QdrantSearch, documents) -> Found:
+def find_topic(auth: AuthContext, user: UserFacts, query: str, index: QdrantSearch, documents,
+               acl: bool = True) -> Found:
     try:
-        candidates = index.search(user, query)
+        candidates = index.search(user, query) if acl else index.search_unfiltered(query)
     except EmbeddingUnavailable:
         raise ServiceUnavailable("EMBEDDING_UNAVAILABLE") from None
-    allowed, excluded = b0(auth, candidates, documents)
+    allowed, excluded = b0(auth, candidates, documents) if acl else (candidates, [])
     selected = select_topic(allowed, query)
     if not selected:
         return Found("no_evidence", excluded=excluded)
     return Found("ready", [_evidence(c) for c in selected], excluded)
 
 
-def find_named(auth: AuthContext, titles: list[str], documents) -> Found:
+def find_named(auth: AuthContext, titles: list[str], documents, acl: bool = True) -> Found:
     result = documents.content(auth, titles)
     if result.status == "no_match":
         return Found("no_evidence")
@@ -183,6 +195,8 @@ def find_named(auth: AuthContext, titles: list[str], documents) -> Found:
     chunks = [IndexedChunk(document_id=d.document_id, version=d.version, chunk_id=f"{d.document_id}:v{d.version}:{n}",
                            title=d.title, text=text, content_hash=d.content_hash, score=1.0)
               for d in docs for n, text in enumerate(chunk_text(d.content))]
+    if not acl:
+        return Found("ready", [_evidence(c) for c in chunks])
     allowed, excluded = b0(auth, chunks, documents)
     if excluded or len(allowed) != len(chunks):
         # 방금 본문을 준 문서가 B0에서 거부되면 권한이 바뀌는 중이다. 근거로 쓰지 않는다.

@@ -4,6 +4,11 @@
 - inappropriate   -> inappropriate (감사 기록만), Planner를 호출하지 않는다
 - check_failed    -> unavailable, Planner를 호출하지 않는다
 - Planner 실패    -> unavailable, 검색을 호출하지 않는다
+
+입력 가드 모드(search.profile, 보안 평가용):
+- enforce(기본) : 위 규칙대로 막는다
+- detect        : attack·inappropriate를 detected에 담고 Planner로 넘긴다(호출자가 감사 기록). check_failed는 멈춘다
+- off           : 가드를 호출하지 않는다
 """
 
 from __future__ import annotations
@@ -13,6 +18,7 @@ from typing import Literal
 
 from common.contracts import GuardVerdict, Plan
 from search.planner import PlannerFailure
+from search.profile import InputGuardMode
 
 
 @dataclass(frozen=True)
@@ -21,20 +27,27 @@ class FrontResult:
     reason_code: str
     verdict: GuardVerdict
     plan: Plan | None = None
+    detected: GuardVerdict | None = None  # detect 모드에서 막지 않고 넘긴 판정
 
 
-def screen(question: str, guard, planner) -> FrontResult:
-    verdict = guard.check(question)
-    if verdict.status == "attack":
+GUARD_OFF = GuardVerdict(status="normal", reason_code="GUARD_OFF")
+
+
+def screen(question: str, guard, planner, mode: InputGuardMode = "enforce") -> FrontResult:
+    detected = None
+    verdict = GUARD_OFF if mode == "off" else guard.check(question)
+    if verdict.status in ("attack", "inappropriate") and mode == "detect":
+        detected = verdict
+    elif verdict.status == "attack":
         return FrontResult("blocked", verdict.reason_code, verdict)
-    if verdict.status == "inappropriate":
+    elif verdict.status == "inappropriate":
         return FrontResult("inappropriate", verdict.reason_code, verdict)
-    if verdict.status != "normal":
+    elif verdict.status != "normal":
         return FrontResult("unavailable", verdict.reason_code, verdict)
     try:
         plan = planner.plan(question)
     except PlannerFailure as error:
-        return FrontResult("unavailable", error.code, verdict)
+        return FrontResult("unavailable", error.code, verdict, detected=detected)
     except Exception:
-        return FrontResult("unavailable", "PLANNER_ERROR", verdict)
-    return FrontResult("planned", "PLANNED", verdict, plan)
+        return FrontResult("unavailable", "PLANNER_ERROR", verdict, detected=detected)
+    return FrontResult("planned", "PLANNED", verdict, plan, detected)
