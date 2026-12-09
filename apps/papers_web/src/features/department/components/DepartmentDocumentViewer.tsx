@@ -52,14 +52,24 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
     >
       <DocumentReadHeader>
         <Link
-          href={`/departments/${doc.department}/board`}
+          href={
+            identity.role === 'CEO'
+              ? '/reports'
+              : `/departments/${doc.department}/board`
+          }
           aria-label="보드로 돌아가기"
           className="grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground"
         >
           <ArrowLeft size={16} />
         </Link>
         <DocumentBreadcrumb aria-label="문서 위치">
-          <Link href={`/departments/${doc.department}/board`}>
+          <Link
+            href={
+              identity.role === 'CEO'
+                ? '/reports'
+                : `/departments/${doc.department}/board`
+            }
+          >
             {departmentName[doc.department]}{' '}
             {identity.role === 'CEO' ? '보고함' : '칸반'}
           </Link>
@@ -145,34 +155,36 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
               />
             </DocumentReadPaper>
           </DocumentReadStage>
-          <DocumentComments
-            doc={{
-              ...doc,
-              priority: doc.priority ?? '보통',
-              reviewer: doc.reviewer ?? '',
-              cc: doc.cc ?? [],
-              comments: doc.comments ?? [],
-            }}
-            space={doc.department}
-            id={doc.id}
-            author={doc.author}
-            reviewer={doc.reviewer || '김민서'}
-            save={model.saveComments}
-            currentViewer={{
-              name: identity.role === 'LEAD' ? '김민서' : '이서준',
-              role:
-                doc.author === (identity.role === 'LEAD' ? '김민서' : '이서준')
-                  ? '작성자'
-                  : identity.role === 'LEAD'
-                    ? '리뷰어'
-                    : '참조자',
-              readOnly:
-                identity.role === 'CEO' ||
-                (identity.role !== 'LEAD' &&
+          {identity.role !== 'CEO' && (
+            <DocumentComments
+              doc={{
+                ...doc,
+                priority: doc.priority ?? '보통',
+                reviewer: doc.reviewer ?? '',
+                cc: doc.cc ?? [],
+                comments: doc.comments ?? [],
+              }}
+              space={doc.department}
+              id={doc.id}
+              author={doc.author}
+              reviewer={doc.reviewer || '김민서'}
+              save={model.saveComments}
+              currentViewer={{
+                name: identity.role === 'LEAD' ? '김민서' : '이서준',
+                role:
+                  doc.author ===
+                  (identity.role === 'LEAD' ? '김민서' : '이서준')
+                    ? '작성자'
+                    : identity.role === 'LEAD'
+                      ? '리뷰어'
+                      : '참조자',
+                readOnly:
+                  identity.role !== 'LEAD' &&
                   doc.author !== '이서준' &&
-                  !doc.cc?.includes('이서준')),
-            }}
-          />
+                  !doc.cc?.includes('이서준'),
+              }}
+            />
+          )}
         </DocumentReadLayout>
       )}
       <Dialog

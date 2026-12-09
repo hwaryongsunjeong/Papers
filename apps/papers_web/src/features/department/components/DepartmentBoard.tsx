@@ -1,5 +1,6 @@
 'use client';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { ExecutiveReports } from '@/features/home/components/ExecutiveReports';
 import { PageTitle } from '@/components/common/PageTitle';
 
 import { Plus, Search } from 'lucide-react';
@@ -9,11 +10,11 @@ import { useDepartmentBoard } from '../hooks/useDepartmentBoard';
 import { type DepartmentKey } from '../utils/identity';
 import { kindLabels } from '../schemas/board';
 import { DepartmentDocumentCard } from './DepartmentDocumentCard';
-import { DepartmentReportGrid } from './DepartmentReportGrid';
 import { CreateDepartmentDocument } from './CreateDepartmentDocument';
 export function DepartmentBoard({ department }: { department: DepartmentKey }) {
   const board = useDepartmentBoard(department);
   if (!board.ready) return <PageSkeleton variant="board" />;
+  if (board.identity.role === 'CEO') return <ExecutiveReports />;
   if (!board.allowed) return <p role="status">홈으로 이동하고 있어요.</p>;
   return (
     <section
@@ -27,12 +28,10 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
             id="department-board-title"
             className="my-0 text-3xl font-bold tracking-tight"
           >
-            {board.identity.role === 'CEO' ? '보고받은 문서' : '칸반 보드'}
+            칸반 보드
           </PageTitle>
           <p className="mt-2 text-sm text-muted-foreground">
-            {board.identity.role === 'CEO'
-              ? '부서에서 확정한 문서를 한 장씩 살펴보세요.'
-              : '함께 쓰고, 검토하고, 확정한 문서를 한곳에서 확인하세요.'}
+            함께 쓰고, 검토하고, 확정한 문서를 한곳에서 확인하세요.
           </p>
         </div>
       </header>
@@ -69,23 +68,16 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
             ...board.authors.map((value) => ({ value, label: value })),
           ]}
         />
-        {board.identity.role !== 'CEO' && (
+        {
           <Button
             className="ml-auto shrink-0"
             onClick={() => board.setCreating(true)}
           >
             <Plus size={16} />새 문서
           </Button>
-        )}
+        }
       </div>
-      {board.identity.role === 'CEO' ? (
-        <DepartmentReportGrid
-          documents={board.reports}
-          filtered={
-            !!board.query || board.kind !== 'all' || board.author !== 'all'
-          }
-        />
-      ) : (
+      {
         <>
           <div
             className="min-h-[400px] flex-1 overflow-x-auto pb-2"
@@ -122,7 +114,7 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
             진행하세요.
           </p>
         </>
-      )}
+      }
       {board.creating && (
         <CreateDepartmentDocument
           open

@@ -61,13 +61,12 @@ export function navItems(identity: PreviewIdentity): NavItem[] {
     { id: 'home', label: '홈', href: '/', icon: 'home' },
   ];
   if (identity.role === 'CEO') {
-    for (const key of departmentKeys)
-      items.push({
-        id: `documents-${key}`,
-        label: `${departmentName[key]} 문서`,
-        href: `/departments/${key}/board`,
-        icon: 'documents',
-      });
+    items.push({
+      id: 'reports',
+      label: '보고받은 문서',
+      href: '/reports',
+      icon: 'documents',
+    });
     items.push({
       id: 'admin-users',
       label: '직원 관리',
