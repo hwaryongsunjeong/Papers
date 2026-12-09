@@ -30,12 +30,13 @@ const identities = [
   { id: 'lab', role: 'STAFF', department: 'lab', feature: 'model-comparison' },
   { id: 'ceo', role: 'CEO', department: null, feature: 'reading-reports' },
 ];
+const noteFilter = process.env.PAPERS_VISUAL_NOTES?.split(',');
 const slugs = [
   'weekly-report',
   'review-ready',
   'model-comparison',
   'reading-reports',
-];
+].filter((slug) => !noteFilter || noteFilter.includes(slug));
 const widths = process.env.PAPERS_VISUAL_WIDTHS?.split(',').map(Number);
 const roles = process.env.PAPERS_VISUAL_IDENTITIES?.split(',');
 const jobs = identities
@@ -196,6 +197,21 @@ async function worker() {
           `${key}-${slug}-sidebar`,
           page.locator('#note-example'),
         );
+        const exampleTable = page.getByRole('region', {
+          name: '업무 노트 작성 예시 표',
+        });
+        if (
+          await exampleTable.evaluate((el) => el.scrollWidth > el.clientWidth)
+        ) {
+          await exampleTable.focus();
+          await exampleTable.press('ArrowRight');
+          await page.waitForTimeout(200);
+          assert.ok(
+            await exampleTable.evaluate((el) => el.scrollLeft > 0),
+            'table supports keyboard horizontal scrolling',
+          );
+          await record(page, `${key}-${slug}-table-scroll`);
+        }
         await toggle.click();
         for (const action of actions) {
           await page

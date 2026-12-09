@@ -65,6 +65,8 @@ export function workNoteActions(
     ];
   if (slug === 'reading-reports')
     return reportAction ? [reportAction, board] : [board];
+  if (slug === 'model-comparison')
+    return [template('analysis', '학습 데이터 분석 요청서 열기'), board];
   const weekly = template('weekly', '주간 업무 보고 양식 열기');
   return slug === 'review-ready' ? [board, weekly] : [weekly, board];
 }

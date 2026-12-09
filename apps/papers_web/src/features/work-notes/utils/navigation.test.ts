@@ -106,4 +106,9 @@ describe('업무 노트의 역할별 연결', () => {
     expect(recommendedNotes(staff)[0].slug).toBe('weekly-report');
     expect(recommendedNotes(lab)[0].slug).toBe('model-comparison');
   });
+  it('서비스팀은 AI 도구 대신 학습 분석 요청 양식으로 이어진다', () => {
+    expect(workNoteActions('model-comparison', staff, reports)[0].href).toBe(
+      '/departments/service/documents/templates?template=education-analysis',
+    );
+  });
 });
