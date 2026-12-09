@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { XIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 
+import { useContentBounds } from './useContentBounds';
 import { Button } from './button';
 
 function Dialog({
@@ -53,17 +54,22 @@ function DialogContent({
   showCloseButton = true,
   showOverlay = true,
   motion,
+  fitToMain = false,
+  style,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
   showOverlay?: boolean;
   motion?: 'quick-pop';
+  fitToMain?: boolean;
 }) {
+  const bounds = useContentBounds(fitToMain);
   return (
     <DialogPortal data-slot="dialog-portal">
       {showOverlay && <DialogOverlay />}
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        style={{ ...bounds, ...style }}
         className={cn(
           'fixed top-[50%] left-[50%] z-50 grid max-h-[90dvh] w-full overflow-y-auto max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-5 rounded-xl border-0 bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-safe:data-[state=open]:zoom-in-94! motion-safe:data-[state=open]:duration-350! motion-safe:data-[state=open]:ease-spring! sm:max-w-lg',
           '[&[data-slot=dialog-content]]:border-0 [&_[data-slot=dialog-title]]:m-0 [&_[data-slot=dialog-title]]:text-xl [&_[data-slot=dialog-title]]:leading-snug [&_[data-slot=dialog-description]]:mt-2 [&_[data-slot=dialog-description]]:mb-0 [&_[data-slot=dialog-description]]:text-xs [&_[data-slot=dialog-description]]:leading-relaxed',

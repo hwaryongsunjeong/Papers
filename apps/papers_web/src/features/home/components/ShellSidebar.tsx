@@ -37,6 +37,7 @@ const navIcons: Record<NavIcon, LucideIcon> = {
   users: Users,
 };
 import type { AppFrameState } from '../hooks/useAppFrame';
+import { SidebarNavGroup } from './SidebarNavGroup';
 import { ShellProfileMenu } from './ShellProfileMenu';
 export function ShellSidebar(model: AppFrameState) {
   const {
@@ -125,6 +126,16 @@ export function ShellSidebar(model: AppFrameState) {
         {items.map((item) => {
           const Icon = navIcons[item.icon];
           const active = isActive(item.href);
+          if (item.children)
+            return (
+              <SidebarNavGroup
+                key={item.id}
+                item={item}
+                Icon={Icon}
+                compact={compact}
+                isActive={isActive}
+              />
+            );
           return (
             <div key={item.id}>
               <ShellTooltip label={item.label} disabled={!compact} side="right">
@@ -140,23 +151,6 @@ export function ShellSidebar(model: AppFrameState) {
                   <span className={homeClassNames('wide')}>{item.label}</span>
                 </Link>
               </ShellTooltip>
-              {!compact && item.children && (
-                <div
-                  className="ml-9 grid gap-1 border-l border-white/15 pl-3 pb-2"
-                  aria-label="문서 메뉴"
-                >
-                  {item.children.map((child) => (
-                    <Link
-                      key={child.href}
-                      href={child.href}
-                      aria-current={isActive(child.href) ? 'page' : undefined}
-                      className="rounded-lg px-3 py-2 text-sm text-white/70 hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
-                    >
-                      {child.label}
-                    </Link>
-                  ))}
-                </div>
-              )}
             </div>
           );
         })}

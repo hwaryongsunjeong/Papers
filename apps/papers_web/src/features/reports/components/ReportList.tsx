@@ -45,10 +45,7 @@ export function ReportList(model: ReportState) {
           }}
           className={reportsClassNames('reportFilterRoot')}
         >
-          <TabsList
-            className={reportsClassNames('reportFilterTabs')}
-            aria-label="보고서 유형"
-          >
+          <TabsList className="max-w-full" aria-label="보고서 유형">
             {['전체', '안 읽음', '유저 반응', '확정 문서'].map((name, i) => (
               <TabsTrigger
                 key={name}

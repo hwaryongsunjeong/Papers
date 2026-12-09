@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import {
   Plus,
   ChevronLeft,
@@ -13,6 +13,7 @@ import { PageTitle } from '@/components/common/PageTitle';
 import {
   Button,
   Input,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -165,11 +166,12 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
                 {groups.map((c) => (
                   <div key={c.id} className="flex items-center gap-2">
                     <label className="flex min-w-0 flex-1 items-center gap-2 py-1 text-xs">
-                      <input
-                        type="checkbox"
+                      <Checkbox
+                        aria-label={c.name}
                         checked={!hidden.includes(c.id)}
-                        style={{ accentColor: c.color }}
-                        onChange={() =>
+                        className="data-[state=checked]:border-(--calendar-color) data-[state=checked]:bg-(--calendar-color)"
+                        style={{ '--calendar-color': c.color } as CSSProperties}
+                        onCheckedChange={() =>
                           setHidden((h) =>
                             h.includes(c.id)
                               ? h.filter((id) => id !== c.id)
@@ -203,11 +205,14 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
                     key={kind}
                     className="flex items-center gap-2 py-1 text-xs"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      aria-label={tone.name}
                       checked={model.filters.includes(kind)}
-                      style={{ accentColor: tone.color }}
-                      onChange={() =>
+                      className="data-[state=checked]:border-(--calendar-color) data-[state=checked]:bg-(--calendar-color)"
+                      style={
+                        { '--calendar-color': tone.color } as CSSProperties
+                      }
+                      onCheckedChange={() =>
                         model.setFilters((f) =>
                           f.includes(kind)
                             ? f.filter((k) => k !== kind)
@@ -313,7 +318,7 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
                 })}
               </h2>
               <Tabs value={view} onValueChange={setView}>
-                <TabsList className="h-9">
+                <TabsList>
                   {[
                     ['month', '월'],
                     ['week', '주'],

@@ -46,25 +46,12 @@ export function EditorSidebar(
         className="flex h-full min-h-0 flex-col gap-0"
       >
         <div className="shrink-0 border-b border-border px-5 py-4">
-          <TabsList
-            style={{ height: 48, padding: 4 }}
-            className="grid w-full grid-cols-3 gap-1 rounded-xl bg-muted"
-          >
+          <TabsList className="grid w-full grid-cols-3 gap-1 bg-muted">
             {[props.overviewLabel ?? '문서 정보', '템플릿', '블록'].map(
               (value) => (
                 <TabsTrigger
                   key={value}
                   value={value}
-                  style={{
-                    height: 40,
-                    minHeight: 0,
-                    padding: '0 8px',
-                    background: tab === value ? '#ffffff' : 'transparent',
-                    color:
-                      tab === value
-                        ? 'var(--primary)'
-                        : 'var(--muted-foreground)',
-                  }}
                   className="rounded-lg border-0 text-xs text-muted-foreground shadow-none after:hidden data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm"
                 >
                   {value}

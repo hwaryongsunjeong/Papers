@@ -4,7 +4,7 @@ import { PageTitle } from '@/components/common/PageTitle';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ShieldCheck, Bell, Check, ArrowUpRight } from 'lucide-react';
-import { Button, Input } from '@/components/ui';
+import { Button, Input, Tabs, TabsList, TabsTrigger } from '@/components/ui';
 import { ProfileEditForm } from './ProfileEditForm';
 import { ProfileIdentitySummary } from './ProfileIdentitySummary';
 import { useStored } from '@/features/workspace/hooks/useStored';
@@ -63,31 +63,26 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
             />
           ) : (
             <>
-              <div
-                className="flex gap-2"
-                role="tablist"
-                aria-label="계정 설정 탭"
+              <Tabs
+                value={section}
+                onValueChange={(value) => {
+                  setSection(value as typeof section);
+                  setNotice('');
+                }}
               >
-                {(['security', 'notifications'] as const).map((t) => (
-                  <Button
-                    key={t}
-                    role="tab"
-                    aria-selected={section === t}
-                    variant={section === t ? 'default' : 'outline'}
-                    onClick={() => {
-                      setSection(t);
-                      setNotice('');
-                    }}
-                  >
-                    {t === 'security' ? (
-                      <ShieldCheck size={16} />
-                    ) : (
-                      <Bell size={16} />
-                    )}{' '}
-                    {t === 'security' ? '보안' : '알림'}
-                  </Button>
-                ))}
-              </div>
+                <TabsList aria-label="계정 설정 탭">
+                  {(['security', 'notifications'] as const).map((t) => (
+                    <TabsTrigger key={t} value={t} aria-controls={undefined}>
+                      {t === 'security' ? (
+                        <ShieldCheck size={16} />
+                      ) : (
+                        <Bell size={16} />
+                      )}
+                      {t === 'security' ? '보안' : '알림'}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
               {section === 'security' ? (
                 <form
                   className="rounded-xl bg-muted p-6 md:p-8"

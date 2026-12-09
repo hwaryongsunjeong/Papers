@@ -7,6 +7,7 @@ export function WorkspaceDialog({
   onOpenChange,
   title,
   wide = false,
+  fitToMain = false,
   className,
   children,
   onEscapeKeyDown,
@@ -15,6 +16,7 @@ export function WorkspaceDialog({
   onOpenChange: (open: boolean) => void;
   title: string;
   wide?: boolean;
+  fitToMain?: boolean;
   className?: string;
   children: ReactNode;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
@@ -23,6 +25,7 @@ export function WorkspaceDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        fitToMain={fitToMain}
         aria-describedby={undefined}
         onPointerDownOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={onEscapeKeyDown}
@@ -68,7 +71,11 @@ export function WorkspaceDialog({
         }
       >
         <DialogTitle>{title}</DialogTitle>
-        <Surface>{children}</Surface>
+        <Surface
+          className={fitToMain ? 'min-h-0 flex-1 overflow-auto' : undefined}
+        >
+          {children}
+        </Surface>
       </DialogContent>
     </Dialog>
   );

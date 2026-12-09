@@ -4,7 +4,7 @@ import { gsap } from 'gsap';
 import { Dialog, DialogContent } from '@/components/ui';
 import { assistantClassNames } from './assistantStyles';
 
-/** Keep Radix mounted during the exit so focus returns only after the slide. */
+/** Keep Radix mounted during the exit so focus returns only after the scale/fade. */
 export function OmokChatFrame({
   open,
   onClose,
@@ -24,11 +24,13 @@ export function OmokChatFrame({
   const setPanel = useCallback((element: HTMLDivElement | null) => {
     panel.current = element;
     if (element) {
-      // Set before paint; autofocus must not scroll a panel that is still offscreen.
-      element.style.willChange = 'transform';
+      // Keep the panel anchored while it scales in; focus must not scroll the page.
+      element.style.willChange = 'transform, opacity';
+      element.style.transformOrigin = 'bottom right';
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
         gsap.set(element, {
-          y: window.innerHeight - element.getBoundingClientRect().top + 24,
+          scale: 0.96,
+          opacity: 0,
           force3D: true,
         });
     }
@@ -50,9 +52,10 @@ export function OmokChatFrame({
     closing.current = true;
     tween.current?.kill();
     tween.current = gsap.to(element, {
-      y: window.innerHeight - element.getBoundingClientRect().top + 24,
+      scale: 0.96,
+      opacity: 0,
       force3D: true,
-      duration: 0.28,
+      duration: 0.16,
       ease: 'power2.in',
       onComplete: () => {
         closing.current = false;
@@ -90,14 +93,16 @@ export function OmokChatFrame({
           tween.current = gsap.fromTo(
             element,
             {
-              y: Number(gsap.getProperty(element, 'y')),
+              scale: Number(gsap.getProperty(element, 'scaleX')),
+              opacity: Number(gsap.getProperty(element, 'opacity')),
             },
             {
-              y: 0,
+              scale: 1,
+              opacity: 1,
               duration: window.matchMedia('(prefers-reduced-motion: reduce)')
                 .matches
                 ? 0
-                : 0.4,
+                : 0.2,
               ease: 'power3.out',
               force3D: true,
               onComplete: () => {

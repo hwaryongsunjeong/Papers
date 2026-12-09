@@ -18,7 +18,7 @@ export function HomeTeamDesk({
     <section className="flex min-w-0 flex-col gap-3">
       <h2 className="m-0 text-base font-semibold">팀 업무 데스크</h2>
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="h-8 gap-0.5 bg-muted/70 p-0.5">
+        <TabsList className="h-auto gap-0.5 bg-muted/70 p-1">
           {['최근 문서', '확정 문서', '최근 활동'].map((t) => (
             <TabsTrigger key={t} value={t} className="px-2 text-xs">
               {t}

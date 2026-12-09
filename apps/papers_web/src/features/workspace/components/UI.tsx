@@ -107,19 +107,13 @@ export function Tabs({
   return (
     <TabRoot value={value} onValueChange={onChange}>
       <WorkspaceTabs>
-        <TabsList
-          className={catalogClassNames(
-            managementClassNames('tabs h-auto flex-wrap justify-start'),
-          )}
-        >
+        <TabsList className="my-3 h-auto max-w-full flex-wrap justify-start">
           {items.map((t) => (
             <TabsTrigger
               {...(!children ? { 'aria-controls': undefined } : {})}
               key={t}
               value={t}
-              className={
-                'rounded-full px-3 text-xs data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold'
-              }
+              className={'px-3 text-xs'}
             >
               {label?.(t) ?? t}
             </TabsTrigger>
