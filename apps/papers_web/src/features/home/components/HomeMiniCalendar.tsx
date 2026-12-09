@@ -19,7 +19,7 @@ export function HomeMiniCalendar() {
     .sort((a, b) => a.time.localeCompare(b.time));
   return (
     <section
-      className="flex h-full min-w-0 flex-col rounded-xl bg-[#f7f6f3] p-4"
+      className="flex min-w-0 flex-col rounded-xl bg-[#eef2f6] p-5"
       aria-label="개인 캘린더"
     >
       <header className="mb-3 flex items-center justify-between">
@@ -85,8 +85,9 @@ export function HomeMiniCalendar() {
                 'relative mx-auto grid size-6 place-items-center rounded-full border-0 bg-transparent text-[11px] transition-colors hover:bg-white',
                 day.getMonth() !== month.getMonth() &&
                   'text-muted-foreground/40',
-                key === today && 'font-bold text-primary',
-                key === selected && 'bg-primary text-white hover:bg-primary',
+                key === today && 'font-bold text-[#3e607a]',
+                key === selected &&
+                  'bg-[#46677d] text-white hover:bg-[#3c5b70]',
               )}
             >
               {day.getDate()}
@@ -101,7 +102,7 @@ export function HomeMiniCalendar() {
         href={`/calendar?date=${selected}`}
         className="mt-3 flex min-h-11 items-center gap-2 rounded-lg bg-white px-3 py-2 text-foreground"
       >
-        <span className="h-7 w-0.5 shrink-0 rounded-full bg-primary/50" />
+        <span className="h-7 w-0.5 shrink-0 rounded-full bg-[#84a3b9]" />
         <div className="min-w-0">
           <span className="block text-[10px] text-muted-foreground">
             {selected.slice(5).replace('-', '월 ')}일 {upcoming[0]?.time}

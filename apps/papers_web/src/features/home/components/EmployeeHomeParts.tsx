@@ -17,9 +17,7 @@ export function Tile({
   href?: string;
 }) {
   return (
-    <section
-      className={`min-w-0 rounded-xl border border-border/80 bg-white p-4 ${className}`}
-    >
+    <section className={`min-w-0 rounded-xl bg-muted/40 p-4 ${className}`}>
       <header className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h2 className="m-0 text-[13px] font-semibold">{title}</h2>
@@ -60,7 +58,7 @@ export function HomeDocumentList({
 }) {
   return items.length ? (
     <div className="divide-y divide-border/60">
-      {items.slice(0, 3).map((d) => (
+      {items.slice(0, 4).map((d) => (
         <div key={d.id} className="group flex min-h-12 items-center gap-3 py-2">
           <button
             type="button"
