@@ -8,8 +8,7 @@ import { WorkspaceNewTemplate } from '@/features/workspace/components/WorkspaceG
 import { Button } from '@/components/ui';
 
 import { GalleryCard } from '@/features/catalog/components/GalleryCard';
-import { ArrowRight, Plus, Search } from 'lucide-react';
-import Link from 'next/link';
+import { Plus, Search } from 'lucide-react';
 
 import { Tabs } from '@/features/workspace/components/UI';
 import { findTemplate } from '@/features/catalog/utils/templateCatalog';
@@ -63,18 +62,14 @@ export function LibraryCollection(model: LibraryState) {
   } = model;
   return (
     <div className={catalogClassNames('libraryCollection')}>
-      <div className={catalogClassNames('libraryHead')}>
-        <p>
-          {template
-            ? '양식을 고르면 오른쪽에서 미리 볼 수 있어요'
-            : '블록을 고르면 오른쪽에서 미리 볼 수 있어요'}
-        </p>
-        <div>
-          <label className={catalogClassNames('librarySearch')}>
+      <LibraryAssistantBanner space={base} />
+      <div className="my-4 flex items-center justify-between gap-3">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3">
+          <label className="flex h-10 w-full items-center gap-2 rounded-lg bg-muted/60 px-3 sm:w-[min(65%,420px)]">
             <Search size={16} aria-hidden />
             <input
               ref={searchInput}
-              className={'border-0 bg-transparent'}
+              className="h-full min-w-0 w-full border-0 bg-transparent text-sm outline-none"
               aria-label="검색"
               placeholder={template ? '템플릿 이름 검색' : '블록 이름 검색'}
               value={search}
@@ -85,7 +80,11 @@ export function LibraryCollection(model: LibraryState) {
             />
           </label>
           {(template || product) && (
-            <Button variant="outline" onClick={newTemplate}>
+            <Button
+              className="ml-auto h-9 text-xs"
+              variant="outline"
+              onClick={newTemplate}
+            >
               <Plus size={16} />
               {template ? '새 템플릿' : '새 블록'}
             </Button>
@@ -112,9 +111,10 @@ export function LibraryCollection(model: LibraryState) {
           }}
         />
       )}
-      <LibraryAssistantBanner space={base} />
-
-      <div ref={filters} className={catalogClassNames('libraryFilters')}>
+      <div
+        ref={filters}
+        className="mb-4 overflow-x-auto [&_[role=tablist]]:flex-nowrap [&_[role=tablist]]:gap-1 [&_[role=tablist]]:p-0.5 [&_[role=tab]]:min-h-7 [&_[role=tab]]:h-7 [&_[role=tab]]:px-2 [&_[role=tab]]:py-0 [&_[role=tab]]:text-xs [&_[role=tab]]:shrink-0"
+      >
         <Tabs
           items={tabs}
           value={tab}
@@ -188,9 +188,7 @@ export function LibraryCollection(model: LibraryState) {
               <WorkspaceNewTemplate>
                 <Button
                   variant="outline"
-                  className={catalogClassNames(
-                    'newTemplate h-full border-dashed shadow-none',
-                  )}
+                  className="flex h-full min-h-44 w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-muted-foreground/40 bg-transparent text-xs text-muted-foreground shadow-none hover:bg-muted/30"
                   onClick={newTemplate}
                 >
                   <span className={catalogClassNames('newTemplateIcon')}>
@@ -203,29 +201,16 @@ export function LibraryCollection(model: LibraryState) {
           {!filtered.length && (
             <div className={catalogClassNames('libraryEmpty')}>
               <p>{template ? '맞는 템플릿이 없어요' : '맞는 블록이 없어요'}</p>
-              {template ? (
-                <Link
-                  href={
-                    base.startsWith('/departments/')
-                      ? base + '/templates'
-                      : base + '/omok'
-                  }
-                >
-                  오목이에게 필요한 양식을 요청해 보세요{' '}
-                  <ArrowRight size={16} />
-                </Link>
-              ) : (
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setSearch('');
-                    setQ('');
-                    setTab('전체');
-                  }}
-                >
-                  전체 블록 보기
-                </Button>
-              )}
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSearch('');
+                  setQ('');
+                  setTab(template ? 'All' : '전체');
+                }}
+              >
+                전체 {template ? '템플릿' : '블록'} 보기
+              </Button>
             </div>
           )}
         </div>
