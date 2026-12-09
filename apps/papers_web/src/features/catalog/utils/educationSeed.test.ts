@@ -34,6 +34,6 @@ describe('v8 교육 회사 양식', () => {
     ).toContain('미정');
     expect(
       JSON.stringify(educationTemplateContent('education-course-report')),
-    ).toContain('learner-001');
+    ).toContain('demo-001');
   });
 });
