@@ -1,3 +1,4 @@
+import { LabPanel } from './LabPanel';
 import { DataChart } from '@/components/common/DataChart';
 import type { LabReport } from '../utils/report';
 
@@ -40,7 +41,7 @@ export function LabModelDashboard({
       </div>
       {accuracy.length > 0 && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <section className="rounded-xl border border-border/60 bg-white p-5">
+          <LabPanel>
             <DataChart
               title="과목별 정확도"
               data={accuracy.map((m) => ({
@@ -55,8 +56,8 @@ export function LabModelDashboard({
               비교 과목 중 가장 낮습니다. 해당 과목의 오답 유형을 우선
               검토하세요.
             </p>
-          </section>
-          <section className="rounded-xl border border-border/60 bg-white p-5">
+          </LabPanel>
+          <LabPanel>
             <DataChart
               title="과목별 설명 품질"
               data={quality.map((m) => ({
@@ -70,7 +71,7 @@ export function LabModelDashboard({
               정답률과 함께 풀이의 명확성·완결성·어조를 검토합니다. 설명 품질이
               높아도 오답 가능성은 별도로 확인해야 합니다.
             </p>
-          </section>
+          </LabPanel>
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-2">
@@ -106,7 +107,7 @@ export function LabModelDashboard({
             </p>
           )}
         </section>
-        <section className="rounded-xl border border-border/60 bg-white p-5">
+        <LabPanel>
           <DataChart
             title="응답 성능 · p95"
             data={latency.map((m) => ({
@@ -120,10 +121,10 @@ export function LabModelDashboard({
             낮을수록 대기 시간이 짧습니다. 스트리밍 첫 응답과 요청이 몰릴 때의
             완료 시간을 구분해 해석하세요.
           </p>
-        </section>
+        </LabPanel>
       </div>
       {model.details.length > 0 && (
-        <section className="rounded-xl border border-border/60 bg-white p-5">
+        <LabPanel>
           <h3 className="mb-4 text-sm font-semibold">세부 측정값</h3>
           <dl className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
             {model.details.map((m) => (
@@ -139,7 +140,7 @@ export function LabModelDashboard({
               </div>
             ))}
           </dl>
-        </section>
+        </LabPanel>
       )}
     </div>
   );

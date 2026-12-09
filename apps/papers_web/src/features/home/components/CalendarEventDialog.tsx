@@ -10,26 +10,15 @@ import {
   FormSelect,
   Switch,
 } from '@/components/ui';
-import { dateKey, eventKinds, type CalendarEvent } from '../utils/calendarData';
+import { eventKinds, type CalendarEvent } from '../utils/calendarData';
 import {
-  eventEnd,
-  eventStart,
   conflictingEvents,
   nextAvailable,
   dayMs,
 } from '../utils/calendarLayout';
 import type { CalendarState } from '../hooks/useCalendar';
-import { CalendarDateField } from './CalendarDateField';
-export type LocalCalendar = {
-  id: string;
-  name: string;
-  color: string;
-  shared: boolean;
-};
-export const initialCalendars: LocalCalendar[] = [
-  { id: 'personal', name: '내 일정', color: '#7a1f2e', shared: false },
-  { id: 'team', name: '팀 공유 일정', color: '#419d8b', shared: true },
-];
+import { CalendarDateRangeFields } from './CalendarDateRangeFields';
+import { initialCalendars, type LocalCalendar } from '../utils/localCalendars';
 export function CalendarEventDialog(
   model: CalendarState & { calendars?: LocalCalendar[] },
 ) {
@@ -38,14 +27,6 @@ export function CalendarEventDialog(
   const calendars = model.calendars ?? initialCalendars;
   const patch = (v: Partial<CalendarEvent>) =>
     draft && setDraft({ ...draft, ...v });
-  const end = draft ? eventEnd(draft) : new Date();
-  const endDate = draft?.allDay ? new Date(end.getTime() - 1) : end;
-  const changeEnd = (date: string, time: string) => {
-    if (!draft) return;
-    const finish = new Date(`${date}T${draft.allDay ? '00:00' : time}`);
-    if (draft.allDay) finish.setDate(finish.getDate() + 1);
-    patch({ durationMs: finish.getTime() - eventStart(draft).getTime() });
-  };
   const conflicts = draft && !product ? conflictingEvents(draft, events) : [];
   return (
     <Dialog
@@ -98,55 +79,7 @@ export function CalendarEventDialog(
                     />
                   </label>
                 )}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <span className="text-xs font-medium">시작</span>
-                    <CalendarDateField
-                      label="시작 날짜"
-                      value={draft.date}
-                      onChange={(date) => patch({ date })}
-                    />
-                    <Input
-                      aria-label="시작 시간"
-                      type="time"
-                      required
-                      disabled={draft.allDay}
-                      value={draft.time}
-                      onChange={(e) => patch({ time: e.target.value })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <span className="text-xs font-medium">종료</span>
-                    <CalendarDateField
-                      label="종료 날짜"
-                      value={
-                        Number.isFinite(endDate.getTime())
-                          ? dateKey(endDate)
-                          : draft.date
-                      }
-                      onChange={(date) =>
-                        changeEnd(
-                          date,
-                          Number.isFinite(end.getTime())
-                            ? `${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`
-                            : '10:00',
-                        )
-                      }
-                    />
-                    <Input
-                      type="time"
-                      aria-label="종료 시간"
-                      required
-                      disabled={draft.allDay}
-                      value={
-                        Number.isFinite(end.getTime())
-                          ? `${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`
-                          : '10:00'
-                      }
-                      onChange={(e) => changeEnd(dateKey(end), e.target.value)}
-                    />
-                  </div>
-                </div>
+                <CalendarDateRangeFields draft={draft} patch={patch} />
                 {!product && (
                   <label className="flex items-center gap-2 text-xs">
                     <Switch

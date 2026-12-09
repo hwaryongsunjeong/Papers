@@ -9,7 +9,7 @@ const styles: Record<string, string> = {
   inviteAlarmIcon:
     '[&]:grid [&]:place-items-center [&]:[flex:none] [&]:w-10.5 [&]:h-10.5 [&]:rounded-[14px] [&]:[background:#7a1f32] [&]:text-white',
   inviteDialog:
-    "[[data-slot='dialog-content']&]:w-[min(400px,_calc(100vw_-_24px))] [[data-slot='dialog-content']&]:max-w-[none] [[data-slot='dialog-content']&]:max-h-[100dvh] [[data-slot='dialog-content']&]:pt-0 [[data-slot='dialog-content']&]:pr-0 [[data-slot='dialog-content']&]:pb-0 [[data-slot='dialog-content']&]:pl-0 [[data-slot='dialog-content']&]:[border:0] [[data-slot='dialog-content']&]:bg-transparent [[data-slot='dialog-content']&]:shadow-none",
+    "[[data-slot='dialog-content']&]:w-[min(400px,_calc(100vw_-_24px))] [[data-slot='dialog-content']&]:max-w-[none] [[data-slot='dialog-content']&]:max-h-[100dvh] [[data-slot='dialog-content']&]:p-0 [[data-slot='dialog-content']&]:[border:0] [[data-slot='dialog-content']&]:bg-transparent [[data-slot='dialog-content']&]:shadow-none",
   inviteStage: '[&]:relative [&]:h-125 [&]:[perspective:900px]',
   inviteShake: '[&]:absolute [&]:[inset:0]',
   inviteFlight: '[&]:absolute [&]:[inset:0]',

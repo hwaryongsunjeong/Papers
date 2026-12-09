@@ -80,17 +80,16 @@ it('화면 단계 기본값에서는 세션 없이도 화면을 그대로 보여
   expect(html).not.toContain('서비스에 연결할 수 없습니다');
 });
 
-it('로그아웃 상태의 / 는 랜딩을 보여주고 로그인으로 연결한다', () => {
+it('로그아웃 상태의 / 는 로그인 안내로 연결한다', () => {
   const html = render();
-  expect(html).toContain('welcomeHero');
+  expect(html).toContain('로그인하고 팀의 문서를 확인해 주세요.');
+  expect(html).not.toContain('welcomeHero');
   expect(html).toContain('href="/login"');
   expect(html).not.toContain('앱 화면');
 });
 
-it('랜딩의 로고는 홈(/)으로 연결한다', () => {
-  const brands = render().match(/<a\b[^>]*marketingBrand[^>]*>/g) ?? [];
-  expect(brands.length).toBeGreaterThan(0);
-  for (const brand of brands) expect(brand).toContain('href="/"');
+it('로그인 안내에서 홈으로 돌아갈 수 있다', () => {
+  expect(render()).toContain('<a href="/">홈으로</a>');
 });
 
 it('세션을 확인하는 동안에는 랜딩을 먼저 보여주지 않는다', () => {

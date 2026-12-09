@@ -1,10 +1,11 @@
 'use client';
+import { ProfileField, ProfileInput } from './ProfileFields';
 import { PageTitle } from '@/components/common/PageTitle';
 
 import Link from 'next/link';
 import { useState } from 'react';
 import { ShieldCheck, Bell, Check, ArrowUpRight } from 'lucide-react';
-import { Button, Input, Tabs, TabsList, TabsTrigger } from '@/components/ui';
+import { Button, Tabs, TabsList, TabsTrigger } from '@/components/ui';
 import { ProfileEditForm } from './ProfileEditForm';
 import { ProfileIdentitySummary } from './ProfileIdentitySummary';
 import { useStored } from '@/features/workspace/hooks/useStored';
@@ -127,13 +128,9 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
                       ['next', '새 비밀번호'],
                       ['confirm', '새 비밀번호 확인'],
                     ].map(([key, label]) => (
-                      <label
-                        key={key}
-                        className="grid gap-2 text-sm font-medium text-foreground"
-                      >
+                      <ProfileField key={key}>
                         {label}
-                        <Input
-                          className="h-10 border-0 bg-white text-sm text-foreground shadow-none"
+                        <ProfileInput
                           type="password"
                           name={key}
                           required
@@ -143,7 +140,7 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
                               : 'new-password'
                           }
                         />
-                      </label>
+                      </ProfileField>
                     ))}
                     <p className="text-xs text-muted-foreground">
                       8자 이상 · 영문, 숫자, 특수문자 포함

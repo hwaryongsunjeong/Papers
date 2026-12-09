@@ -1,6 +1,7 @@
 'use client';
+import { ProfileField, ProfileInput } from './ProfileFields';
 import { useState } from 'react';
-import { Button, Input } from '@/components/ui';
+import { Button } from '@/components/ui';
 type ProfileDraft = { name: string; email: string; bio: string };
 export function ProfileEditForm({
   profile,
@@ -30,20 +31,18 @@ export function ProfileEditForm({
     >
       <h2 className="m-0 text-lg font-semibold">기본 정보</h2>
       <div className="mt-6 space-y-5">
-        <label className="grid gap-2 text-sm font-medium text-foreground">
+        <ProfileField>
           이름
-          <Input
-            className="h-10 border-0 bg-white text-sm text-foreground shadow-none"
+          <ProfileInput
             value={draft.name}
             maxLength={40}
             required
             onChange={(e) => setDraft({ ...draft, name: e.target.value })}
           />
-        </label>
-        <label className="grid gap-2 text-sm font-medium text-foreground">
+        </ProfileField>
+        <ProfileField>
           연락 이메일
-          <Input
-            className="h-10 border-0 bg-white text-sm text-foreground shadow-none"
+          <ProfileInput
             type="email"
             value={draft.email}
             onChange={(e) => setDraft({ ...draft, email: e.target.value })}
@@ -52,8 +51,8 @@ export function ProfileEditForm({
           <span className="text-xs font-normal text-muted-foreground">
             로그인 아이디와 별도로 사용하는 연락처예요.
           </span>
-        </label>
-        <label className="grid gap-2 text-sm font-medium text-foreground">
+        </ProfileField>
+        <ProfileField>
           한 줄 소개
           <textarea
             aria-label="한 줄 소개"
@@ -63,7 +62,7 @@ export function ProfileEditForm({
             placeholder="담당하는 업무를 알려주세요."
             className="min-h-32 rounded-lg border-0 bg-white p-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-        </label>
+        </ProfileField>
         <div className="flex justify-end">
           <Button
             type="submit"

@@ -92,7 +92,7 @@ export function EditorStatus({
         "[&[data-status='검토대기']]:text-[#4a5a6a] [&[data-status='검토대기']]:[background:#eef1f4]",
         "[&[data-status='완료']]:text-[#1f8a45] [&[data-status='완료']]:[background:#e8f7ec]",
         "[&[data-status='반려']]:text-[#b45317] [&[data-status='반려']]:[background:#fdf1ea]",
-        '[&_select]:w-auto [&_select]:min-h-7 [&_select]:pt-0 [&_select]:pr-0 [&_select]:pb-0 [&_select]:pl-0 [&_select]:text-[inherit] [&_select]:bg-transparent [&_select]:[border:0] [&_select]:[font:inherit]',
+        '[&_select]:w-auto [&_select]:min-h-7 [&_select]:p-0 [&_select]:text-[inherit] [&_select]:bg-transparent [&_select]:[border:0] [&_select]:[font:inherit]',
         className,
       )}
     />

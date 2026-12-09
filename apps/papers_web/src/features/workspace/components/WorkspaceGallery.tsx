@@ -26,8 +26,8 @@ export function WorkspaceSnippet({
     <Slot.Root
       {...props}
       className={cn(
-        '[[data-gallery-card]_&.snippet]:self-center [[data-gallery-card]_&.snippet]:w-full [[data-gallery-card]_&.snippet]:flex [[data-gallery-card]_&.snippet]:gap-2 [[data-gallery-card]_&.snippet]:items-center [[data-gallery-card]_&.snippet]:pt-3 [[data-gallery-card]_&.snippet]:pr-3 [[data-gallery-card]_&.snippet]:pb-3 [[data-gallery-card]_&.snippet]:pl-3 [[data-gallery-card]_&.snippet]:rounded-[6px] [[data-gallery-card]_&.snippet]:text-xs',
-        '[[data-workspace]_.gallery.blocks_&.snippet]:text-sm [[data-workspace]_.gallery.blocks_&.snippet]:pt-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pr-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pb-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pl-3.5',
+        '[[data-gallery-card]_&.snippet]:self-center [[data-gallery-card]_&.snippet]:w-full [[data-gallery-card]_&.snippet]:flex [[data-gallery-card]_&.snippet]:gap-2 [[data-gallery-card]_&.snippet]:items-center [[data-gallery-card]_&.snippet]:p-3 [[data-gallery-card]_&.snippet]:rounded-[6px] [[data-gallery-card]_&.snippet]:text-xs',
+        '[[data-workspace]_.gallery.blocks_&.snippet]:text-sm [[data-workspace]_.gallery.blocks_&.snippet]:p-3.5',
         className,
       )}
     />
@@ -171,7 +171,7 @@ export function WorkspaceMiniCode({
     <Slot.Root
       {...props}
       className={cn(
-        'in-[[data-workspace]]:[&.miniCode]:text-xs in-[[data-workspace]]:[&.miniCode]:leading-[1.8] in-[[data-workspace]]:[&.miniCode]:bg-foreground in-[[data-workspace]]:[&.miniCode]:text-white in-[[data-workspace]]:[&.miniCode]:rounded-[8px] in-[[data-workspace]]:[&.miniCode]:w-full in-[[data-workspace]]:[&.miniCode]:pt-3 in-[[data-workspace]]:[&.miniCode]:pr-3 in-[[data-workspace]]:[&.miniCode]:pb-3 in-[[data-workspace]]:[&.miniCode]:pl-3',
+        'in-[[data-workspace]]:[&.miniCode]:text-xs in-[[data-workspace]]:[&.miniCode]:leading-[1.8] in-[[data-workspace]]:[&.miniCode]:bg-foreground in-[[data-workspace]]:[&.miniCode]:text-white in-[[data-workspace]]:[&.miniCode]:rounded-[8px] in-[[data-workspace]]:[&.miniCode]:w-full in-[[data-workspace]]:[&.miniCode]:p-3',
         className,
       )}
     />

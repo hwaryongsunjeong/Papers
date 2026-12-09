@@ -1,42 +1,19 @@
 'use client';
-import { useState, type CSSProperties } from 'react';
-import {
-  Plus,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  CalendarDays,
-  SlidersHorizontal,
-  Star,
-} from 'lucide-react';
+import { useState } from 'react';
+import { Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { PageTitle } from '@/components/common/PageTitle';
-import {
-  Button,
-  Input,
-  Checkbox,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  FormSelect,
-} from '@/components/ui';
+import { Button, Tabs, TabsList, TabsTrigger } from '@/components/ui';
 import { AppFrame } from './AppFrame';
 import { useStored } from '@/features/workspace/hooks/useStored';
 import { useCalendar } from '../hooks/useCalendar';
-import {
-  CalendarEventDialog,
-  initialCalendars,
-  type LocalCalendar,
-} from './CalendarEventDialog';
-import {
-  CalendarMonthView,
-  CalendarTimeView,
-  CalendarEventChip,
-} from './CalendarViews';
-import { dateKey, eventKinds } from '../utils/calendarData';
+import { CalendarEventDialog } from './CalendarEventDialog';
+import { initialCalendars, type LocalCalendar } from '../utils/localCalendars';
+import { CalendarSettingsDialog } from './CalendarSettingsDialog';
+import { CalendarFilters } from './CalendarFilters';
+import { CalendarMonthView } from './CalendarMonthView';
+import { CalendarTimeView } from './CalendarTimeView';
+import { CalendarEventChip } from './CalendarEventChip';
+import { dateKey } from '../utils/calendarData';
 import { daysFrom, weekStart, eventStart } from '../utils/calendarLayout';
 export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
   const model = useCalendar(props);
@@ -128,157 +105,20 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
           </Button>
         </header>
         <div className="grid gap-5 xl:grid-cols-[190px_minmax(0,1fr)]">
-          <aside className="space-y-6 rounded-xl bg-muted/25 p-4 xl:bg-transparent xl:p-0">
-            <label className="flex items-center gap-2 rounded-xl bg-muted/70 px-3">
-              <Search size={15} className="shrink-0 text-muted-foreground" />
-              <Input
-                aria-label="일정 검색"
-                placeholder="일정 검색"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="h-10 min-w-0 border-0 bg-transparent px-0 shadow-none"
-              />
-            </label>
-            <section>
-              <header className="mb-3 flex items-center justify-between">
-                <h2 className="text-xs font-semibold">내 캘린더</h2>
-                {!model.product && (
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="size-7"
-                    aria-label="캘린더 만들기"
-                    onClick={() => {
-                      setCalendarError('');
-                      setCalendarDraft({
-                        id: crypto.randomUUID(),
-                        name: '',
-                        color: '#419d8b',
-                        shared: true,
-                      });
-                    }}
-                  >
-                    <Plus size={15} />
-                  </Button>
-                )}
-              </header>
-              <div className="flex flex-wrap gap-x-4 gap-y-2 xl:block xl:space-y-2">
-                {groups.map((c) => (
-                  <div key={c.id} className="flex items-center gap-2">
-                    <label className="flex min-w-0 flex-1 items-center gap-2 py-1 text-xs">
-                      <Checkbox
-                        aria-label={c.name}
-                        checked={!hidden.includes(c.id)}
-                        className="data-[state=checked]:border-(--calendar-color) data-[state=checked]:bg-(--calendar-color)"
-                        style={{ '--calendar-color': c.color } as CSSProperties}
-                        onCheckedChange={() =>
-                          setHidden((h) =>
-                            h.includes(c.id)
-                              ? h.filter((id) => id !== c.id)
-                              : [...h, c.id],
-                          )
-                        }
-                      />
-                      <span className="truncate">{c.name}</span>
-                    </label>
-                    {!model.product && (
-                      <button
-                        aria-label={`${c.name} 설정`}
-                        className="p-1 text-muted-foreground"
-                        onClick={() => {
-                          setCalendarError('');
-                          setCalendarDraft(c);
-                        }}
-                      >
-                        <SlidersHorizontal size={12} />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-            <section>
-              <h2 className="mb-3 text-xs font-semibold">일정 유형</h2>
-              <div className="flex flex-wrap gap-x-4 gap-y-2 xl:block xl:space-y-2">
-                {Object.entries(eventKinds).map(([kind, tone]) => (
-                  <label
-                    key={kind}
-                    className="flex items-center gap-2 py-1 text-xs"
-                  >
-                    <Checkbox
-                      aria-label={tone.name}
-                      checked={model.filters.includes(kind)}
-                      className="data-[state=checked]:border-(--calendar-color) data-[state=checked]:bg-(--calendar-color)"
-                      style={
-                        { '--calendar-color': tone.color } as CSSProperties
-                      }
-                      onCheckedChange={() =>
-                        model.setFilters((f) =>
-                          f.includes(kind)
-                            ? f.filter((k) => k !== kind)
-                            : [...f, kind],
-                        )
-                      }
-                    />
-                    {tone.name}
-                  </label>
-                ))}
-              </div>
-            </section>
-            {!model.product && (
-              <section>
-                <h2 className="mb-3 text-xs font-semibold">구성원 일정</h2>
-                <div className="flex items-center gap-1">
-                  <Input
-                    placeholder="참석자 이메일"
-                    aria-label="구성원 일정 검색"
-                    value={member}
-                    onChange={(e) => setMember(e.target.value)}
-                    className="h-9 min-w-0 text-xs"
-                  />
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="구성원 즐겨찾기"
-                    disabled={!member.trim()}
-                    onClick={() =>
-                      setFavorites((f) =>
-                        f.includes(member.trim())
-                          ? f.filter((v) => v !== member.trim())
-                          : [...f, member.trim()],
-                      )
-                    }
-                  >
-                    <Star
-                      size={14}
-                      className={
-                        favorites.includes(member.trim())
-                          ? 'fill-amber-400 text-amber-400'
-                          : ''
-                      }
-                    />
-                  </Button>
-                </div>
-                <div className="mt-2 space-y-1">
-                  {favorites.map((m) => (
-                    <button
-                      key={m}
-                      className={`block w-full truncate rounded-lg px-2 py-1.5 text-left text-xs ${m === member ? 'bg-muted' : 'text-muted-foreground'}`}
-                      onClick={() => setMember(m === member ? '' : m)}
-                    >
-                      {m}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
-            {!model.product && (
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                공유·참석 응답·설비 예약은 이 브라우저의 미리보기입니다. 초대
-                알림은 발송되지 않아요.
-              </p>
-            )}
-          </aside>
+          <CalendarFilters
+            model={model}
+            groups={groups}
+            query={query}
+            setQuery={setQuery}
+            hidden={hidden}
+            setHidden={setHidden}
+            member={member}
+            setMember={setMember}
+            favorites={favorites}
+            setFavorites={setFavorites}
+            setCalendarDraft={setCalendarDraft}
+            setCalendarError={setCalendarError}
+          />
           <div className="min-w-0 overflow-hidden rounded-2xl border border-border/60 bg-white">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 p-4">
               <div className="flex items-center gap-1">
@@ -377,131 +217,15 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
           </p>
         )}
         <CalendarEventDialog {...model} calendars={calendars} />
-        <Dialog
-          open={!!calendarDraft}
-          onOpenChange={(open) => {
-            if (!open) setCalendarDraft(null);
-          }}
-        >
-          <DialogContent aria-describedby={undefined} className="sm:max-w-sm">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <CalendarDays size={20} />
-                캘린더 설정
-              </DialogTitle>
-            </DialogHeader>
-            {calendarDraft && (
-              <form
-                className="space-y-4"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const name = calendarDraft.name.trim();
-                  if (!name) {
-                    setCalendarError('이름을 입력해 주세요.');
-                    return;
-                  }
-                  if (
-                    calendars.some(
-                      (c) => c.id !== calendarDraft.id && c.name === name,
-                    )
-                  ) {
-                    setCalendarError('이미 사용 중인 이름이에요.');
-                    return;
-                  }
-                  if (
-                    setCalendars((c) => [
-                      ...c.filter((v) => v.id !== calendarDraft.id),
-                      { ...calendarDraft, name },
-                    ])
-                  )
-                    setCalendarDraft(null);
-                  else setCalendarError('캘린더를 저장하지 못했어요.');
-                }}
-              >
-                <label className="grid gap-2 text-xs">
-                  이름
-                  <Input
-                    autoFocus
-                    required
-                    maxLength={40}
-                    value={calendarDraft.name}
-                    onChange={(e) =>
-                      setCalendarDraft({
-                        ...calendarDraft,
-                        name: e.target.value,
-                      })
-                    }
-                  />
-                </label>
-                <label className="flex items-center gap-3 text-xs">
-                  색상
-                  <input
-                    type="color"
-                    className="size-8 rounded"
-                    value={calendarDraft.color}
-                    onChange={(e) =>
-                      setCalendarDraft({
-                        ...calendarDraft,
-                        color: e.target.value,
-                      })
-                    }
-                  />
-                </label>
-                <label className="grid gap-2 text-xs">
-                  공유 범위
-                  <FormSelect
-                    value={calendarDraft.shared ? 'shared' : 'private'}
-                    onValueChange={(v) =>
-                      setCalendarDraft({
-                        ...calendarDraft,
-                        shared: v === 'shared',
-                      })
-                    }
-                  >
-                    <option value="private">개인 캘린더</option>
-                    <option value="shared">공유 캘린더</option>
-                  </FormSelect>
-                </label>
-                {calendarError && (
-                  <p role="alert" className="text-xs text-destructive">
-                    {calendarError}
-                  </p>
-                )}
-                <div className="flex justify-end gap-2">
-                  {!['personal', 'team'].includes(calendarDraft.id) &&
-                    calendars.some((c) => c.id === calendarDraft.id) && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        className="mr-auto text-destructive"
-                        onClick={() => {
-                          if (
-                            model.events.some(
-                              (e) => e.calendarId === calendarDraft.id,
-                            )
-                          ) {
-                            setCalendarError(
-                              '일정을 다른 캘린더로 옮긴 뒤 삭제해 주세요.',
-                            );
-                            return;
-                          }
-                          if (
-                            setCalendars((c) =>
-                              c.filter((v) => v.id !== calendarDraft.id),
-                            )
-                          )
-                            setCalendarDraft(null);
-                        }}
-                      >
-                        삭제
-                      </Button>
-                    )}
-                  <Button type="submit">저장</Button>
-                </div>
-              </form>
-            )}
-          </DialogContent>
-        </Dialog>
+        <CalendarSettingsDialog
+          model={model}
+          calendarDraft={calendarDraft}
+          setCalendarDraft={setCalendarDraft}
+          calendars={calendars}
+          setCalendars={setCalendars}
+          calendarError={calendarError}
+          setCalendarError={setCalendarError}
+        />
       </section>
     </AppFrame>
   );
