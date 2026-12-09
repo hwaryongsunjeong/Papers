@@ -30,13 +30,13 @@ export function WorkNoteSidebar({
             { id: 'note-checklist', title: '실무 체크리스트' },
           ].map((item, i) => (
             <li key={item.id}>
-              <a
+              <Link
                 href={`#${item.id}`}
                 className="flex min-h-9 items-start gap-2 rounded-lg py-2 text-xs leading-relaxed text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
               >
                 <span className="tabular-nums text-primary/60">0{i + 1}</span>
                 {item.title}
-              </a>
+              </Link>
             </li>
           ))}
         </ol>
