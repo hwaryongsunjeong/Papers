@@ -3,9 +3,6 @@ kind: Application
 metadata:
   name: root
   namespace: argocd
-  annotations:
-    # root-definition이 root 자신의 health를 재귀적으로 기다리지 않는다.
-    argocd.argoproj.io/ignore-healthcheck: "true"
 spec:
   project: default
   source:

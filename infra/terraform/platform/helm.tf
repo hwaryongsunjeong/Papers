@@ -24,7 +24,7 @@ resource "helm_release" "argocd" {
   repository       = "https://argoproj.github.io/argo-helm"
   chart            = "argo-cd"
   version          = "10.20.2"
-  values           = [file("${path.module}/../../argocd/applications/argocd/values.yaml")]
+  values           = [file("${path.module}/values/argocd.yaml")]
 
   depends_on = [helm_release.load_balancer_controller]
 }
@@ -39,7 +39,7 @@ resource "helm_release" "velero" {
   chart            = "velero"
   version          = "12.2.1"
   values = [
-    file("${path.module}/../../argocd/applications/velero/values.yaml"),
+    file("${path.module}/values/velero.yaml"),
     yamlencode({
       configuration = {
         backupStorageLocation = [{
@@ -58,8 +58,5 @@ resource "helm_release" "velero" {
 resource "kubectl_manifest" "root_application" {
   yaml_body = file("${path.module}/../../argocd/root-app.yaml")
 
-  lifecycle {
-    ignore_changes = all
-  }
   depends_on = [helm_release.argocd, helm_release.velero]
 }

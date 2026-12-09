@@ -24,10 +24,8 @@ Papers/
     ├── argocd/
     │   ├── root-app.yaml
     │   └── applications/
-    │       ├── root-definition/
-    │       ├── argocd/
-    │       ├── developer-access/
-    │       ├── velero/      # 구성 값, 스냅샷 클래스, 백업·복원 선언
+    │       ├── cluster-baseline/ # gp3 StorageClass, 개발자·tf-plan 읽기 전용 RBAC
+    │       ├── velero/           # 스냅샷 클래스, 백업·복원 선언
     │       ├── istio/       # Ambient·Ingress (목표)
     │       ├── observability/ # Prometheus·Loki·Alloy·Tempo·Grafana (목표)
     │       ├── external-secrets/ # 외부 원본에서 시크릿 동기화 (목표)
