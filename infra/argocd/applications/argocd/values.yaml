@@ -12,6 +12,23 @@ configs:
         hs.status = "Progressing"
       end
       return hs
+    resource.customizations.health.velero.io_Schedule: |
+      local hs = {}
+      if obj.spec and obj.spec.paused == true then
+        hs.status = "Healthy"
+        hs.message = "Schedule is paused"
+        return hs
+      end
+      local phase = obj.status and obj.status.phase
+      hs.message = phase or "Waiting for Velero Schedule"
+      if phase == "Enabled" then
+        hs.status = "Healthy"
+      elseif phase == "FailedValidation" then
+        hs.status = "Degraded"
+      else
+        hs.status = "Progressing"
+      end
+      return hs
     resource.customizations.health.argoproj.io_Application: |
       local hs = {status = "Progressing", message = "Waiting for child Application"}
       if obj.status and obj.status.health then
