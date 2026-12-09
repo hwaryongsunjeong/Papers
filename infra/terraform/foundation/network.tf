@@ -51,19 +51,6 @@ resource "aws_subnet" "database" {
   tags                    = { Name = "papers-db-${each.key}" }
 }
 
-resource "aws_eip" "nat" {
-  domain     = "vpc"
-  depends_on = [aws_internet_gateway.main]
-  tags       = { Name = "papers-nat" }
-}
-
-resource "aws_nat_gateway" "main" {
-  allocation_id = aws_eip.nat.id
-  subnet_id     = aws_subnet.public["ap-northeast-1c"].id
-  depends_on    = [aws_internet_gateway.main]
-  tags          = { Name = "papers-nat-1c" }
-}
-
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
   tags   = { Name = "papers-public" }
@@ -81,15 +68,10 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
+# Private 기본 경로(0.0.0.0/0 -> NAT Gateway)는 비용 절감을 위해 cluster root 수명에 맞춰 관리한다.
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.main.id
   tags   = { Name = "papers-private" }
-}
-
-resource "aws_route" "private_nat" {
-  route_table_id         = aws_route_table.private.id
-  destination_cidr_block = "0.0.0.0/0"
-  nat_gateway_id         = aws_nat_gateway.main.id
 }
 
 resource "aws_route_table_association" "private" {
@@ -113,10 +95,12 @@ resource "aws_route_table_association" "database" {
 # 다른 Terraform root에 state 전체 대신 필요한 네트워크 ID만 전달한다.
 resource "aws_ssm_parameter" "network" {
   for_each = {
-    "vpc-id"             = aws_vpc.main.id
-    "private-subnet-ids" = join(",", [for az in sort(keys(aws_subnet.private)) : aws_subnet.private[az].id])
-    "public-subnet-ids"  = join(",", [for az in sort(keys(aws_subnet.public)) : aws_subnet.public[az].id])
-    "db-subnet-ids"      = join(",", [for az in sort(keys(aws_subnet.database)) : aws_subnet.database[az].id])
+    "vpc-id"                 = aws_vpc.main.id
+    "private-subnet-ids"     = join(",", [for az in sort(keys(aws_subnet.private)) : aws_subnet.private[az].id])
+    "public-subnet-ids"      = join(",", [for az in sort(keys(aws_subnet.public)) : aws_subnet.public[az].id])
+    "public-subnet-1c-id"    = aws_subnet.public["ap-northeast-1c"].id
+    "private-route-table-id" = aws_route_table.private.id
+    "db-subnet-ids"          = join(",", [for az in sort(keys(aws_subnet.database)) : aws_subnet.database[az].id])
   }
   name  = "/papers/network/${each.key}"
   type  = "String"
