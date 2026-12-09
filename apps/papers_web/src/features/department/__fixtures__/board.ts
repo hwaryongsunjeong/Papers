@@ -1,3 +1,5 @@
+import { createLabSnapshot } from '@/features/ai-lab/utils/report';
+import { demoModels } from '@/features/ai-lab/utils/models';
 import { stages, type DepartmentDocument } from '../schemas/board';
 // DEFAULT: 화면 합의를 위한 교육 회사 예시. 실제 문서/API 응답과 분리한다.
 export const departmentDocuments: DepartmentDocument[] = (
@@ -46,6 +48,18 @@ export const departmentDocuments: DepartmentDocument[] = (
       author: '김민서',
       updatedAt: '2026-12-08T10:00:00+09:00',
       reason: '',
+      ...(department === 'lab'
+        ? {
+            labReport: {
+              ...createLabSnapshot(
+                demoModels.slice(0, 3),
+                'demo_subject_questions.csv',
+                true,
+              ),
+              createdAt: '2026-12-08T10:00:00+09:00',
+            },
+          }
+        : {}),
       body: '자동 생성 보고서의 화면 예시입니다.\n\n실제 학습 로그와 실험 결과는 백엔드 연결 후 제공됩니다.',
     },
   ];

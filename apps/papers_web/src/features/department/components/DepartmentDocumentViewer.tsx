@@ -1,4 +1,5 @@
 'use client';
+import { LabReportDocument } from '@/features/ai-lab/components/LabReportDocument';
 import { PageTitle } from '@/components/common/PageTitle';
 
 import Link from 'next/link';
@@ -44,6 +45,7 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
         </Link>
       </section>
     );
+  const showComments = identity.role !== 'CEO' && doc.status !== '확정';
   return (
     <Surface
       data-view={model.editing ? '문서 작성' : '문서 열람'}
@@ -143,19 +145,25 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
       {model.editing ? (
         <DepartmentDocumentEditor model={model} />
       ) : (
-        <DocumentReadLayout>
+        <DocumentReadLayout hasSidebar={showComments}>
           <DocumentReadStage>
             <DocumentReadPaper aria-label="문서 보고서">
-              <DocumentTypeBadge>{kindLabels[doc.kind]}</DocumentTypeBadge>
-              <h2>{doc.title}</h2>
-              <DynamicEditor
-                key={doc.id}
-                body={doc.body}
-                sections={doc.sections}
-              />
+              {doc.kind === 'lab_report' ? (
+                <LabReportDocument doc={doc} />
+              ) : (
+                <>
+                  <DocumentTypeBadge>{kindLabels[doc.kind]}</DocumentTypeBadge>
+                  <h2>{doc.title}</h2>
+                  <DynamicEditor
+                    key={doc.id}
+                    body={doc.body}
+                    sections={doc.sections}
+                  />
+                </>
+              )}
             </DocumentReadPaper>
           </DocumentReadStage>
-          {identity.role !== 'CEO' && (
+          {showComments && (
             <DocumentComments
               doc={{
                 ...doc,

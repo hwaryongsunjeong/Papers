@@ -84,7 +84,10 @@ export function ServerDocumentRead(model: ServerEditorState) {
         </DocumentHeaderActions>
       </DocumentReadHeader>
       <ServerDocumentConflict {...model} />
-      <DocumentReadLayout className="editorSplit">
+      <DocumentReadLayout
+        className="editorSplit"
+        hasSidebar={doc.status !== 'approved'}
+      >
         <DocumentReadStage className="documentStage">
           <DocumentReadPaper data-document-paper="read" className="paper">
             <DocumentTypeBadge>{templateName}</DocumentTypeBadge>
@@ -96,14 +99,16 @@ export function ServerDocumentRead(model: ServerEditorState) {
           </DocumentReadPaper>
           <ServerDocumentHistory {...model} />
         </DocumentReadStage>
-        <WorkspacePanel>
-          <aside
-            data-document-comments
-            className="panel overflow-y-auto [&>section]:border-t-0 [&>section]:pt-0 [&_article]:border [&_article]:border-border [&_textarea]:w-full [&_textarea]:min-h-24 [&_textarea]:p-3 [&_textarea]:border [&_textarea]:border-border [&_textarea]:rounded-xl"
-          >
-            <ServerComments state={state} />
-          </aside>
-        </WorkspacePanel>
+        {doc.status !== 'approved' && (
+          <WorkspacePanel>
+            <aside
+              data-document-comments
+              className="panel overflow-y-auto [&>section]:border-t-0 [&>section]:pt-0 [&_article]:border [&_article]:border-border [&_textarea]:w-full [&_textarea]:min-h-24 [&_textarea]:p-3 [&_textarea]:border [&_textarea]:border-border [&_textarea]:rounded-xl"
+            >
+              <ServerComments state={state} />
+            </aside>
+          </WorkspacePanel>
+        )}
       </DocumentReadLayout>
       <ServerDocumentDialog {...model} />
     </>

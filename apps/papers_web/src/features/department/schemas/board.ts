@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { labReportSchema } from '@/features/ai-lab/utils/report';
 import type { Doc } from '@/features/documents/utils/document';
 // 사용자 결정: 자동 저장과 별개인 업무 상태 네 가지.
 export const stages = ['작성', '검토', '확정', '반려'] as const;
@@ -52,6 +53,7 @@ const documentFields = draftSchema.extend({
   reviewer: z.string().optional(),
   cc: z.array(z.string()).optional(),
   templateId: z.string().optional(),
+  labReport: labReportSchema.optional(),
   // BlockNote owns individual block validation; preview persistence validates the envelope.
   sections: z
     .custom<Doc['sections']>(

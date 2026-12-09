@@ -10,7 +10,7 @@ import { useDepartmentDocuments } from '@/features/department/hooks/useDepartmen
 import { useLabExperiment } from '../hooks/useLabExperiment';
 import { ModelCard } from './ModelCard';
 import { LabRunControls } from './LabRunControls';
-import { demoMetrics } from '../utils/metrics';
+import { createLabSnapshot, labReportSummary } from '../utils/report';
 import { useEnter } from '@/lib/motion/use-enter';
 export function AiLab() {
   const repository = useDepartmentDocuments();
@@ -47,19 +47,15 @@ function AiLabWorkspace({
       router.push(`/documents/${reportId}`);
       return;
     }
-    const results = lab.models
-      .map(
-        (m, i) =>
-          `${String.fromCharCode(65 + i)} · ${m}: ${lab.scores[i]}% (모의 정확도)\n${demoMetrics(
-            m,
-          )
-            .map((metric) => `${metric.name}: ${metric.value}${metric.unit}`)
-            .join(' · ')}`,
-      )
-      .join('\n\n');
+    const snapshot = createLabSnapshot(
+      lab.models,
+      lab.file?.name ?? '',
+      lab.guardrail,
+    );
     const id = repository.createLabReport(
       `AI LAB 모델 비교 — ${new Date().toLocaleDateString('ko-KR')}`,
-      `모의 실험 보고서입니다. 실제 모델 평가 결과가 아닙니다.\n\n평가 입력: ${lab.file?.name}\n가드레일: ${lab.guardrail ? 'ON' : 'OFF'}\n\n${results}\n\n지표와 점수는 화면 시연용입니다. 실제 평가지표와 선정 기준은 AI 담당 설계 예정이며, 위 예시 점수로 실제 모델의 품질을 판단하지 않습니다.`,
+      labReportSummary(snapshot),
+      snapshot,
     );
     if (id) {
       setReportId(id);
@@ -72,7 +68,7 @@ function AiLabWorkspace({
       data-workspace
       data-view="AI LAB"
       data-ai-lab
-      className="mx-auto flex w-full max-w-[1200px] self-center min-w-0 flex-col gap-4"
+      className="relative mx-auto flex w-full min-w-0 flex-1 flex-col gap-4"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -81,33 +77,38 @@ function AiLabWorkspace({
           </PageTitle>
         </div>
       </header>
-      <section
-        className="grid gap-4 md:grid-cols-3"
-        aria-label="비교 후보 모델"
+      <div
+        className={`relative flex min-h-0 flex-1 flex-col gap-4 ${lab.phase === 'ready' ? 'min-h-[600px] max-md:h-[640px] max-md:flex-none' : ''}`}
       >
-        {lab.models.map((model, i) => (
-          <ModelCard
-            key={i}
-            index={i}
-            model={model}
-            onChange={(value) =>
-              lab.setModels((current) =>
-                current.map((m, j) => (i === j ? value : m)),
-              )
-            }
-            running={running}
-            active={lab.active === i}
-            score={lab.scores[i]}
-            completed={done}
-            onDetails={() => setDetail(i)}
-          />
-        ))}
-      </section>
-      <LabRunControls
-        lab={lab}
-        onReport={report}
-        onReset={() => setReportId(null)}
-      />
+        <section
+          inert={lab.phase === 'ready'}
+          className={`grid flex-1 gap-4 md:grid-cols-3 ${lab.phase === 'ready' ? 'overflow-hidden' : ''}`}
+          aria-label="비교 후보 모델"
+        >
+          {lab.models.map((model, i) => (
+            <ModelCard
+              key={i}
+              index={i}
+              model={model}
+              onChange={(value) =>
+                lab.setModels((current) =>
+                  current.map((m, j) => (i === j ? value : m)),
+                )
+              }
+              running={running}
+              active={lab.active === i}
+              score={lab.scores[i]}
+              completed={done}
+              onDetails={() => setDetail(i)}
+            />
+          ))}
+        </section>
+        <LabRunControls
+          lab={lab}
+          onReport={report}
+          onReset={() => setReportId(null)}
+        />
+      </div>
       <Dialog
         open={detail !== null}
         onOpenChange={(open) => {

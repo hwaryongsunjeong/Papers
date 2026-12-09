@@ -47,7 +47,14 @@ export function PreviewDocumentBody(state: PreviewDocumentState) {
     <>
       <WorkspaceSplit>
         <WorkspaceEditorSplit>
-          <div className="split editorSplit">
+          <div
+            className="split editorSplit"
+            style={
+              !edit && doc.status === '확정'
+                ? { gridTemplateColumns: 'minmax(0,1fr)' }
+                : undefined
+            }
+          >
             <WorkspaceDocumentStage>
               <div className="documentStage">
                 {edit && (
@@ -107,98 +114,100 @@ export function PreviewDocumentBody(state: PreviewDocumentState) {
                 </WorkspacePaper>
               </div>
             </WorkspaceDocumentStage>
-            <WorkspacePanel>
-              <EditorSidebarFrame>
-                <aside className={edit ? 'panel writeSidebar' : 'panel'}>
-                  {edit ? (
-                    <EditorSidebar
-                      base={base}
-                      space={space}
-                      doc={doc}
-                      update={update}
-                      custom={custom}
-                      tab={tab}
-                      setTab={setTab}
-                      initialPreview={
-                        params.tab === '템플릿' && !params.confirm
-                          ? 'weekly-report'
-                          : ''
-                      }
-                      applyTemplate={(template) => {
-                        setCandidate(template);
-                        setDialog('action');
-                      }}
-                      insertBlock={(name) =>
-                        editorActions.current?.insert(blockContent(name))
-                      }
-                    />
-                  ) : (
-                    <>
-                      <h2>코멘트 {doc.comments.length}</h2>
-                      {doc.comments.map((entry, i) => {
-                        const comment =
-                          typeof entry === 'string'
-                            ? ((space === 'demo' &&
-                              id === '로딩 시간 최적화 개선 보고'
-                                ? improvementComments.find(
-                                    (c) => c.text === entry,
-                                  )
-                                : undefined) ?? {
-                                id: 'legacy-' + i,
-                                author: '작성자 미기록',
-                                role: '',
-                                text: entry,
-                              })
-                            : entry;
-                        return (
-                          <WorkspaceDocComment key={comment.id}>
-                            <div key={comment.id} className="docComment">
-                              <UserAvatar name={comment.author} />
-                              <div>
-                                <b>
-                                  {comment.author}
-                                  {comment.role && ' · ' + comment.role}
-                                </b>
-                                <p>{comment.text}</p>
-                              </div>
-                            </div>
-                          </WorkspaceDocComment>
-                        );
-                      })}
-                      <Field name="코멘트">
-                        <textarea
-                          value={comment}
-                          onChange={(e) => setComment(e.target.value)}
-                        />
-                      </Field>
-                      <Button
-                        variant="outline"
-                        disabled={!comment.trim()}
-                        onClick={() => {
-                          if (
-                            !update({
-                              comments: [
-                                ...doc.comments,
-                                {
-                                  id: crypto.randomUUID(),
-                                  author: profile.name,
-                                  role: '나',
-                                  text: comment.trim(),
-                                },
-                              ],
-                            })
-                          )
-                            return;
-                          setComment('');
+            {(edit || doc.status !== '확정') && (
+              <WorkspacePanel>
+                <EditorSidebarFrame>
+                  <aside className={edit ? 'panel writeSidebar' : 'panel'}>
+                    {edit ? (
+                      <EditorSidebar
+                        base={base}
+                        space={space}
+                        doc={doc}
+                        update={update}
+                        custom={custom}
+                        tab={tab}
+                        setTab={setTab}
+                        initialPreview={
+                          params.tab === '템플릿' && !params.confirm
+                            ? 'weekly-report'
+                            : ''
+                        }
+                        applyTemplate={(template) => {
+                          setCandidate(template);
+                          setDialog('action');
                         }}
-                      >
-                        등록
-                      </Button>
-                    </>
-                  )}
-                </aside>
-              </EditorSidebarFrame>
-            </WorkspacePanel>
+                        insertBlock={(name) =>
+                          editorActions.current?.insert(blockContent(name))
+                        }
+                      />
+                    ) : (
+                      <>
+                        <h2>코멘트 {doc.comments.length}</h2>
+                        {doc.comments.map((entry, i) => {
+                          const comment =
+                            typeof entry === 'string'
+                              ? ((space === 'demo' &&
+                                id === '로딩 시간 최적화 개선 보고'
+                                  ? improvementComments.find(
+                                      (c) => c.text === entry,
+                                    )
+                                  : undefined) ?? {
+                                  id: 'legacy-' + i,
+                                  author: '작성자 미기록',
+                                  role: '',
+                                  text: entry,
+                                })
+                              : entry;
+                          return (
+                            <WorkspaceDocComment key={comment.id}>
+                              <div key={comment.id} className="docComment">
+                                <UserAvatar name={comment.author} />
+                                <div>
+                                  <b>
+                                    {comment.author}
+                                    {comment.role && ' · ' + comment.role}
+                                  </b>
+                                  <p>{comment.text}</p>
+                                </div>
+                              </div>
+                            </WorkspaceDocComment>
+                          );
+                        })}
+                        <Field name="코멘트">
+                          <textarea
+                            value={comment}
+                            onChange={(e) => setComment(e.target.value)}
+                          />
+                        </Field>
+                        <Button
+                          variant="outline"
+                          disabled={!comment.trim()}
+                          onClick={() => {
+                            if (
+                              !update({
+                                comments: [
+                                  ...doc.comments,
+                                  {
+                                    id: crypto.randomUUID(),
+                                    author: profile.name,
+                                    role: '나',
+                                    text: comment.trim(),
+                                  },
+                                ],
+                              })
+                            )
+                              return;
+                            setComment('');
+                          }}
+                        >
+                          등록
+                        </Button>
+                      </>
+                    )}
+                  </aside>
+                </EditorSidebarFrame>
+              </WorkspacePanel>
+            )}
           </div>
         </WorkspaceEditorSplit>
       </WorkspaceSplit>

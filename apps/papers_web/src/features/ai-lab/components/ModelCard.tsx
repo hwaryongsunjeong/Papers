@@ -31,7 +31,7 @@ export function ModelCard({
   return (
     <article
       data-model-card
-      className="relative min-w-0 overflow-hidden rounded-xl bg-[#f4f5f7] p-4"
+      className="relative flex min-w-0 flex-col overflow-hidden rounded-xl bg-[#f4f5f7] p-5"
       style={{ background: ['#f0f4f7', '#f3f0f6', '#eff5f2'][index] }}
     >
       <header className="flex items-center justify-between gap-3">

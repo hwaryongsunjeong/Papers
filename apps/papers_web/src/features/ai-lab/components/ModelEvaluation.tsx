@@ -78,10 +78,14 @@ export function ModelEvaluation({
     return () => media.revert();
   }, [model, score]);
   return (
-    <div ref={root} data-model-evaluation>
+    <div
+      ref={root}
+      data-model-evaluation
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <svg
         viewBox="-20 0 340 300"
-        className="mx-auto block aspect-square w-full max-w-64 md:h-[clamp(160px,calc(100dvh-640px),250px)] md:w-auto overflow-visible"
+        className="mx-auto my-2 block h-[clamp(224px,calc(100dvh-520px),380px)] w-full max-w-[360px] shrink-0 overflow-visible"
         role="img"
         aria-label={`${model} 6개 항목 평가 차트${score === null ? ' 결과 대기' : ` 정확도 ${score}%`}`}
       >
@@ -112,7 +116,7 @@ export function ModelEvaluation({
                 y={150 + Math.sin(angle) * 119}
                 dominantBaseline="middle"
                 textAnchor="middle"
-                className="fill-muted-foreground text-base"
+                className="fill-muted-foreground text-[12px]"
               >
                 {m.name}
               </text>
@@ -136,6 +140,7 @@ export function ModelEvaluation({
         )}
         {score !== null ? (
           <g ref={center} style={{ opacity: 0 }}>
+            <rect x="119" y="130" width="62" height="40" rx="10" fill="white" />
             <text
               ref={counter}
               x="150"
@@ -158,7 +163,7 @@ export function ModelEvaluation({
           </text>
         )}
       </svg>
-      <dl className="m-0 space-y-2.5 py-2 pb-4">
+      <dl className="m-0 grid grid-cols-2 gap-x-5 gap-y-3 py-3 pb-5">
         {metrics.map((m) => (
           <div key={m.name} className="space-y-1.5">
             <div className="flex items-baseline gap-2 text-xs">

@@ -63,13 +63,18 @@ export function useDepartmentDocuments() {
       };
       return persist((current) => [...current, doc]) ? id : null;
     },
-    createLabReport(title: string, body: string) {
+    createLabReport(
+      title: string,
+      body: string,
+      labReport?: DepartmentDocument['labReport'],
+    ) {
       if (identity.department !== 'lab' || identity.role === 'CEO') return null;
       const id = `v8-${crypto.randomUUID()}`;
       const doc: DepartmentDocument = {
         id,
         department: 'lab',
         kind: 'lab_report',
+        labReport,
         status: '확정',
         title,
         body,
@@ -111,7 +116,12 @@ export function useDepartmentDocuments() {
     ) {
       return persist((current) => {
         const doc = current.find((d) => d.id === id);
-        if (!doc || !canReadDocument(identity, doc) || identity.role === 'CEO')
+        if (
+          !doc ||
+          doc.status === '확정' ||
+          !canReadDocument(identity, doc) ||
+          identity.role === 'CEO'
+        )
           return current;
         const actor = identity.role === 'LEAD' ? '김민서' : '이서준';
         if (

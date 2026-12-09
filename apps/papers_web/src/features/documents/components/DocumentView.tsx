@@ -43,7 +43,10 @@ export function DocumentView(props: Parameters<typeof useDocumentView>[0]) {
   return (
     <Workspace title="문서 열람" space={space}>
       <DocumentViewHeader {...state} />
-      <DocumentReadLayout className="editorSplit">
+      <DocumentReadLayout
+        className="editorSplit"
+        hasSidebar={doc.status !== '확정'}
+      >
         <DocumentReadStage className="documentStage">
           <DocumentReadPaper
             className="paper"
@@ -63,14 +66,16 @@ export function DocumentView(props: Parameters<typeof useDocumentView>[0]) {
             />
           </DocumentReadPaper>
         </DocumentReadStage>
-        <DocumentComments
-          doc={doc}
-          space={space}
-          id={id}
-          reviewer={reviewer}
-          author={author}
-          save={(comments) => setDoc((current) => ({ ...current, comments }))}
-        />
+        {doc.status !== '확정' && (
+          <DocumentComments
+            doc={doc}
+            space={space}
+            id={id}
+            reviewer={reviewer}
+            author={author}
+            save={(comments) => setDoc((current) => ({ ...current, comments }))}
+          />
+        )}
       </DocumentReadLayout>
       {message && <DocumentToast role="status">{message}</DocumentToast>}
       <DocumentReviewDialog

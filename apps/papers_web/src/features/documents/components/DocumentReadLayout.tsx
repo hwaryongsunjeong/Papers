@@ -39,7 +39,7 @@ export function DocumentStatus({
     <span
       {...props}
       className={cn(
-        'shrink-0 text-xs leading-4 px-2.5 py-1 rounded-lg bg-(--pb-draft-bg) text-(--pb-draft-fg) font-semibold whitespace-nowrap data-[status=검토]:bg-(--pb-review-bg) data-[status=검토]:text-(--pb-review-fg) data-[status=검토대기]:bg-(--pb-review-bg) data-[status=검토대기]:text-(--pb-review-fg) data-[status=반려]:bg-(--pb-rejected-bg) data-[status=반려]:text-(--pb-rejected-fg) data-[status=확정]:bg-(--pb-approved-bg) data-[status=확정]:text-(--pb-approved-fg) max-[681px]:col-[1/3] max-[681px]:row-start-2 max-[681px]:justify-self-start max-[681px]:text-xs',
+        'inline-flex h-9 shrink-0 items-center text-xs leading-4 px-3 rounded-lg bg-(--pb-draft-bg) text-(--pb-draft-fg) font-semibold whitespace-nowrap data-[status=검토]:bg-(--pb-review-bg) data-[status=검토]:text-(--pb-review-fg) data-[status=검토대기]:bg-(--pb-review-bg) data-[status=검토대기]:text-(--pb-review-fg) data-[status=반려]:bg-(--pb-rejected-bg) data-[status=반려]:text-(--pb-rejected-fg) data-[status=확정]:bg-(--pb-approved-bg) data-[status=확정]:text-(--pb-approved-fg) max-[681px]:col-[1/3] max-[681px]:row-start-2 max-[681px]:justify-self-start max-[681px]:text-xs',
         className,
       )}
     />
@@ -54,7 +54,7 @@ export function DocumentMetadata({
     <span
       {...props}
       className={cn(
-        'text-caption text-muted-foreground whitespace-nowrap max-compact:order-5 max-compact:w-full max-compact:whitespace-normal max-[901px]:text-xs max-[681px]:col-[1/-1] max-[681px]:row-start-3 max-[681px]:[order:initial]',
+        'text-caption text-muted-foreground whitespace-nowrap max-[901px]:text-xs max-[681px]:col-[1/-1] max-[681px]:row-start-3 max-[681px]:[order:initial]',
         className,
       )}
     />
@@ -69,7 +69,7 @@ export function DocumentHeaderActions({
     <div
       {...props}
       className={cn(
-        'flex shrink-0 items-center gap-2 ml-auto [&>button]:h-10 [&>button]:min-w-14 [&>button]:px-4 [&>button]:py-0 [&>button]:rounded-[11px] [&>button]:shadow-none [&>button]:text-sm max-[681px]:col-start-3 max-[681px]:row-start-2',
+        'flex shrink-0 items-center gap-2 ml-auto [&_button]:h-9 [&>button]:min-w-14 [&>button]:px-4 [&>button]:py-0 [&>button]:rounded-[11px] [&>button]:shadow-none [&>button]:text-sm max-[681px]:col-start-3 max-[681px]:row-start-2',
         className,
       )}
     />
@@ -78,13 +78,15 @@ export function DocumentHeaderActions({
 
 export function DocumentReadLayout({
   className,
+  hasSidebar = true,
   ...props
-}: ComponentProps<'div'>) {
+}: ComponentProps<'div'> & { hasSidebar?: boolean }) {
   return (
     <div
       {...props}
       className={cn(
         'grid grid-cols-[minmax(0,1fr)_400px] min-h-[calc(100dvh-108px)] max-compact:grid-cols-[minmax(0,1fr)_340px] max-[901px]:grid-cols-1 min-[1101px]:flex-1 min-[1101px]:min-h-0 min-[1101px]:overflow-hidden',
+        !hasSidebar && 'grid-cols-1 max-compact:grid-cols-1',
         className,
       )}
     />
@@ -114,7 +116,7 @@ export function DocumentReadPaper({
     <article
       {...props}
       className={cn(
-        'whitespace-normal w-[min(780px,100%)] pt-10 px-14 pb-[52px] min-h-[544px] mx-auto my-0 border-0 rounded-xl shadow-none [overflow-wrap:anywhere] bg-white max-compact:p-8 max-[681px]:px-4 max-[681px]:py-6 max-[681px]:min-h-0 [&>h2]:text-3xl [&>h2]:leading-[38px] [&>h2]:my-[18px] [&>h2]:font-[750] [&>h2]:text-[#09090b] [&_h2]:[overflow-wrap:anywhere] max-[681px]:[&>h2]:text-2xl max-[681px]:[&>h2]:leading-[34px]',
+        'whitespace-normal w-full pt-8 px-8 pb-10 min-h-full mx-auto my-0 border-0 rounded-xl shadow-none [overflow-wrap:anywhere] bg-white max-compact:p-6 max-[681px]:px-4 max-[681px]:py-6 max-[681px]:min-h-0 [&>h2]:text-3xl [&>h2]:leading-[38px] [&>h2]:my-[18px] [&>h2]:font-[750] [&>h2]:text-[#09090b] [&_h2]:[overflow-wrap:anywhere] max-[681px]:[&>h2]:text-2xl max-[681px]:[&>h2]:leading-[34px]',
         className,
       )}
     />
