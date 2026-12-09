@@ -81,7 +81,7 @@ export function FormSelect({
         aria-label={ariaLabel}
         data-slot="form-select"
         className={cn(
-          'inline-flex h-9 min-h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-input bg-white px-3 py-0 text-[12px] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 [&>span:first-child]:truncate',
+          'inline-flex h-9 min-h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border-0 bg-muted/60 px-3 py-0 text-[12px] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 [&>span:first-child]:truncate',
           className,
         )}
       >
@@ -98,7 +98,7 @@ export function FormSelect({
         <Select.Content
           position="popper"
           sideOffset={4}
-          className="z-100 max-h-[min(280px,var(--radix-select-content-available-height))] min-w-(--radix-select-trigger-width) overflow-auto rounded-lg border border-border bg-white p-1 text-[12px] text-foreground shadow-lg"
+          className="z-100 max-h-[min(280px,var(--radix-select-content-available-height))] min-w-(--radix-select-trigger-width) overflow-auto rounded-lg border-0 bg-white p-1 text-[12px] text-foreground shadow-lg"
         >
           <Select.Viewport>
             {options.map((option) => (

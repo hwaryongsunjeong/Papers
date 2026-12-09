@@ -761,14 +761,33 @@
   border-color: #7a1f2e;
   color: white;
 }
-button:not(:disabled) {
+/* Clickable controls, including Radix menu items and non-button tabs. */
+:is(
+    button,
+    a[href],
+    summary,
+    select,
+    input[type='checkbox'],
+    input[type='radio'],
+    input[type='file'],
+    input[type='range'],
+    [role='button'],
+    [role='tab'],
+    [role='menuitem'],
+    [role='menuitemradio'],
+    [role='menuitemcheckbox'],
+    [role='option'],
+    [role='combobox'],
+    [role='switch'],
+    label[for],
+    label:has(input[type='checkbox'], input[type='radio'])
+  ):not(:disabled):not([aria-disabled='true']):not([data-disabled]) {
   cursor: pointer;
 }
-a[href] {
-  cursor: pointer;
-}
-[role='button']:not([aria-disabled='true']) {
-  cursor: pointer;
+:is(button, select, input):disabled,
+[aria-disabled='true'],
+[data-disabled] {
+  cursor: not-allowed;
 }
 
 /* Shared input focus baseline. */
