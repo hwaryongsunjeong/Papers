@@ -36,13 +36,44 @@ on:
         required: false
         type: string
         default: ""
+  workflow_call:
+    inputs:
+      tf_root:
+        required: true
+        type: string
+      action:
+        required: true
+        type: string
+      plan_key:
+        required: false
+        type: string
+        default: ""
+      confirm_destroy:
+        required: false
+        type: string
+        default: ""
+      eks_public_access_cidrs:
+        required: false
+        type: string
+        default: ""
+    outputs:
+      plan_key:
+        description: "저장된 tfplan 파일명 (action=plan 일 때 반환)"
+        value: ${{ jobs.terraform.outputs.plan_key }}
 
 permissions:
   contents: read
   id-token: write
 
+# 수동 실행 시 cluster/platform은 종료·재기동 워크플로와 같은 잠금 그룹(papers-eks-lifecycle)을 공유한다.
+# workflow_call로 호출될 때는 호출자가 이미 잠금을 쥐고 있으므로 교착을 막기 위해 호출 단위 그룹을 사용한다.
 concurrency:
-  group: terraform-${{ inputs.tf_root }}
+  group: >-
+    ${{ github.event_name == 'workflow_dispatch'
+      && ((inputs.tf_root == 'cluster' || inputs.tf_root == 'platform')
+        && 'papers-eks-lifecycle'
+        || format('terraform-{0}', inputs.tf_root))
+      || format('terraform-call-{0}-{1}-{2}', github.run_id, inputs.tf_root, inputs.action) }}
   cancel-in-progress: false
 
 env:
@@ -57,11 +88,13 @@ jobs:
   terraform:
     name: Terraform (${{ inputs.tf_root }} / ${{ inputs.action }})
     if: github.ref == 'refs/heads/main'
+    outputs:
+      plan_key: ${{ steps.plan.outputs.plan_key }}
     # cluster·platform은 Private EKS API 접속을 위해 Private VPC CodeBuild 러너에서 실행하고,
     # bootstrap·foundation은 공용 러너에서 독립 실행한다.
     runs-on: >-
       ${{ (inputs.tf_root == 'cluster' || inputs.tf_root == 'platform')
-        && format('codebuild-papers-gha-runner-{0}-{1}', github.run_id, github.run_attempt)
+        && format('codebuild-papers-gha-runner-{0}-{1}-{2}', github.run_id, github.run_attempt, inputs.tf_root)
         || 'ubuntu-latest' }}
     steps:
       - name: Checkout main
@@ -110,6 +143,7 @@ jobs:
           tar -C "$GITHUB_WORKSPACE" --exclude='./.git' -cf - . | tar -C "${EXECUTION_DIR}/source" -xf -
 
       - name: Plan and save tfplan to S3
+        id: plan
         if: inputs.action == 'plan'
         shell: bash
         env:
@@ -151,6 +185,7 @@ jobs:
             printf 'commit=%s root=%s PLAN_KEY=%s plan_version=%s plan_sha256=%s\n' \
               "$GITHUB_SHA" "$root" "$plan_file" "$version" "$plan_sha"
           done
+          echo "plan_key=${plan_file}" >> "$GITHUB_OUTPUT"
 
       - name: Verify saved plan and apply
         if: inputs.action == 'apply'

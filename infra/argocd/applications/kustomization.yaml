@@ -3,4 +3,3 @@ kind: Kustomization
 resources:
   - cluster-baseline/application.yaml
   - velero/general/application.yaml
-  - velero/restore/application.yaml
