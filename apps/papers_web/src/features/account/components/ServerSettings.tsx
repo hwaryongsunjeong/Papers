@@ -17,7 +17,7 @@ export function ServerSettings(
     <section
       // data-page: 셸 main의 여백을 없애는 home.css 규칙이 찾는다
       data-page="account-settings"
-      className="min-h-full min-w-0 bg-muted pb-8 text-foreground [&_textarea]:min-h-24 [&_[data-slot=button]]:h-auto [&_[data-slot=button]]:min-h-9 [&_[data-slot=button]]:px-3.5 [&_[data-slot=button]]:py-2 [&_[data-slot=button]]:text-caption [&_[data-slot=button]]:leading-5"
+      className="min-h-full min-w-0 bg-background pb-8 text-foreground [&_textarea]:min-h-24 [&_[data-slot=button]]:h-auto [&_[data-slot=button]]:min-h-9 [&_[data-slot=button]]:px-3.5 [&_[data-slot=button]]:py-2 [&_[data-slot=button]]:text-caption [&_[data-slot=button]]:leading-5"
       onClickCapture={(e) => {
         const link =
           e.target instanceof Element ? e.target.closest('a[href]') : null;
@@ -44,7 +44,7 @@ export function ServerSettings(
           Papers · {company?.name ?? '내 계정'}
         </span>
       </header>
-      <div className="mx-auto w-full max-w-[1160px] p-5 max-[681px]:px-4 max-[401px]:px-3 max-[401px]:py-4 md:p-8">
+      <div className="mx-auto w-full max-w-[1400px] p-5 max-[681px]:px-4 max-[401px]:px-3 max-[401px]:py-4 md:p-8">
         <div className="mb-7">
           <p className="mb-2 text-xs text-muted-foreground">
             계정과 스페이스 관리
@@ -53,7 +53,7 @@ export function ServerSettings(
             {spaceId ? '스페이스 설정' : '내 프로필'}
           </h1>
         </div>
-        <div className="grid items-start gap-6 max-[681px]:gap-4 lg:grid-cols-[224px_minmax(0,1fr)]">
+        <div className="grid items-start gap-6 max-[681px]:gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
           <SettingsIdentityCard {...model} />
           <SettingsFormPanel {...model} />
         </div>

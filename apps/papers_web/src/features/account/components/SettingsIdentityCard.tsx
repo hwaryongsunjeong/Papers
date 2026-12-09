@@ -12,7 +12,7 @@ export function SettingsIdentityCard(model: ServerSettingsState) {
   const { account, spaceId, space, canEdit, company, displayName, photo } =
     model;
   return (
-    <aside className="min-w-0 rounded-2xl border border-border bg-background p-5 max-[681px]:p-4">
+    <aside className="min-w-0 rounded-xl bg-[#eef2f6] p-6 max-[681px]:p-4">
       <div className="flex items-center gap-4 lg:block">
         <div
           className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-primary text-2xl font-bold text-white lg:mb-5"

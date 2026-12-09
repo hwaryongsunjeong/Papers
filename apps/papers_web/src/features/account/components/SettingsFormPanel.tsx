@@ -42,7 +42,7 @@ export function SettingsFormPanel(model: ServerSettingsState) {
     loaded,
   } = model;
   return (
-    <section className="min-w-0 rounded-2xl border border-border bg-background p-5 max-[681px]:p-4 md:p-7">
+    <section className="min-w-0 rounded-xl bg-[#f8f9fb] p-5 max-[681px]:p-4 md:p-7">
       {!loaded ? (
         <div className="space-y-4 py-8">
           {error ? (

@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { UserRound, ShieldCheck, Bell, Check } from 'lucide-react';
+import { ShieldCheck, Bell, Check, ArrowUpRight } from 'lucide-react';
 import { Button, Input } from '@/components/ui';
-import { UserAvatar } from '@/components/common/UserAvatar';
+import { ProfileEditForm } from './ProfileEditForm';
+import { ProfileIdentitySummary } from './ProfileIdentitySummary';
 import { useStored } from '@/features/workspace/hooks/useStored';
 import { usePreviewIdentity } from '@/features/department/hooks/usePreviewIdentity';
 export function PreviewAccount({ settings }: { settings: boolean }) {
@@ -18,7 +19,6 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
     `v8-profile-${identity.role}-${identity.department}`,
     { name: fallbackName, email: '', bio: '' },
   );
-  const [draft, setDraft] = useState(profile);
   const [notice, setNotice] = useState('');
   const [preferences, setPreferences] = useStored('v8-account-preferences', {
     comments: true,
@@ -29,117 +29,36 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
     'security',
   );
   return (
-    <section data-workspace className="mx-auto w-full max-w-[1080px] space-y-6">
+    <section
+      data-workspace
+      className="w-full min-h-[calc(100dvh-96px)] space-y-7"
+    >
       <header>
-        <p className="text-xs text-muted-foreground">내 계정</p>
-        <h1 className="m-0 pt-1 text-[28px] font-bold">
+        <p className="text-[10px] tracking-[.15em] text-muted-foreground">
+          MY WORKSPACE
+        </p>
+        <h1 className="m-0 pt-1 text-[28px] font-semibold tracking-tight">
           {settings ? '계정 설정' : '내 프로필'}
         </h1>
-        <p className="pt-2 text-sm text-muted-foreground">
+        <p className="pt-2 text-[12px] text-muted-foreground">
           {settings
             ? '로그인 보안과 알림 설정을 확인하세요.'
             : '함께 일하는 동료에게 보여줄 내 정보를 정리하세요.'}
         </p>
       </header>
-      <div className="grid items-start gap-6 md:grid-cols-[220px_minmax(0,1fr)]">
-        <aside className="rounded-xl border border-border bg-muted/30 p-5">
-          <UserAvatar name={profile.name} />
-          <h2 className="mb-1 mt-4 text-base font-semibold">{profile.name}</h2>
-          <p className="text-xs text-muted-foreground">
-            {identity.department === 'lab'
-              ? 'LAB팀'
-              : identity.department === 'service'
-                ? '서비스팀'
-                : '전체 부서'}{' '}
-            ·{' '}
-            {identity.role === 'CEO'
-              ? '대표'
-              : identity.role === 'LEAD'
-                ? '팀장'
-                : '직원'}
-          </p>
-          <nav className="mt-6 space-y-1">
-            <Link
-              href="/me"
-              className={`flex items-center gap-2 rounded-lg p-3 text-sm ${!settings ? 'bg-background font-semibold text-primary' : 'text-muted-foreground'}`}
-            >
-              <UserRound size={16} />내 프로필
-            </Link>
-            <Link
-              href="/account/settings"
-              className={`flex items-center gap-2 rounded-lg p-3 text-sm ${settings ? 'bg-background font-semibold text-primary' : 'text-muted-foreground'}`}
-            >
-              <ShieldCheck size={16} />
-              계정 설정
-            </Link>
-          </nav>
-        </aside>
-        <div className="space-y-4">
+      <div className="grid items-start gap-8 lg:grid-cols-[320px_minmax(0,1fr)] min-[1700px]:grid-cols-[360px_minmax(0,1fr)]">
+        <ProfileIdentitySummary
+          profile={profile}
+          identity={identity}
+          settings={settings}
+        />
+        <div className="max-w-[900px] space-y-5">
           {!settings ? (
-            <form
-              className="rounded-xl border border-border bg-background p-6"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!draft.name.trim()) {
-                  setNotice('이름을 입력해 주세요.');
-                  return;
-                }
-                setNotice(
-                  save({ ...draft, name: draft.name.trim() })
-                    ? '프로필을 저장했어요.'
-                    : '저장하지 못했어요. 다시 시도해 주세요.',
-                );
-              }}
-            >
-              <h2 className="m-0 text-base font-semibold">기본 정보</h2>
-              <div className="mt-6 space-y-5">
-                <label className="grid gap-2 text-sm">
-                  이름
-                  <Input
-                    value={draft.name}
-                    maxLength={40}
-                    required
-                    onChange={(e) =>
-                      setDraft({ ...draft, name: e.target.value })
-                    }
-                  />
-                </label>
-                <label className="grid gap-2 text-sm">
-                  연락 이메일
-                  <Input
-                    type="email"
-                    value={draft.email}
-                    onChange={(e) =>
-                      setDraft({ ...draft, email: e.target.value })
-                    }
-                    placeholder="name@company.com"
-                  />
-                  <span className="text-xs text-muted-foreground">
-                    로그인 아이디와 별도로 사용하는 연락처예요.
-                  </span>
-                </label>
-                <label className="grid gap-2 text-sm">
-                  한 줄 소개
-                  <textarea
-                    value={draft.bio}
-                    maxLength={160}
-                    onChange={(e) =>
-                      setDraft({ ...draft, bio: e.target.value })
-                    }
-                    placeholder="담당하는 업무를 알려주세요."
-                    className="min-h-24 rounded-xl border border-input p-3 text-sm"
-                  />
-                </label>
-                <div className="flex justify-end">
-                  <Button
-                    type="submit"
-                    disabled={JSON.stringify(profile) === JSON.stringify(draft)}
-                  >
-                    저장
-                  </Button>
-                </div>
-              </div>
-            </form>
+            <ProfileEditForm
+              profile={profile}
+              onSave={save}
+              onNotice={setNotice}
+            />
           ) : (
             <>
               <div
@@ -169,7 +88,7 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
               </div>
               {section === 'security' ? (
                 <form
-                  className="rounded-xl border border-border p-6"
+                  className="rounded-xl bg-[#f8f9fb] p-6 md:p-8"
                   onSubmit={(e) => {
                     e.preventDefault();
                     const data = new FormData(e.currentTarget);
@@ -211,9 +130,13 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
                       ['next', '새 비밀번호'],
                       ['confirm', '새 비밀번호 확인'],
                     ].map(([key, label]) => (
-                      <label key={key} className="grid gap-2 text-sm">
+                      <label
+                        key={key}
+                        className="grid gap-2 text-[12px] text-muted-foreground"
+                      >
                         {label}
                         <Input
+                          className="h-10 border-0 bg-white text-[13px] text-foreground shadow-none"
                           type="password"
                           name={key}
                           required
@@ -234,7 +157,7 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
                   </div>
                 </form>
               ) : (
-                <div className="rounded-xl border border-border p-6">
+                <div className="rounded-xl bg-[#f8f9fb] p-6 md:p-8">
                   <h2 className="m-0 text-base font-semibold">
                     받고 싶은 알림
                   </h2>
@@ -289,6 +212,38 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
                 </div>
               )}
             </>
+          )}
+          {!settings && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Link
+                href="/calendar"
+                className="flex items-center justify-between rounded-xl bg-[#eef3f1] p-5 text-foreground"
+              >
+                <div>
+                  <strong className="block text-[13px] font-medium">
+                    개인 일정
+                  </strong>
+                  <span className="mt-1.5 block text-[11px] text-muted-foreground">
+                    오늘의 일정과 다음 약속 확인
+                  </span>
+                </div>
+                <ArrowUpRight size={17} />
+              </Link>
+              <Link
+                href="/account/settings"
+                className="flex items-center justify-between rounded-xl bg-[#f4f1f6] p-5 text-foreground"
+              >
+                <div>
+                  <strong className="block text-[13px] font-medium">
+                    보안과 알림
+                  </strong>
+                  <span className="mt-1.5 block text-[11px] text-muted-foreground">
+                    비밀번호와 업무 알림 관리
+                  </span>
+                </div>
+                <ArrowUpRight size={17} />
+              </Link>
+            </div>
           )}
           {notice && (
             <p
