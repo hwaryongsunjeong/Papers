@@ -23,6 +23,15 @@ export function OmokChatFrame({
   const tween = useRef<gsap.core.Tween | null>(null);
   const setPanel = useCallback((element: HTMLDivElement | null) => {
     panel.current = element;
+    if (element) {
+      // Set before paint; autofocus must not scroll a panel that is still offscreen.
+      element.style.willChange = 'transform';
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        gsap.set(element, {
+          y: window.innerHeight - element.getBoundingClientRect().top + 24,
+          force3D: true,
+        });
+    }
     if (!element) {
       tween.current?.kill();
       closing.current = false;
@@ -42,6 +51,7 @@ export function OmokChatFrame({
     tween.current?.kill();
     tween.current = gsap.to(element, {
       y: window.innerHeight - element.getBoundingClientRect().top + 24,
+      force3D: true,
       duration: 0.28,
       ease: 'power2.in',
       onComplete: () => {
@@ -71,7 +81,8 @@ export function OmokChatFrame({
             closeProfile();
           }
         }}
-        onOpenAutoFocus={() => {
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
           closing.current = false;
           const element = panel.current;
           if (!element) return;
@@ -79,7 +90,7 @@ export function OmokChatFrame({
           tween.current = gsap.fromTo(
             element,
             {
-              y: window.innerHeight - element.getBoundingClientRect().top + 24,
+              y: Number(gsap.getProperty(element, 'y')),
             },
             {
               y: 0,
@@ -88,7 +99,11 @@ export function OmokChatFrame({
                 ? 0
                 : 0.4,
               ease: 'power3.out',
-              clearProps: 'transform',
+              force3D: true,
+              onComplete: () => {
+                element.style.willChange = '';
+                element.focus({ preventScroll: true });
+              },
             },
           );
         }}
