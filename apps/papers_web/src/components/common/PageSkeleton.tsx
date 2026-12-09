@@ -22,9 +22,9 @@ export function PageSkeleton({ variant }: { variant?: string }) {
   const path = usePathname() ?? '/';
   const kind =
     variant ??
-    (/templates|blocks/.test(path)
+    (/templates|blocks|\/departments\/[^/]+\/documents$/.test(path)
       ? 'library'
-      : /board/.test(path)
+      : /\/board(?:\/|$)/.test(path)
         ? 'board'
         : /ai-lab/.test(path)
           ? 'lab'
@@ -32,13 +32,29 @@ export function PageSkeleton({ variant }: { variant?: string }) {
             ? 'calendar'
             : /\/me$|settings/.test(path)
               ? 'profile'
-              : /documents\/|\/docs\//.test(path)
+              : /documents\/|\/docs\/|\/reports\/[^/]+$/.test(path)
                 ? 'document'
-                : /login|signup|password|onboarding/.test(path)
+                : /login|signup|password|onboarding|invite|verify-email|\/spaces\/new$/.test(
+                      path,
+                    )
                   ? 'auth'
-                  : path === '/'
-                    ? 'home'
-                    : 'table');
+                  : /\/omok$/.test(path)
+                    ? 'chat'
+                    : /\/guide$/.test(path)
+                      ? 'guide'
+                      : /\/dashboard\/learning$/.test(path)
+                        ? 'status'
+                        : /\/(privacy|terms)$/.test(path)
+                          ? 'article'
+                          : /\/contact$/.test(path)
+                            ? 'form'
+                            : /\/pricing$/.test(path)
+                              ? 'plans'
+                              : /\/(welcome|about)$/.test(path)
+                                ? 'landing'
+                                : path === '/' || path === '/preview/home'
+                                  ? 'home'
+                                  : 'table');
   return (
     <div
       role="status"
@@ -52,7 +68,63 @@ export function PageSkeleton({ variant }: { variant?: string }) {
           <Shape className="h-8 w-44" />
           <Shape className="h-4 w-64 max-w-full" />
         </div>
-        {kind === 'library' ? (
+        {kind === 'status' ? (
+          <div className="mx-auto flex min-h-[50dvh] max-w-lg flex-col items-center justify-center gap-5">
+            <Shape className="size-32 rounded-full" />
+            <Shape className="h-8 w-3/4" />
+            <Shape className="h-4 w-full" />
+            <Shape className="h-10 w-36" />
+          </div>
+        ) : kind === 'chat' ? (
+          <div className="mx-auto flex min-h-[65dvh] max-w-3xl flex-col gap-6">
+            <Shape className="size-20 self-center rounded-full" />
+            <Shape className="h-24 w-4/5" />
+            <Shape className="h-16 w-3/5 self-end" />
+            <Shape className="mt-auto h-20 w-full" />
+          </div>
+        ) : kind === 'guide' || kind === 'plans' ? (
+          <div className="grid gap-5 md:grid-cols-3">
+            {Array.from({ length: kind === 'plans' ? 3 : 6 }, (_, i) => (
+              <div key={i} className="space-y-5 rounded-xl bg-muted/30 p-6">
+                <Shape className="size-12" />
+                <Shape className="h-6 w-3/4" />
+                <Shape className="h-24" />
+                <Shape className="h-10" />
+              </div>
+            ))}
+          </div>
+        ) : kind === 'article' ? (
+          <div className="mx-auto max-w-3xl space-y-8">
+            {Array.from({ length: 5 }, (_, i) => (
+              <div key={i} className="space-y-3">
+                <Shape className="h-6 w-1/3" />
+                <Shape className="h-4" />
+                <Shape className="h-4" />
+                <Shape className="h-4 w-4/5" />
+              </div>
+            ))}
+          </div>
+        ) : kind === 'landing' ? (
+          <>
+            <div className="grid gap-8 md:grid-cols-2">
+              <div className="my-auto space-y-5">
+                <Shape className="h-12 w-4/5" />
+                <Shape className="h-12 w-3/5" />
+                <Shape className="h-5" />
+                <Shape className="h-12 w-36" />
+              </div>
+              <Shape className="h-[50dvh]" />
+            </div>
+            <Shape className="h-40" />
+          </>
+        ) : kind === 'form' ? (
+          <div className="mx-auto max-w-xl space-y-5">
+            <Shape className="h-12" />
+            <Shape className="h-12" />
+            <Shape className="h-48" />
+            <Shape className="h-12" />
+          </div>
+        ) : kind === 'library' ? (
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_26%]">
             <div className="space-y-5">
               <Shape className="h-40" />
