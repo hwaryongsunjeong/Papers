@@ -80,15 +80,15 @@ describe('navItems', () => {
       for (const department of ['service', 'lab'] as const)
         expect(hrefs({ role, department })).not.toContain('/admin/users');
   });
-  it('모든 역할에 홈과 캘린더가 있고 스페이스 문구가 없다', () => {
+  it('모든 역할에 홈이 있고 우측 도구로 옮긴 캘린더와 삭제한 검색은 없다', () => {
     for (const identity of [
       { role: 'CEO', department: null },
       { role: 'LEAD', department: 'service' },
       { role: 'STAFF', department: 'lab' },
     ] as const) {
-      expect(labels(identity)).toEqual(
-        expect.arrayContaining(['홈', '캘린더']),
-      );
+      expect(labels(identity)).toContain('홈');
+      expect(hrefs(identity)).not.toContain('/calendar');
+      expect(hrefs(identity)).not.toContain('/search');
       expect(labels(identity).join(' ')).not.toContain('스페이스');
     }
   });

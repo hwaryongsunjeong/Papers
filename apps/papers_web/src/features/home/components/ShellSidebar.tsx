@@ -5,11 +5,9 @@ import { ActionTooltip as ShellTooltip } from '@/components/common/ActionTooltip
 
 import {
   House,
-  CalendarDays,
   Columns3,
   File,
   Users,
-  Search,
   ClipboardList,
   FlaskConical,
   PanelLeftClose,
@@ -32,13 +30,11 @@ function Mark() {
 }
 const navIcons: Record<NavIcon, LucideIcon> = {
   home: House,
-  calendar: CalendarDays,
   board: Columns3,
   learning: ClipboardList,
   lab: FlaskConical,
   documents: File,
   users: Users,
-  search: Search,
 };
 import type { AppFrameState } from '../hooks/useAppFrame';
 import { ShellProfileMenu } from './ShellProfileMenu';

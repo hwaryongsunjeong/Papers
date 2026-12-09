@@ -32,7 +32,7 @@ export function ServicePending({
         <p className={'text-sm leading-7 text-muted-foreground'}>{children}</p>
         <div className={'flex gap-3'}>
           <Button variant="outline" asChild>
-            <Link href="/search">문서 검색</Link>
+            <Link href="/">업무 홈으로</Link>
           </Button>
           <Button asChild>
             <Link href={`/spaces/${space}/templates`}>템플릿 둘러보기</Link>

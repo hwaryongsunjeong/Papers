@@ -364,14 +364,6 @@ function hints(path: string): Hint[] {
         '찾고 싶은 내용이나 작성할 문서의 목적을 구체적으로 입력하세요.',
       ],
     ];
-  if (path === '/search')
-    return [
-      [
-        'input[type="search"], input',
-        '검색',
-        '제목이나 본문의 단어를 입력하고 부서·상태 필터로 범위를 좁혀보세요. 현재는 키워드 검색이며 AI 의미 검색은 연결 전이에요. 접근 권한이 없는 본문은 검색 결과에 포함되지 않아요.',
-      ],
-    ];
   if (path === '/notifications')
     return [
       [

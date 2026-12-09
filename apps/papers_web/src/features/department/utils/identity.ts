@@ -46,14 +46,7 @@ export function normalizeIdentity(value: unknown): PreviewIdentity {
 }
 
 export type NavIcon =
-  | 'home'
-  | 'calendar'
-  | 'board'
-  | 'learning'
-  | 'lab'
-  | 'documents'
-  | 'users'
-  | 'search';
+  'home' | 'board' | 'learning' | 'lab' | 'documents' | 'users';
 export type NavItem = {
   children?: { label: string; href: string }[];
   id: string;
@@ -66,7 +59,6 @@ export type NavItem = {
 export function navItems(identity: PreviewIdentity): NavItem[] {
   const items: NavItem[] = [
     { id: 'home', label: '홈', href: '/', icon: 'home' },
-    { id: 'calendar', label: '캘린더', href: '/calendar', icon: 'calendar' },
   ];
   if (identity.role === 'CEO') {
     for (const key of departmentKeys)
@@ -118,6 +110,5 @@ export function navItems(identity: PreviewIdentity): NavItem[] {
         icon: 'lab',
       });
   }
-  items.push({ id: 'search', label: '검색', href: '/search', icon: 'search' });
   return items;
 }

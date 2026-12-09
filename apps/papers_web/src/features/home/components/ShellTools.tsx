@@ -13,6 +13,7 @@ import {
   ArrowUpToLine,
   BarChart3,
   Bell,
+  CalendarDays,
   CircleHelp,
   Moon,
   Undo2,
@@ -73,6 +74,15 @@ export function ShellTools({
   return (
     <>
       <Rail aria-label="도구">
+        <ShellTooltip label="캘린더">
+          <Link
+            href="/calendar"
+            aria-label="캘린더"
+            className={homeClassNames('tool') + ' text-white/80'}
+          >
+            <CalendarDays size={19} />
+          </Link>
+        </ShellTooltip>
         <Popover.Root>
           <Popover.Trigger asChild>
             <button

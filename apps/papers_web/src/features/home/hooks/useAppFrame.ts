@@ -61,33 +61,6 @@ export function useAppFrame({
       ? `/spaces/${product.space.id}`
       : '/spaces/new'
     : previewBase;
-  const searchLink = useRef<HTMLAnchorElement>(null);
-  useEffect(() => {
-    if (path === '/search') return;
-    const openSearch = (event: KeyboardEvent) => {
-      const target = event.target;
-      if (
-        event.key !== '/' ||
-        event.defaultPrevented ||
-        event.repeat ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        document.querySelector('[role="dialog"][data-state="open"]') ||
-        (target instanceof HTMLElement &&
-          (target.isContentEditable ||
-            target.closest(
-              'input, textarea, select, [contenteditable="true"]',
-            )))
-      )
-        return;
-      event.preventDefault();
-      // Use the same link event as ordinary navigation so editor draft guards run.
-      searchLink.current?.click();
-    };
-    document.addEventListener('keydown', openSearch);
-    return () => document.removeEventListener('keydown', openSearch);
-  }, [path]);
   const narrow = useMediaQuery(compactQuery);
   const [preferredCompact, setPreferredCompact] = useStored<boolean | null>(
     'sidebar-compact',
@@ -124,7 +97,6 @@ export function useAppFrame({
     home,
     sample,
     base,
-    searchLink,
     narrow,
     preferredCompact,
     setPreferredCompact,

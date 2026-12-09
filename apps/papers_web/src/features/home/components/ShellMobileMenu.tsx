@@ -48,6 +48,7 @@ export function ShellMobileMenu(model: AppFrameState) {
           <nav aria-label="페이지 이동">
             {[
               ...items,
+              { id: 'calendar', label: '캘린더', href: '/calendar' },
               {
                 id: 'notifications',
                 label: '알림',
