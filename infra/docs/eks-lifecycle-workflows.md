@@ -41,7 +41,7 @@ flowchart LR
 |---|---|---|
 | `1. backup-and-check` | Private VPC `papers-gha-runner` / `papers-gha-tf-destroy` | `confirm_stop == "stop"` 확인, `LoadBalancer` Service·`Ingress` 0개 확인, 라벨 PVC 전부 `Bound` + `ebs.csi.aws.com` 확인, Velero 백업 `Completed` 대기, 백업 전후 PVC 인벤토리 불변 확인, S3 `volumeinfo` + `aws ec2 describe-snapshots`(`OwnerId`·`completed`·`VolumeId`) 교차 검증 후 `metadata/cleanup/<run_id>.json`, `metadata/recovery/latest.json`, SSM `/papers/recovery/last-backup` 기록 |
 | `2. destroy-platform` | `terraform.yaml` (`platform`/`destroy`) | `backup-and-check` 성공 시에만 실행 |
-| `3. destroy-cluster` | `terraform.yaml` (`cluster`/`destroy`) | `platform` 제거 완료 후 실행 |
+| `3. destroy-cluster` | `terraform.yaml` (`cluster`/`destroy`, `ubuntu-latest`) | `platform` 제거 완료 후 EKS·노드·**NAT Gateway·EIP** 함께 삭제 (유휴 비용 \$0) |
 | `4. cleanup-ebs` | `ubuntu-latest` / `papers-gha-tf-destroy` | `aws eks describe-cluster`의 `ResourceNotFoundException` 확인, 종료 실행 매핑의 모든 스냅샷 재검증, 원본 EBS가 `available` + `Attachments == []`일 때만 `delete-volume` 실행 |
 
 ---
@@ -60,7 +60,7 @@ flowchart LR
 | Job | 러너 / OIDC 역할 | 핵심 안전 검증 |
 |---|---|---|
 | `1. prepare-recovery` | `ubuntu-latest` / `papers-gha-tf-apply` | `fresh`: S3 `backups/` 비어 있음 확인(기존 백업 있으면 거부). `restore`: 지정 `target_backup`(미입력 시 `metadata/recovery/latest.json`)의 `velero-backup.json` 존재·`Completed`·미만료 확인 후 `outputs.target_backup` 반환 |
-| `2~3. cluster plan → apply` | `terraform.yaml` (`cluster`) | `plan`에서 저장한 `plan_key`를 그대로 `apply`로 전달 |
+| `2~3. cluster plan → apply` | `terraform.yaml` (`cluster`, `ubuntu-latest`) | **NAT Gateway·EIP** + EKS·노드 함께 생성 (`plan_key` 그대로 `apply` 전달) |
 | `4~5. platform plan → apply` | `terraform.yaml` (`platform`) | LBC·Argo CD·Velero Helm 릴리스 설치 (아직 `root-app` 미적용 → 업무 앱 0개) |
 | `6. restore-and-start` | Private VPC `papers-gha-runner` / `papers-gha-tf-apply` | `gp3` StorageClass·`VolumeSnapshotClass` 적용 → Velero BSL `Available` 대기 → `restore` 모드면 Velero `Restore/papers-restore` 실행 및 `Completed` 대기 → 완료 후 `kubectl apply -f infra/argocd/root-app.yaml` → Argo CD `root`의 `revision == github.sha`, `Synced`, `Healthy` 확인 |
 

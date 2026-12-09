@@ -72,5 +72,5 @@ resource "aws_eks_node_group" "cpu" {
     version = aws_launch_template.cpu.latest_version
   }
 
-  depends_on = [aws_eks_addon.vpc_cni, aws_eks_addon.pod_identity]
+  depends_on = [aws_eks_addon.vpc_cni, aws_eks_addon.pod_identity, aws_route.private_nat]
 }
