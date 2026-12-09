@@ -26,6 +26,7 @@ export async function createPage(
   width,
   role = 'STAFF',
   department = 'service',
+  options = {},
 ) {
   const context = await browser.newContext({
     viewport: {
@@ -37,6 +38,7 @@ export async function createPage(
     colorScheme: 'light',
     reducedMotion: 'reduce',
     deviceScaleFactor: 1,
+    ...options,
   });
   // Replay the same font responses across baseline and verification runs.
   await context.route(

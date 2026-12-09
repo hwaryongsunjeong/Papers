@@ -18,7 +18,19 @@ async function run(
   { role = 'STAFF', department = 'service', width = 1366 } = {},
 ) {
   if (selected && !selected.includes(name)) return;
-  const { context, page } = await createPage(browser, width, role, department);
+  width = Number(process.env.PAPERS_VISUAL_FLOW_WIDTH || width);
+  const height = Number(
+    process.env.PAPERS_VISUAL_FLOW_HEIGHT || (width === 1366 ? 768 : 1080),
+  );
+  const { context, page } = await createPage(
+    browser,
+    width,
+    role,
+    department,
+    process.env.PAPERS_VISUAL_FLOW_WIDTH
+      ? { viewport: { width, height }, hasTouch: width <= 1024 }
+      : {},
+  );
   const shot = (state) => capture(page, `flow-${name}-${state}`);
   try {
     await page.goto(origin + url, {
