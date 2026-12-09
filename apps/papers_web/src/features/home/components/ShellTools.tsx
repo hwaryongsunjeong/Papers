@@ -74,15 +74,6 @@ export function ShellTools({
   return (
     <>
       <Rail aria-label="도구">
-        <ShellTooltip label="캘린더">
-          <Link
-            href="/calendar"
-            aria-label="캘린더"
-            className={homeClassNames('tool') + ' text-white/80'}
-          >
-            <CalendarDays size={19} />
-          </Link>
-        </ShellTooltip>
         <Popover.Root>
           <Popover.Trigger asChild>
             <button
@@ -182,15 +173,14 @@ export function ShellTools({
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
-        <ShellTooltip label="오목이 AI 챗봇">
-          <button
-            type="button"
-            className={homeClassNames('tool brand')}
-            onClick={() => setChat(true)}
-            aria-label="오목이 AI 챗봇"
+        <ShellTooltip label="캘린더">
+          <Link
+            href="/calendar"
+            aria-label="캘린더"
+            className={homeClassNames('tool') + ' text-white/80'}
           >
-            <span className={homeClassNames('mascot')} aria-hidden />
-          </button>
+            <CalendarDays size={19} />
+          </Link>
         </ShellTooltip>
         <ShellTooltip label="알아보기">
           <button
@@ -210,6 +200,17 @@ export function ShellTools({
             onClick={showComingSoon}
           >
             <Moon size={18} />
+          </button>
+        </ShellTooltip>
+
+        <ShellTooltip label="오목이 AI 챗봇">
+          <button
+            type="button"
+            className={homeClassNames('tool brand')}
+            onClick={() => setChat(true)}
+            aria-label="오목이 AI 챗봇"
+          >
+            <span className={homeClassNames('mascot')} aria-hidden />
           </button>
         </ShellTooltip>
 
