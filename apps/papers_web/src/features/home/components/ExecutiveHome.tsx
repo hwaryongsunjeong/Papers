@@ -38,7 +38,11 @@ export function ExecutiveHome() {
     }))
     .filter((d) => d.value > 0);
   return (
-    <section data-workspace data-executive-home className="w-full space-y-6">
+    <section
+      data-workspace
+      data-executive-home
+      className="@container/executive w-full min-w-0 space-y-6"
+    >
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="mb-2 text-xs font-semibold tracking-widest text-primary">
@@ -57,7 +61,7 @@ export function ExecutiveHome() {
           <ArrowUpRight size={14} />
         </Link>
       </header>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 @min-[520px]/executive:grid-cols-2 @min-[1000px]/executive:grid-cols-4">
         {[
           {
             label: '확정된 보고',
@@ -105,9 +109,9 @@ export function ExecutiveHome() {
           </section>
         ))}
       </div>
-      <section className="grid overflow-hidden rounded-2xl bg-[#f8f0ed] lg:grid-cols-[minmax(0,1fr)_320px]">
+      <section className="grid overflow-hidden rounded-2xl bg-[#f8f0ed] @min-[850px]/executive:grid-cols-[minmax(0,1fr)_320px]">
         <div className="p-6 sm:p-7">
-          <span className="flex items-center gap-2 text-xs font-semibold text-primary">
+          <span className="flex flex-wrap items-center gap-2 text-xs font-semibold text-primary">
             <FileCheck2 size={15} />
             최근 도착한 보고
             {latest && (
@@ -159,8 +163,8 @@ export function ExecutiveHome() {
           })}
         </div>
       </section>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <section className="rounded-2xl border border-border/70 bg-white p-6">
+      <div className="grid items-start gap-5 @min-[1100px]/executive:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="@container/overview min-w-0 rounded-2xl border border-border/70 bg-white p-6">
           <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">최근 AI 평가 살펴보기</h2>
@@ -182,7 +186,7 @@ export function ExecutiveHome() {
           </header>
           {snapshot ? (
             <>
-              <div className="grid gap-5 lg:grid-cols-2">
+              <div className="grid gap-5 @min-[600px]/overview:grid-cols-2">
                 <DataChart
                   title="기본 정확도"
                   unit="%"

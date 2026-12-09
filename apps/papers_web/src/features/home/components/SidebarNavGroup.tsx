@@ -65,8 +65,12 @@ export function SidebarNavGroup({
           <button
             type="button"
             aria-label={item.label}
-            onPointerEnter={open}
-            onPointerLeave={closeSoon}
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'mouse') open();
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === 'mouse') closeSoon();
+            }}
             className={homeClassNames(active ? 'navitem active' : 'navitem')}
           >
             <Icon size={18} />
@@ -78,7 +82,9 @@ export function SidebarNavGroup({
           sideOffset={8}
           className="w-48 bg-[#262629] p-2 text-white shadow-xl"
           onPointerEnter={cancelClose}
-          onPointerLeave={closeSoon}
+          onPointerLeave={(event) => {
+            if (event.pointerType === 'mouse') closeSoon();
+          }}
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
           <p className="px-3 pt-2 pb-1 text-xs font-semibold text-white/45">

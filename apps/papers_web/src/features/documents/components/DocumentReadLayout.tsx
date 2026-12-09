@@ -9,7 +9,7 @@ export function DocumentReadHeader({
     <header
       {...props}
       className={cn(
-        'flex shrink-0 items-center gap-3.5 min-h-[68px] py-3 pr-6 pl-5 border-b border-(--pb-border-subtle) max-compact:flex-wrap max-compact:gap-2.5 max-compact:px-4 max-[681px]:grid max-[681px]:grid-cols-[36px_minmax(0,1fr)_auto] max-[681px]:px-0',
+        'flex shrink-0 items-center gap-3.5 min-h-[68px] py-3 pr-6 pl-5 border-b border-(--pb-border-subtle) @max-[1200px]/workspace:flex-wrap @max-[1200px]/workspace:gap-2.5 @max-[1200px]/workspace:px-4 @max-[700px]/workspace:grid @max-[700px]/workspace:grid-cols-[36px_minmax(0,1fr)_auto] @max-[700px]/workspace:px-0',
         className,
       )}
     />
@@ -24,7 +24,7 @@ export function DocumentBreadcrumb({
     <nav
       {...props}
       className={cn(
-        'flex flex-1 min-w-0 items-center gap-2.5 text-sm [&>a]:text-muted-foreground [&>a]:shrink-0 [&>span]:text-muted-foreground [&>span]:shrink-0 [&>strong]:truncate [&>strong]:font-semibold max-[681px]:col-[2/-1] max-[681px]:text-caption max-[681px]:gap-1.5',
+        'flex flex-1 min-w-0 items-center gap-2.5 text-sm [&>a]:text-muted-foreground [&>a]:shrink-0 [&>span]:text-muted-foreground [&>span]:shrink-0 [&>strong]:min-w-0 [&>strong]:truncate [&>strong]:font-semibold @max-[700px]/workspace:col-[2/-1] @max-[700px]/workspace:text-caption @max-[700px]/workspace:gap-1.5',
         className,
       )}
     />
@@ -39,7 +39,7 @@ export function DocumentStatus({
     <span
       {...props}
       className={cn(
-        'inline-flex h-9 shrink-0 items-center text-xs leading-4 px-3 rounded-lg bg-(--pb-draft-bg) text-(--pb-draft-fg) font-semibold whitespace-nowrap data-[status=검토]:bg-(--pb-review-bg) data-[status=검토]:text-(--pb-review-fg) data-[status=검토대기]:bg-(--pb-review-bg) data-[status=검토대기]:text-(--pb-review-fg) data-[status=반려]:bg-(--pb-rejected-bg) data-[status=반려]:text-(--pb-rejected-fg) data-[status=확정]:bg-(--pb-approved-bg) data-[status=확정]:text-(--pb-approved-fg) max-[681px]:col-[1/3] max-[681px]:row-start-2 max-[681px]:justify-self-start max-[681px]:text-xs',
+        'inline-flex h-9 shrink-0 items-center text-xs leading-4 px-3 rounded-lg bg-(--pb-draft-bg) text-(--pb-draft-fg) font-semibold whitespace-nowrap data-[status=검토]:bg-(--pb-review-bg) data-[status=검토]:text-(--pb-review-fg) data-[status=검토대기]:bg-(--pb-review-bg) data-[status=검토대기]:text-(--pb-review-fg) data-[status=반려]:bg-(--pb-rejected-bg) data-[status=반려]:text-(--pb-rejected-fg) data-[status=확정]:bg-(--pb-approved-bg) data-[status=확정]:text-(--pb-approved-fg) @max-[700px]/workspace:col-[1/3] @max-[700px]/workspace:row-start-2 @max-[700px]/workspace:justify-self-start @max-[700px]/workspace:text-xs',
         className,
       )}
     />
@@ -54,7 +54,7 @@ export function DocumentMetadata({
     <span
       {...props}
       className={cn(
-        'text-caption text-muted-foreground whitespace-nowrap max-[901px]:text-xs max-[681px]:col-[1/-1] max-[681px]:row-start-3 max-[681px]:[order:initial]',
+        'text-caption text-muted-foreground whitespace-nowrap @max-[1000px]/workspace:text-xs @max-[700px]/workspace:col-[1/-1] @max-[700px]/workspace:row-start-3 @max-[700px]/workspace:[order:initial]',
         className,
       )}
     />
@@ -69,7 +69,7 @@ export function DocumentHeaderActions({
     <div
       {...props}
       className={cn(
-        'flex shrink-0 items-center gap-2 ml-auto [&_button]:h-9 [&>button]:min-w-14 [&>button]:px-4 [&>button]:py-0 [&>button]:rounded-[11px] [&>button]:shadow-none [&>button]:text-sm max-[681px]:col-start-3 max-[681px]:row-start-2',
+        'flex shrink-0 items-center gap-2 ml-auto [&_button]:h-9 [&>button]:min-w-14 [&>button]:px-4 [&>button]:py-0 [&>button]:rounded-[11px] [&>button]:shadow-none [&>button]:text-sm @max-[700px]/workspace:col-start-3 @max-[700px]/workspace:row-start-2',
         className,
       )}
     />
@@ -85,8 +85,8 @@ export function DocumentReadLayout({
     <div
       {...props}
       className={cn(
-        'grid grid-cols-[minmax(0,1fr)_400px] min-h-[calc(100dvh-108px)] max-compact:grid-cols-[minmax(0,1fr)_340px] max-[901px]:grid-cols-1 min-[1101px]:flex-1 min-[1101px]:min-h-0 min-[1101px]:overflow-hidden',
-        !hasSidebar && 'grid-cols-1 max-compact:grid-cols-1',
+        'grid grid-cols-[minmax(0,1fr)_400px] min-h-[calc(100dvh-108px)] @max-[1200px]/workspace:grid-cols-[minmax(0,1fr)_340px] @max-[1000px]/workspace:block @max-[1000px]/workspace:shrink-0 @min-[1000px]/workspace:flex-1 @min-[1000px]/workspace:min-h-0 @min-[1000px]/workspace:overflow-hidden',
+        !hasSidebar && 'grid-cols-1 @max-[1200px]/workspace:grid-cols-1',
         className,
       )}
     />
@@ -101,7 +101,7 @@ export function DocumentReadStage({
     <div
       {...props}
       className={cn(
-        'px-6 pt-[29px] pb-7 min-h-[calc(100dvh-108px)] bg-muted max-compact:px-5 max-compact:pb-6 max-[901px]:min-h-0 max-[681px]:px-2.5 max-[681px]:py-5 min-[1101px]:min-h-0 min-[1101px]:h-full min-[1101px]:overflow-y-auto min-[1101px]:overscroll-contain',
+        'px-6 pt-[29px] pb-7 min-h-[calc(100dvh-108px)] bg-muted @max-[1200px]/workspace:px-5 @max-[1200px]/workspace:pb-6 @max-[1000px]/workspace:min-h-0 @max-[700px]/workspace:px-2.5 @max-[700px]/workspace:py-5 @min-[1000px]/workspace:min-h-0 @min-[1000px]/workspace:h-full @min-[1000px]/workspace:overflow-y-auto @min-[1000px]/workspace:overscroll-contain',
         className,
       )}
     />
@@ -116,7 +116,7 @@ export function DocumentReadPaper({
     <article
       {...props}
       className={cn(
-        'whitespace-normal w-full pt-8 px-8 pb-10 min-h-full mx-auto my-0 border-0 rounded-xl shadow-none [overflow-wrap:anywhere] bg-white max-compact:p-6 max-[681px]:px-4 max-[681px]:py-6 max-[681px]:min-h-0 [&>h2]:text-3xl [&>h2]:leading-[38px] [&>h2]:my-[18px] [&>h2]:font-[750] [&>h2]:text-[#09090b] [&_h2]:[overflow-wrap:anywhere] max-[681px]:[&>h2]:text-2xl max-[681px]:[&>h2]:leading-[34px]',
+        'whitespace-normal w-full pt-8 px-8 pb-10 min-h-full mx-auto my-0 border-0 rounded-xl shadow-none [overflow-wrap:anywhere] bg-white @max-[1200px]/workspace:p-6 @max-[700px]/workspace:px-4 @max-[700px]/workspace:py-6 @max-[700px]/workspace:min-h-0 [&>h2]:text-3xl [&>h2]:leading-[38px] [&>h2]:my-[18px] [&>h2]:font-[750] [&>h2]:text-[#09090b] [&_h2]:[overflow-wrap:anywhere] @max-[700px]/workspace:[&>h2]:text-2xl @max-[700px]/workspace:[&>h2]:leading-[34px]',
         className,
       )}
     />

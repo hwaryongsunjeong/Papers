@@ -127,7 +127,7 @@ export function EditorSidebarFrame({
     <Slot.Root
       {...props}
       className={cn(
-        'min-w-0 border-l border-border bg-background p-0! min-[1101px]:h-full min-[1101px]:min-h-0 min-[1101px]:overflow-hidden max-[901px]:border-l-0 max-[901px]:border-t',
+        'min-w-0 border-l border-border bg-background p-0! @min-[1000px]/workspace:h-full @min-[1000px]/workspace:min-h-0 @min-[1000px]/workspace:overflow-hidden @max-[1000px]/workspace:border-l-0 @max-[1000px]/workspace:border-t',
         className,
       )}
     />

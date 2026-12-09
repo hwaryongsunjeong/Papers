@@ -28,7 +28,7 @@ export function DocumentComments(
   } = state;
   return (
     <aside
-      className="flex flex-col min-w-0 h-[calc(100dvh-108px)] min-h-[360px] p-0 border-l border-(--pb-border-subtle) bg-background sticky top-0 self-start max-[901px]:static max-[901px]:h-[520px] max-[901px]:min-h-[400px] max-[901px]:border-l-0 max-[901px]:border-t min-[1101px]:static min-[1101px]:h-full min-[1101px]:min-h-0 min-[1101px]:overflow-hidden min-[1101px]:self-stretch [&>header]:flex [&>header]:shrink-0 [&>header]:items-center [&>header]:justify-between [&>header]:gap-3 [&>header]:py-5 [&>header]:px-[22px] [&>header]:h-[58px] [&>header]:border-b [&>header]:border-(--pb-border-subtle) [&>header_h2]:text-base [&>header_h2]:leading-5 [&>header_h2]:font-bold [&>header_h2]:m-0 [&>header_h2]:whitespace-nowrap max-[681px]:[&>header]:py-[18px] max-[681px]:[&>header]:px-4"
+      className="flex flex-col min-w-0 h-[calc(100dvh-108px)] min-h-[360px] p-0 border-l border-(--pb-border-subtle) bg-background sticky top-0 self-start @max-[1000px]/workspace:static @max-[1000px]/workspace:h-[520px] @max-[1000px]/workspace:min-h-[400px] @max-[1000px]/workspace:border-l-0 @max-[1000px]/workspace:border-t @min-[1000px]/workspace:static @min-[1000px]/workspace:h-full @min-[1000px]/workspace:min-h-0 @min-[1000px]/workspace:overflow-hidden @min-[1000px]/workspace:self-stretch [&>header]:flex [&>header]:shrink-0 [&>header]:items-center [&>header]:justify-between [&>header]:gap-3 [&>header]:py-5 [&>header]:px-[22px] [&>header]:h-[58px] [&>header]:border-b [&>header]:border-(--pb-border-subtle) [&>header_h2]:text-base [&>header_h2]:leading-5 [&>header_h2]:font-bold [&>header_h2]:m-0 [&>header_h2]:whitespace-nowrap @max-[700px]/workspace:[&>header]:py-[18px] @max-[700px]/workspace:[&>header]:px-4"
       aria-label="문서 정보와 코멘트"
     >
       <header>
@@ -53,7 +53,7 @@ export function DocumentComments(
         )}
       </header>
       <div
-        className="py-5 pr-[22px] pl-[21px] flex-1 min-h-0 overflow-auto overscroll-contain max-[681px]:py-[18px] max-[681px]:px-4"
+        className="py-5 pr-[22px] pl-[21px] flex-1 min-h-0 overflow-auto overscroll-contain @max-[700px]/workspace:py-[18px] @max-[700px]/workspace:px-4"
         ref={list}
       >
         {roots.length ? (
@@ -86,7 +86,7 @@ export function DocumentComments(
       </div>
       {!props.currentViewer?.readOnly && (
         <form
-          className="shrink-0 pt-3.5 px-[22px] pb-5 border-t border-(--pb-border-subtle) max-[681px]:px-4 max-[681px]:pb-[18px]"
+          className="shrink-0 pt-3.5 px-[22px] pb-5 border-t border-(--pb-border-subtle) @max-[700px]/workspace:px-4 @max-[700px]/workspace:pb-[18px]"
           onSubmit={state.submit}
         >
           {selected && (
@@ -108,7 +108,7 @@ export function DocumentComments(
               댓글마다 작성자 답글 하나를 남길 수 있어요.
             </p>
           ) : (
-            <div className="border border-border rounded-xl p-3 focus-within:border-primary focus-within:shadow-[0_0_0_2px_var(--pb-brand-soft)] [&_textarea]:block [&_textarea]:text-caption [&_textarea]:leading-5 [&_textarea]:min-h-12 [&_textarea]:h-12 [&_textarea]:border-0 [&_textarea]:shadow-none [&_textarea]:outline-none [&_textarea]:p-0 [&_textarea]:resize-y [&_textarea]:rounded-none [&_textarea]:font-normal [&_textarea::placeholder]:text-(--pb-text-disabled) [&_footer]:flex [&_footer]:items-center [&_footer]:gap-2.5 [&_footer]:justify-between [&_footer]:mt-2 [&_footer_small]:text-xs [&_footer_small]:leading-[18px] [&_footer_small]:text-(--pb-text-disabled) [&_footer_button]:text-caption [&_footer_button]:h-9 [&_footer_button]:min-h-9 [&_footer_button]:py-0 [&_footer_button]:px-3.5 [&_footer_button]:rounded-[10px] [&_footer_button]:shadow-none max-[681px]:[&_footer]:flex-wrap max-[681px]:[&_footer_button]:ml-auto">
+            <div className="border border-border rounded-xl p-3 focus-within:border-primary focus-within:shadow-[0_0_0_2px_var(--pb-brand-soft)] [&_textarea]:block [&_textarea]:text-caption [&_textarea]:leading-5 [&_textarea]:min-h-12 [&_textarea]:h-12 [&_textarea]:border-0 [&_textarea]:shadow-none [&_textarea]:outline-none [&_textarea]:p-0 [&_textarea]:resize-y [&_textarea]:rounded-none [&_textarea]:font-normal [&_textarea::placeholder]:text-(--pb-text-disabled) [&_footer]:flex [&_footer]:items-center [&_footer]:gap-2.5 [&_footer]:justify-between [&_footer]:mt-2 [&_footer_small]:text-xs [&_footer_small]:leading-[18px] [&_footer_small]:text-(--pb-text-disabled) [&_footer_button]:text-caption [&_footer_button]:h-9 [&_footer_button]:min-h-9 [&_footer_button]:py-0 [&_footer_button]:px-3.5 [&_footer_button]:rounded-[10px] [&_footer_button]:shadow-none @max-[700px]/workspace:[&_footer]:flex-wrap @max-[700px]/workspace:[&_footer_button]:ml-auto">
               <label className="sr-only" htmlFor="document-comment">
                 {selected ? '답글' : '코멘트'}
               </label>

@@ -49,9 +49,9 @@ export function LabReportDocument({
     Math.max(...accuracies.map((m) => m.value)) -
     Math.min(...accuracies.map((m) => m.value));
   return (
-    <div className="space-y-7" data-lab-report>
+    <div className="@container/report space-y-7" data-lab-report>
       <header className="overflow-hidden rounded-2xl bg-[#f5f0f3] p-6 sm:p-8">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs font-semibold tracking-widest text-primary">
             AI LAB / COMPARISON REPORT
           </span>
@@ -83,7 +83,7 @@ export function LabReportDocument({
           </span>
         </div>
       </header>
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid gap-4 @min-[600px]/report:grid-cols-3">
         {[
           ['비교 후보', `${report.models.length}`, '동일 입력 파일로 비교'],
           ['정확도 차이', `${spread}%p`, '후보 간 최대–최소 차이'],
@@ -110,7 +110,7 @@ export function LabReportDocument({
           <span className="text-xs font-bold text-primary">01</span>
           <h3 className="text-lg font-semibold">비교 결과 요약</h3>
         </div>
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-5 @min-[700px]/report:grid-cols-2">
           <div className="rounded-xl bg-[#f8f6fa] p-5">
             <DataChart
               title="기본 정확도"
@@ -130,7 +130,7 @@ export function LabReportDocument({
         </div>
       </section>
       <section className="overflow-x-auto rounded-xl border border-border/70">
-        <table className="w-full border-collapse text-left text-sm">
+        <table className="w-full min-w-[560px] border-collapse text-left text-sm">
           <caption className="p-5 text-left text-sm font-semibold">
             6개 핵심 지표 비교
           </caption>
@@ -178,7 +178,7 @@ export function LabReportDocument({
           <h3 className="text-lg font-semibold">교과별 정확도</h3>
         </div>
         {report.models.some((m) => m.details.length) ? (
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-4 @min-[850px]/report:grid-cols-3">
             {report.models.map((model, i) => (
               <div key={i} className="rounded-xl border border-border/70 p-5">
                 <h4
@@ -215,7 +215,7 @@ export function LabReportDocument({
           </p>
         )}
       </section>
-      <section className="grid gap-4 lg:grid-cols-2">
+      <section className="grid gap-4 @min-[700px]/report:grid-cols-2">
         <div className="rounded-xl bg-[#fbf6ef] p-6">
           <h3 className="mb-3 flex items-center gap-2 text-base font-semibold">
             <ArrowUpRight size={18} />

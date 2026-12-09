@@ -37,7 +37,7 @@ export function LabRunControls({
           </p>
         </div>
         {lab.phase === 'done' && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               onClick={() => {
@@ -71,7 +71,7 @@ export function LabRunControls({
     >
       <section
         aria-label="모델 비교 설정"
-        className="my-auto w-full max-w-xl rounded-2xl border border-white bg-white p-6 shadow-[0_16px_80px_#33203018] sm:p-8"
+        className="my-auto w-full max-w-xl rounded-2xl border border-white bg-white p-6 shadow-[0_16px_80px_#33203018] @min-[600px]/lab:p-8"
       >
         <div className="mb-5 flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-xl bg-primary/8 text-primary">
@@ -86,7 +86,7 @@ export function LabRunControls({
             </p>
           </div>
         </div>
-        <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="mb-5 grid grid-cols-1 gap-3 @min-[500px]/lab:grid-cols-3">
           {lab.models.map((model, i) => (
             <label key={i} className="grid gap-2 text-xs text-muted-foreground">
               MODEL {String.fromCharCode(65 + i)}

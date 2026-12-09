@@ -15,7 +15,7 @@ export function ExecutiveDepartmentReports({
   reports: DepartmentDocument[];
 }) {
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid gap-5 @min-[700px]/workspace:grid-cols-2">
       {departmentKeys.map((key) => {
         const docs = reports.filter((d) => d.department === key);
         const Icon = key === 'lab' ? FlaskConical : BookOpen;

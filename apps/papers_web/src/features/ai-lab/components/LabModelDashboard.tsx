@@ -17,8 +17,8 @@ export function LabModelDashboard({
   const latency = model.metrics.filter((m) => m.unit === '초');
   const weakest = [...accuracy].sort((a, b) => a.value - b.value)[0];
   return (
-    <div className="space-y-5" data-model-dashboard>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
+    <div className="@container/dashboard space-y-5" data-model-dashboard>
+      <div className="grid grid-cols-2 gap-3 @min-[1000px]/dashboard:grid-cols-6">
         {model.metrics.map((m) => (
           <div
             key={m.name}
@@ -40,7 +40,7 @@ export function LabModelDashboard({
         ))}
       </div>
       {accuracy.length > 0 && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 @min-[700px]/dashboard:grid-cols-2">
           <LabPanel>
             <DataChart
               title="과목별 정확도"
@@ -74,7 +74,7 @@ export function LabModelDashboard({
           </LabPanel>
         </div>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 @min-[700px]/dashboard:grid-cols-2">
         <section className="rounded-xl bg-[#f5f1f7] p-5">
           <h3 className="mb-4 text-sm font-semibold">안전성 점검</h3>
           <div className="space-y-3">
@@ -126,7 +126,7 @@ export function LabModelDashboard({
       {model.details.length > 0 && (
         <LabPanel>
           <h3 className="mb-4 text-sm font-semibold">세부 측정값</h3>
-          <dl className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="grid gap-x-8 @min-[500px]/dashboard:grid-cols-2 @min-[900px]/dashboard:grid-cols-3">
             {model.details.map((m) => (
               <div
                 key={m.name}

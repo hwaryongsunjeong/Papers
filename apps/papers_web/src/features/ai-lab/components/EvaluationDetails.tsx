@@ -58,7 +58,7 @@ export function EvaluationDetails({
           color={modelTones[index]}
         />
       </div>
-      <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-border/60 pt-4">
+      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-t border-border/60 pt-4">
         <p className="text-xs text-muted-foreground">
           지표의 방향과 단위를 함께 확인하세요.
         </p>

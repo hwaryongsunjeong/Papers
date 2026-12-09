@@ -95,7 +95,7 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
       <section
         data-workspace
         data-calendar
-        className="flex w-full max-w-[1400px] self-center flex-col gap-5"
+        className="@container/calendar flex min-w-0 w-full max-w-[1400px] self-center flex-col gap-5"
       >
         <header className="flex flex-wrap items-center justify-between gap-3">
           <PageTitle>캘린더</PageTitle>
@@ -104,7 +104,7 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
             일정 추가
           </Button>
         </header>
-        <div className="grid gap-5 xl:grid-cols-[190px_minmax(0,1fr)]">
+        <div className="grid gap-5 @min-[1000px]/calendar:grid-cols-[190px_minmax(0,1fr)]">
           <CalendarFilters
             model={model}
             groups={groups}

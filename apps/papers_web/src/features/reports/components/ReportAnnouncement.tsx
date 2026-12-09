@@ -18,17 +18,17 @@ export function ReportAnnouncement({
 }) {
   return (
     <Link
-      className="-mx-8 -mt-8 mb-6 flex min-h-10 items-center gap-3.5 bg-accent py-2 pr-6 pl-10 text-caption leading-4 text-primary no-underline max-compact:m-0 max-compact:mb-5 max-compact:px-4 max-narrow:mb-3 max-narrow:gap-2 max-narrow:p-2.5"
+      className="-mt-8 mb-6 flex min-h-10 items-center gap-3.5 bg-accent py-2 pr-6 pl-10 text-caption leading-4 text-primary no-underline @max-[1150px]/workspace:m-0 @max-[1150px]/workspace:mb-5 @max-[1150px]/workspace:px-4 @max-[700px]/workspace:mb-3 @max-[700px]/workspace:gap-2 @max-[700px]/workspace:p-2.5"
       href={`/spaces/${encodeURIComponent(space)}/reports/week4`}
     >
       <span className="flex-none rounded-sm bg-primary px-1.5 text-xs font-bold text-white">
         NEW
       </span>
       <b className="font-semibold">{name} 유저 반응 보고서가 도착했어요</b>
-      <span className="flex-none text-brand-muted max-narrow:hidden">
+      <span className="flex-none text-brand-muted @max-[700px]/workspace:hidden">
         11월 4주
       </span>
-      <span className="ml-auto flex items-center text-brand-muted max-compact:hidden">
+      <span className="ml-auto flex items-center text-brand-muted @max-[1150px]/workspace:hidden">
         <span className={metric}>
           추천
           <span
@@ -59,7 +59,7 @@ export function ReportAnnouncement({
       </span>
       <ChevronRight
         size={16}
-        className="flex-none max-compact:ml-auto"
+        className="flex-none @max-[1150px]/workspace:ml-auto"
         aria-hidden="true"
       />
     </Link>

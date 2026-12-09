@@ -49,7 +49,12 @@ export function LibraryPreview({
 }) {
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!recommended && window.matchMedia('(max-width:1000px)').matches)
+    const grid = panel.current?.parentElement;
+    if (
+      !recommended &&
+      grid &&
+      getComputedStyle(grid).gridTemplateColumns.split(' ').length === 1
+    )
       panel.current?.scrollIntoView({
         block: 'start',
         behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches

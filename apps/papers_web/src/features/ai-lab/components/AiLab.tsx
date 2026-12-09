@@ -68,7 +68,7 @@ function AiLabWorkspace({
       data-workspace
       data-view="AI LAB"
       data-ai-lab
-      className="relative mx-auto flex w-full min-w-0 flex-1 flex-col gap-4"
+      className="@container/lab relative mx-auto flex w-full min-w-0 flex-1 flex-col gap-4"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -78,11 +78,11 @@ function AiLabWorkspace({
         </div>
       </header>
       <div
-        className={`relative flex min-h-0 flex-1 flex-col gap-4 ${lab.phase === 'ready' ? 'min-h-[600px] max-md:h-[640px] max-md:flex-none' : ''}`}
+        className={`relative flex min-h-0 flex-1 flex-col gap-4 ${lab.phase === 'ready' ? 'min-h-[600px] @max-[900px]/lab:h-[640px] @max-[900px]/lab:flex-none' : ''}`}
       >
         <section
           inert={lab.phase === 'ready'}
-          className={`grid flex-1 gap-4 md:grid-cols-3 ${lab.phase === 'ready' ? 'overflow-hidden' : ''}`}
+          className={`grid flex-1 gap-4 @min-[900px]/lab:grid-cols-3 ${lab.phase === 'ready' ? 'overflow-hidden' : ''}`}
           aria-label="비교 후보 모델"
         >
           {lab.models.map((model, i) => (

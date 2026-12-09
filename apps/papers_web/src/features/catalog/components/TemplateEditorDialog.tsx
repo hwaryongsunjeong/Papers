@@ -93,15 +93,15 @@ export function TemplateEditorDialog({
       wide
       onEscapeKeyDown={deferEscapeToEditor}
     >
-      <div className="grid h-full min-h-0 gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <section className="flex min-h-0 flex-col overflow-auto rounded-xl bg-muted/40 p-4">
+      <div className="grid min-h-0 gap-5 @min-[760px]/dialog:h-full @min-[760px]/dialog:grid-cols-[minmax(0,1fr)_280px]">
+        <section className="flex min-h-96 min-w-0 flex-col rounded-xl bg-muted/40 p-4 @min-[760px]/dialog:min-h-0 @min-[760px]/dialog:overflow-auto">
           <p className={'mb-3 text-sm text-muted-foreground'}>
             문서에 반복해서 사용할 본문을 작성하세요. / 를 누르면 블록을 추가할
             수 있어요.
           </p>
           <div
             ref={editorRoot}
-            className="min-h-80 flex-1 rounded-xl bg-white px-5 pb-8 pt-2"
+            className="min-h-80 min-w-0 flex-1 rounded-xl bg-white px-5 pb-8 pt-2"
           >
             <DynamicEditor
               body={draft.body}

@@ -21,7 +21,11 @@ export function OmokDraftWorkspace(model: PreviewOmokState) {
     selected,
   } = model;
   return (
-    <section className={assistantClassNames('omokWorkspace')}>
+    <section
+      className={
+        assistantClassNames('omokWorkspace') + ' @container/recommendations'
+      }
+    >
       <div className={assistantClassNames('omokWorkspaceInner')}>
         <h2 className={assistantClassNames('omokRecommendationTitle')}>
           {busy ? (
@@ -59,7 +63,10 @@ export function OmokDraftWorkspace(model: PreviewOmokState) {
         ) : last.result === 'done' ? (
           <>
             <div
-              className={assistantClassNames('omokRecommendations')}
+              className={
+                assistantClassNames('omokRecommendations') +
+                ' @max-[550px]/recommendations:grid-cols-1!'
+              }
               role="group"
               aria-label="추천 템플릿"
               onKeyDown={moveGroupFocus}

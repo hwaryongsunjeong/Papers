@@ -18,7 +18,7 @@ const styles: Record<string, string> = {
   libraryEmpty:
     '[[data-workspace]_&]:[grid-column:1_/_-1] [[data-workspace]_&]:pt-12 [[data-workspace]_&]:pr-4 [[data-workspace]_&]:pb-12 [[data-workspace]_&]:pl-4 [[data-workspace]_&]:text-center [[data-workspace]_&_a]:inline-flex [[data-workspace]_&_a]:items-center [[data-workspace]_&_a]:gap-2 [[data-workspace]_&_a]:text-primary',
   libraryPreview:
-    'sticky top-0 flex min-w-0 flex-col gap-0 rounded-xl bg-muted/60 p-4 text-xs h-[calc(100dvh-130px)] max-h-[calc(100dvh-130px)] overflow-hidden [&>h2]:mt-3 [&>h2]:mb-0 [&>h2]:text-xl [&>h2]:leading-snug [&>p]:my-3 [&>p]:text-xs [&>p]:leading-relaxed [&>p]:text-muted-foreground max-[1100px]:static max-[1100px]:h-[70dvh] max-[1100px]:max-h-[70dvh]',
+    'sticky top-0 flex min-w-0 flex-col gap-0 rounded-xl bg-muted/60 p-4 text-xs h-[calc(100dvh-130px)] max-h-[calc(100dvh-130px)] overflow-hidden [&>h2]:mt-3 [&>h2]:mb-0 [&>h2]:text-xl [&>h2]:leading-snug [&>p]:my-3 [&>p]:text-xs [&>p]:leading-relaxed [&>p]:text-muted-foreground @max-[1000px]/workspace:static @max-[1000px]/workspace:[&[aria-label]]:order-first @max-[1000px]/workspace:h-[70dvh] @max-[1000px]/workspace:max-h-[70dvh]',
   libraryPreviewNav:
     '[[data-workspace]_&]:flex [[data-workspace]_&]:items-center [[data-workspace]_&]:gap-2 [[data-workspace]_&]:[flex-shrink:0] [[data-workspace]_&]:justify-between [&_>_div]:flex [&_button]:[border:0] [&_button]:shadow-none [&_button]:bg-transparent [[data-workspace]_&_button]:[border:0] [[data-workspace]_&_button]:bg-transparent [[data-workspace]_&_button]:shadow-none [[data-workspace]_&_button]:p-0 [[data-workspace]_&_button]:min-h-8 [[data-workspace]_&_button]:w-8 [[data-workspace]_&_button]:h-8',
   libraryPreviewBody:
@@ -67,7 +67,7 @@ const styles: Record<string, string> = {
     '[&]:block [&]:text-xs [&]:text-[#27272a] [&]:leading-[1.4] [&]:mb-[9px] [&]:overflow-hidden [&]:whitespace-nowrap [&]:[text-overflow:ellipsis]',
   tabs: '[.libraryFilters_&]:[row-gap:8px] max-[701px]:[.libraryFilters_&]:flex-nowrap! max-[701px]:[.libraryFilters_&]:overflow-x-auto max-[701px]:[.libraryFilters_&]:justify-start max-[701px]:[.libraryFilters_&]:max-w-full max-[701px]:[.libraryFilters_&]:pb-1 max-[701px]:[.libraryFilters_&_>_button]:[flex:none]',
   libraryCanvas:
-    'grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(340px,32%)] items-start gap-5 max-[1100px]:grid-cols-1',
+    'grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(340px,32%)] items-start gap-5 @max-[1000px]/workspace:grid-cols-1',
   libraryCollection: '[&]:min-w-0',
   libraryPermissionNotice:
     '[.libraryPreviewActions_&]:[flex:0_0_100%] [.libraryPreviewActions_&]:min-w-0 [.libraryPreviewActions_&]:mt-0 [.libraryPreviewActions_&]:mr-0 [.libraryPreviewActions_&]:mb-0 [.libraryPreviewActions_&]:ml-0 [.libraryPreviewActions_&]:pt-3.5 [.libraryPreviewActions_&]:pr-4 [.libraryPreviewActions_&]:pb-3.5 [.libraryPreviewActions_&]:pl-4 [.libraryPreviewActions_&]:[border:1px_solid_#e8e3e6] [.libraryPreviewActions_&]:rounded-[12px] [.libraryPreviewActions_&]:[background:#faf7f8] [.libraryPreviewActions_&]:text-[#66545b] [.libraryPreviewActions_&]:text-sm [.libraryPreviewActions_&]:leading-[1.7] [.libraryPreviewActions_&]:[overflow-wrap:anywhere]',
@@ -125,7 +125,7 @@ const styles: Record<string, string> = {
   libraryIntro:
     '[&_ol]:my-5 [&_ol]:grid [&_ol]:gap-3 [&_ol]:pl-4 [&_ol]:text-xs [&_ol]:leading-relaxed [&_ol]:text-muted-foreground [&_h3]:text-xs [&_section]:border-t [&_section]:border-border [&_section]:pt-3 [&_section>button]:my-1 [&_section>button]:flex [&_section>button]:w-full [&_section>button]:justify-between [&_section>button]:rounded-lg [&_section>button]:border-0 [&_section>button]:bg-white [&_section>button]:p-2 [&_section>button]:text-left [&_section>button]:text-xs',
   libraryIntroIcon:
-    'mb-3 grid size-10 place-items-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-5 max-[1100px]:hidden',
+    'mb-3 grid size-10 place-items-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-5 @max-[1000px]/workspace:hidden',
   menuToggle: 'max-[681px]:[[data-app-main]:has(.libraryCanvas)_>_&]:mt-4',
 };
 

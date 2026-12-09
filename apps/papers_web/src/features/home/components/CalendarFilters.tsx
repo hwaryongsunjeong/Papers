@@ -35,8 +35,8 @@ export function CalendarFilters({
   setCalendarError,
 }: Props) {
   return (
-    <aside className="space-y-6 rounded-xl bg-muted/25 p-4 xl:bg-transparent xl:p-0">
-      <label className="flex items-center gap-2 rounded-xl bg-muted/70 px-3">
+    <aside className="grid content-start gap-5 rounded-xl bg-muted/25 p-4 @min-[500px]/calendar:grid-cols-2 @min-[1000px]/calendar:grid-cols-1 @min-[1000px]/calendar:bg-transparent @min-[1000px]/calendar:p-0">
+      <label className="col-span-full flex items-center gap-2 rounded-xl bg-muted/70 px-3">
         <Search size={15} className="shrink-0 text-muted-foreground" />
         <Input
           aria-label="일정 검색"
@@ -69,7 +69,7 @@ export function CalendarFilters({
             </Button>
           )}
         </header>
-        <div className="flex flex-wrap gap-x-4 gap-y-2 xl:block xl:space-y-2">
+        <div className="flex flex-wrap gap-x-4 gap-y-2 @min-[1000px]/calendar:block @min-[1000px]/calendar:space-y-2">
           {groups.map((c) => (
             <div key={c.id} className="flex items-center gap-2">
               <label className="flex min-w-0 flex-1 items-center gap-2 py-1 text-xs">
@@ -106,7 +106,7 @@ export function CalendarFilters({
       </section>
       <section>
         <h2 className="mb-3 text-xs font-semibold">일정 유형</h2>
-        <div className="flex flex-wrap gap-x-4 gap-y-2 xl:block xl:space-y-2">
+        <div className="flex flex-wrap gap-x-4 gap-y-2 @min-[1000px]/calendar:block @min-[1000px]/calendar:space-y-2">
           {Object.entries(eventKinds).map(([kind, tone]) => (
             <label key={kind} className="flex items-center gap-2 py-1 text-xs">
               <Checkbox
