@@ -33,7 +33,7 @@ export function GalleryCard({
         onClick={choose}
         aria-pressed={selected}
         className={cn(
-          'flex h-full w-full flex-col overflow-hidden rounded-xl border border-solid bg-white p-0 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+          'flex h-full w-full flex-col items-stretch overflow-hidden rounded-xl border border-solid bg-white p-0 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
           selected ? 'border-primary' : 'border-border hover:border-brand-line',
         )}
       >
@@ -45,7 +45,7 @@ export function GalleryCard({
             <TemplateThumbnail id={id ?? name} name={name} />
           </div>
         </div>
-        <div className="grid content-start gap-1.5 p-3">
+        <div className="grid w-full content-start gap-1.5 p-3 text-left">
           {template && (
             <span className="w-fit rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
               {metadata?.category ?? item?.label ?? '내 템플릿'}

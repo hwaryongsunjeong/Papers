@@ -81,7 +81,7 @@ export function ModelEvaluation({
     <div ref={root} data-model-evaluation>
       <svg
         viewBox="-20 0 340 300"
-        className="mx-auto block aspect-square w-full max-w-64 md:h-[clamp(160px,calc(100dvh-540px),250px)] md:w-auto overflow-visible"
+        className="mx-auto block aspect-square w-full max-w-64 md:h-[clamp(160px,calc(100dvh-640px),250px)] md:w-auto overflow-visible"
         role="img"
         aria-label={`${model} 6개 항목 평가 차트${score === null ? ' 결과 대기' : ` 정확도 ${score}%`}`}
       >
@@ -112,7 +112,7 @@ export function ModelEvaluation({
                 y={150 + Math.sin(angle) * 119}
                 dominantBaseline="middle"
                 textAnchor="middle"
-                className="fill-muted-foreground text-xs"
+                className="fill-muted-foreground text-base"
               >
                 {m.name}
               </text>
@@ -158,11 +158,13 @@ export function ModelEvaluation({
           </text>
         )}
       </svg>
-      <dl className="space-y-2.5 py-2 pb-4">
+      <dl className="m-0 space-y-2.5 py-2 pb-4">
         {metrics.map((m) => (
           <div key={m.name} className="space-y-1.5">
             <div className="flex items-baseline gap-2 text-xs">
-              <dt className="flex-1 font-medium">{m.name}</dt>
+              <dt title={m.description} className="flex-1 font-medium">
+                {m.name}
+              </dt>
               <dd className="m-0 font-semibold tabular-nums">
                 {score === null ? '—' : m.value.toLocaleString('ko-KR')}
                 <span className="ml-1 font-normal text-muted-foreground">

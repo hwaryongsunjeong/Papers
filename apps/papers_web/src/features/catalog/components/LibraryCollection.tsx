@@ -118,12 +118,12 @@ export function LibraryCollection(model: LibraryState) {
             setTab(value);
           }}
         >
-          <TabsList className="h-auto w-max gap-1 p-1">
+          <TabsList className="h-auto w-max justify-start gap-1 p-1">
             {tabs.map((value) => (
               <TabsTrigger
                 key={value}
                 value={value}
-                className="h-8 shrink-0 grow-0 whitespace-nowrap px-3 text-xs"
+                className="h-8 flex-none whitespace-nowrap px-3 text-xs"
               >
                 {value}{' '}
                 <span className="ml-1 opacity-60">

@@ -87,6 +87,9 @@ export function EvaluationDetails({
           {metrics.map((m) => (
             <div key={m.name} className="rounded-xl bg-muted/60 p-4">
               <p className="text-xs text-muted-foreground">{m.name}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {m.direction} 좋음
+              </p>
               <p
                 className="mt-3 text-2xl font-bold tabular-nums"
                 style={{ color: tone }}

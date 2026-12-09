@@ -66,6 +66,11 @@ export function demoMetricDetails(model: string) {
       value: a + [2, -2, 1, -1, 3, -3][i],
       unit: '%',
     })),
+    ...['수학', '과학', '영어', '국어', '사회', '역사'].map((subject, i) => ({
+      name: `${subject} 설명 품질`,
+      value: Math.min(100, m[2].value + [2, -2, 1, -1, 3, -3][i]),
+      unit: '%',
+    })),
     { name: '풀이형 정답률', value: a + 2, unit: '%' },
     { name: '설명형 정확도', value: a - 2, unit: '%' },
     { name: '복합 하락폭', value: m[1].value, unit: '%p' },
