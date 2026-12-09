@@ -58,7 +58,7 @@ export function ExecutiveReports() {
     [department, setDepartment] = useState('all'),
     [kind, setKind] = useState('all'),
     [selected, setSelected] = useState<string | null>(null);
-  if (!ready) return <PageSkeleton variant="board" />;
+  if (!ready) return <PageSkeleton variant="reports" />;
   if (identity.role !== 'CEO')
     return (
       <p className="py-10 text-muted-foreground">

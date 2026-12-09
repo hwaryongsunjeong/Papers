@@ -63,15 +63,9 @@ describe('navItems', () => {
     expect(hrefs(identity)).toContain('/departments/lab/board');
     expect(hrefs(identity)).toContain('/ai-lab');
   });
-  it('대표는 두 부서의 문서와 직원 관리만 보고 대시보드·AI LAB은 쓰지 않는다', () => {
+  it('대표는 통합 보고함과 직원 관리만 보고 대시보드·AI LAB은 쓰지 않는다', () => {
     const identity = normalizeIdentity({ role: 'CEO', department: null });
-    expect(hrefs(identity)).toEqual(
-      expect.arrayContaining([
-        '/departments/service/board',
-        '/departments/lab/board',
-        '/admin/users',
-      ]),
-    );
+    expect(hrefs(identity)).toEqual(['/', '/reports', '/admin/users']);
     expect(labels(identity)).not.toContain('학습 로그');
     expect(labels(identity)).not.toContain('AI LAB');
   });

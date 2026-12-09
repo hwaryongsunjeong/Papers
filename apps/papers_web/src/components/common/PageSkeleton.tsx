@@ -22,39 +22,41 @@ export function PageSkeleton({ variant }: { variant?: string }) {
   const path = usePathname() ?? '/';
   const kind =
     variant ??
-    (/templates|blocks|\/departments\/[^/]+\/documents$/.test(path)
-      ? 'library'
-      : /\/board(?:\/|$)/.test(path)
-        ? 'board'
-        : /ai-lab/.test(path)
-          ? 'lab'
-          : /calendar/.test(path)
-            ? 'calendar'
-            : /\/me$|settings/.test(path)
-              ? 'profile'
-              : /documents\/|\/docs\/|\/reports\/[^/]+$/.test(path)
-                ? 'document'
-                : /login|signup|password|onboarding|invite|verify-email|\/spaces\/new$/.test(
-                      path,
-                    )
-                  ? 'auth'
-                  : /\/omok$/.test(path)
-                    ? 'chat'
-                    : /\/guide$/.test(path)
-                      ? 'guide'
-                      : /\/dashboard\/learning$/.test(path)
-                        ? 'status'
-                        : /\/(privacy|terms)$/.test(path)
-                          ? 'article'
-                          : /\/contact$/.test(path)
-                            ? 'form'
-                            : /\/pricing$/.test(path)
-                              ? 'plans'
-                              : /\/(welcome|about)$/.test(path)
-                                ? 'landing'
-                                : path === '/' || path === '/preview/home'
-                                  ? 'home'
-                                  : 'table');
+    (path === '/reports'
+      ? 'reports'
+      : /templates|blocks|\/departments\/[^/]+\/documents$/.test(path)
+        ? 'library'
+        : /\/board(?:\/|$)/.test(path)
+          ? 'board'
+          : /ai-lab/.test(path)
+            ? 'lab'
+            : /calendar/.test(path)
+              ? 'calendar'
+              : /\/me$|settings/.test(path)
+                ? 'profile'
+                : /documents\/|\/docs\/|\/reports\/[^/]+$/.test(path)
+                  ? 'document'
+                  : /login|signup|password|onboarding|invite|verify-email|\/spaces\/new$/.test(
+                        path,
+                      )
+                    ? 'auth'
+                    : /\/omok$/.test(path)
+                      ? 'chat'
+                      : /\/guide$/.test(path)
+                        ? 'guide'
+                        : /\/dashboard\/learning$/.test(path)
+                          ? 'status'
+                          : /\/(privacy|terms)$/.test(path)
+                            ? 'article'
+                            : /\/contact$/.test(path)
+                              ? 'form'
+                              : /\/pricing$/.test(path)
+                                ? 'plans'
+                                : /\/(welcome|about)$/.test(path)
+                                  ? 'landing'
+                                  : path === '/' || path === '/preview/home'
+                                    ? 'home'
+                                    : 'table');
   return (
     <div
       role="status"
@@ -169,15 +171,46 @@ export function PageSkeleton({ variant }: { variant?: string }) {
             </div>
             <Shape className="mx-auto h-14 w-3/4" />
           </>
-        ) : kind === 'calendar' ? (
-          <>
-            <Shape className="h-10 w-1/3" />
-            <div className="grid grid-cols-7 gap-2">
-              {Array.from({ length: 35 }, (_, i) => (
-                <Shape key={i} className="h-20 lg:h-28" />
+        ) : kind === 'reports' ? (
+          <div className="mx-auto max-w-[1200px] space-y-6">
+            <div className="flex gap-3">
+              <Shape className="h-11 w-80" />
+              <Shape className="h-11 w-44" />
+              <Shape className="h-11 w-44" />
+            </div>
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }, (_, i) => (
+                <div
+                  key={i}
+                  className="space-y-4 rounded-2xl border border-border/60 p-5"
+                >
+                  <Shape className="h-6 w-16" />
+                  <Shape className="h-6 w-4/5" />
+                  <Shape className="h-10" />
+                  <Shape className="mt-6 h-4 w-1/2" />
+                </div>
               ))}
             </div>
-          </>
+          </div>
+        ) : kind === 'calendar' ? (
+          <div className="grid gap-5 xl:grid-cols-[190px_minmax(0,1fr)]">
+            <div className="space-y-6">
+              <Shape className="h-10" />
+              <Rows />
+            </div>
+            <div className="space-y-3 rounded-2xl border border-border/60 p-4">
+              <div className="flex justify-between gap-4">
+                <Shape className="h-10 w-32" />
+                <Shape className="h-10 w-32" />
+                <Shape className="h-10 w-32" />
+              </div>
+              <div className="grid grid-cols-7 gap-px bg-border/30">
+                {Array.from({ length: 35 }, (_, i) => (
+                  <Shape key={i} className="h-24 rounded-none bg-muted/40" />
+                ))}
+              </div>
+            </div>
+          </div>
         ) : kind === 'profile' ? (
           <div className="mx-auto grid max-w-[1080px] gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
             <Shape className="h-96" />
