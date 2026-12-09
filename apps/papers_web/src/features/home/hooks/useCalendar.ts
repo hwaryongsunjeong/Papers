@@ -6,6 +6,13 @@ import { useApiMutation } from '@/lib/api/use-api-mutation';
 import { persistCalendarEvent } from '../api/calendar';
 import { eventTitleSchema } from '../schemas/calendar';
 import { useState } from 'react';
+import { z } from 'zod';
+import {
+  validateCalendarEvent,
+  occursOn,
+  repeatEvents,
+  conflictingEvents,
+} from '../utils/calendarLayout';
 
 import { useHomeSpaces } from '@/features/home/hooks/useHomeSpaces';
 
@@ -54,17 +61,61 @@ export function useCalendar({
     !draft?.version ||
     draft.authorId === product.account.user?.id ||
     canManageCompany(product.spaces.find((s) => s.id === draft.spaceId));
-  async function persist(remove = false) {
-    if (!draft || busy || !editable) return;
+  async function persist(remove = false, event = draft) {
+    const draft = event;
+    if (!draft || busy) return;
+    if (
+      product &&
+      draft.version &&
+      draft.authorId !== product.account.user?.id &&
+      !canManageCompany(product.spaces.find((s) => s.id === draft.spaceId))
+    )
+      return;
+    setError('');
     const title = eventTitleSchema.safeParse(draft.title);
     if (!title.success) {
       setError(title.error.issues[0].message);
       return;
     }
+    const validation = validateCalendarEvent(draft);
+    if (!remove && validation) {
+      setError(validation);
+      return;
+    }
+    const attendees = [
+      ...new Set(
+        (draft.attendees ?? [])
+          .map((a) => a.trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    ];
+    if (!remove && attendees.some((a) => !z.email().safeParse(a).success)) {
+      setError('참석자 이메일 주소를 확인해 주세요.');
+      return;
+    }
+    const series = repeatEvents(
+      { ...draft, attendees, title: draft.title.trim() },
+      draft.repeatCount ?? 4,
+    );
+    if (
+      !remove &&
+      !product &&
+      draft.resource &&
+      series.some((item) =>
+        conflictingEvents(item, [...events, ...series]).some(
+          (e) => e.resource === item.resource,
+        ),
+      )
+    ) {
+      setError(
+        '같은 시간에 설비 예약이 있어요. 다른 시간이나 설비를 선택해 주세요.',
+      );
+      return;
+    }
     if (!product) {
       const ok = save((current) => [
         ...current.filter((e) => e.id !== draft.id),
-        ...(remove ? [] : [{ ...draft, title: draft.title.trim() }]),
+        ...(remove ? [] : series),
       ]);
       if (ok) setDraft(null);
       else setError('저장하지 못했어요. 다시 시도해 주세요.');
@@ -84,7 +135,7 @@ export function useCalendar({
   }
   const shown = events.filter((e) => filters.includes(e.kind));
   const dayEvents = shown
-    .filter((e) => e.date === selected)
+    .filter((e) => occursOn(e, selected))
     .sort((a, b) => a.time.localeCompare(b.time));
   const today = sample ? '2026-12-02' : dateKey(new Date());
   return {

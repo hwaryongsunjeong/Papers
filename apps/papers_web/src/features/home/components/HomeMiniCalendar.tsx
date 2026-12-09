@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { CalendarDays, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCalendarEvents } from '../hooks/useCalendarEvents';
 import { dateKey, monthDays } from '../utils/calendarData';
+import { occursOn } from '../utils/calendarLayout';
 import { cn } from '@/lib/utils';
 export function HomeMiniCalendar() {
   const { events, product } = useCalendarEvents(false);
@@ -14,7 +15,7 @@ export function HomeMiniCalendar() {
     ? events.filter((e) => e.authorId === product.account.user?.id)
     : events;
   const upcoming = personal
-    .filter((e) => e.date === selected)
+    .filter((e) => occursOn(e, selected))
     .sort((a, b) => a.time.localeCompare(b.time));
   return (
     <section className="flex min-w-0 flex-col gap-3" aria-label="개인 캘린더">
@@ -62,7 +63,7 @@ export function HomeMiniCalendar() {
           ))}
           {monthDays(month).map((day) => {
             const key = dateKey(day),
-              hasEvent = personal.some((e) => e.date === key);
+              hasEvent = personal.some((e) => occursOn(e, key));
             return (
               <button
                 key={key}

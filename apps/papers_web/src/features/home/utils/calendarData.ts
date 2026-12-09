@@ -10,6 +10,18 @@ export type CalendarEvent = {
   authorId?: string;
   documentId?: string | null;
   durationMs?: number;
+  description?: string;
+  location?: string;
+  meetingUrl?: string;
+  allDay?: boolean;
+  calendarId?: string;
+  attendees?: string[];
+  resource?: string;
+  visibility?: 'private' | 'shared';
+  repeat?: 'none' | 'daily' | 'weekly' | 'monthly';
+  repeatCount?: number;
+  seriesId?: string;
+  response?: 'accepted' | 'declined' | 'tentative';
 };
 export const eventKinds = {
   report: { name: '주간 보고', color: '#7a1f2e', background: '#f6e7ea' },
