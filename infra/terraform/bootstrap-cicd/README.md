@@ -22,6 +22,12 @@ GitHub Actions (.github/workflows/terraform.yaml, main workflow_dispatch)
 | `variables.tf`, `outputs.tf` | 계정·버킷·선택적 `vpc_config` 입력과 역할 ARN 출력 |
 | `backend.tf`, `versions.tf` | `bootstrap-cicd/terraform.tfstate` 원격 backend 및 Terraform `1.17.3`·AWS `6.74.0` 고정 |
 
+### 왜 CodeBuild 러너 역할에 ENI 권한이 필요한가?
+
+- AWS CodeBuild 컨테이너는 기본으로 AWS 공용 네트워크에서 실행되므로, 우리 VPC 내부의 **Private EKS API**에 직접 닿을 수 없다.
+- `vpc_config`로 Private Subnet에 연결하면 CodeBuild가 job 시작 시 우리 Private Subnet에 **가상 네트워크 카드(ENI, Elastic Network Interface)**를 하나 붙여 사설 IP를 받고, job 종료 후 반납(삭제)한다.
+- 따라서 러너 기본 역할(`papers-codebuild-gha-runner`)에는 인프라 변경 권한 없이 오직 이 **네트워크 카드 장착·해제(ENI)와 로그·GitHub 연결 권한만** 부여한다.
+
 ## 실행 순서
 
 1. 최초 전환 시(로컬 1회) `bootstrap-cicd`를 적용해 기존 단독 CodeBuild 3프로젝트를 `papers-gha-runner` + OIDC 역할 4개로 전환한다.

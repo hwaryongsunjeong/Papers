@@ -316,7 +316,11 @@ data "aws_iam_policy_document" "gha_tf_apply" {
     actions = [
       "s3:CreateBucket",
       "s3:GetBucket*",
+      "s3:GetAccelerateConfiguration",
       "s3:GetEncryptionConfiguration",
+      "s3:GetLifecycleConfiguration",
+      "s3:GetObjectLockConfiguration",
+      "s3:GetReplicationConfiguration",
       "s3:PutBucketPublicAccessBlock",
       "s3:PutEncryptionConfiguration",
       "s3:PutBucketTagging",
@@ -356,6 +360,7 @@ data "aws_iam_policy_document" "gha_tf_apply" {
     ]
     resources = [
       "arn:aws:iam::${var.expected_account_id}:role/papers-eks-*",
+      "arn:aws:iam::${var.expected_account_id}:role/eks-developer-role",
       "arn:aws:iam::${var.expected_account_id}:role/papers-velero*",
       "arn:aws:iam::${var.expected_account_id}:role/papers-github-*",
       "arn:aws:iam::${var.expected_account_id}:policy/papers-*",
@@ -406,7 +411,7 @@ data "aws_iam_policy_document" "gha_tf_apply" {
     resources = [
       "arn:aws:iam::${var.expected_account_id}:role/papers-eks-vpc-cni",
       "arn:aws:iam::${var.expected_account_id}:role/papers-eks-ebs-csi",
-      "arn:aws:iam::${var.expected_account_id}:role/papers-eks-lbc",
+      "arn:aws:iam::${var.expected_account_id}:role/papers-eks-load-balancer-controller",
       "arn:aws:iam::${var.expected_account_id}:role/papers-velero",
       "arn:aws:iam::${var.expected_account_id}:role/papers-velero-restore-check",
     ]
@@ -682,6 +687,8 @@ data "aws_iam_policy_document" "gha_bootstrap" {
       "iam:ListUserPolicies",
       "iam:TagUser",
       "iam:ListUserTags",
+      "ssm:GetParameter",
+      "ssm:GetParameters",
     ]
     resources = ["*"]
   }
