@@ -26,12 +26,12 @@ export function HomeMiniCalendar() {
         <Plus size={14} />
         일정 추가하기
       </Link>
-      <div className="rounded-xl bg-[#202826] p-3 text-white">
-        <div className="mb-3 flex items-center justify-between rounded-lg bg-white/5 px-2 py-2">
+      <div className="rounded-xl border border-border/70 bg-[#faf8f8] p-3 text-foreground">
+        <div className="mb-3 flex items-center justify-between rounded-lg bg-white px-2 py-2">
           <button
             type="button"
             aria-label="이전 달"
-            className="grid size-7 place-items-center rounded-md hover:bg-white/10"
+            className="grid size-7 place-items-center rounded-md hover:bg-primary/8"
             onClick={() =>
               setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))
             }
@@ -47,7 +47,7 @@ export function HomeMiniCalendar() {
           <button
             type="button"
             aria-label="다음 달"
-            className="grid size-7 place-items-center rounded-md hover:bg-white/10"
+            className="grid size-7 place-items-center rounded-md hover:bg-primary/8"
             onClick={() =>
               setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))
             }
@@ -57,7 +57,7 @@ export function HomeMiniCalendar() {
         </div>
         <div className="grid grid-cols-7 gap-y-1 text-center text-xs">
           {'일월화수목금토'.split('').map((day) => (
-            <span key={day} className="pb-2 text-white/60">
+            <span key={day} className="pb-2 text-muted-foreground">
               {day}
             </span>
           ))}
@@ -73,16 +73,17 @@ export function HomeMiniCalendar() {
                 aria-current={key === today ? 'date' : undefined}
                 onClick={() => setSelected(key)}
                 className={cn(
-                  'relative mx-auto grid size-8 place-items-center rounded-full text-xs hover:bg-white/10',
-                  day.getMonth() !== month.getMonth() && 'text-white/30',
-                  key === today && 'font-bold text-[#8cebb6]',
+                  'relative mx-auto grid size-8 place-items-center rounded-full text-xs hover:bg-primary/8',
+                  day.getMonth() !== month.getMonth() &&
+                    'text-muted-foreground/35',
+                  key === today && 'font-bold text-primary',
                   key === selected &&
-                    'bg-[#8cebb6] font-bold text-[#183d29] hover:bg-[#8cebb6]',
+                    'bg-primary font-bold text-white hover:bg-primary/90',
                 )}
               >
                 {day.getDate()}
                 {hasEvent && (
-                  <span className="absolute right-0 top-0.5 size-1 rounded-full bg-[#8cebb6]" />
+                  <span className="absolute right-0 top-0.5 size-1 rounded-full bg-primary" />
                 )}
               </button>
             );
@@ -91,9 +92,9 @@ export function HomeMiniCalendar() {
       </div>
       <Link
         href={`/calendar?date=${selected}`}
-        className="space-y-2 rounded-xl bg-[#edf2ef] p-4 text-foreground"
+        className="space-y-2 rounded-xl bg-[#f8edf0] p-4 text-foreground"
       >
-        <span className="flex items-center gap-2 text-xs font-semibold text-[#34644c]">
+        <span className="flex items-center gap-2 text-xs font-semibold text-primary">
           <CalendarDays size={14} />
           {selected.slice(5).replace('-', '월 ')}일 {upcoming[0]?.time}
         </span>

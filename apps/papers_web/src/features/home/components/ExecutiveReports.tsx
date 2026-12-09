@@ -4,6 +4,7 @@ import { Search, ArrowUpRight, ArrowLeft, FileText } from 'lucide-react';
 import { PageTitle } from '@/components/common/PageTitle';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button, Input, OptionSelect } from '@/components/ui';
+import { LabReportDocument } from '@/features/ai-lab/components/LabReportDocument';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
 import { useDepartmentDocuments } from '@/features/department/hooks/useDepartmentDocuments';
 import { departmentName } from '@/features/department/utils/identity';
@@ -93,17 +94,23 @@ export function ExecutiveReports() {
               {chosen.author}
             </span>
           </header>
-          <article className="mx-auto max-w-4xl rounded-2xl bg-[#fafafa] p-5 sm:p-10">
+          <article className="w-full rounded-2xl bg-[#fafafa] p-5 sm:p-10">
             <PageTitle>{chosen.title}</PageTitle>
             <p className="mb-8 mt-3 text-xs text-muted-foreground">
               {new Date(chosen.updatedAt).toLocaleDateString('ko-KR')} 확정
             </p>
             <div className="rounded-xl bg-white p-4 sm:p-8">
-              <DynamicEditor
-                key={chosen.id}
-                body={chosen.body}
-                sections={chosen.sections}
-              />
+              {chosen.kind === 'lab_report' ? (
+                <LabReportDocument doc={chosen} />
+              ) : (
+                <>
+                  <DynamicEditor
+                    key={chosen.id}
+                    body={chosen.body}
+                    sections={chosen.sections}
+                  />
+                </>
+              )}
             </div>
           </article>
         </>

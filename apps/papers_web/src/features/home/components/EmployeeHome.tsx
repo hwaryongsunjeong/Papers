@@ -96,6 +96,7 @@ export function EmployeeHome() {
             <Image
               src="/images/templates-banner.webp"
               alt=""
+              loading="eager"
               fill
               sizes="1000px"
               className="pointer-events-none -z-10 object-cover opacity-[.08]"
@@ -130,7 +131,7 @@ export function EmployeeHome() {
                 <ArrowRight size={14} />
               </Link>
             </div>
-            <div className="grid grid-cols-3 gap-3 bg-[#e9edf0] p-5 md:grid-cols-1 md:gap-2 md:py-5">
+            <div className="grid grid-cols-3 gap-3 bg-[#f4dfd6] p-5 md:grid-cols-1 md:gap-2 md:py-5">
               {[
                 { icon: Clock3, label: '이어서 작성', count: drafts.length },
                 { icon: Inbox, label: '검토할 문서', count: review.length },
@@ -166,7 +167,7 @@ export function EmployeeHome() {
                 <h2 className="m-0 text-base font-semibold">내 업무 데스크</h2>
               </header>
               <Tabs value={tab} onValueChange={setTab}>
-                <TabsList className="mb-3 h-8 gap-0.5 bg-muted/70 p-0.5">
+                <TabsList className="mb-3 h-auto gap-0.5 bg-muted/70 p-1">
                   {['최근 문서', '이어서 작성', '검토할 문서', '즐겨찾기'].map(
                     (t) => (
                       <TabsTrigger key={t} value={t} className="px-2 text-xs">
