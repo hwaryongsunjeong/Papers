@@ -1,4 +1,6 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import { SkeletonState } from '@/components/common/LoadingState';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -134,7 +136,7 @@ function Board({
   if (!roster.allowed)
     return (
       <section className={board}>
-        <h1>회사 관리</h1>
+        <PageTitle>회사 관리</PageTitle>
         <p>
           이 회사의 {mode === 'administrators' ? '대표' : '관리자'}만 사용할 수
           있어요.

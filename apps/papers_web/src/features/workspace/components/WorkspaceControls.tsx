@@ -65,8 +65,8 @@ export function WorkspaceField({
         'min-[1101px]:[[data-workspace]_.profileLayout_&.field:has(input[readonly])]:[grid-column:1/-1]',
         "min-[1101px]:[[data-workspace][data-view='스페이스_설정']_&.field:has(textarea,_input[readonly])]:[grid-column:1/-1]",
         "[[data-workspace][data-view='문서_작성']_.documentStage_&.field:has(input)]:mt-3.5 [[data-workspace][data-view='문서_작성']_.documentStage_&.field:has(input)]:mr-0 [[data-workspace][data-view='문서_작성']_.documentStage_&.field:has(input)]:mb-5.5 [[data-workspace][data-view='문서_작성']_.documentStage_&.field:has(input)]:ml-0",
-        "[[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:text-[length:var(--pb-font-32)] [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:font-extrabold [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:leading-[1.3] [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:text-foreground [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:[letter-spacing:-0.025em] [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:[border:0] [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:min-h-10 [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:rounded-0 [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:bg-transparent",
-        "max-[601px]:[[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:text-[length:var(--pb-font-25)]",
+        "[[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:text-4xl [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:font-extrabold [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:leading-[1.3] [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:text-foreground [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:[letter-spacing:-0.025em] [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:[border:0] [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:min-h-10 [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:rounded-0 [[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:bg-transparent",
+        "max-[601px]:[[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input]:text-3xl",
         "[[data-workspace][data-view='문서_작성']_.documentStage_&.field_>_input::placeholder]:text-[#cacace]",
         className,
       )}
@@ -97,9 +97,9 @@ export function WorkspaceChip({
     <Slot.Root
       {...props}
       className={cn(
-        'in-[[data-workspace]]:[&.chip]:w-[fit-content] in-[[data-workspace]]:[&.chip]:bg-accent in-[[data-workspace]]:[&.chip]:text-primary in-[[data-workspace]]:[&.chip]:rounded-[999px] in-[[data-workspace]]:[&.chip]:text-[12px] in-[[data-workspace]]:[&.chip]:pt-[3px] in-[[data-workspace]]:[&.chip]:pr-2.5 in-[[data-workspace]]:[&.chip]:pb-[3px] in-[[data-workspace]]:[&.chip]:pl-2.5 in-[[data-workspace]]:[&.chip]:font-semibold',
+        'in-[[data-workspace]]:[&.chip]:w-[fit-content] in-[[data-workspace]]:[&.chip]:bg-accent in-[[data-workspace]]:[&.chip]:text-primary in-[[data-workspace]]:[&.chip]:rounded-[999px] in-[[data-workspace]]:[&.chip]:text-xs in-[[data-workspace]]:[&.chip]:pt-[3px] in-[[data-workspace]]:[&.chip]:pr-2.5 in-[[data-workspace]]:[&.chip]:pb-[3px] in-[[data-workspace]]:[&.chip]:pl-2.5 in-[[data-workspace]]:[&.chip]:font-semibold',
         '[[data-workspace]_.profileCard_&.chip]:mt-2 [[data-workspace]_.profileCard_&.chip]:mr-auto [[data-workspace]_.profileCard_&.chip]:mb-2 [[data-workspace]_.profileCard_&.chip]:ml-auto',
-        '[[data-workspace]_.miniTable_&.chip]:text-[11px]',
+        '[[data-workspace]_.miniTable_&.chip]:text-xs',
         className,
       )}
     />

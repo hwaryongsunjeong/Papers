@@ -26,8 +26,8 @@ export function WorkspaceSnippet({
     <Slot.Root
       {...props}
       className={cn(
-        '[[data-gallery-card]_&.snippet]:self-center [[data-gallery-card]_&.snippet]:w-full [[data-gallery-card]_&.snippet]:flex [[data-gallery-card]_&.snippet]:gap-2 [[data-gallery-card]_&.snippet]:items-center [[data-gallery-card]_&.snippet]:pt-3 [[data-gallery-card]_&.snippet]:pr-3 [[data-gallery-card]_&.snippet]:pb-3 [[data-gallery-card]_&.snippet]:pl-3 [[data-gallery-card]_&.snippet]:rounded-[6px] [[data-gallery-card]_&.snippet]:text-[length:var(--pb-font-12)]',
-        '[[data-workspace]_.gallery.blocks_&.snippet]:text-[length:var(--pb-font-13)] [[data-workspace]_.gallery.blocks_&.snippet]:pt-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pr-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pb-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pl-3.5',
+        '[[data-gallery-card]_&.snippet]:self-center [[data-gallery-card]_&.snippet]:w-full [[data-gallery-card]_&.snippet]:flex [[data-gallery-card]_&.snippet]:gap-2 [[data-gallery-card]_&.snippet]:items-center [[data-gallery-card]_&.snippet]:pt-3 [[data-gallery-card]_&.snippet]:pr-3 [[data-gallery-card]_&.snippet]:pb-3 [[data-gallery-card]_&.snippet]:pl-3 [[data-gallery-card]_&.snippet]:rounded-[6px] [[data-gallery-card]_&.snippet]:text-xs',
+        '[[data-workspace]_.gallery.blocks_&.snippet]:text-sm [[data-workspace]_.gallery.blocks_&.snippet]:pt-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pr-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pb-3.5 [[data-workspace]_.gallery.blocks_&.snippet]:pl-3.5',
         className,
       )}
     />
@@ -125,7 +125,7 @@ export function WorkspaceBlockLabels({
       {...props}
       className={cn(
         'in-[[data-workspace]]:[&.blockLabels]:flex in-[[data-workspace]]:[&.blockLabels]:items-center in-[[data-workspace]]:[&.blockLabels]:gap-2.5',
-        'in-[[data-workspace]]:[&.blockLabels_span]:pt-1 in-[[data-workspace]]:[&.blockLabels_span]:pr-[9px] in-[[data-workspace]]:[&.blockLabels_span]:pb-1 in-[[data-workspace]]:[&.blockLabels_span]:pl-[9px] in-[[data-workspace]]:[&.blockLabels_span]:rounded-[99px] in-[[data-workspace]]:[&.blockLabels_span]:text-[11px]',
+        'in-[[data-workspace]]:[&.blockLabels_span]:pt-1 in-[[data-workspace]]:[&.blockLabels_span]:pr-[9px] in-[[data-workspace]]:[&.blockLabels_span]:pb-1 in-[[data-workspace]]:[&.blockLabels_span]:pl-[9px] in-[[data-workspace]]:[&.blockLabels_span]:rounded-[99px] in-[[data-workspace]]:[&.blockLabels_span]:text-xs',
         className,
       )}
     />
@@ -156,7 +156,7 @@ export function WorkspaceBlockTasks({
     <Slot.Root
       {...props}
       className={cn(
-        'in-[[data-workspace]]:[&.blockTasks]:text-[12px] in-[[data-workspace]]:[&.blockTasks]:leading-[1.8]',
+        'in-[[data-workspace]]:[&.blockTasks]:text-xs in-[[data-workspace]]:[&.blockTasks]:leading-[1.8]',
         className,
       )}
     />
@@ -171,7 +171,7 @@ export function WorkspaceMiniCode({
     <Slot.Root
       {...props}
       className={cn(
-        'in-[[data-workspace]]:[&.miniCode]:text-[12px] in-[[data-workspace]]:[&.miniCode]:leading-[1.8] in-[[data-workspace]]:[&.miniCode]:bg-foreground in-[[data-workspace]]:[&.miniCode]:text-white in-[[data-workspace]]:[&.miniCode]:rounded-[8px] in-[[data-workspace]]:[&.miniCode]:w-full in-[[data-workspace]]:[&.miniCode]:pt-3 in-[[data-workspace]]:[&.miniCode]:pr-3 in-[[data-workspace]]:[&.miniCode]:pb-3 in-[[data-workspace]]:[&.miniCode]:pl-3',
+        'in-[[data-workspace]]:[&.miniCode]:text-xs in-[[data-workspace]]:[&.miniCode]:leading-[1.8] in-[[data-workspace]]:[&.miniCode]:bg-foreground in-[[data-workspace]]:[&.miniCode]:text-white in-[[data-workspace]]:[&.miniCode]:rounded-[8px] in-[[data-workspace]]:[&.miniCode]:w-full in-[[data-workspace]]:[&.miniCode]:pt-3 in-[[data-workspace]]:[&.miniCode]:pr-3 in-[[data-workspace]]:[&.miniCode]:pb-3 in-[[data-workspace]]:[&.miniCode]:pl-3',
         className,
       )}
     />
@@ -186,7 +186,7 @@ export function WorkspaceMiniTable({
     <Slot.Root
       {...props}
       className={cn(
-        'in-[[data-workspace]]:[&.miniTable]:text-[12px] in-[[data-workspace]]:[&.miniTable]:leading-[1.8]',
+        'in-[[data-workspace]]:[&.miniTable]:text-xs in-[[data-workspace]]:[&.miniTable]:leading-[1.8]',
         '[[data-workspace]_.gallery_&.miniTable]:bg-white [[data-workspace]_.gallery_&.miniTable]:border-collapse',
         '[[data-workspace]_.gallery_&.miniTable_:is(th,_td)]:pt-0.5 [[data-workspace]_.gallery_&.miniTable_:is(th,_td)]:pr-2 [[data-workspace]_.gallery_&.miniTable_:is(th,_td)]:pb-0.5 [[data-workspace]_.gallery_&.miniTable_:is(th,_td)]:pl-2',
         className,

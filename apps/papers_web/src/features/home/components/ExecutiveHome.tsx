@@ -1,4 +1,6 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import Link from 'next/link';
 import { ArrowUpRight, FileCheck2, Building2 } from 'lucide-react';
 import { useDepartmentDocuments } from '@/features/department/hooks/useDepartmentDocuments';
@@ -20,9 +22,9 @@ export function ExecutiveHome() {
     >
       <header>
         <p className="text-xs text-muted-foreground">대표 · 보고함</p>
-        <h1 className="m-0 pt-2 text-[28px] font-bold">
+        <PageTitle className="m-0 pt-2 text-3xl font-bold">
           오늘 도착한 보고를 살펴보세요
-        </h1>
+        </PageTitle>
         <p className="pt-2 text-sm text-muted-foreground">
           두 부서에서 확정한 문서를 한곳에 모았어요.
         </p>

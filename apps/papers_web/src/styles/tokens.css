@@ -9,15 +9,15 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-  --text-xs: 11px;
-  --text-sm: 13px;
-  --text-base: 14px;
-  --text-lg: 16px;
-  --text-xl: 18px;
-  --text-2xl: 22px;
-  --text-3xl: 26px;
-  --text-4xl: 32px;
-  --text-5xl: 42px;
+  --text-xs: 0.6875rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.375rem;
+  --text-3xl: 1.625rem;
+  --text-4xl: 2rem;
+  --text-5xl: 2.625rem;
   --color-popover: var(--pb-surface);
   --color-popover-foreground: var(--pb-text-primary);
   --font-sans: var(--pb-font);
@@ -53,31 +53,31 @@
 :root {
   /* 살짝 튕기는 등장 곡선. Tailwind ease-spring, GSAP springEase(lib/motion)와 같다 */
   --pb-spring: cubic-bezier(0.22, 1.35, 0.36, 1);
-  --pb-font-12: 12px;
-  --pb-font-13: 13px;
-  --pb-font-14: 14px;
-  --pb-font-15: 14px;
-  --pb-font-16: 14px;
-  --pb-font-17: 15px;
-  --pb-font-18: 16px;
-  --pb-font-20: 18px;
-  --pb-font-22: 20px;
-  --pb-font-24: 22px;
-  --pb-font-25: 22px;
-  --pb-font-26: 24px;
-  --pb-font-28: 24px;
-  --pb-font-29: 26px;
-  --pb-font-30: 26px;
-  --pb-font-32: 28px;
-  --pb-font-34: 30px;
-  --pb-font-36: 32px;
-  --pb-font-38: 34px;
-  --pb-font-40: 36px;
-  --pb-font-42: 38px;
-  --pb-font-44: 40px;
-  --pb-font-48: 42px;
-  --pb-font-52: 46px;
-  --pb-font-60: 52px;
+  --pb-font-12: 0.75rem;
+  --pb-font-13: 0.8125rem;
+  --pb-font-14: 0.875rem;
+  --pb-font-15: 0.875rem;
+  --pb-font-16: 0.875rem;
+  --pb-font-17: 0.9375rem;
+  --pb-font-18: 1rem;
+  --pb-font-20: 1.125rem;
+  --pb-font-22: 1.25rem;
+  --pb-font-24: 1.375rem;
+  --pb-font-25: 1.375rem;
+  --pb-font-26: 1.5rem;
+  --pb-font-28: 1.5rem;
+  --pb-font-29: 1.625rem;
+  --pb-font-30: 1.625rem;
+  --pb-font-32: 1.75rem;
+  --pb-font-34: 1.875rem;
+  --pb-font-36: 2rem;
+  --pb-font-38: 2.125rem;
+  --pb-font-40: 2.25rem;
+  --pb-font-42: 2.375rem;
+  --pb-font-44: 2.5rem;
+  --pb-font-48: 2.625rem;
+  --pb-font-52: 2.875rem;
+  --pb-font-60: 3.25rem;
 
   --pb-shell-inset: var(--pb-size-20);
   --pb-onboarding-note: #f8f4ec;
@@ -267,8 +267,8 @@
     scrollbar-color: #b7adb0 transparent;
   }
   *::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
   }
   *::-webkit-scrollbar-track {
     background: transparent;
@@ -478,7 +478,7 @@
   [data-style-type='backgroundColor'] {
   border-radius: 999px;
   padding: 3px 10px;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 [data-workspace][data-view='문서 작성']
   .papers-editor
@@ -719,7 +719,7 @@
 [data-document-paper='read'][data-annotations='true']
   [data-style-type='backgroundColor'][data-value='yellow']::after {
   content: '1';
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 0;
   vertical-align: super;
   color: #c18a12;
@@ -741,11 +741,11 @@
   font-family: var(--pb-font);
 }
 .driver-popover.pb-page-guide .driver-popover-title {
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 24px;
 }
 .driver-popover.pb-page-guide .driver-popover-description {
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 21px;
   color: #716875;
 }
@@ -753,7 +753,7 @@
   border: 1px solid #e8e3e8;
   border-radius: 8px;
   padding: 7px 12px;
-  font-size: 12px;
+  font-size: 0.75rem;
   text-shadow: none;
 }
 .driver-popover.pb-page-guide .driver-popover-next-btn {
@@ -813,3 +813,40 @@ label:has(> svg) > input:focus {
 /* search: external/document boundary selectors. */
 
 /* assistant: external/document boundary selectors. */
+
+/* Shared input focus stays on the edge, without a colored fill or double ring. */
+:is(
+  input:not([type='checkbox']):not([type='radio']),
+  textarea,
+  [role='combobox']
+):focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--pb-brand) 35%, var(--pb-border));
+  outline-offset: 0;
+  box-shadow: none;
+}
+label:has(> input:not([type='checkbox']):not([type='radio']):focus-visible) {
+  box-shadow: none;
+}
+label:has(> svg):has(> input:focus-visible) {
+  outline: 1px solid color-mix(in srgb, var(--pb-brand) 35%, var(--pb-border));
+}
+label:has(> svg) > input:focus-visible {
+  outline: none;
+}
+[data-app-main] {
+  scrollbar-gutter: stable;
+}
+[data-app-main],
+[data-app-main] * {
+  scrollbar-width: thin;
+}
+
+/* Page headings share one Tailwind type scale, including legacy recipe surfaces. */
+[data-page-title] {
+  @apply m-0 text-2xl font-bold leading-tight tracking-tight;
+}
+@media (min-width: 640px) {
+  [data-page-title] {
+    @apply text-3xl;
+  }
+}

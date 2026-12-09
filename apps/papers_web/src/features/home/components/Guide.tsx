@@ -1,4 +1,6 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import { marketingClassNames } from '@/features/marketing/components/marketingStyles';
 
 import { useState } from 'react';
@@ -129,11 +131,11 @@ export function Guide() {
         <span className={marketingClassNames('marketEyebrow')}>
           THE PAPERS FIELD GUIDE
         </span>
-        <h1>
+        <PageTitle>
           처음의 한 장부터,
           <br />
           팀의 다음 한 걸음까지.
-        </h1>
+        </PageTitle>
         <p>
           지금 필요한 기능부터 알아보세요.
           <br />각 업무 화면의 오른쪽 물음표에서도 사용법을 확인할 수 있어요.

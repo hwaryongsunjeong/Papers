@@ -26,11 +26,11 @@ export function useDepartmentBoard(department: DepartmentKey) {
   const [sorted, setSorted] = useState<Stage[]>([]);
   const [creating, setCreating] = useState(false);
   useEffect(() => {
-    if (!allowed) {
+    if (repository.ready && !allowed) {
       toast.error('접근 권한이 없어요.');
       router.replace('/');
     }
-  }, [allowed, router]);
+  }, [allowed, repository.ready, router]);
   const docs = repository.documents.filter(
     (doc) =>
       doc.department === department &&

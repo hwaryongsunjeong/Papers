@@ -1,4 +1,5 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
 
 import Link from 'next/link';
 
@@ -49,9 +50,9 @@ export function ServerSettings(
           <p className="mb-2 text-xs text-muted-foreground">
             계정과 스페이스 관리
           </p>
-          <h1 className="text-2xl font-bold">
+          <PageTitle className="text-2xl font-bold">
             {spaceId ? '스페이스 설정' : '내 프로필'}
-          </h1>
+          </PageTitle>
         </div>
         <div className="grid items-start gap-6 max-[681px]:gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
           <SettingsIdentityCard {...model} />

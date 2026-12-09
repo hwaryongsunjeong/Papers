@@ -97,7 +97,7 @@ export function DocumentCommentEntry({
           </button>
         )}
         {!reply && !comments.some((c) => c.replyTo === comment.id) && (
-          <div className="flex justify-start items-center min-h-[26px] mt-1.5 [&>small]:text-[#96909b] [&>small]:text-[10px]">
+          <div className="flex justify-start items-center min-h-[26px] mt-1.5 [&>small]:text-[#96909b] [&>small]:text-xs">
             <button
               type="button"
               className="inline-flex items-center h-[22px] min-h-[26px] leading-[18px] text-xs py-0.5 px-0 border-0 text-[#7a1f2e] bg-transparent opacity-100 static disabled:text-[#a9a4ad] disabled:cursor-default"

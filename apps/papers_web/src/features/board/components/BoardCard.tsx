@@ -48,9 +48,9 @@ export function BoardCard({
       onDragEnd={onDragEnd}
       className="group/card relative min-w-0 shrink-0 gap-2.5 rounded-xl border-0 p-[15px] shadow-none transition-colors duration-250 ease-[ease] data-[dragging=true]:opacity-55 motion-reduce:transition-none"
     >
-      <div className="flex items-center justify-between gap-2 text-[11px] text-[#676774]">
+      <div className="flex items-center justify-between gap-2 text-xs text-[#676774]">
         <span
-          className="inline-flex items-center gap-1.5 self-start rounded-[9px] px-2 py-1 text-[11px] font-semibold"
+          className="inline-flex items-center gap-1.5 self-start rounded-[9px] px-2 py-1 text-xs font-semibold"
           style={{
             color: `var(--pb-${doc.tone}-fg)`,
             background: `var(--pb-${doc.tone}-bg)`,
@@ -76,7 +76,7 @@ export function BoardCard({
           onClick={onNavigate}
           aria-label={doc.displayTitle + ' ' + doc.status}
           className={cn(
-            'min-h-6 min-w-0 grow text-[14px] leading-[21px] font-semibold text-inherit no-underline! [overflow-wrap:anywhere] after:absolute after:inset-0 after:z-[1] after:rounded-xl after:content-[""]',
+            'min-h-6 min-w-0 grow text-base leading-[21px] font-semibold text-inherit no-underline! [overflow-wrap:anywhere] after:absolute after:inset-0 after:z-[1] after:rounded-xl after:content-[""]',
             !doc.title.trim() && 'min-h-11',
           )}
           href={doc.href}
@@ -109,11 +109,11 @@ export function BoardCard({
           </DropdownMenu>
         )}
       </div>
-      <p className="mt-0 line-clamp-2 text-[11px] leading-[1.65] text-[#777783] [overflow-wrap:anywhere]">
+      <p className="mt-0 line-clamp-2 text-xs leading-[1.65] text-[#777783] [overflow-wrap:anywhere]">
         {doc.summary}
       </p>
       {doc.status === '반려' && (
-        <div className="rounded-xl bg-[#fdf1ea] p-3 text-[11px] leading-5 text-[#994016]">
+        <div className="rounded-xl bg-[#fdf1ea] p-3 text-xs leading-5 text-[#994016]">
           <b>반려 사유</b>
           <p className="[&:only-of-type]:mt-1">{doc.reason}</p>
         </div>
@@ -126,7 +126,7 @@ export function BoardCard({
         </div>
         <span
           className={cn(
-            'flex items-center gap-1.5 text-[11px]',
+            'flex items-center gap-1.5 text-xs',
             doc.status === '확정'
               ? 'text-[#8c1d33]'
               : doc.status === '반려'

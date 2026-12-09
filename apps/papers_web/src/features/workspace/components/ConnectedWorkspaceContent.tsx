@@ -1,4 +1,6 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import { createLegacyInvitation } from '@/features/company/api/invitations';
 import { canManageCompany } from '@/features/company/utils/permissions';
 
@@ -72,9 +74,9 @@ export function ConnectedWorkspaceContent(state: WorkspaceViewState) {
         />
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold">
+        <PageTitle className="text-xl font-bold">
           {space?.name ?? '회사의 스페이스를 선택해 주세요'}
-        </h1>
+        </PageTitle>
         {space && (
           <Button
             variant="outline"

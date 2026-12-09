@@ -31,7 +31,7 @@ export function Pill({
   return (
     <span
       className={cn(
-        'inline-flex rounded-[7px] px-2 py-[5px] text-[11px] whitespace-nowrap',
+        'inline-flex rounded-[7px] px-2 py-[5px] text-xs whitespace-nowrap',
         error ? 'bg-[#fff0ee] text-[#b33428]' : 'bg-[#f2f1f5] text-[#666471]',
       )}
     >
@@ -46,7 +46,7 @@ export function CompanyError({ className, ...props }: ComponentProps<'p'>) {
     <p
       role="alert"
       className={cn(
-        'my-3 rounded-[10px] bg-[#fff2f2] px-3.5 py-3 text-[13px] leading-[1.6] text-[#ab3038] [overflow-wrap:anywhere] [&_a]:text-inherit [&_a]:underline [&_button]:text-inherit [&_button]:underline',
+        'my-3 rounded-[10px] bg-[#fff2f2] px-3.5 py-3 text-sm leading-[1.6] text-[#ab3038] [overflow-wrap:anywhere] [&_a]:text-inherit [&_a]:underline [&_button]:text-inherit [&_button]:underline',
         className,
       )}
       {...props}
@@ -59,7 +59,7 @@ export function CompanyEmpty({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        'grid justify-items-center gap-3.5 px-6 py-[52px] text-center leading-[1.6] [&_h2]:text-[length:var(--pb-font-17)] [&_h2]:font-[650] [&_h3]:text-[length:var(--pb-font-17)] [&_h3]:font-[650] [&_p]:max-w-[360px] [&_p]:text-[length:var(--pb-font-13)] [&_p]:text-[#777581]',
+        'grid justify-items-center gap-3.5 px-6 py-[52px] text-center leading-[1.6] [&_h2]:text-lg [&_h2]:font-[650] [&_h3]:text-lg [&_h3]:font-[650] [&_p]:max-w-[360px] [&_p]:text-sm [&_p]:text-[#777581]',
         className,
       )}
       {...props}
@@ -74,4 +74,4 @@ export const companyDialog = cn(
 );
 
 export const companySelect =
-  'max-w-full rounded-[9px] border border-[#e3e2e8] bg-background px-2.5 py-2 text-[13px] text-inherit';
+  'max-w-full rounded-[9px] border border-[#e3e2e8] bg-background px-2.5 py-2 text-sm text-inherit';

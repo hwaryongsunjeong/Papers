@@ -7,7 +7,7 @@ import { cva } from 'class-variance-authority';
 // - shell: 셸 안([data-app-shell] button {color: inherit})
 // - workspace: 워크스페이스 본문(workspace.css의 공통 button 규칙)
 const trigger = cva(
-  'inline-flex items-center gap-4 border bg-white px-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+  'group inline-flex items-center gap-4 border bg-white px-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
   {
     variants: {
       surface: {
@@ -43,7 +43,7 @@ export function OptionSelect({
     <Select.Root value={value} onValueChange={onChange} disabled={disabled}>
       <Select.Trigger aria-label={label} className={trigger({ surface })}>
         <Select.Value placeholder={placeholder} />
-        <Select.Icon>
+        <Select.Icon className="flex shrink-0 items-center justify-center self-center transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none">
           <ChevronDown size={14} />
         </Select.Icon>
       </Select.Trigger>
@@ -51,7 +51,7 @@ export function OptionSelect({
         <Select.Content
           position="popper"
           sideOffset={6}
-          className="z-100 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) animate-in fade-in-0 zoom-in-97 slide-in-from-top-[6px] duration-[220ms] ease-[cubic-bezier(0.2,1.3,0.4,1)] overflow-auto rounded-xl border border-[#e6e6eb] bg-white p-1.5 text-[#393942] shadow-[0_12px_32px_#18181b18] motion-reduce:animate-none"
+          className="z-100 max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) min-w-0 animate-in fade-in-0 zoom-in-97 slide-in-from-top-[6px] duration-[220ms] ease-[cubic-bezier(0.2,1.3,0.4,1)] overflow-auto rounded-xl border border-[#e6e6eb] bg-white p-1.5 text-[#393942] shadow-[0_12px_32px_#18181b18] motion-reduce:animate-none"
         >
           <Select.Viewport>
             {options.map((option) => (
@@ -61,7 +61,9 @@ export function OptionSelect({
                 disabled={option.disabled}
                 className="flex cursor-pointer items-center justify-between gap-5 rounded-lg px-3 py-2.5 text-caption outline-none data-disabled:pointer-events-none data-disabled:opacity-40 data-highlighted:bg-[#f6ecef] data-highlighted:text-primary"
               >
-                <Select.ItemText>{option.label}</Select.ItemText>
+                <Select.ItemText className="min-w-0 flex-1 break-words">
+                  {option.label}
+                </Select.ItemText>
                 <Select.ItemIndicator>
                   <Check size={14} />
                 </Select.ItemIndicator>

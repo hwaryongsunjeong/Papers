@@ -34,7 +34,7 @@ export function DocumentComments(
       <header>
         <h2>코멘트 {roots.length}</h2>
         {!props.currentViewer && (
-          <label className="flex gap-1.5 items-center text-[10px] text-[#8c8592] [&_select]:min-h-[30px] [&_select]:py-1 [&_select]:pr-5 [&_select]:pl-2 [&_select]:border [&_select]:border-[#e9e5ec] [&_select]:rounded-[7px] [&_select]:bg-white [&_select]:text-[#56505d] [&_select]:text-xs">
+          <label className="flex gap-1.5 items-center text-xs text-[#8c8592] [&_select]:min-h-[30px] [&_select]:py-1 [&_select]:pr-5 [&_select]:pl-2 [&_select]:border [&_select]:border-[#e9e5ec] [&_select]:rounded-[7px] [&_select]:bg-white [&_select]:text-[#56505d] [&_select]:text-xs">
             <span>프리뷰</span>
             <select
               aria-label="코멘트 작성 역할"
@@ -142,7 +142,7 @@ export function DocumentComments(
                 <small>
                   {actor} · {viewer}
                 </small>
-                <span className="ml-auto whitespace-nowrap text-[10px] text-muted-foreground">
+                <span className="ml-auto whitespace-nowrap text-xs text-muted-foreground">
                   ⌘ / Ctrl + Enter로 등록
                 </span>
                 <Button

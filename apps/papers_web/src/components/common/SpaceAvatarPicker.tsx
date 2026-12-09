@@ -66,9 +66,7 @@ export function SpaceAvatarPicker({
           )}
         </div>
         <div className={'min-w-0 flex-1 max-[401px]:w-full'}>
-          <strong className={'block text-[14px] text-[#27272a]'}>
-            {label}
-          </strong>
+          <strong className={'block text-base text-[#27272a]'}>{label}</strong>
           <p
             className={
               'mt-[5px] text-caption leading-[1.6] text-muted-foreground'
@@ -126,7 +124,7 @@ export function SpaceAvatarPicker({
             className={managementClassNames(
               cn(
                 'mt-2 block leading-[1.6] text-muted-foreground',
-                density === 'compact' ? 'text-[11px]' : 'text-[10px]',
+                density === 'compact' ? 'text-xs' : 'text-xs',
               ),
             )}
           >

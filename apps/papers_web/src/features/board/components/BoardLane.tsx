@@ -62,7 +62,7 @@ export function BoardLane({
         />
         <h2
           className={cn(
-            'm-0 text-[13px] whitespace-nowrap',
+            'm-0 text-sm whitespace-nowrap',
             collapsed && '[writing-mode:vertical-rl]',
           )}
         >
@@ -70,7 +70,7 @@ export function BoardLane({
         </h2>
         <Badge
           variant="secondary"
-          className="size-[26px] min-w-[26px] justify-center rounded-full border-0 bg-white p-0 text-[11px] leading-[var(--text-xs--line-height)]"
+          className="size-[26px] min-w-[26px] justify-center rounded-full border-0 bg-white p-0 text-xs leading-[var(--text-xs--line-height)]"
         >
           {count}
         </Badge>

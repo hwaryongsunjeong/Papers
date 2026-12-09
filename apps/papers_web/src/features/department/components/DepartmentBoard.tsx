@@ -1,4 +1,7 @@
 'use client';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import { Plus, Search, Inbox } from 'lucide-react';
 import { Button, Input, OptionSelect } from '@/components/ui';
 import { BoardLane } from '@/features/board/components/BoardLane';
@@ -10,6 +13,7 @@ import { DepartmentReportGrid } from './DepartmentReportGrid';
 import { CreateDepartmentDocument } from './CreateDepartmentDocument';
 export function DepartmentBoard({ department }: { department: DepartmentKey }) {
   const board = useDepartmentBoard(department);
+  if (!board.ready) return <PageSkeleton variant="board" />;
   if (!board.allowed) return <p role="status">홈으로 이동하고 있어요.</p>;
   return (
     <section
@@ -19,12 +23,12 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1
+          <PageTitle
             id="department-board-title"
-            className="my-0 text-[28px] font-bold tracking-tight"
+            className="my-0 text-3xl font-bold tracking-tight"
           >
             {board.identity.role === 'CEO' ? '보고받은 문서' : '칸반 보드'}
-          </h1>
+          </PageTitle>
           <p className="mt-2 text-sm text-muted-foreground">
             {board.identity.role === 'CEO'
               ? '부서에서 확정한 문서를 한 장씩 살펴보세요.'

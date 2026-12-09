@@ -44,14 +44,14 @@ export function GalleryCard({
         </div>
         <div className="grid content-start gap-1.5 p-3">
           {template && (
-            <span className="w-fit rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+            <span className="w-fit rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
               {metadata?.category ?? item?.label ?? '내 템플릿'}
             </span>
           )}
-          <h3 className="my-0 line-clamp-2 text-[12px] leading-[18px] font-semibold">
+          <h3 className="my-0 line-clamp-2 text-xs leading-[18px] font-semibold">
             {name}
           </h3>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {metadata?.author ??
               (template ? (item?.author ?? '내 양식') : 'Papers')}
           </span>

@@ -99,9 +99,7 @@ export function CreateCompany() {
             />
           </FormField>
           <fieldset className="m-0 min-w-0 border-0 p-0" disabled={busy}>
-            <legend className="mb-3 text-[14px] font-semibold">
-              회사 규모
-            </legend>
+            <legend className="mb-3 text-base font-semibold">회사 규모</legend>
             <div className="grid grid-cols-2 gap-2.5">
               {[
                 ['1-5', '1~5명'],
@@ -112,7 +110,7 @@ export function CreateCompany() {
                 <label
                   key={value}
                   data-selected={size === value}
-                  className="flex cursor-pointer items-center gap-[9px] rounded-xl border border-[#e4e1e7] p-[15px] text-[14px] data-[selected=true]:border-primary data-[selected=true]:bg-[#fbf3f6] data-[selected=true]:text-primary"
+                  className="flex cursor-pointer items-center gap-[9px] rounded-xl border border-[#e4e1e7] p-[15px] text-base data-[selected=true]:border-primary data-[selected=true]:bg-[#fbf3f6] data-[selected=true]:text-primary"
                 >
                   <input
                     className="accent-primary"

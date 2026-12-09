@@ -1,6 +1,6 @@
 'use client';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import { StatusPanel } from '@/components/common/StatusPanel';
 import { SkeletonState } from '@/components/common/LoadingState';
 import { Library } from '@/features/catalog/components/Library';
 import { useDepartmentDocuments } from '../hooks/useDepartmentDocuments';
@@ -20,9 +20,11 @@ export function DepartmentLibrary({
     repository.identity.department !== department
   )
     return (
-      <p>
-        이 부서의 양식을 사용할 권한이 없어요. <Link href="/">홈으로</Link>
-      </p>
+      <StatusPanel
+        restricted
+        title="내 부서의 양식을 이용해 주세요"
+        description="이 부서의 양식을 사용할 권한이 없어요. 소속 부서의 템플릿과 블록은 왼쪽 문서 메뉴에서 확인할 수 있어요."
+      />
     );
   return (
     <Library

@@ -31,7 +31,7 @@ export function WorkspaceProfileCard({
         'in-[[data-workspace]]:[&.profileCard]:bg-muted in-[[data-workspace]]:[&.profileCard]:rounded-[16px] in-[[data-workspace]]:[&.profileCard]:pt-6 in-[[data-workspace]]:[&.profileCard]:pr-6 in-[[data-workspace]]:[&.profileCard]:pb-6 in-[[data-workspace]]:[&.profileCard]:pl-6 in-[[data-workspace]]:[&.profileCard]:text-center in-[[data-workspace]]:[&.profileCard]:self-start',
         'in-[[data-workspace]]:[&.profileCard_hr]:[border:0] in-[[data-workspace]]:[&.profileCard_hr]:[border-top:1px_solid_var(--pb-border)] in-[[data-workspace]]:[&.profileCard_hr]:mt-6 in-[[data-workspace]]:[&.profileCard_hr]:mr-0 in-[[data-workspace]]:[&.profileCard_hr]:mb-6 in-[[data-workspace]]:[&.profileCard_hr]:ml-0',
         "in-[[data-workspace]]:[&_>_[data-slot='avatar']]:w-22 in-[[data-workspace]]:[&_>_[data-slot='avatar']]:h-22",
-        "in-[[data-workspace]]:[&.profileCard_>_[data-slot='avatar']_>_span]:text-[28px]",
+        "in-[[data-workspace]]:[&.profileCard_>_[data-slot='avatar']_>_span]:text-3xl",
         "min-[1101px]:[[data-workspace][data-view='마이페이지']_&.profileCard]:text-left",
         "min-[1101px]:[[data-workspace][data-view='마이페이지']_&.profileCard_>_:is(h2,_small,_.chip)]:block min-[1101px]:[[data-workspace][data-view='마이페이지']_&.profileCard_>_:is(h2,_small,_.chip)]:text-center",
         "min-[1101px]:[[data-workspace][data-view='마이페이지']_&_>_[data-slot='avatar']]:flex min-[1101px]:[[data-workspace][data-view='마이페이지']_&_>_[data-slot='avatar']]:mt-0 min-[1101px]:[[data-workspace][data-view='마이페이지']_&_>_[data-slot='avatar']]:mr-auto min-[1101px]:[[data-workspace][data-view='마이페이지']_&_>_[data-slot='avatar']]:mb-0 min-[1101px]:[[data-workspace][data-view='마이페이지']_&_>_[data-slot='avatar']]:ml-auto",

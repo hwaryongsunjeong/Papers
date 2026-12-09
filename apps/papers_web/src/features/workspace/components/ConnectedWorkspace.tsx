@@ -1,4 +1,6 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import { SkeletonState } from '@/components/common/LoadingState';
 import { logout } from '@/features/auth/api/logout';
 
@@ -56,7 +58,7 @@ function ConnectedWorkspaceSession() {
   if (!account)
     return (
       <main className="mx-auto max-w-xl p-8">
-        <h1 className="mb-6 text-2xl font-bold">Papers</h1>
+        <PageTitle className="mb-6 text-2xl font-bold">Papers</PageTitle>
         {errorBox}
         <SkeletonState />
         <Button

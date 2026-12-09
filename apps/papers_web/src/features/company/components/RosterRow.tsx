@@ -52,10 +52,8 @@ export function RosterRow({
             {person.name.slice(0, 1)}
           </span>
           <div className={'grid gap-1'}>
-            <strong className={'text-[13px]'}>{person.name}</strong>
-            <span
-              className={'text-[12px] text-[#7b7985] [overflow-wrap:anywhere]'}
-            >
+            <strong className={'text-sm'}>{person.name}</strong>
+            <span className={'text-xs text-[#7b7985] [overflow-wrap:anywhere]'}>
               {person.email}
             </span>
           </div>
@@ -66,7 +64,7 @@ export function RosterRow({
         {mode === 'administrators' ? (
           <button
             className={marketingClassNames(
-              'group relative flex h-7 w-[58px] items-center justify-end gap-1.5 rounded-2xl border-0 bg-[#d7d6de] px-[7px] py-1 text-[10px] font-bold text-[#5e5b69] disabled:cursor-not-allowed disabled:opacity-45 aria-checked:justify-start aria-checked:bg-primary aria-checked:text-white',
+              'group relative flex h-7 w-[58px] items-center justify-end gap-1.5 rounded-2xl border-0 bg-[#d7d6de] px-[7px] py-1 text-xs font-bold text-[#5e5b69] disabled:cursor-not-allowed disabled:opacity-45 aria-checked:justify-start aria-checked:bg-primary aria-checked:text-white',
             )}
             role="switch"
             aria-label={`${person.email} 사원 권한`}
@@ -85,7 +83,7 @@ export function RosterRow({
           <Pill>{person.role === 'leader' ? '팀장' : '팀원'}</Pill>
         )}
         {mode === 'administrators' && person.employeeEnabled && (
-          <small className={'mt-[7px] block text-[11px] text-[#7d7885]'}>
+          <small className={'mt-[7px] block text-xs text-[#7d7885]'}>
             {person.employeeRole === 'leader' ? '팀장' : '팀원'}{' '}
             <button
               className={'ml-1.5 text-primary underline'}
@@ -153,7 +151,7 @@ function SpaceBadge({ children }: { children: ReactNode }) {
   return (
     <span
       className={
-        'rounded-md border border-[#efedf3] bg-[#f7f6f9] px-[7px] py-1 text-[11px] text-[#6e6b79]'
+        'rounded-md border border-[#efedf3] bg-[#f7f6f9] px-[7px] py-1 text-xs text-[#6e6b79]'
       }
     >
       {children}

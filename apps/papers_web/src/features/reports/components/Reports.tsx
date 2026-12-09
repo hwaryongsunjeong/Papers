@@ -1,4 +1,6 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import { reportsClassNames } from '@/features/reports/components/reportsStyles';
 
 import { useProduct } from '@/providers/ProductProvider';
@@ -64,7 +66,7 @@ function PreviewReports(props: Parameters<typeof usePreviewReports>[0]) {
         </nav>
         <header className={reportsClassNames('reportPageHeading')}>
           <div>
-            <h1>{title}</h1>
+            <PageTitle>{title}</PageTitle>
             <p>
               {compare
                 ? '서로 다른 주차의 유저 반응을 나란히 비교해요.'

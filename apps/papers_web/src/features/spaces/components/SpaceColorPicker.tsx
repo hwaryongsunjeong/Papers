@@ -30,7 +30,7 @@ export function SpaceColorPicker({
       {showIcon && (
         <span
           className={
-            'grid size-14 flex-none place-items-center rounded-2xl text-[16px] font-bold text-[#303036]'
+            'grid size-14 flex-none place-items-center rounded-2xl text-lg font-bold text-[#303036]'
           }
           aria-hidden
           style={{ background: selected }}
@@ -45,7 +45,7 @@ export function SpaceColorPicker({
         aria-describedby={id + '-help'}
         className={marketingClassNames('group m-0 min-w-0 border-0 p-0')}
       >
-        <legend className={'mb-3 p-0 text-[13px] font-semibold'}>
+        <legend className={'mb-3 p-0 text-sm font-semibold'}>
           아이콘 색상
         </legend>
         <div className={'flex flex-wrap gap-3 group-disabled:opacity-35'}>
@@ -79,9 +79,7 @@ export function SpaceColorPicker({
         </div>
         <small
           id={id + '-help'}
-          className={
-            'mt-3 block text-[11px] leading-[1.6] text-muted-foreground'
-          }
+          className={'mt-3 block text-xs leading-[1.6] text-muted-foreground'}
         >
           {disabled
             ? '이미지를 삭제하면 아이콘 색상을 다시 선택할 수 있어요.'

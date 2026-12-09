@@ -1,4 +1,6 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import { useState } from 'react';
 import { Search, Plus, Copy, Users } from 'lucide-react';
 import {
@@ -42,7 +44,7 @@ export function EmployeeDirectory() {
   if (!directory.allowed)
     return (
       <section className="p-8">
-        <h1 className="text-[28px] font-bold">직원 관리</h1>
+        <PageTitle className="text-3xl font-bold">직원 관리</PageTitle>
         <p className="mt-3 text-sm text-muted-foreground">
           대표만 직원 계정을 관리할 수 있어요.
         </p>
@@ -58,7 +60,9 @@ export function EmployeeDirectory() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs text-muted-foreground">관리 · 구성원</p>
-          <h1 className="m-0 pt-1 text-[28px] font-bold">직원 관리</h1>
+          <PageTitle className="m-0 pt-1 text-3xl font-bold">
+            직원 관리
+          </PageTitle>
           <p className="pt-2 text-sm text-muted-foreground">
             함께 일하는 구성원의 계정과 소속을 관리하세요.
           </p>

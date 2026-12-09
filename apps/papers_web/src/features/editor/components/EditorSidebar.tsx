@@ -65,7 +65,7 @@ export function EditorSidebar(
                         ? 'var(--primary)'
                         : 'var(--muted-foreground)',
                   }}
-                  className="rounded-lg border-0 text-[12px] text-muted-foreground shadow-none after:hidden data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm"
+                  className="rounded-lg border-0 text-xs text-muted-foreground shadow-none after:hidden data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm"
                 >
                   {value}
                 </TabsTrigger>

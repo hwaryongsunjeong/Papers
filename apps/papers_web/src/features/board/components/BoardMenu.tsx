@@ -24,7 +24,7 @@ export function BoardMenuItem({
     <DropdownMenuItem
       {...props}
       className={cn(
-        'min-h-9 cursor-pointer rounded-[7px] px-2.5 py-2 text-[12px] leading-[var(--text-sm--line-height)] data-[highlighted]:bg-[#f5eff1] data-[highlighted]:text-[#7a1f2e]',
+        'min-h-9 cursor-pointer rounded-[7px] px-2.5 py-2 text-xs leading-[var(--text-sm--line-height)] data-[highlighted]:bg-[#f5eff1] data-[highlighted]:text-[#7a1f2e]',
         className,
       )}
     />

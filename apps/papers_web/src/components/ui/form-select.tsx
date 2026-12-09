@@ -69,7 +69,7 @@ export function FormSelect({
       name={name}
       required={required}
       disabled={disabled}
-      value={current}
+      value={current || emptyValue}
       onValueChange={(next) => {
         const selected = next === emptyValue ? '' : next;
         setInternalValue(selected);
@@ -81,7 +81,7 @@ export function FormSelect({
         aria-label={ariaLabel}
         data-slot="form-select"
         className={cn(
-          'inline-flex h-9 min-h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border-0 bg-muted/60 px-3 py-0 text-[12px] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 [&>span:first-child]:truncate',
+          'group inline-flex h-9 min-h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border-0 bg-muted/60 px-3 py-0 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 [&>span:first-child]:truncate',
           className,
         )}
       >
@@ -90,7 +90,7 @@ export function FormSelect({
             options.find((option) => !option.value)?.label ?? '선택해 주세요'
           }
         />
-        <Select.Icon>
+        <Select.Icon className="flex shrink-0 items-center justify-center self-center transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none">
           <ChevronDown size={14} />
         </Select.Icon>
       </Select.Trigger>
@@ -98,7 +98,7 @@ export function FormSelect({
         <Select.Content
           position="popper"
           sideOffset={4}
-          className="z-100 max-h-[min(280px,var(--radix-select-content-available-height))] min-w-(--radix-select-trigger-width) overflow-auto rounded-lg border-0 bg-white p-1 text-[12px] text-foreground shadow-lg"
+          className="z-100 max-h-[min(280px,var(--radix-select-content-available-height))] w-(--radix-select-trigger-width) min-w-0 overflow-auto rounded-lg border-0 bg-white p-1 text-xs text-foreground shadow-lg"
         >
           <Select.Viewport>
             {options.map((option) => (
@@ -108,7 +108,9 @@ export function FormSelect({
                 disabled={option.disabled}
                 className="flex cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 outline-none data-highlighted:bg-muted data-disabled:opacity-40"
               >
-                <Select.ItemText>{option.label}</Select.ItemText>
+                <Select.ItemText className="min-w-0 flex-1 break-words">
+                  {option.label}
+                </Select.ItemText>
                 <Select.ItemIndicator>
                   <Check size={13} />
                 </Select.ItemIndicator>

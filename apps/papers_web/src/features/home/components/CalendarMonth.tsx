@@ -1,4 +1,6 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import { homeClassNames } from '@/features/home/components/homeStyles';
 
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
@@ -36,9 +38,9 @@ export function CalendarMonth(model: CalendarState) {
           >
             <ChevronLeft size={18} />
           </button>
-          <h1>
+          <PageTitle>
             {month.getFullYear()}년 {month.getMonth() + 1}월
-          </h1>
+          </PageTitle>
           <button
             aria-label="다음 달"
             onClick={() =>

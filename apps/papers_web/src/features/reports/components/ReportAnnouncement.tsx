@@ -21,7 +21,7 @@ export function ReportAnnouncement({
       className="-mx-8 -mt-8 mb-6 flex min-h-10 items-center gap-3.5 bg-accent py-2 pr-6 pl-10 text-caption leading-4 text-primary no-underline max-compact:m-0 max-compact:mb-5 max-compact:px-4 max-narrow:mb-3 max-narrow:gap-2 max-narrow:p-2.5"
       href={`/spaces/${encodeURIComponent(space)}/reports/week4`}
     >
-      <span className="flex-none rounded-sm bg-primary px-1.5 text-[10px] font-bold text-white">
+      <span className="flex-none rounded-sm bg-primary px-1.5 text-xs font-bold text-white">
         NEW
       </span>
       <b className="font-semibold">{name} 유저 반응 보고서가 도착했어요</b>
@@ -40,13 +40,13 @@ export function ReportAnnouncement({
               style={{ width: `${score}%` }}
             />
           </span>
-          <b className="text-[13px] text-foreground">{score}%</b>
+          <b className="text-sm text-foreground">{score}%</b>
         </span>
         <span className={metric}>
           지난주 대비
           <b
             className={cn(
-              'text-[13px]',
+              'text-sm',
               change < 0 ? 'text-[#c2410c]' : 'text-[#15803d]',
             )}
           >
@@ -54,8 +54,7 @@ export function ReportAnnouncement({
           </b>
         </span>
         <span className={metric}>
-          주목할 속성{' '}
-          <b className="text-[13px] text-foreground">최적화 · 버그</b>
+          주목할 속성 <b className="text-sm text-foreground">최적화 · 버그</b>
         </span>
       </span>
       <ChevronRight

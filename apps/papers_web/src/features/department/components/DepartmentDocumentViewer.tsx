@@ -1,4 +1,6 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import Link from 'next/link';
 import { Surface } from '@/features/workspace/components/styles';
 import { ArrowLeft, Pencil } from 'lucide-react';
@@ -33,7 +35,9 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
   if (!doc)
     return (
       <section className="mx-auto grid max-w-lg gap-4 py-20 text-center">
-        <h1 className="text-xl font-semibold">문서를 열 수 없어요</h1>
+        <PageTitle className="text-xl font-semibold">
+          문서를 열 수 없어요
+        </PageTitle>
         <p>문서가 없거나 접근 권한이 없어요.</p>
         <Link href="/" className="text-primary underline">
           홈으로 돌아가기

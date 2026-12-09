@@ -1,4 +1,6 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import { SkeletonState } from '@/components/common/LoadingState';
 import { settingsOptions } from '../api/settings';
 import { AppFrame } from '@/features/home/components/AppFrame';
@@ -41,9 +43,9 @@ export function SettingsEntry({
     );
   return (
     <main className="mx-auto max-w-xl space-y-5 p-8">
-      <h1 className="text-2xl font-bold">
+      <PageTitle className="text-2xl font-bold">
         {space ? '부서 설정' : '내 프로필'}
-      </h1>
+      </PageTitle>
       {error ? (
         <>
           <p role="alert">{error}</p>
@@ -75,7 +77,7 @@ function SettingsLoader({
   if (!query.data)
     return (
       <main className="mx-auto max-w-xl space-y-4 p-8">
-        <h1 className="text-xl font-bold">설정</h1>
+        <PageTitle className="text-xl font-bold">설정</PageTitle>
         {query.isError ? (
           <p role="alert">{query.error?.message}</p>
         ) : (

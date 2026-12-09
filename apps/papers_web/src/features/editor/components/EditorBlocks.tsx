@@ -71,7 +71,7 @@ export function EditorDecision({
       data-editor-block="decision"
       className={cn(
         'w-full flex gap-2.5 items-baseline pt-3 pr-3 pb-3 pl-3 [border:1px_solid_var(--pb-border)] rounded-[10px]',
-        '[&_>_span]:text-white [&_>_span]:bg-primary [&_>_span]:rounded-[5px] [&_>_span]:pt-0.5 [&_>_span]:pr-2 [&_>_span]:pb-0.5 [&_>_span]:pl-2 [&_>_span]:whitespace-nowrap [&_>_span]:text-[length:var(--pb-font-12)]',
+        '[&_>_span]:text-white [&_>_span]:bg-primary [&_>_span]:rounded-[5px] [&_>_span]:pt-0.5 [&_>_span]:pr-2 [&_>_span]:pb-0.5 [&_>_span]:pl-2 [&_>_span]:whitespace-nowrap [&_>_span]:text-xs',
         '[&_>_div]:[flex:1] [&_>_div]:min-w-0',
         className,
       )}
@@ -88,7 +88,7 @@ export function EditorStatus({
       {...props}
       data-editor-block="status"
       className={cn(
-        'inline-flex text-[#9a6700] [background:#fef6e4] pt-[3px] pr-2 pb-[3px] pl-2 rounded-[5px] text-[12px] font-semibold',
+        'inline-flex text-[#9a6700] [background:#fef6e4] pt-[3px] pr-2 pb-[3px] pl-2 rounded-[5px] text-xs font-semibold',
         "[&[data-status='검토대기']]:text-[#4a5a6a] [&[data-status='검토대기']]:[background:#eef1f4]",
         "[&[data-status='완료']]:text-[#1f8a45] [&[data-status='완료']]:[background:#e8f7ec]",
         "[&[data-status='반려']]:text-[#b45317] [&[data-status='반려']]:[background:#fdf1ea]",

@@ -33,7 +33,7 @@ export function TemplateThumbnail({
   ) : (
     <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
       <FileText size={24} strokeWidth={1.25} />
-      <span className="text-[10px]">선택해서 본문 확인</span>
+      <span className="text-xs">선택해서 본문 확인</span>
     </div>
   );
 }

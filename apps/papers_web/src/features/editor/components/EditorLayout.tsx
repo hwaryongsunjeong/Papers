@@ -25,7 +25,7 @@ export function EditorBreadcrumb({
     <Slot.Root
       {...props}
       className={cn(
-        "in-[[data-view='문서_작성']]:[&.writeBreadcrumb]:flex in-[[data-view='문서_작성']]:[&.writeBreadcrumb]:gap-3 in-[[data-view='문서_작성']]:[&.writeBreadcrumb]:items-center in-[[data-view='문서_작성']]:[&.writeBreadcrumb]:whitespace-nowrap in-[[data-view='문서_작성']]:[&.writeBreadcrumb]:text-[13px]",
+        "in-[[data-view='문서_작성']]:[&.writeBreadcrumb]:flex in-[[data-view='문서_작성']]:[&.writeBreadcrumb]:gap-3 in-[[data-view='문서_작성']]:[&.writeBreadcrumb]:items-center in-[[data-view='문서_작성']]:[&.writeBreadcrumb]:whitespace-nowrap in-[[data-view='문서_작성']]:[&.writeBreadcrumb]:text-sm",
         "in-[[data-view='문서_작성']]:[&.writeBreadcrumb_>_span]:text-muted-foreground",
         className,
       )}
@@ -41,7 +41,7 @@ export function EditorStatus({
     <Slot.Root
       {...props}
       className={cn(
-        "in-[[data-view='문서_작성']]:[&.writeStatus]:text-[11px] in-[[data-view='문서_작성']]:[&.writeStatus]:font-semibold in-[[data-view='문서_작성']]:[&.writeStatus]:pt-1 in-[[data-view='문서_작성']]:[&.writeStatus]:pr-2.5 in-[[data-view='문서_작성']]:[&.writeStatus]:pb-1 in-[[data-view='문서_작성']]:[&.writeStatus]:pl-2.5 in-[[data-view='문서_작성']]:[&.writeStatus]:[background:#f2f2f4] in-[[data-view='문서_작성']]:[&.writeStatus]:text-[#52525b] in-[[data-view='문서_작성']]:[&.writeStatus]:rounded-[999px] in-[[data-view='문서_작성']]:[&.writeStatus]:whitespace-nowrap",
+        "in-[[data-view='문서_작성']]:[&.writeStatus]:text-xs in-[[data-view='문서_작성']]:[&.writeStatus]:font-semibold in-[[data-view='문서_작성']]:[&.writeStatus]:pt-1 in-[[data-view='문서_작성']]:[&.writeStatus]:pr-2.5 in-[[data-view='문서_작성']]:[&.writeStatus]:pb-1 in-[[data-view='문서_작성']]:[&.writeStatus]:pl-2.5 in-[[data-view='문서_작성']]:[&.writeStatus]:[background:#f2f2f4] in-[[data-view='문서_작성']]:[&.writeStatus]:text-[#52525b] in-[[data-view='문서_작성']]:[&.writeStatus]:rounded-[999px] in-[[data-view='문서_작성']]:[&.writeStatus]:whitespace-nowrap",
         className,
       )}
     />
@@ -58,7 +58,7 @@ export function EditorHeaderActions({
       className={cn(
         "in-[[data-view='문서_작성']]:[&.writeHeaderActions]:flex in-[[data-view='문서_작성']]:[&.writeHeaderActions]:gap-4 in-[[data-view='문서_작성']]:[&.writeHeaderActions]:items-center in-[[data-view='문서_작성']]:[&.writeHeaderActions]:ml-auto",
         "max-[601px]:in-[[data-view='문서_작성']]:[&.writeHeaderActions]:gap-2.5 max-[601px]:in-[[data-view='문서_작성']]:[&.writeHeaderActions]:w-full max-[601px]:in-[[data-view='문서_작성']]:[&.writeHeaderActions]:justify-end",
-        "in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:h-11 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:pt-0 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:pr-4.5 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:pb-0 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:pl-4.5 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:text-[13px] in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:rounded-[12px] in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:shadow-none",
+        "in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:h-11 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:pt-0 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:pr-4.5 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:pb-0 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:pl-4.5 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:text-sm in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:rounded-[12px] in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:shadow-none",
         "max-[601px]:in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:[padding-inline:12px]",
         className,
       )}
@@ -74,8 +74,8 @@ export function EditorSaveStatus({
     <Slot.Root
       {...props}
       className={cn(
-        "in-[[data-view='문서_작성']]:[&.writeSaveStatus]:flex in-[[data-view='문서_작성']]:[&.writeSaveStatus]:items-center in-[[data-view='문서_작성']]:[&.writeSaveStatus]:gap-1.5 in-[[data-view='문서_작성']]:[&.writeSaveStatus]:text-[12px] in-[[data-view='문서_작성']]:[&.writeSaveStatus]:text-muted-foreground in-[[data-view='문서_작성']]:[&.writeSaveStatus]:whitespace-nowrap",
-        "max-[601px]:in-[[data-view='문서_작성']]:[&.writeSaveStatus]:text-[11px] max-[601px]:in-[[data-view='문서_작성']]:[&.writeSaveStatus]:mr-auto",
+        "in-[[data-view='문서_작성']]:[&.writeSaveStatus]:flex in-[[data-view='문서_작성']]:[&.writeSaveStatus]:items-center in-[[data-view='문서_작성']]:[&.writeSaveStatus]:gap-1.5 in-[[data-view='문서_작성']]:[&.writeSaveStatus]:text-xs in-[[data-view='문서_작성']]:[&.writeSaveStatus]:text-muted-foreground in-[[data-view='문서_작성']]:[&.writeSaveStatus]:whitespace-nowrap",
+        "max-[601px]:in-[[data-view='문서_작성']]:[&.writeSaveStatus]:text-xs max-[601px]:in-[[data-view='문서_작성']]:[&.writeSaveStatus]:mr-auto",
         "in-[[data-view='문서_작성']]:[&.writeSaveStatus_svg]:text-[#24a875]",
         className,
       )}
@@ -96,7 +96,7 @@ export function EditorFormattingToolbar({
         "in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button]:grid in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button]:place-items-center in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button]:[flex:0_0_32px] in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button]:w-8 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button]:min-h-8 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button]:h-8 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button]:pt-0 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button]:pr-0 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button]:pb-0 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button]:pl-0 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button]:bg-transparent in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button]:text-secondary-foreground in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button]:[border:0] in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button]:rounded-[6px]",
         "in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_button:hover]:bg-muted",
         "in-[[data-view='문서_작성']]:[&_button[aria-pressed='true']]:bg-muted",
-        "in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:w-15 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:[flex:0_0_60px] in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:min-h-8 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:h-8 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:pt-0 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:pr-1 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:pb-0 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:pl-1 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:text-[12px] in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:[border:0] in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:bg-transparent",
+        "in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:w-15 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:[flex:0_0_60px] in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:min-h-8 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:h-8 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:pt-0 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:pr-1 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:pb-0 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:pl-1 in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:text-xs in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:[border:0] in-[[data-view='문서_작성']]:[&.writeFormattingToolbar_select]:bg-transparent",
         '[&.writeFormattingToolbar]:sticky [&.writeFormattingToolbar]:top-0 [&.writeFormattingToolbar]:z-[20] [&.writeFormattingToolbar]:bg-white',
         className,
       )}
@@ -156,7 +156,7 @@ export function EditorSaveError({
     <Slot.Root
       {...props}
       className={cn(
-        "in-[[data-view='문서_작성']]:[&.writeSaveError]:pt-3 in-[[data-view='문서_작성']]:[&.writeSaveError]:pr-6 in-[[data-view='문서_작성']]:[&.writeSaveError]:pb-3 in-[[data-view='문서_작성']]:[&.writeSaveError]:pl-6 in-[[data-view='문서_작성']]:[&.writeSaveError]:flex in-[[data-view='문서_작성']]:[&.writeSaveError]:items-center in-[[data-view='문서_작성']]:[&.writeSaveError]:justify-between in-[[data-view='문서_작성']]:[&.writeSaveError]:gap-4 in-[[data-view='문서_작성']]:[&.writeSaveError]:text-[#b45317] in-[[data-view='문서_작성']]:[&.writeSaveError]:[background:#fdf1ea] in-[[data-view='문서_작성']]:[&.writeSaveError]:text-[13px]",
+        "in-[[data-view='문서_작성']]:[&.writeSaveError]:pt-3 in-[[data-view='문서_작성']]:[&.writeSaveError]:pr-6 in-[[data-view='문서_작성']]:[&.writeSaveError]:pb-3 in-[[data-view='문서_작성']]:[&.writeSaveError]:pl-6 in-[[data-view='문서_작성']]:[&.writeSaveError]:flex in-[[data-view='문서_작성']]:[&.writeSaveError]:items-center in-[[data-view='문서_작성']]:[&.writeSaveError]:justify-between in-[[data-view='문서_작성']]:[&.writeSaveError]:gap-4 in-[[data-view='문서_작성']]:[&.writeSaveError]:text-[#b45317] in-[[data-view='문서_작성']]:[&.writeSaveError]:[background:#fdf1ea] in-[[data-view='문서_작성']]:[&.writeSaveError]:text-sm",
         "max-[601px]:in-[[data-view='문서_작성']]:[&.writeSaveError]:flex-wrap",
         className,
       )}
@@ -172,7 +172,7 @@ export function EditorReplaceCopy({
     <Slot.Root
       {...props}
       className={cn(
-        'in-[[data-workspace]]:[&.writeReplaceCopy]:text-[13px] in-[[data-workspace]]:[&.writeReplaceCopy]:text-[var(--pb-text-tertiary)] in-[[data-workspace]]:[&.writeReplaceCopy]:leading-[1.9]',
+        'in-[[data-workspace]]:[&.writeReplaceCopy]:text-sm in-[[data-workspace]]:[&.writeReplaceCopy]:text-[var(--pb-text-tertiary)] in-[[data-workspace]]:[&.writeReplaceCopy]:leading-[1.9]',
         'in-[[data-workspace]]:[&.writeReplaceCopy_p]:mt-4 in-[[data-workspace]]:[&.writeReplaceCopy_p]:mr-0 in-[[data-workspace]]:[&.writeReplaceCopy_p]:mb-0 in-[[data-workspace]]:[&.writeReplaceCopy_p]:ml-0',
         'in-[[data-workspace]]:[&.writeReplaceCopy_a]:text-[inherit]',
         'in-[[data-workspace]]:[&.writeReplaceCopy_a:hover]:underline',
@@ -190,7 +190,7 @@ export function EditorToast({
     <Slot.Root
       {...props}
       className={cn(
-        'in-[[data-workspace]]:[&.writeToast]:fixed in-[[data-workspace]]:[&.writeToast]:left-[50%] in-[[data-workspace]]:[&.writeToast]:bottom-7 in-[[data-workspace]]:[&.writeToast]:[transform:translateX(-50%)] in-[[data-workspace]]:[&.writeToast]:z-[70] in-[[data-workspace]]:[&.writeToast]:mt-0 in-[[data-workspace]]:[&.writeToast]:mr-0 in-[[data-workspace]]:[&.writeToast]:mb-0 in-[[data-workspace]]:[&.writeToast]:ml-0 in-[[data-workspace]]:[&.writeToast]:pt-3 in-[[data-workspace]]:[&.writeToast]:pr-5 in-[[data-workspace]]:[&.writeToast]:pb-3 in-[[data-workspace]]:[&.writeToast]:pl-5 in-[[data-workspace]]:[&.writeToast]:[background:#18181b] in-[[data-workspace]]:[&.writeToast]:text-white in-[[data-workspace]]:[&.writeToast]:rounded-[12px] in-[[data-workspace]]:[&.writeToast]:text-[13px] in-[[data-workspace]]:[&.writeToast]:[box-shadow:0_8px_24px_#18181b1f]',
+        'in-[[data-workspace]]:[&.writeToast]:fixed in-[[data-workspace]]:[&.writeToast]:left-[50%] in-[[data-workspace]]:[&.writeToast]:bottom-7 in-[[data-workspace]]:[&.writeToast]:[transform:translateX(-50%)] in-[[data-workspace]]:[&.writeToast]:z-[70] in-[[data-workspace]]:[&.writeToast]:mt-0 in-[[data-workspace]]:[&.writeToast]:mr-0 in-[[data-workspace]]:[&.writeToast]:mb-0 in-[[data-workspace]]:[&.writeToast]:ml-0 in-[[data-workspace]]:[&.writeToast]:pt-3 in-[[data-workspace]]:[&.writeToast]:pr-5 in-[[data-workspace]]:[&.writeToast]:pb-3 in-[[data-workspace]]:[&.writeToast]:pl-5 in-[[data-workspace]]:[&.writeToast]:[background:#18181b] in-[[data-workspace]]:[&.writeToast]:text-white in-[[data-workspace]]:[&.writeToast]:rounded-[12px] in-[[data-workspace]]:[&.writeToast]:text-sm in-[[data-workspace]]:[&.writeToast]:[box-shadow:0_8px_24px_#18181b1f]',
         className,
       )}
     />

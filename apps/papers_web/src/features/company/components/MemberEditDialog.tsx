@@ -28,8 +28,8 @@ export type Editing = {
   choices: { spaces: Option[]; teams: Option[] };
 };
 
-const label = 'grid gap-2 text-[13px] font-[550]';
-const note = 'text-[13px] leading-[1.7] text-[#777581]';
+const label = 'grid gap-2 text-sm font-[550]';
+const note = 'text-sm leading-[1.7] text-[#777581]';
 
 /** 구성원 상태·역할·사원 권한·스페이스 이동 대화상자 */
 export function MemberEditDialog({
@@ -236,7 +236,7 @@ function EditForm({
               </label>
             )}
             {mode === 'administrators' && (
-              <div className="grid gap-2.5 rounded-[10px] bg-[#faf9fb] p-3.5 text-[13px]">
+              <div className="grid gap-2.5 rounded-[10px] bg-[#faf9fb] p-3.5 text-sm">
                 <strong>참여 스페이스</strong>
                 {choices.spaces.length ? (
                   choices.spaces.map((s) => (

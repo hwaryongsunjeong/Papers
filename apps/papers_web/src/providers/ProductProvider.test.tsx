@@ -115,16 +115,18 @@ it('로그인하면 / 에 앱 화면을 보여준다', () => {
   expect(html).not.toContain('welcomeHero');
 });
 
-it('회사가 없는 계정의 홈은 관리자 문구 대신 회사 만들기를 안내한다', () => {
-  state.account = signedIn([]);
-  const html = render(<Dashboard />);
-  expect(html).not.toContain('관리자 계정에서는');
-  expect(html).not.toContain('회사 관리자에게 스페이스 참여를 요청해 주세요.');
-  expect(html).toContain('아직 소속된 회사가 없어요');
-  expect(html).toContain('href="/onboarding/company"');
-});
-
-it('관리자 전용 계정의 홈은 관리자 문구를 유지한다', () => {
-  state.account = signedIn([{ id: 'c', name: '회사', role: 'admin' }]);
-  expect(render(<Dashboard />)).toContain('회사의 작업 공간을 관리해요');
-});
+it.each([
+  ['회사 없음', []],
+  ['관리자 계정', [{ id: 'c', name: '회사', role: 'admin' as const }]],
+])(
+  '%s의 홈도 신원 복원 전에는 홈 구조의 스켈레톤을 보여준다',
+  (_, companies) => {
+    state.account = signedIn(companies);
+    const html = render(<Dashboard />);
+    expect(html).toContain('data-page-skeleton="home"');
+    expect(html).toContain('aria-busy="true"');
+    expect(html).not.toContain('회사의 작업 공간을 관리해요');
+    expect(html).not.toContain('아직 소속된 회사가 없어요');
+    expect(html).not.toContain('href="/onboarding/company"');
+  },
+);

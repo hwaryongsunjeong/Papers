@@ -1,4 +1,6 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import { useRef } from 'react';
 import Link from 'next/link';
 import { Building2, MailPlus, ShieldCheck, Users } from 'lucide-react';
@@ -8,7 +10,7 @@ import { useEnter } from '@/lib/motion/use-enter';
 import { roundIcon } from './CompanyUi';
 
 const summaryLabel =
-  'text-[12px] text-[#71717d] max-narrow:text-[11px] max-narrow:whitespace-nowrap';
+  'text-xs text-[#71717d] max-narrow:text-xs max-narrow:whitespace-nowrap';
 
 /** 머리글·탭·요약. 데이터는 props로만 받는다. */
 export function CompanyBoardHeader({
@@ -34,19 +36,19 @@ export function CompanyBoardHeader({
   const summary = useRef<HTMLDivElement>(null);
   useEnter(summary);
   const tab =
-    'flex items-center gap-2 border-b-2 border-transparent px-0.5 py-3 text-[14px] text-[#71717d] no-underline aria-[current=page]:border-primary aria-[current=page]:font-[650] aria-[current=page]:text-primary';
+    'flex items-center gap-2 border-b-2 border-transparent px-0.5 py-3 text-base text-[#71717d] no-underline aria-[current=page]:border-primary aria-[current=page]:font-[650] aria-[current=page]:text-primary';
   return (
     <>
       <header className="mb-7 flex items-center justify-between gap-6 max-narrow:flex-col max-narrow:items-start max-narrow:gap-4">
         <div className="min-w-0 [overflow-wrap:anywhere]">
-          <p className="flex items-center gap-[7px] text-[12px] leading-[1.6] text-[#71717d]">
+          <p className="flex items-center gap-[7px] text-xs leading-[1.6] text-[#71717d]">
             <Building2 size={14} />
             {companyName}
           </p>
-          <h1 className="mx-0 mt-2 mb-2.5 text-[28px] font-[750] tracking-[-1px] max-narrow:text-[25px]">
+          <PageTitle className="mx-0 mt-2 mb-2.5 text-3xl font-[750] tracking-[-1px] max-narrow:text-3xl">
             {mode === 'administrators' ? '관리자 관리' : '사원 관리'}
-          </h1>
-          <p className="text-[14px] leading-[1.6] text-[#71717d] max-narrow:text-[13px]">
+          </PageTitle>
+          <p className="text-base leading-[1.6] text-[#71717d] max-narrow:text-sm">
             {mode === 'administrators'
               ? '함께 회사를 운영할 관리자를 초대하고 업무 권한을 관리해요.'
               : '팀의 역할과 참여 스페이스를 한곳에서 관리해요.'}
@@ -108,9 +110,9 @@ export function CompanyBoardHeader({
           )}
         </span>
         <div className="grid gap-[3px]">
-          <strong className="text-[24px] leading-[1.2]">
+          <strong className="text-2xl leading-[1.2]">
             {count ?? '—'}
-            <small className="ml-[5px] text-[13px] font-medium">명</small>
+            <small className="ml-[5px] text-sm font-medium">명</small>
           </strong>
           <span className={summaryLabel}>
             {mode === 'administrators' ? '등록된 관리자' : '회사 사원'}
@@ -118,7 +120,7 @@ export function CompanyBoardHeader({
         </div>
         {mode === 'administrators' && (
           <div className="ml-6 grid gap-[3px] border-l border-[#e7dce0] pl-[30px] max-narrow:ml-auto max-narrow:pl-3">
-            <strong className="text-[24px] leading-[1.2]">{pending}</strong>
+            <strong className="text-2xl leading-[1.2]">{pending}</strong>
             <span className={summaryLabel}>초대 대기</span>
           </div>
         )}

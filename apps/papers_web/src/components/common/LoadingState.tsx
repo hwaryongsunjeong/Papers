@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useEnter } from '@/lib/motion/use-enter';
 import { gsap } from 'gsap';
 import { createPortal } from 'react-dom';
+import { PageSkeleton } from './PageSkeleton';
 import { useSpin } from '@/lib/motion/use-spin';
 const messages = [
   '오목이가 화면을 그리는 중...',
@@ -81,6 +82,7 @@ export function LoadingIndicator() {
   );
 }
 export function SkeletonState({ compact = false }: { compact?: boolean }) {
+  if (!compact) return <PageSkeleton />;
   return (
     <div
       role="status"

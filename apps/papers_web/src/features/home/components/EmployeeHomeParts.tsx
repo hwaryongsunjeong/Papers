@@ -20,9 +20,9 @@ export function Tile({
     <section className={`min-w-0 rounded-xl bg-muted/40 p-4 ${className}`}>
       <header className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h2 className="m-0 text-[13px] font-semibold">{title}</h2>
+          <h2 className="m-0 text-sm font-semibold">{title}</h2>
           {subtitle && (
-            <p className="mt-1 text-[10px] text-muted-foreground">{subtitle}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
           )}
         </div>
         {href && (
@@ -79,15 +79,15 @@ export function HomeDocumentList({
             href={`/documents/${d.id}`}
             className="min-w-0 flex-1 text-foreground"
           >
-            <span className="block truncate text-[12px] font-medium group-hover:text-primary">
+            <span className="block truncate text-xs font-medium group-hover:text-primary">
               {d.title}
             </span>
-            <span className="mt-1 block text-[10px] text-muted-foreground">
+            <span className="mt-1 block text-xs text-muted-foreground">
               {d.author} · {d.updatedAt.slice(5, 10).replace('-', '.')}
             </span>
           </Link>
           <span
-            className={`shrink-0 rounded-md px-2 py-1 text-[10px] ${statusColor[d.status]}`}
+            className={`shrink-0 rounded-md px-2 py-1 text-xs ${statusColor[d.status]}`}
           >
             {d.status}
           </span>
@@ -99,7 +99,7 @@ export function HomeDocumentList({
       ))}
     </div>
   ) : (
-    <div className="grid min-h-36 place-items-center text-[12px] text-muted-foreground">
+    <div className="grid min-h-36 place-items-center text-xs text-muted-foreground">
       {empty}
     </div>
   );

@@ -1,4 +1,6 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import { SkeletonState } from '@/components/common/LoadingState';
 import { logout as requestLogout } from '@/features/auth/api/logout';
 
@@ -67,11 +69,11 @@ export function AdminInviteAccept() {
           <span className={roundIcon()}>
             <ShieldCheck size={25} />
           </span>
-          <h1 className="text-[28px] leading-[1.4] font-[750] tracking-[-0.7px] [overflow-wrap:anywhere]">
+          <PageTitle className="text-3xl leading-[1.4] font-[750] tracking-[-0.7px] [overflow-wrap:anywhere]">
             {invite?.company ?? '회사'}
             <br />
             관리자 초대
-          </h1>
+          </PageTitle>
           {query.isPending ? (
             <SkeletonState compact />
           ) : query.error ? (
@@ -79,7 +81,7 @@ export function AdminInviteAccept() {
           ) : (
             invite && (
               <>
-                <p className="flex items-center gap-2 text-[13px] text-[#74717e] [overflow-wrap:anywhere]">
+                <p className="flex items-center gap-2 text-sm text-[#74717e] [overflow-wrap:anywhere]">
                   <Mail size={16} />
                   {invite.email}
                 </p>

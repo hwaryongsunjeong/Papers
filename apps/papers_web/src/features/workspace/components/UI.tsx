@@ -1,4 +1,6 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
 
 import { managementClassNames } from '@/components/common/ManagementStyles';
@@ -80,7 +82,9 @@ export function Workspace({
               change={reaction.change}
             />
           )}
-        <h1>{title}</h1>
+        <header className="mb-6">
+          <PageTitle>{title}</PageTitle>
+        </header>
         <StorageNotice />
         {children}
       </Surface>
@@ -114,7 +118,7 @@ export function Tabs({
               key={t}
               value={t}
               className={
-                'rounded-full px-3 text-[12px] data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold'
+                'rounded-full px-3 text-xs data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold'
               }
             >
               {label?.(t) ?? t}

@@ -90,10 +90,7 @@ export function InviteDialog({
             });
           }}
         >
-          <label
-            className="mt-1 text-[13px] font-semibold"
-            htmlFor="invite-emails"
-          >
+          <label className="mt-1 text-sm font-semibold" htmlFor="invite-emails">
             초대할 이메일
           </label>
           <div className="flex min-h-[104px] min-w-0 flex-wrap content-start gap-[7px] rounded-xl border border-[#dcd9e2] p-3 focus-within:border-[#a56476] focus-within:shadow-[0_0_0_3px_#7a1f2e0a]">
@@ -101,7 +98,7 @@ export function InviteDialog({
               <span
                 key={address}
                 data-invalid={!isValidEmail(address)}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-[7px] bg-[#f5e9ee] px-2 py-[5px] text-[12px] text-[#742b40] [overflow-wrap:anywhere] data-[invalid=true]:bg-[#fff0ee] data-[invalid=true]:text-[#b33428] data-[invalid=true]:outline data-[invalid=true]:outline-[#e9a8a8]"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-[7px] bg-[#f5e9ee] px-2 py-[5px] text-xs text-[#742b40] [overflow-wrap:anywhere] data-[invalid=true]:bg-[#fff0ee] data-[invalid=true]:text-[#b33428] data-[invalid=true]:outline data-[invalid=true]:outline-[#e9a8a8]"
               >
                 {address}
                 <button
@@ -121,7 +118,7 @@ export function InviteDialog({
             <input
               ref={inputRef}
               id="invite-emails"
-              className="h-[30px] min-w-[120px] flex-1 border-0 bg-transparent text-[13px] shadow-none outline-0"
+              className="h-[30px] min-w-[120px] flex-1 border-0 bg-transparent text-sm shadow-none outline-0"
               inputMode="email"
               autoComplete="off"
               value={input}
@@ -149,7 +146,7 @@ export function InviteDialog({
               }}
             />
           </div>
-          <p className="-mt-2 text-[12px] text-[#7d7885]">
+          <p className="-mt-2 text-xs text-[#7d7885]">
             가입 링크를 각 이메일로 보내드려요. 최대 50명.
           </p>
           {invite.error && (

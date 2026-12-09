@@ -1,4 +1,6 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import Link from 'next/link';
 import { useState } from 'react';
 import { ShieldCheck, Bell, Check, ArrowUpRight } from 'lucide-react';
@@ -34,13 +36,13 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
       className="w-full max-w-[1080px] self-center space-y-6 py-2"
     >
       <header>
-        <p className="text-[10px] tracking-[.15em] text-muted-foreground">
+        <p className="text-xs tracking-[.15em] text-muted-foreground">
           MY WORKSPACE
         </p>
-        <h1 className="m-0 pt-1 text-[28px] font-semibold tracking-tight">
+        <PageTitle className="m-0 pt-1 text-3xl font-semibold tracking-tight">
           {settings ? '계정 설정' : '내 프로필'}
-        </h1>
-        <p className="pt-2 text-[12px] text-muted-foreground">
+        </PageTitle>
+        <p className="pt-2 text-xs text-muted-foreground">
           {settings
             ? '로그인 보안과 알림 설정을 확인하세요.'
             : '함께 일하는 동료에게 보여줄 내 정보를 정리하세요.'}
@@ -132,11 +134,11 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
                     ].map(([key, label]) => (
                       <label
                         key={key}
-                        className="grid gap-2 text-[13px] font-medium text-foreground"
+                        className="grid gap-2 text-sm font-medium text-foreground"
                       >
                         {label}
                         <Input
-                          className="h-10 border-0 bg-white text-[13px] text-foreground shadow-none"
+                          className="h-10 border-0 bg-white text-sm text-foreground shadow-none"
                           type="password"
                           name={key}
                           required
@@ -220,10 +222,10 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
                 className="flex items-center justify-between rounded-xl bg-[#e5ede9] p-5 text-foreground"
               >
                 <div>
-                  <strong className="block text-[13px] font-medium">
+                  <strong className="block text-sm font-medium">
                     개인 일정
                   </strong>
-                  <span className="mt-1.5 block text-[11px] text-muted-foreground">
+                  <span className="mt-1.5 block text-xs text-muted-foreground">
                     오늘의 일정과 다음 약속 확인
                   </span>
                 </div>
@@ -234,10 +236,10 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
                 className="flex items-center justify-between rounded-xl bg-[#ebe7f0] p-5 text-foreground"
               >
                 <div>
-                  <strong className="block text-[13px] font-medium">
+                  <strong className="block text-sm font-medium">
                     보안과 알림
                   </strong>
-                  <span className="mt-1.5 block text-[11px] text-muted-foreground">
+                  <span className="mt-1.5 block text-xs text-muted-foreground">
                     비밀번호와 업무 알림 관리
                   </span>
                 </div>

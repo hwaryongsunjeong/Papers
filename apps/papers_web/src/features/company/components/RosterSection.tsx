@@ -20,7 +20,7 @@ export const rosterBox =
 export const rosterEnter = { delay: 0.04 };
 export const rosterToolbar =
   'flex flex-wrap items-center gap-3 border-b border-[#f0eff3] px-[22px] py-5 max-narrow:p-4';
-export const rosterHeading = 'mr-auto text-[15px] font-[650] max-narrow:w-full';
+export const rosterHeading = 'mr-auto text-base font-[650] max-narrow:w-full';
 
 const headCell =
   'bg-[#faf9fb] px-[22px] py-3 font-medium whitespace-nowrap text-[#777581] max-narrow:p-3.5';
@@ -129,7 +129,7 @@ export function RosterSection({
         </CompanyEmpty>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-[13px] max-narrow:min-w-[650px]">
+          <table className="w-full border-collapse text-left text-sm max-narrow:min-w-[650px]">
             <thead>
               <tr>
                 <th className={headCell}>구성원</th>

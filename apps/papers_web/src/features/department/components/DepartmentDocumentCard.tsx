@@ -26,7 +26,7 @@ export function DepartmentDocumentCard({ doc }: { doc: DepartmentDocument }) {
         <div className="flex min-h-5 items-center pr-6">
           <Badge
             variant="secondary"
-            className="bg-[#f6e7ea] text-[10px] text-primary"
+            className="bg-[#f6e7ea] text-xs text-primary"
           >
             {kindLabels[doc.kind]}
           </Badge>
@@ -46,7 +46,7 @@ export function DepartmentDocumentCard({ doc }: { doc: DepartmentDocument }) {
           <p className="mt-1 line-clamp-2">{doc.reason}</p>
         </div>
       )}
-      <footer className="flex items-center justify-between gap-2 border-t border-border/50 pt-3 text-[10px] text-muted-foreground">
+      <footer className="flex items-center justify-between gap-2 border-t border-border/50 pt-3 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <UserAvatar name={doc.author} size="list" />
           {doc.author}

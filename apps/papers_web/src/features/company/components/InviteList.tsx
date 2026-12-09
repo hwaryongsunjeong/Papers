@@ -33,7 +33,7 @@ export function InviteList({
         <h2 className={rosterHeading}>
           보낸 초대 <span className="ml-2 text-primary">{invites.length}</span>
         </h2>
-        <p className="text-[12px] text-[#71717d]">
+        <p className="text-xs text-[#71717d]">
           {delivery === 'local'
             ? '개발 메일함에서 확인할 수 있어요.'
             : '초대 수락 상태가 자동으로 갱신돼요.'}
@@ -49,10 +49,10 @@ export function InviteList({
               <Mail size={17} />
             </span>
             <div className="grid min-w-[160px] flex-1 gap-[5px] max-narrow:min-w-[130px]">
-              <strong className="text-[13px] [overflow-wrap:anywhere]">
+              <strong className="text-sm [overflow-wrap:anywhere]">
                 {invite.email}
               </strong>
-              <span className="text-[11px] text-[#7d7987]">
+              <span className="text-xs text-[#7d7987]">
                 {parseUtc(invite.expiresAt).toLocaleDateString('ko-KR')}
                 까지 유효
               </span>

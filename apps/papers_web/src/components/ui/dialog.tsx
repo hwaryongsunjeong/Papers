@@ -66,9 +66,9 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           'fixed top-[50%] left-[50%] z-50 grid max-h-[90dvh] w-full overflow-y-auto max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-5 rounded-xl border-0 bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-safe:data-[state=open]:zoom-in-94! motion-safe:data-[state=open]:duration-350! motion-safe:data-[state=open]:ease-spring! sm:max-w-lg',
-          '[&[data-slot=dialog-content]]:border-0 [&_[data-slot=dialog-title]]:m-0 [&_[data-slot=dialog-title]]:text-[20px] [&_[data-slot=dialog-title]]:leading-snug [&_[data-slot=dialog-description]]:mt-2 [&_[data-slot=dialog-description]]:mb-0 [&_[data-slot=dialog-description]]:text-[12px] [&_[data-slot=dialog-description]]:leading-relaxed',
-          '[&_[data-slot=button]:not([data-size^=icon])]:h-9 [&_[data-slot=button]:not([data-size^=icon])]:min-h-9 [&_[data-slot=button]:not([data-size^=icon])]:rounded-lg [&_[data-slot=button]:not([data-size^=icon])]:px-3 [&_[data-slot=button]:not([data-size^=icon])]:py-0 [&_[data-slot=button]:not([data-size^=icon])]:text-[12px]',
-          '[&_input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range])]:h-9 [&_input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range])]:min-h-9 [&_input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range])]:rounded-lg [&_input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range])]:py-0 [&_input]:text-[12px] [&_[data-slot=form-select]]:h-9 [&_[data-slot=form-select]]:min-h-9 [&_[data-slot=form-select]]:py-0 [&_[data-slot=form-select]]:text-[12px] [&_label]:text-[12px]',
+          '[&[data-slot=dialog-content]]:border-0 [&_[data-slot=dialog-title]]:m-0 [&_[data-slot=dialog-title]]:text-xl [&_[data-slot=dialog-title]]:leading-snug [&_[data-slot=dialog-description]]:mt-2 [&_[data-slot=dialog-description]]:mb-0 [&_[data-slot=dialog-description]]:text-xs [&_[data-slot=dialog-description]]:leading-relaxed',
+          '[&_[data-slot=button]:not([data-size^=icon])]:h-9 [&_[data-slot=button]:not([data-size^=icon])]:min-h-9 [&_[data-slot=button]:not([data-size^=icon])]:rounded-lg [&_[data-slot=button]:not([data-size^=icon])]:px-3 [&_[data-slot=button]:not([data-size^=icon])]:py-0 [&_[data-slot=button]:not([data-size^=icon])]:text-xs',
+          '[&_input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range])]:h-9 [&_input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range])]:min-h-9 [&_input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range])]:rounded-lg [&_input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range])]:py-0 [&_input]:text-xs [&_[data-slot=form-select]]:h-9 [&_[data-slot=form-select]]:min-h-9 [&_[data-slot=form-select]]:py-0 [&_[data-slot=form-select]]:text-xs [&_label]:text-xs',
           motion === 'quick-pop' &&
             'motion-safe:data-[state=open]:duration-200! motion-safe:data-[state=open]:zoom-in-95! motion-safe:data-[state=open]:ease-[cubic-bezier(0.22,1.2,0.36,1)]! motion-reduce:animate-none',
           className,
@@ -136,7 +136,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('text-[20px] leading-snug font-semibold', className)}
+      className={cn('text-xl leading-snug font-semibold', className)}
       {...props}
     />
   );
@@ -149,10 +149,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn(
-        'text-[12px] leading-relaxed text-muted-foreground',
-        className,
-      )}
+      className={cn('text-xs leading-relaxed text-muted-foreground', className)}
       {...props}
     />
   );
