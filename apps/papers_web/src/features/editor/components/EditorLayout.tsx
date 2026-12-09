@@ -57,9 +57,9 @@ export function EditorHeaderActions({
       {...props}
       className={cn(
         "in-[[data-view='문서_작성']]:[&.writeHeaderActions]:flex in-[[data-view='문서_작성']]:[&.writeHeaderActions]:gap-4 in-[[data-view='문서_작성']]:[&.writeHeaderActions]:items-center in-[[data-view='문서_작성']]:[&.writeHeaderActions]:ml-auto",
-        "max-[601px]:in-[[data-view='문서_작성']]:[&.writeHeaderActions]:gap-2.5 max-[601px]:in-[[data-view='문서_작성']]:[&.writeHeaderActions]:w-full max-[601px]:in-[[data-view='문서_작성']]:[&.writeHeaderActions]:justify-end",
+        "@max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.writeHeaderActions]:gap-2.5 @max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.writeHeaderActions]:w-full @max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.writeHeaderActions]:justify-end",
         "in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:h-11 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:pt-0 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:pr-4.5 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:pb-0 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:pl-4.5 in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:text-sm in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:rounded-[12px] in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:shadow-none",
-        "max-[601px]:in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:[padding-inline:12px]",
+        "@max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.writeHeaderActions_>_button]:[padding-inline:12px]",
         className,
       )}
     />
@@ -75,7 +75,7 @@ export function EditorSaveStatus({
       {...props}
       className={cn(
         "in-[[data-view='문서_작성']]:[&.writeSaveStatus]:flex in-[[data-view='문서_작성']]:[&.writeSaveStatus]:items-center in-[[data-view='문서_작성']]:[&.writeSaveStatus]:gap-1.5 in-[[data-view='문서_작성']]:[&.writeSaveStatus]:text-xs in-[[data-view='문서_작성']]:[&.writeSaveStatus]:text-muted-foreground in-[[data-view='문서_작성']]:[&.writeSaveStatus]:whitespace-nowrap",
-        "max-[601px]:in-[[data-view='문서_작성']]:[&.writeSaveStatus]:text-xs max-[601px]:in-[[data-view='문서_작성']]:[&.writeSaveStatus]:mr-auto",
+        "@max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.writeSaveStatus]:text-xs @max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.writeSaveStatus]:mr-auto",
         "in-[[data-view='문서_작성']]:[&.writeSaveStatus_svg]:text-[#24a875]",
         className,
       )}
@@ -92,7 +92,7 @@ export function EditorFormattingToolbar({
       {...props}
       className={cn(
         '[&.writeFormattingToolbar]:flex [&.writeFormattingToolbar]:gap-0.5 [&.writeFormattingToolbar]:items-center [&.writeFormattingToolbar]:min-h-12 [&.writeFormattingToolbar]:pt-1.5 [&.writeFormattingToolbar]:pr-2.5 [&.writeFormattingToolbar]:pb-1.5 [&.writeFormattingToolbar]:pl-2.5 [&.writeFormattingToolbar]:mb-5 [&.writeFormattingToolbar]:[border:1px_solid_var(--pb-border-subtle)] [&.writeFormattingToolbar]:rounded-[15px] [&.writeFormattingToolbar]:[box-shadow:0_3px_7px_#18181b04] [&.writeFormattingToolbar]:flex-wrap',
-        'max-[601px]:[&.writeFormattingToolbar]:max-w-full',
+        '@max-[700px]/workspace:[&.writeFormattingToolbar]:max-w-full',
         '[&.writeFormattingToolbar_button]:grid [&.writeFormattingToolbar_button]:place-items-center [&.writeFormattingToolbar_button]:[flex:0_0_32px] [&.writeFormattingToolbar_button]:w-8 [&.writeFormattingToolbar_button]:min-h-8 [&.writeFormattingToolbar_button]:h-8 [&.writeFormattingToolbar_button]:p-0 [&.writeFormattingToolbar_button]:bg-transparent [&.writeFormattingToolbar_button]:text-secondary-foreground [&.writeFormattingToolbar_button]:[border:0] [&.writeFormattingToolbar_button]:rounded-[6px]',
         '[&.writeFormattingToolbar_button:hover]:bg-muted',
         "[&_button[aria-pressed='true']]:bg-muted",
@@ -157,7 +157,7 @@ export function EditorSaveError({
       {...props}
       className={cn(
         "in-[[data-view='문서_작성']]:[&.writeSaveError]:pt-3 in-[[data-view='문서_작성']]:[&.writeSaveError]:pr-6 in-[[data-view='문서_작성']]:[&.writeSaveError]:pb-3 in-[[data-view='문서_작성']]:[&.writeSaveError]:pl-6 in-[[data-view='문서_작성']]:[&.writeSaveError]:flex in-[[data-view='문서_작성']]:[&.writeSaveError]:items-center in-[[data-view='문서_작성']]:[&.writeSaveError]:justify-between in-[[data-view='문서_작성']]:[&.writeSaveError]:gap-4 in-[[data-view='문서_작성']]:[&.writeSaveError]:text-[#b45317] in-[[data-view='문서_작성']]:[&.writeSaveError]:[background:#fdf1ea] in-[[data-view='문서_작성']]:[&.writeSaveError]:text-sm",
-        "max-[601px]:in-[[data-view='문서_작성']]:[&.writeSaveError]:flex-wrap",
+        "@max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.writeSaveError]:flex-wrap",
         className,
       )}
     />

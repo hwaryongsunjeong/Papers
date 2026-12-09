@@ -107,7 +107,7 @@ export function EmployeeDirectory() {
         </span>
       </div>
       <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full min-w-[650px] text-left text-sm">
+        <table className="w-full min-w-[650px] text-left text-sm whitespace-nowrap">
           <thead className="bg-muted/50 text-xs text-muted-foreground">
             <tr>
               {['구성원', '로그인 아이디', '부서', '역할', '상태', '관리'].map(

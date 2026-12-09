@@ -524,7 +524,7 @@
   color: var(--pb-text-primary);
   font-weight: 600;
 }
-@media (max-width: 600px) {
+@container workspace (max-width: 700px) {
   [data-workspace][data-view='문서 작성']
     .papers-editor
     .bn-block-content[data-content-type='table'] {
@@ -532,7 +532,7 @@
     max-width: 100%;
   }
 }
-@media (max-width: 600px) {
+@container workspace (max-width: 700px) {
   [data-workspace][data-view='문서 작성'] .papers-editor table {
     min-width: 580px;
   }

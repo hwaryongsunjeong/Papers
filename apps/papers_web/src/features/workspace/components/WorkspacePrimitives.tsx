@@ -30,10 +30,10 @@ export function WorkspaceEditorActions({
       {...props}
       className={cn(
         'in-[[data-workspace]]:[&.editorActions]:[margin:0] in-[[data-workspace]]:[&.editorActions]:pt-2.5 in-[[data-workspace]]:[&.editorActions]:pr-6 in-[[data-workspace]]:[&.editorActions]:pb-2.5 in-[[data-workspace]]:[&.editorActions]:pl-6 in-[[data-workspace]]:[&.editorActions]:min-h-16 in-[[data-workspace]]:[&.editorActions]:[border-bottom:1px_solid_var(--pb-border)] in-[[data-workspace]]:[&.editorActions]:mt-0 in-[[data-workspace]]:[&.editorActions]:mr-0 in-[[data-workspace]]:[&.editorActions]:mb-0 in-[[data-workspace]]:[&.editorActions]:ml-0',
-        'max-[601px]:in-[[data-workspace]]:[&.editorActions]:p-3',
+        '@max-[700px]/workspace:in-[[data-workspace]]:[&.editorActions]:p-3',
         'in-[[data-workspace]]:[&.editorActions_>_a:first-child]:mr-auto in-[[data-workspace]]:[&.editorActions_>_a:first-child]:no-underline',
         "in-[[data-view='문서_작성']]:[&.editorActions]:min-h-17 in-[[data-view='문서_작성']]:[&.editorActions]:pt-3 in-[[data-view='문서_작성']]:[&.editorActions]:pr-6 in-[[data-view='문서_작성']]:[&.editorActions]:pb-3 in-[[data-view='문서_작성']]:[&.editorActions]:pl-5 in-[[data-view='문서_작성']]:[&.editorActions]:gap-4 in-[[data-view='문서_작성']]:[&.editorActions]:flex-nowrap",
-        "max-[601px]:in-[[data-view='문서_작성']]:[&.editorActions]:pr-3 max-[601px]:in-[[data-view='문서_작성']]:[&.editorActions]:pl-3 max-[601px]:in-[[data-view='문서_작성']]:[&.editorActions]:gap-2.5 max-[601px]:in-[[data-view='문서_작성']]:[&.editorActions]:flex-wrap max-[601px]:in-[[data-view='문서_작성']]:[&.editorActions]:justify-start",
+        "@max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.editorActions]:pr-3 @max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.editorActions]:pl-3 @max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.editorActions]:gap-2.5 @max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.editorActions]:flex-wrap @max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.editorActions]:justify-start",
         className,
       )}
     />

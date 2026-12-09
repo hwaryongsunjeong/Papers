@@ -31,7 +31,10 @@ try {
     });
     const button = (name) => page.getByRole('button', { name, exact: true });
     try {
-      await page.goto(origin);
+      await page.goto(origin, {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
       await settle(page);
       // A touch emits pointerenter before click. Hover must not toggle the
       // controlled Radix popover before its click handler processes the tap.
@@ -67,7 +70,10 @@ try {
       assert.equal(await dialog.count(), 0);
       await page.setViewportSize({ width, height });
 
-      await page.goto(origin + '/ai-lab');
+      await page.goto(origin + '/ai-lab', {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
       // The explicit sidebar choice persists; settle assumes the default.
       await page.locator('[data-lab-setup]').waitFor();
       await page.getByLabel('평가 CSV 첨부').setInputFiles({
@@ -76,7 +82,9 @@ try {
         buffer: Buffer.from('question,answer\n1+1,2\n'),
       });
       await button('비교하기').tap();
-      await page.getByText('비교가 완료됐어요', { exact: true }).waitFor();
+      await page
+        .getByText('비교가 완료됐어요', { exact: true })
+        .waitFor({ timeout: 30000 });
       const cards = page.locator('[data-model-card]');
       for (let i = 0; i < 3; i++) {
         const card = cards.nth(i);
