@@ -2,7 +2,7 @@
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { PageTitle } from '@/components/common/PageTitle';
 
-import { Plus, Search, Inbox } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { Button, Input, OptionSelect } from '@/components/ui';
 import { BoardLane } from '@/features/board/components/BoardLane';
 import { useDepartmentBoard } from '../hooks/useDepartmentBoard';
@@ -19,7 +19,7 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
     <section
       data-workspace
       aria-labelledby="department-board-title"
-      className="flex min-h-[520px] flex-1 flex-col gap-5"
+      className="flex min-h-[520px] w-full max-w-[1200px] self-center flex-1 flex-col gap-5"
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -35,21 +35,9 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
               : '함께 쓰고, 검토하고, 확정한 문서를 한곳에서 확인하세요.'}
           </p>
         </div>
-        {board.identity.role === 'CEO' && (
-          <div className="flex items-center gap-3 rounded-xl bg-[#f7f3ec] px-5 py-4 text-primary">
-            <Inbox size={22} />
-            <div>
-              <p className="text-xs text-muted-foreground">확정 보고 문서</p>
-              <strong className="block text-2xl font-semibold">
-                {board.total}
-                <span className="ml-1 text-sm font-normal">건</span>
-              </strong>
-            </div>
-          </div>
-        )}
       </header>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex min-w-[200px] flex-1 items-center gap-2 rounded-xl border-0 bg-muted/60 px-3 focus-within:ring-2 focus-within:ring-ring sm:max-w-[300px]">
+        <label className="flex min-w-0 w-full flex-1 items-center gap-2 rounded-xl border-0 bg-muted/60 px-3 focus-within:ring-2 focus-within:ring-ring sm:max-w-[350px]">
           <Search size={16} className="text-muted-foreground" />
           <Input
             type="search"

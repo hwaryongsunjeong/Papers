@@ -83,19 +83,12 @@ export function EmployeeHome() {
       ref={root}
       data-workspace
       data-employee-home
-      className="flex min-h-[calc(100dvh-96px)] w-full max-w-[1440px] self-center min-w-0 flex-col gap-4"
+      className="flex min-h-[calc(100dvh-96px)] w-full max-w-[1200px] self-center min-w-0 flex-col gap-4"
     >
       <header className="flex flex-wrap items-end justify-between gap-3">
         <PageTitle className="mx-0 mt-4 mb-6 text-4xl font-bold tracking-tight">
           {profile.name || author}님, 오늘도 반가워요!
         </PageTitle>
-        <span className="text-xs text-muted-foreground">
-          {new Date().toLocaleDateString('ko-KR', {
-            month: 'long',
-            day: 'numeric',
-            weekday: 'long',
-          })}
-        </span>
       </header>
       <div className="grid flex-1 gap-5 xl:grid-cols-[minmax(0,1fr)_300px] min-[1700px]:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-4">
@@ -165,7 +158,7 @@ export function EmployeeHome() {
             </div>
           </section>
           <div
-            className="grid flex-1 gap-5 min-[1100px]:grid-cols-2"
+            className="grid flex-1 gap-5 border-t border-border/70 pt-5 min-[1100px]:grid-cols-2"
             data-home-desks
           >
             <section className="flex min-h-56 min-w-0 flex-1 flex-col">
@@ -203,7 +196,7 @@ export function EmployeeHome() {
         </div>
         <aside className="flex min-w-0 flex-col gap-5">
           <HomeMiniCalendar />
-          <section className="rounded-xl bg-[#f7f7f9] p-5">
+          <section className="flex-1 rounded-xl bg-[#f7f7f9] p-5">
             <h2 className="m-0 mb-3 text-base font-semibold">우리 팀 작업실</h2>
             <div className="space-y-2">
               {tools.map(({ title, description, href, icon: Icon }) => (

@@ -7,7 +7,7 @@ import { cva } from 'class-variance-authority';
 // - shell: 셸 안([data-app-shell] button {color: inherit})
 // - workspace: 워크스페이스 본문(workspace.css의 공통 button 규칙)
 const trigger = cva(
-  'group inline-flex items-center gap-4 border bg-white px-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+  'group inline-flex min-w-44 items-center gap-2 border bg-white px-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
   {
     variants: {
       surface: {
@@ -59,9 +59,9 @@ export function OptionSelect({
                 key={option.value}
                 value={option.value}
                 disabled={option.disabled}
-                className="flex cursor-pointer items-center justify-between gap-5 rounded-lg px-3 py-2.5 text-caption outline-none data-disabled:pointer-events-none data-disabled:opacity-40 data-highlighted:bg-[#f6ecef] data-highlighted:text-primary"
+                className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-caption outline-none data-disabled:pointer-events-none data-disabled:opacity-40 data-highlighted:bg-[#f6ecef] data-highlighted:text-primary"
               >
-                <Select.ItemText className="min-w-0 flex-1 break-words">
+                <Select.ItemText className="min-w-0 flex-1 whitespace-nowrap">
                   {option.label}
                 </Select.ItemText>
                 <Select.ItemIndicator>
