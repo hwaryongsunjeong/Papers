@@ -104,6 +104,7 @@ data "aws_iam_policy_document" "gha_tf_plan" {
       "iam:GetPolicy",
       "iam:GetPolicyVersion",
       "iam:GetOpenIDConnectProvider",
+      "iam:GetUser",
       "iam:ListRolePolicies",
       "iam:ListAttachedRolePolicies",
       "iam:ListRoleTags",
@@ -363,6 +364,12 @@ data "aws_iam_policy_document" "gha_tf_apply" {
   }
 
   statement {
+    sid       = "ReadOperatorUserArnsForTrustPolicy"
+    actions   = ["iam:GetUser"]
+    resources = ["arn:aws:iam::${var.expected_account_id}:user/papers-user*"]
+  }
+
+  statement {
     sid     = "CreateEksServiceLinkedRoles"
     actions = ["iam:CreateServiceLinkedRole"]
     resources = [
@@ -412,15 +419,32 @@ data "aws_iam_policy_document" "gha_tf_apply" {
 
   # 권한 상승 및 핵심 저장소 파괴 원천 차단
   statement {
-    sid     = "DenyPrivilegeEscalationOnControlPlaneIam"
+    sid     = "DenyPrivilegeEscalationOnControlPlaneRoles"
     effect  = "Deny"
     actions = ["iam:*"]
     resources = [
       "arn:aws:iam::${var.expected_account_id}:role/papers-gha-*",
       "arn:aws:iam::${var.expected_account_id}:role/papers-codebuild-*",
       "arn:aws:iam::${var.expected_account_id}:role/papers-terraform-*",
-      "arn:aws:iam::${var.expected_account_id}:user/papers-user*",
     ]
+  }
+
+  statement {
+    sid    = "DenyMutatingOperatorUsers"
+    effect = "Deny"
+    actions = [
+      "iam:Create*",
+      "iam:Delete*",
+      "iam:Put*",
+      "iam:Attach*",
+      "iam:Detach*",
+      "iam:Update*",
+      "iam:Add*",
+      "iam:Remove*",
+      "iam:Tag*",
+      "iam:Untag*",
+    ]
+    resources = ["arn:aws:iam::${var.expected_account_id}:user/papers-user*"]
   }
 
   statement {
@@ -527,6 +551,7 @@ data "aws_iam_policy_document" "gha_tf_destroy" {
       "iam:DeletePolicy",
       "iam:DeletePolicyVersion",
       "iam:GetOpenIDConnectProvider",
+      "iam:GetUser",
     ]
     resources = ["*"]
   }
@@ -539,7 +564,6 @@ data "aws_iam_policy_document" "gha_tf_destroy" {
       "arn:aws:iam::${var.expected_account_id}:role/papers-gha-*",
       "arn:aws:iam::${var.expected_account_id}:role/papers-codebuild-*",
       "arn:aws:iam::${var.expected_account_id}:role/papers-terraform-*",
-      "arn:aws:iam::${var.expected_account_id}:user/papers-user*",
       "arn:aws:iam::${var.expected_account_id}:oidc-provider/token.actions.githubusercontent.com",
       local.state_bucket_arn,
       local.plan_bucket_arn,
@@ -547,6 +571,24 @@ data "aws_iam_policy_document" "gha_tf_destroy" {
       "${local.state_bucket_arn}/bootstrap-*/*",
       "${local.plan_bucket_arn}/*",
     ]
+  }
+
+  statement {
+    sid    = "DenyMutatingOperatorUsers"
+    effect = "Deny"
+    actions = [
+      "iam:Create*",
+      "iam:Delete*",
+      "iam:Put*",
+      "iam:Attach*",
+      "iam:Detach*",
+      "iam:Update*",
+      "iam:Add*",
+      "iam:Remove*",
+      "iam:Tag*",
+      "iam:Untag*",
+    ]
+    resources = ["arn:aws:iam::${var.expected_account_id}:user/papers-user*"]
   }
 }
 
