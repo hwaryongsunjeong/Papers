@@ -1,24 +1,16 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui';
+import { Dialog } from '@/components/ui';
+import { EvaluationDetails } from './EvaluationDetails';
 import { SkeletonState } from '@/components/common/LoadingState';
 import { useDepartmentDocuments } from '@/features/department/hooks/useDepartmentDocuments';
 import { useLabExperiment } from '../hooks/useLabExperiment';
 import { ModelCard } from './ModelCard';
 import { LabRunControls } from './LabRunControls';
-import {
-  demoCriteria,
-  demoCriterionValues,
-  modelTones,
-} from '../utils/comparison';
+import { demoCriteria, demoCriterionValues } from '../utils/comparison';
 import { useEnter } from '@/lib/motion/use-enter';
 export function AiLab() {
   const repository = useDepartmentDocuments();
@@ -29,7 +21,7 @@ export function AiLab() {
   )
     return (
       <section className="p-10">
-        <h1 className="text-2xl font-semibold">AI LAB</h1>
+        <PageTitle className="text-2xl font-semibold">AI LAB</PageTitle>
         <p className="mt-3 text-muted-foreground">
           LAB팀 직원과 팀장이 이용할 수 있어요.
         </p>
@@ -63,7 +55,7 @@ function AiLabWorkspace({
       .join('\n\n');
     const id = repository.createLabReport(
       `AI LAB 모델 비교 — ${new Date().toLocaleDateString('ko-KR')}`,
-      `모의 실험 보고서입니다. 실제 모델 평가 결과가 아닙니다.\n\n평가 입력: ${lab.file?.name}\n공통 요청 속도: 초당 ${lab.requests}개\n\n${results}\n\n지표와 점수는 화면 시연용입니다. 실제 평가지표와 선정 기준은 AI 담당 설계 예정이며, 위 예시 점수로 실제 모델의 품질을 판단하지 않습니다.`,
+      `모의 실험 보고서입니다. 실제 모델 평가 결과가 아닙니다.\n\n평가 입력: ${lab.file?.name}\n가드레일: ${lab.guardrail ? 'ON' : 'OFF'}\n\n${results}\n\n지표와 점수는 화면 시연용입니다. 실제 평가지표와 선정 기준은 AI 담당 설계 예정이며, 위 예시 점수로 실제 모델의 품질을 판단하지 않습니다.`,
     );
     if (id) {
       setReportId(id);
@@ -80,13 +72,10 @@ function AiLabWorkspace({
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="mb-1 text-[10px] font-medium tracking-[.12em] text-muted-foreground">
-            BADUKI / MODEL WORKBENCH
-          </p>
-          <h1 className="m-0 text-[28px] leading-tight font-semibold tracking-tight">
-            AI LAB<span className="ml-1 text-primary">.</span>
-          </h1>
-          <p className="pt-2 text-[12px] text-muted-foreground">
+          <PageTitle className="m-0 text-2xl font-bold tracking-tight sm:text-3xl">
+            AI LAB
+          </PageTitle>
+          <p className="pt-2 text-xs text-muted-foreground">
             같은 조건으로 바둑이 후보 모델을 비교해 보세요.
           </p>
         </div>
@@ -124,54 +113,19 @@ function AiLabWorkspace({
           if (!open) setDetail(null);
         }}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {detail !== null ? lab.models[detail] : ''}
-            </DialogTitle>
-            <DialogDescription>
-              모의 평가 결과 · 실제 모델 성능 측정값이 아닙니다.
-            </DialogDescription>
-          </DialogHeader>
-          {detail !== null && (
-            <div className="space-y-4">
-              <div className="flex items-baseline gap-2">
-                <strong className="text-5xl font-semibold tabular-nums">
-                  {lab.scores[detail]}
-                </strong>
-                <span className="text-[12px] text-muted-foreground">
-                  % · 모의 정확도
-                </span>
-              </div>
-              <dl className="grid grid-cols-2 gap-3">
-                {demoCriteria.map((criterion, i) => (
-                  <div
-                    key={criterion.name}
-                    className="rounded-lg bg-muted/60 p-3"
-                  >
-                    <dt className="text-[11px] text-muted-foreground">
-                      {criterion.name}
-                    </dt>
-                    <dd
-                      className="m-0 mt-1 text-[18px] font-semibold"
-                      style={{ color: modelTones[detail] }}
-                    >
-                      {demoCriterionValues(lab.models[detail])[i]}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="break-all text-[11px] text-muted-foreground">
-                {lab.file?.name} · 초당 {lab.requests}개
-              </p>
-            </div>
-          )}
-          <div className="flex justify-end">
-            <Button variant="outline" onClick={() => setDetail(null)}>
-              닫기
-            </Button>
-          </div>
-        </DialogContent>
+        {detail !== null && (
+          <EvaluationDetails
+            model={lab.models[detail]}
+            index={detail}
+            fileName={lab.file?.name}
+            guardrail={lab.guardrail}
+            onClose={() => setDetail(null)}
+            onReport={() => {
+              setDetail(null);
+              report();
+            }}
+          />
+        )}
       </Dialog>
     </div>
   );

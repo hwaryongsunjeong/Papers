@@ -7,7 +7,7 @@ import {
   RotateCcw,
   ArrowRight,
 } from 'lucide-react';
-import { Button, FormSelect } from '@/components/ui';
+import { Button, Switch } from '@/components/ui';
 import type { useLabExperiment } from '../hooks/useLabExperiment';
 export function LabRunControls({
   lab,
@@ -25,23 +25,19 @@ export function LabRunControls({
   return (
     <div className="mx-auto w-full max-w-[900px] space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
-          초당 평가 요청
-          <FormSelect
-            aria-label="초당 요청 수"
-            value={String(lab.requests)}
-            onValueChange={(v) => lab.setRequests(Number(v))}
+        <label className="flex items-center gap-2 text-xs font-medium">
+          <Switch
+            aria-label="가드레일"
+            checked={lab.guardrail}
+            onCheckedChange={lab.setGuardrail}
             disabled={lab.phase !== 'ready'}
-            className="h-7 min-h-7 w-16 border-0 bg-muted py-0 text-[11px]"
-          >
-            {[1, 2, 3, 5].map((n) => (
-              <option value={String(n)} key={n}>
-                {n}개
-              </option>
-            ))}
-          </FormSelect>
+          />
+          가드레일{' '}
+          <span className="text-muted-foreground">
+            {lab.guardrail ? 'ON' : 'OFF'}
+          </span>
         </label>
-        <p role="status" className="m-0 text-[11px] text-muted-foreground">
+        <p role="status" className="m-0 text-xs text-muted-foreground">
           {running
             ? `${String.fromCharCode(65 + lab.active)} 모델 평가 중 · ${lab.active + 1} / 3`
             : done
@@ -54,7 +50,7 @@ export function LabRunControls({
           {done ? (
             <Button
               variant="ghost"
-              className="h-14 w-full rounded-xl bg-muted text-[12px]"
+              className="h-14 w-full rounded-xl bg-muted text-xs"
               onClick={() => {
                 lab.reset();
                 onReset();
@@ -91,10 +87,10 @@ export function LabRunControls({
                 )}
               </span>
               <span className="min-w-0">
-                <strong className="block truncate text-[12px] font-medium">
+                <strong className="block truncate text-xs font-medium">
                   {lab.file?.name ?? '평가 질문 파일 첨부'}
                 </strong>
-                <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                <span className="mt-0.5 block text-xs text-muted-foreground">
                   {running
                     ? '평가를 마칠 때까지 파일을 변경할 수 없어요'
                     : '질문이 담긴 CSV 1개를 선택하거나 여기에 놓으세요'}
@@ -115,7 +111,7 @@ export function LabRunControls({
         <Button
           disabled={running || (!done && !lab.file)}
           onClick={done ? onReport : lab.start}
-          className="h-14 min-w-40 rounded-xl px-6 text-[12px]"
+          className="h-14 min-w-40 rounded-xl px-6 text-xs"
         >
           {running ? (
             <>
@@ -136,7 +132,7 @@ export function LabRunControls({
         </Button>
       </div>
       {lab.error && (
-        <p role="alert" className="text-[12px] text-destructive">
+        <p role="alert" className="text-xs text-destructive">
           {lab.error}
         </p>
       )}

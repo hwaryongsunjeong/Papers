@@ -9,7 +9,8 @@ export function useLabExperiment() {
   const [phase, setPhase] = useState<'ready' | 'running' | 'done'>('ready');
   const [active, setActive] = useState(-1);
   const [scores, setScores] = useState<(number | null)[]>([null, null, null]);
-  const [requests, setRequests] = useState(1);
+  // Preview control only; enforcement will be provided by the evaluation API.
+  const [guardrail, setGuardrail] = useState(true);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   function accept(files: File[]) {
@@ -69,8 +70,8 @@ export function useLabExperiment() {
     phase,
     active,
     scores,
-    requests,
-    setRequests,
+    guardrail,
+    setGuardrail,
     accept,
     start,
     reset,
