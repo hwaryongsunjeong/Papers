@@ -4,7 +4,7 @@ import { Button, FormSelect } from '@/components/ui';
 import { demoModels } from '../utils/models';
 import { modelTones } from '../utils/comparison';
 import { useModelCardMotion } from '../hooks/useModelCardMotion';
-import { ScoreGauge } from './ScoreGauge';
+import { RadialCriteriaChart } from './RadialCriteriaChart';
 export function ModelCard({
   index,
   model,
@@ -33,6 +33,7 @@ export function ModelCard({
   });
   const letter = String.fromCharCode(65 + index),
     tone = modelTones[index];
+  const evaluated = score !== null && !active;
   return (
     <article
       ref={card}
@@ -51,14 +52,14 @@ export function ModelCard({
           ref={lock}
           className="flex items-center gap-1 text-[10px] text-muted-foreground"
         >
-          {score !== null ? (
+          {evaluated ? (
             <Check size={12} />
           ) : running ? (
             <LockKeyhole size={12} />
           ) : (
             <span className="size-1 rounded-full bg-current" />
           )}
-          {score !== null
+          {evaluated
             ? '평가 완료'
             : active
               ? '평가 중'
@@ -83,8 +84,15 @@ export function ModelCard({
           </p>
         </div>
       </div>
-      <div className="py-1">
-        <ScoreGauge score={score} active={active} />
+      <RadialCriteriaChart
+        model={model}
+        score={score}
+        active={active}
+        tone={tone}
+      />
+      <div className="mb-4 flex items-center justify-between gap-2 px-1 text-[10px] text-muted-foreground">
+        <span>24개 평가 항목</span>
+        <span>칸을 가리켜 항목별 점수 확인</span>
       </div>
       {completed ? (
         <Button

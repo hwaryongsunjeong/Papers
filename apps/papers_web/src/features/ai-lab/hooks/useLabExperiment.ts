@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { demoModels, validCsvFiles } from '../utils/models';
+import { demoAccuracy } from '../utils/comparison';
 export function useLabExperiment() {
   const [models, setModels] = useState(demoModels.slice(0, 3));
   const [file, setFile] = useState<File | null>(null);
@@ -30,12 +31,12 @@ export function useLabExperiment() {
         setTimeout(
           () => {
             // Demonstration values only; the AI team's evaluation contract is not defined yet.
-            const score = [76, 91, 58, 84, 43][demoModels.indexOf(model)] ?? 70;
+            const score = demoAccuracy(model);
             setScores((current) =>
               current.map((s, i) => (i === index ? score : s)),
             );
           },
-          1800 + index * 3400,
+          650 + index * 3400,
         ),
       );
       timers.current.push(

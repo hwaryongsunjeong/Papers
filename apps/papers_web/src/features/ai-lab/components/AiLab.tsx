@@ -13,9 +13,12 @@ import { SkeletonState } from '@/components/common/LoadingState';
 import { useDepartmentDocuments } from '@/features/department/hooks/useDepartmentDocuments';
 import { useLabExperiment } from '../hooks/useLabExperiment';
 import { ModelCard } from './ModelCard';
-import { ComparisonRadar } from './ComparisonRadar';
 import { LabRunControls } from './LabRunControls';
-import { demoAxes, demoProfile, modelTones } from '../utils/comparison';
+import {
+  demoCriteria,
+  demoCriterionValues,
+  modelTones,
+} from '../utils/comparison';
 import { useEnter } from '@/lib/motion/use-enter';
 export function AiLab() {
   const repository = useDepartmentDocuments();
@@ -55,7 +58,7 @@ function AiLabWorkspace({
     const results = lab.models
       .map(
         (m, i) =>
-          `${String.fromCharCode(65 + i)} · ${m}: ${lab.scores[i]} / 100 (모의 종합 점수)\n${demoAxes.map((axis, j) => `${axis}: ${demoProfile(m)[j]}`).join(' · ')}`,
+          `${String.fromCharCode(65 + i)} · ${m}: ${lab.scores[i]}% (모의 정확도)\n${demoCriteria.map((criterion, j) => `${criterion.name}: ${demoCriterionValues(m)[j]}`).join(' · ')}`,
       )
       .join('\n\n');
     const id = repository.createLabReport(
@@ -110,7 +113,6 @@ function AiLabWorkspace({
           />
         ))}
       </section>
-      <ComparisonRadar models={lab.models} scores={lab.scores} />
       <LabRunControls
         lab={lab}
         onReport={report}
@@ -138,20 +140,23 @@ function AiLabWorkspace({
                   {lab.scores[detail]}
                 </strong>
                 <span className="text-[12px] text-muted-foreground">
-                  / 100 · 모의 종합 점수
+                  % · 모의 정확도
                 </span>
               </div>
               <dl className="grid grid-cols-2 gap-3">
-                {demoAxes.map((axis, i) => (
-                  <div key={axis} className="rounded-lg bg-muted/60 p-3">
+                {demoCriteria.map((criterion, i) => (
+                  <div
+                    key={criterion.name}
+                    className="rounded-lg bg-muted/60 p-3"
+                  >
                     <dt className="text-[11px] text-muted-foreground">
-                      {axis}
+                      {criterion.name}
                     </dt>
                     <dd
                       className="m-0 mt-1 text-[18px] font-semibold"
                       style={{ color: modelTones[detail] }}
                     >
-                      {demoProfile(lab.models[detail])[i]}
+                      {demoCriterionValues(lab.models[detail])[i]}
                     </dd>
                   </div>
                 ))}
