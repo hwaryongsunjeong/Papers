@@ -33,11 +33,14 @@ export function GalleryCard({
         onClick={choose}
         aria-pressed={selected}
         className={cn(
-          'grid h-full w-full grid-rows-[112px_1fr] overflow-hidden rounded-xl border border-solid bg-white p-0 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+          'flex h-full w-full flex-col overflow-hidden rounded-xl border border-solid bg-white p-0 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
           selected ? 'border-primary' : 'border-border hover:border-brand-line',
         )}
       >
-        <div className="overflow-hidden bg-muted p-2 pb-0" aria-hidden>
+        <div
+          className="aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted p-2 pb-0"
+          aria-hidden
+        >
           <div className="h-full overflow-hidden rounded-t-md bg-white">
             <TemplateThumbnail id={id ?? name} name={name} />
           </div>
@@ -48,7 +51,7 @@ export function GalleryCard({
               {metadata?.category ?? item?.label ?? '내 템플릿'}
             </span>
           )}
-          <h3 className="my-0 line-clamp-2 text-xs leading-[18px] font-semibold">
+          <h3 className="my-0 line-clamp-2 text-sm leading-snug font-semibold">
             {name}
           </h3>
           <span className="text-xs text-muted-foreground">

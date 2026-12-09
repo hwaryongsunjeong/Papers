@@ -25,7 +25,7 @@ export function LibraryAssistantBanner({ space }: { space: string }) {
           className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#fff5e9_0%,#fff5e9e8_35%,transparent_75%)]"
         />
         <span className="max-w-[70%] mr-auto py-5">
-          <strong className="block text-xl leading-snug font-semibold">
+          <strong className="block text-2xl sm:text-3xl leading-snug font-semibold">
             좋은 문서의 시작, 오목이와 함께
           </strong>
           <span className="mt-1 block text-xs text-secondary-foreground">

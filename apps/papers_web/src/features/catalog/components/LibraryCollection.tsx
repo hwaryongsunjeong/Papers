@@ -5,12 +5,11 @@ import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
 import { LibraryAssistantBanner } from './LibraryAssistantBanner';
 import { WorkspaceNewTemplate } from '@/features/workspace/components/WorkspaceGallery';
 
-import { Button } from '@/components/ui';
+import { Button, Tabs, TabsList, TabsTrigger } from '@/components/ui';
 
 import { GalleryCard } from '@/features/catalog/components/GalleryCard';
 import { Plus, Search } from 'lucide-react';
 
-import { Tabs } from '@/features/workspace/components/UI';
 import { findTemplate } from '@/features/catalog/utils/templateCatalog';
 
 import {
@@ -111,26 +110,29 @@ export function LibraryCollection(model: LibraryState) {
           }}
         />
       )}
-      <div
-        ref={filters}
-        className="mb-4 overflow-x-auto [&_[role=tablist]]:flex-nowrap [&_[role=tablist]]:gap-1 [&_[role=tablist]]:p-0.5 [&_[role=tab]]:min-h-7 [&_[role=tab]]:h-7 [&_[role=tab]]:px-2 [&_[role=tab]]:py-0 [&_[role=tab]]:text-xs [&_[role=tab]]:shrink-0"
-      >
+      <div ref={filters} className="mb-5 overflow-x-auto pb-1">
         <Tabs
-          items={tabs}
           value={tab}
-          onChange={(value) => {
+          onValueChange={(value) => {
             setInitialSelection('');
             setTab(value);
           }}
-          label={(value) => (
-            <>
-              {value === '즐겨찾기' ? '즐겨찾기' : value}{' '}
-              <span className={'libraryFilterCount'}>
-                {items.filter((id) => inTab(id, value)).length}
-              </span>
-            </>
-          )}
-        />
+        >
+          <TabsList className="h-auto w-max gap-1 p-1">
+            {tabs.map((value) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="h-8 shrink-0 grow-0 whitespace-nowrap px-3 text-xs"
+              >
+                {value}{' '}
+                <span className="ml-1 opacity-60">
+                  {items.filter((id) => inTab(id, value)).length}
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
 
       <div className={catalogClassNames('libraryLayout')}>

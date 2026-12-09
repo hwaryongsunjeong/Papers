@@ -47,14 +47,8 @@ export function Library(
     remoteItems,
     custom,
     setDraft,
-    setQ,
-    setSearch,
-    setTab,
     chosen,
-    select,
     starIds,
-    items,
-    recentUsed,
     previewId,
     chosenCustom,
     nameOf,
@@ -90,27 +84,6 @@ export function Library(
               <li>본문 미리보기로 구성 확인하기</li>
               <li>사용하거나 복제해서 내 양식 만들기</li>
             </ol>
-            {recentUsed.some((id) => items.includes(id)) && (
-              <section>
-                <h3>최근 사용한 양식</h3>
-                {recentUsed
-                  .filter((id) => items.includes(id))
-                  .slice(0, 5)
-                  .map((id) => (
-                    <button
-                      key={id}
-                      onClick={() => {
-                        setSearch('');
-                        setQ('');
-                        setTab(template ? 'All' : '전체');
-                        select(id);
-                      }}
-                    >
-                      {nameOf(id)} <span>→</span>
-                    </button>
-                  ))}
-              </section>
-            )}
           </aside>
         ) : (
           <LibraryPreview
