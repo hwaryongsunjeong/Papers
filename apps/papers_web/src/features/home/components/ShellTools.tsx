@@ -210,7 +210,7 @@ export function ShellTools({
         <ShellTooltip label="캘린더">
           <button
             type="button"
-            className={homeClassNames('tool')}
+            className={homeClassNames('tool') + ' text-white/80'}
             aria-label="캘린더"
             aria-haspopup="dialog"
             aria-expanded={calendar}
