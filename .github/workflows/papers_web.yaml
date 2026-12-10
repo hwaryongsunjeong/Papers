@@ -1,4 +1,4 @@
-name: Web CI and ECR
+name: papers_web CI
 
 on:
   workflow_dispatch:
