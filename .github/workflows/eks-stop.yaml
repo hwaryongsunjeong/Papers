@@ -109,8 +109,9 @@ jobs:
             fi
           fi
 
-          # 1) LBC가 살아 있는 동안 Istio Gateway(사설 NLB)를 먼저 정리하고 잔존 LoadBalancer/Ingress가 0개인지 확인한다.
+          # 1) LBC가 살아 있는 동안 Argo CD root/istio-ingress 자동 동기화를 먼저 중지하고 Istio Gateway(사설 NLB)를 정리한다.
           if kubectl -n istio-system get gateway papers-gateway >/dev/null 2>&1; then
+            kubectl -n argocd patch application root --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}' || true
             kubectl -n argocd patch application istio-ingress --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}' || true
             kubectl -n istio-system delete gateway papers-gateway --ignore-not-found
             nlb_clean_deadline=$((SECONDS + 300))
