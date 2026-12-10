@@ -1,14 +1,13 @@
 # 인프라 STATUS 및 인수인계
 
-**2026-12-10 KST 기준.** 제품 요구는 [기획서 v8](../../../docs/product/Papers_기획서_v8.md), 서비스·데이터 경계는 [SPEC](../../../docs/SPEC.md), 기존 구현의 차이는 [v8 전환 현황](../../../docs/product/v8-transition.md)을 따른다. 인프라 설계는 [v8 아키텍처](architecture-v8.md), 실행 순서는 이 문서와 [AWS 실행 기반 안내](../../../infra/docs/bootstrap-guide.md), 복구 수용 기준은 [기존 코드와 v8 복구 비교](eks-recovery-v8-gap.md)를 먼저 읽는다. 아래 상태는 원격 `main`의 `181e824`([PR #37](https://github.com/hwaryongsunjeong/Papers/pull/37)) 및 **3·4단계 종료·복구 실증 완료 결과**를 기준으로 한다. 설계 문서에 남은 수동 bootstrap·`develop` 설명보다 아래의 후속 결정을 따른다.
+**2026-12-10 KST 기준.** 제품 요구는 [기획서 v8](../../../docs/product/Papers_기획서_v8.md), 서비스·데이터 경계는 [SPEC](../../../docs/SPEC.md), 기존 구현의 차이는 [v8 전환 현황](../../../docs/product/v8-transition.md)을 따른다. 인프라 설계는 [v8 아키텍처](architecture-v8.md), 실행 순서는 이 문서와 [AWS 실행 기반 안내](../../../infra/docs/bootstrap-guide.md), 복구 수용 기준은 [기존 코드와 v8 복구 비교](eks-recovery-v8-gap.md)를 먼저 읽는다. 아래 상태는 원격 `main`의 `c4450c8`([PR #42](https://github.com/hwaryongsunjeong/Papers/pull/42)) 및 **5단계 진입 경로·Istio Ambient mTLS 실증 완료 결과**를 기준으로 한다. 설계 문서에 남은 수동 bootstrap·`develop` 설명보다 아래의 후속 결정을 따른다.
 
 ## 지금 재개할 곳
 
-1. **3·4단계 마감 완료 (GHA Reusable Workflow 종료·복구 파이프라인, 비용 최적화, 전체 사이클 실증).** [3·4단계 실증 보고서](stage3-4-recovery-report.md) · [파이프라인 구조](../../../infra/docs/eks-lifecycle-workflows.md)
-   - **파이프라인 통합 ([PR #28](https://github.com/hwaryongsunjeong/Papers/pull/28)~[#37](https://github.com/hwaryongsunjeong/Papers/pull/37))**: 구 Python 스크립트와 내부 `papers-restore-check` Job·IAM·Pod Identity를 전부 제거하고, `eks-stop.yaml`·`eks-start.yaml` + `terraform.yaml`(`workflow_call`)으로 통합했다. `papers.io/velero-backup=required` 라벨 셀렉터, 복구 완료 후 `root-app.yaml` 적용, `mode=fresh`/`restore` 명시적 분기를 구현했다.
-   - **비용 최적화**: NAT Gateway·EIP를 `foundation` → `cluster`(`ubuntu-latest` 실행)로 이동해 종료 시 **유휴 NAT 비용 \$0**을 달성했고([교훈](lessons/2026-12-09-infra-nat-gateway-lifecycle-and-runner-split.md)), 무료 **S3 Gateway VPC Endpoint**를 `foundation`에 추가했다([run #48326330791](https://github.com/hwaryongsunjeong/Papers/actions/runs/48326330791)).
-   - **전체 사이클 실증**: 라벨 있는 `required-pvc`만 백업(`pvc-data-48330114370`, `snap-035faee32da390984`) → `platform` 삭제(53s) → `cluster`(EKS+노드+NAT+EIP) 삭제([run #48334288731](https://github.com/hwaryongsunjeong/Papers/actions/runs/48334288731), 7m51s, 유휴 EKS·NAT 0개 확인) → 안전장치 실패 시험 2건 통과(`mode=fresh` 13s 차단, 미존재 백업 7s 차단) → **`EKS Start(mode=restore)`([run #48336712662](https://github.com/hwaryongsunjeong/Papers/actions/runs/48336712662)) 총 RTO 18m50s 무인 복구** → 새 클러스터에서 센티넬 데이터 100% 일치 및 비대상 `ephemeral-pvc` 미복원 확인 후 테스트 자원 정리 완료.
-2. **5단계 시작 조건 (다음 작업).** 진입 경로(CloudFront VPC origin → 사설 NLB → Istio Ingress Gateway), Istio Ambient mTLS, 업무 네임스페이스(`papers`, `lms`, `omoki`, `ailab`, `observability`, `istio-system`, `external-secrets`) 및 점검 페이지 전환 대계획을 사용자와 확정하고 착수한다. 유휴 시간 비용 절감이 필요하면 `EKS Stop` 워크플로로 클러스터와 NAT Gateway를 함께 내릴 수 있다.
+1. **5단계 마감 완료 (표준 네임스페이스, Istio Ambient `1.32.1` + `STRICT` mTLS, 무료 티어 CloudFront VPC Origin + `argocd.paperbird.cloud` HTTPS).** [5단계 실증 보고서](stage5-edge-istio-report.md)
+   - **네임스페이스 & Istio Ambient ([PR #39](https://github.com/hwaryongsunjeong/Papers/pull/39), [#40](https://github.com/hwaryongsunjeong/Papers/pull/40))**: 업무·관측 5개 네임스페이스(`papers`, `lms`, `omoki`, `ailab`, `observability`)에 `istio.io/dataplane-mode: ambient` 적용, 제어 계층(`istio-system`, `external-secrets`) 분리. Gateway API `v1.6.1` + Istio Ambient `1.32.1` 멀티소스(`sources:` + Git `values/*.yaml`) 배포, 사설 NLB(`k8s-istiosys-papersga-c35347539d`) 자동 생성 및 `STRICT` mTLS(메시 간 200 vs 비메시 평문 차단) 실측 통과.
+   - **외부 진입 경로 ([PR #40](https://github.com/hwaryongsunjeong/Papers/pull/40)~[#42](https://github.com/hwaryongsunjeong/Papers/pull/42))**: `paperbird.cloud` Route 53 Alias + `us-east-1` ACM 인증서 + 무료 티어 CloudFront(`E3GXHENZU3KZ2S`, `PriceClass_200`, `sni-only`) + 비공개 점검 S3 버킷(`papers-maintenance-973042980684`, OAC) 구성. `EKS Start`([run #48457441166](https://github.com/hwaryongsunjeong/Papers/actions/runs/48457441166))로 VPC Origin(`vo_40zM4VDNovvDUtuABSMFng`) → 사설 NLB → Istio Gateway → `argocd.paperbird.cloud` HTTPS(`{"Version":"v3.6.3"}`) 접속 및 인터넷→사설 NLB 직접 접근 차단 실측 통과.
+2. **6단계 시작 조건 (다음 작업).** 영속 데이터(`data` root: RDS MySQL 단일 인스턴스, 업무 S3, SNS/SQS/DLQ), External Secrets Operator(SSM SecureString 연동), Qdrant(`gp3` PVC + `papers.io/velero-backup=required`), 관측성(Prometheus `gp3` PVC · Loki/Tempo S3 · Alloy · Grafana `grafana.paperbird.cloud`) 대계획을 사용자와 확정하고 착수한다.
 
 ## 1단계 구성과 검증 증거
 
@@ -47,8 +46,8 @@
 2. ~~격리된 최소 복구 시험 환경을 만든다.~~ *(완료 — PR #15~#26, GHA+CodeBuild 러너, EKS 1.36, Argo CD, RBAC, `gp3` PVC Velero 백업·복구 실증 통과)*
 3. ~~지정 백업·복구점·최초 설치 분기·점검 페이지·NLB 정리·동시 실행 방지를 구현한다.~~ *(완료 — PR #28~#37, GHA Reusable Workflow + NAT 수명 이동 + S3 Gateway Endpoint)*
 4. ~~격리 종료·복구를 시험해 PVC 복원, 과거 메트릭, 외부 경로, 인덱스 검색과 권한, 단계별 소요 시간을 확인한다.~~ *(합성 PVC 전체 종료·복구 사이클 및 안전장치 실증 완료 — RTO 18m50s, Qdrant·Prometheus·CloudFront 실물 복구는 5~6단계 구축 후 재측정)*
-5. 진입 경로, 서비스 보안과 네임스페이스를 구성한다. *(다음 착수 — 대계획 승인 필요)*
-6. 영속 데이터, 메시징, 관측성을 구성한다.
+5. ~~진입 경로, 서비스 보안과 네임스페이스를 구성한다.~~ *(완료 — PR #39~#42, Istio Ambient 1.32.1 `STRICT` mTLS + 무료 티어 CloudFront VPC Origin + `argocd.paperbird.cloud` HTTPS 실증 통과)*
+6. 영속 데이터, 메시징, 관측성을 구성한다. *(다음 착수 — 대계획 승인 필요)*
 7. 서비스와 AI 서빙·실험을 연동한다.
 8. 장애·복구 및 비용을 종합 검증하고 운영 문서를 인계한다.
 

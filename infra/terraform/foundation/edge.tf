@@ -127,6 +127,7 @@ resource "aws_cloudfront_distribution" "edge" {
   lifecycle {
     ignore_changes = [
       origin,
+      default_root_object,
       default_cache_behavior[0].target_origin_id,
       default_cache_behavior[0].cache_policy_id,
       default_cache_behavior[0].origin_request_policy_id,
