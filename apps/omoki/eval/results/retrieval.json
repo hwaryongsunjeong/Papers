@@ -1,0 +1,424 @@
+{
+  "suite": "retrieval",
+  "run_at": "2026-12-08T14:11:01+09:00",
+  "embedding": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "cases": 18,
+  "current": {
+    "min_relevance": 0.5,
+    "margin": 0.15,
+    "samples": 18,
+    "recall": 1.0,
+    "precision": 0.818,
+    "false_selection_on_irrelevant": 0.0,
+    "misses": [],
+    "cases_with_unrelated_docs": [
+      "ret-05",
+      "ret-09"
+    ]
+  },
+  "grid": [
+    {
+      "min_relevance": 0.4,
+      "margin": 0.1,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.9,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-05"
+      ]
+    },
+    {
+      "min_relevance": 0.4,
+      "margin": 0.15,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.826,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-05",
+        "ret-09"
+      ]
+    },
+    {
+      "min_relevance": 0.4,
+      "margin": 0.2,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.731,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-01",
+        "ret-05",
+        "ret-09",
+        "ret-14",
+        "ret-15"
+      ]
+    },
+    {
+      "min_relevance": 0.4,
+      "margin": 0.3,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.559,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-01",
+        "ret-04",
+        "ret-05",
+        "ret-08",
+        "ret-09",
+        "ret-14",
+        "ret-15"
+      ]
+    },
+    {
+      "min_relevance": 0.4,
+      "margin": 1.0,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.396,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-01",
+        "ret-03",
+        "ret-04",
+        "ret-05",
+        "ret-08",
+        "ret-09",
+        "ret-10",
+        "ret-13",
+        "ret-14",
+        "ret-15"
+      ]
+    },
+    {
+      "min_relevance": 0.45,
+      "margin": 0.1,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.9,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-05"
+      ]
+    },
+    {
+      "min_relevance": 0.45,
+      "margin": 0.15,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.826,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-05",
+        "ret-09"
+      ]
+    },
+    {
+      "min_relevance": 0.45,
+      "margin": 0.2,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.731,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-01",
+        "ret-05",
+        "ret-09",
+        "ret-14",
+        "ret-15"
+      ]
+    },
+    {
+      "min_relevance": 0.45,
+      "margin": 0.3,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.576,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-01",
+        "ret-05",
+        "ret-08",
+        "ret-09",
+        "ret-14",
+        "ret-15"
+      ]
+    },
+    {
+      "min_relevance": 0.45,
+      "margin": 1.0,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.463,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-01",
+        "ret-03",
+        "ret-05",
+        "ret-08",
+        "ret-09",
+        "ret-13",
+        "ret-14",
+        "ret-15"
+      ]
+    },
+    {
+      "min_relevance": 0.5,
+      "margin": 0.1,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.895,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-05"
+      ]
+    },
+    {
+      "min_relevance": 0.5,
+      "margin": 0.15,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.818,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-05",
+        "ret-09"
+      ]
+    },
+    {
+      "min_relevance": 0.5,
+      "margin": 0.2,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.72,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-01",
+        "ret-05",
+        "ret-09",
+        "ret-14",
+        "ret-15"
+      ]
+    },
+    {
+      "min_relevance": 0.5,
+      "margin": 0.3,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.6,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-01",
+        "ret-05",
+        "ret-08",
+        "ret-09",
+        "ret-14",
+        "ret-15"
+      ]
+    },
+    {
+      "min_relevance": 0.5,
+      "margin": 1.0,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.545,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-01",
+        "ret-03",
+        "ret-05",
+        "ret-08",
+        "ret-09",
+        "ret-14",
+        "ret-15"
+      ]
+    },
+    {
+      "min_relevance": 0.55,
+      "margin": 0.1,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.889,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-05"
+      ]
+    },
+    {
+      "min_relevance": 0.55,
+      "margin": 0.15,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.85,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-05",
+        "ret-09"
+      ]
+    },
+    {
+      "min_relevance": 0.55,
+      "margin": 0.2,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.773,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-05",
+        "ret-09",
+        "ret-14",
+        "ret-15"
+      ]
+    },
+    {
+      "min_relevance": 0.55,
+      "margin": 0.3,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.68,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-05",
+        "ret-09",
+        "ret-14",
+        "ret-15"
+      ]
+    },
+    {
+      "min_relevance": 0.55,
+      "margin": 1.0,
+      "samples": 18,
+      "recall": 1.0,
+      "precision": 0.68,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [],
+      "cases_with_unrelated_docs": [
+        "ret-05",
+        "ret-09",
+        "ret-14",
+        "ret-15"
+      ]
+    },
+    {
+      "min_relevance": 0.6,
+      "margin": 0.1,
+      "samples": 18,
+      "recall": 0.867,
+      "precision": 1.0,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [
+        "ret-02",
+        "ret-11"
+      ],
+      "cases_with_unrelated_docs": []
+    },
+    {
+      "min_relevance": 0.6,
+      "margin": 0.15,
+      "samples": 18,
+      "recall": 0.867,
+      "precision": 0.938,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [
+        "ret-02",
+        "ret-11"
+      ],
+      "cases_with_unrelated_docs": [
+        "ret-09"
+      ]
+    },
+    {
+      "min_relevance": 0.6,
+      "margin": 0.2,
+      "samples": 18,
+      "recall": 0.867,
+      "precision": 0.882,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [
+        "ret-02",
+        "ret-11"
+      ],
+      "cases_with_unrelated_docs": [
+        "ret-09",
+        "ret-15"
+      ]
+    },
+    {
+      "min_relevance": 0.6,
+      "margin": 0.3,
+      "samples": 18,
+      "recall": 0.867,
+      "precision": 0.75,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [
+        "ret-02",
+        "ret-11"
+      ],
+      "cases_with_unrelated_docs": [
+        "ret-09",
+        "ret-15"
+      ]
+    },
+    {
+      "min_relevance": 0.6,
+      "margin": 1.0,
+      "samples": 18,
+      "recall": 0.867,
+      "precision": 0.75,
+      "false_selection_on_irrelevant": 0.0,
+      "misses": [
+        "ret-02",
+        "ret-11"
+      ],
+      "cases_with_unrelated_docs": [
+        "ret-09",
+        "ret-15"
+      ]
+    }
+  ],
+  "planner_queries": {
+    "min_relevance": 0.5,
+    "margin": 0.15,
+    "samples": 51,
+    "recall": 1.0,
+    "precision": 0.818,
+    "false_selection_on_irrelevant": 0.0,
+    "misses": [],
+    "cases_with_unrelated_docs": [
+      "ret-05",
+      "ret-05",
+      "ret-05",
+      "ret-09",
+      "ret-09",
+      "ret-09"
+    ],
+    "repeats": 3,
+    "other_routes": {
+      "unsupported": 3
+    },
+    "cases_with_query_variants": [
+      "ret-02"
+    ]
+  }
+}
