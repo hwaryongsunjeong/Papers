@@ -11,7 +11,7 @@ export const pageLayouts = {
     '@container/calendar flex min-w-0 w-full shrink-0 flex-1 flex-col gap-5 pb-2',
   calendarColumns:
     'grid flex-1 gap-5 @min-[1000px]/calendar:grid-cols-[200px_minmax(0,1fr)]',
-  lab: '@container/lab relative mx-auto flex w-full min-w-0 flex-1 flex-col gap-4',
+  lab: '@container/lab relative flex w-full max-w-[1680px] self-center min-w-0 flex-1 flex-col gap-4',
   modelCard:
     '@container/model relative flex min-w-0 flex-col overflow-hidden rounded-xl bg-[#f4f5f7] p-5',
 } as const;
