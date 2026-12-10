@@ -28,6 +28,7 @@ export async function createPage(
   department = 'service',
   options = {},
 ) {
+  const { fixedTime = true, ...contextOptions } = options;
   const context = await browser.newContext({
     viewport: {
       width,
@@ -38,7 +39,7 @@ export async function createPage(
     colorScheme: 'light',
     reducedMotion: 'reduce',
     deviceScaleFactor: 1,
-    ...options,
+    ...contextOptions,
   });
   // Replay the same font responses across baseline and verification runs.
   await context.route(
@@ -108,7 +109,8 @@ export async function createPage(
   });
   const page = await context.newPage();
   page.setDefaultTimeout(7000);
-  await page.clock.setFixedTime(new Date('2026-12-09T03:00:00Z'));
+  if (fixedTime)
+    await page.clock.setFixedTime(new Date('2026-12-09T03:00:00Z'));
   return { context, page };
 }
 export async function settle(page) {
@@ -124,6 +126,42 @@ export async function settle(page) {
     undefined,
     { timeout: 20000 },
   );
+  // Desktop SSR already matches the wide shell. Wait for its React handlers,
+  // otherwise a fast capture/click can precede hydration and use the STAFF fallback.
+  await page.waitForFunction(
+    () =>
+      [...document.querySelectorAll('[data-app-shell]')].every((shell) => {
+        const button = shell.querySelector('button[aria-label^="사이드바"]');
+        return (
+          button &&
+          Object.keys(button).some(
+            (key) =>
+              key.startsWith('__reactProps$') &&
+              typeof button[key]?.onClick === 'function',
+          )
+        );
+      }),
+    undefined,
+    { timeout: 30000 },
+  );
+  await page.waitForTimeout(250);
+  const url = new URL(page.url());
+  if (['/login', '/reset-password'].includes(url.pathname)) {
+    await page
+      .locator('input[type="password"]:not(:disabled)')
+      .first()
+      .waitFor({ state: 'visible', timeout: 30000 });
+  }
+  // This preview completes after 2.1s. Capture one stable state instead of
+  // racing its progress steps between the initial/bottom/sidebar screenshots.
+  if (
+    url.pathname.endsWith('/omok') &&
+    url.searchParams.get('state') === 'loading'
+  ) {
+    await page
+      .locator('textarea[aria-label="오목이에게 메시지"]:not(:disabled)')
+      .waitFor({ state: 'visible', timeout: 30000 });
+  }
   await page.evaluate(async () => {
     await Promise.all(
       [400, 500, 600, 700, 800].flatMap((weight) => [
@@ -135,7 +173,9 @@ export async function settle(page) {
   });
   await page.waitForFunction(
     () =>
-      !document.querySelector('[aria-label="콘텐츠 로딩"][aria-busy="true"]'),
+      !document.querySelector(
+        '[aria-label="콘텐츠 로딩"][aria-busy="true"], [aria-label="문서 본문 로딩"][aria-busy="true"]',
+      ),
     undefined,
     { timeout: 30000 },
   );

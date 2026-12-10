@@ -17,6 +17,7 @@ const replacements = {
   week: 'week4',
   token: 'demo',
   state: 'invalid',
+  slug: 'weekly-report',
 };
 const routes = files(app)
   .filter((p) => p.endsWith('/page.tsx'))
@@ -48,6 +49,9 @@ const extras = [
   '/departments/lab/documents/templates',
   '/departments/lab/documents/blocks',
   '/documents/v8-lab-report',
+  '/work-notes/review-ready',
+  '/work-notes/model-comparison',
+  '/work-notes/reading-reports',
 ];
 export const removedRoutes = ['/welcome', '/about', '/guide', '/pricing'];
 export const intentionalRoutes = [

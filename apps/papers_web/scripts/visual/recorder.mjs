@@ -19,7 +19,9 @@ export function recorder(phase, suite = 'flows') {
     await page.waitForTimeout(250);
     await page.waitForFunction(
       () =>
-        !document.querySelector('[aria-label="콘텐츠 로딩"][aria-busy="true"]'),
+        !document.querySelector(
+          '[aria-label="콘텐츠 로딩"][aria-busy="true"], [aria-label="문서 본문 로딩"][aria-busy="true"]',
+        ),
       undefined,
       { timeout: 30000 },
     );

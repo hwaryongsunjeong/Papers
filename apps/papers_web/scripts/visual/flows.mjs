@@ -200,6 +200,9 @@ try {
       await p.waitForURL('**/documents/**');
       await settle(p);
       await s('report');
+      const reportText = await p.locator('[data-lab-report]').innerText();
+      for (const name of ['Atlas', 'Nova', 'Lumen'])
+        assert.ok(reportText.includes(name));
       assert.equal(await p.getByText('코멘트 0', { exact: true }).count(), 0);
       await p
         .locator('[data-app-main]')
@@ -210,6 +213,9 @@ try {
   );
   await run('writer', '/documents/v8-service-1', async (p, s) => {
     await p.getByRole('button', { name: '수정', exact: true }).click();
+    await p
+      .locator('.bn-editor[contenteditable=true]')
+      .waitFor({ timeout: 30000 });
     await s('editing');
     await inspect(
       p,

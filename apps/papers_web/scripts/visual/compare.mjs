@@ -9,20 +9,38 @@ import {
 import { removedRoutes, intentionalRoutes } from './cases.mjs';
 const phase = process.argv[2] || 'after';
 const baseline = process.env.PAPERS_VISUAL_BASELINE || 'before';
+const manifestFile = process.env.PAPERS_VISUAL_MANIFEST || 'manifest.json';
 const replays = (process.env.PAPERS_VISUAL_REPLAYS || '')
   .split(',')
   .filter(Boolean)
   .map((pair) => pair.split(':'));
 const diffDir = `${output}/diff-${phase}`;
 mkdirSync(diffDir, { recursive: true });
-const manifest = readJSON(`${output}/${baseline}/manifest.json`).concat(
+const manifest = readJSON(`${output}/${baseline}/${manifestFile}`).concat(
   existsSync(`${output}/${baseline}/flows-manifest.json`)
     ? readJSON(`${output}/${baseline}/flows-manifest.json`)
     : [],
 );
+// Successful baseline retries may contain states absent from a failed first run.
+// Keep their provenance via beforePhase/afterPhase; never rewrite the originals.
+for (const [beforePhase, afterPhase] of replays) {
+  for (const file of [manifestFile, 'flows-manifest.json']) {
+    const path = `${output}/${beforePhase}/${file}`;
+    if (!existsSync(path)) continue;
+    for (const record of readJSON(path)) {
+      if (
+        !manifest.some((item) => item.key === record.key) &&
+        existsSync(`${output}/${afterPhase}/${record.key}.png`)
+      )
+        manifest.push(record);
+    }
+  }
+}
 const selected = process.env.PAPERS_VISUAL_CASES?.split(',');
 const results = [];
 for (const original of manifest) {
+  // Failure screenshots are diagnostic artifacts, not valid UI baselines.
+  if (original.key.endsWith('-failure')) continue;
   const item = { ...original, beforePhase: baseline, afterPhase: phase };
   if (selected && !selected.some((s) => item.key.startsWith(s))) continue;
   for (const [beforePhase, afterPhase] of replays) {
@@ -147,7 +165,18 @@ console.log(
       identical: results.length - changed.length,
       changed: changed.length,
       unexpected: unexpected.length,
-      examples: unexpected.slice(0, 20),
+      examples: unexpected
+        .slice(0, 20)
+        .map(
+          ({ key, url, pixels, meaningfulPixels, controlsEqual, missing }) => ({
+            key,
+            url,
+            pixels,
+            meaningfulPixels,
+            controlsEqual,
+            missing,
+          }),
+        ),
     },
     null,
     2,

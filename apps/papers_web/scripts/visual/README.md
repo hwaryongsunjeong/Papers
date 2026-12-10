@@ -31,3 +31,27 @@ node apps/papers_web/scripts/visual/compare.mjs
 
 기준 화면은 구현 변경 후 다시 생성하지 않는다. 추가 기록이 필요하면 변경 전 소스 스냅샷을 별도 서버에서 실행한다.
 비교기는 픽셀·요소 차이가 남으면 실패 상태를 반환한다. 삭제 요청에 따른 변화와 동일 코드에서도 반복되는 래스터 경계 차이는 원본 기록을 유지한 채 별도 검토 기록에서 설명한다.
+
+## 1920·1500·태블릿 및 UI 세부 검증
+
+`responsive.mjs`는 1920×1080 / 1500×900 / 1024×768 / 768×1024의 상단·하단·사이드바 전환을 기록한다. `PAPERS_VISUAL_MANIFEST=responsive-manifest.json`으로 비교한다. 실패한 촬영 자체는 기준에서 제외하고, 성공한 변경 전 재촬영은 `PAPERS_VISUAL_REPLAYS=before-retry:after`로 출처를 유지해 추가한다.
+
+아래 스크립트는 `apps/papers_web`에서 실행한다. 위 환경변수가 필요하며 프로덕션 서버도 `PAPERS_VISUAL_URL`로 지정할 수 있다.
+
+```sh
+node scripts/visual/responsive.mjs before
+# 수정 후
+node scripts/visual/responsive.mjs after
+PAPERS_VISUAL_MANIFEST=responsive-manifest.json node scripts/visual/compare.mjs after
+node scripts/visual/ui-details.mjs
+node scripts/visual/catalog-editor.mjs
+# 개발 서버에서만 실행. 임시 fixture 라우트는 종료 시 제거한다.
+node scripts/visual/skeletons.mjs
+```
+
+- `ui-details.mjs`: 실제 모션 설정에서 AI 결과/실행 카드 높이, 점수 중심·투명도, 상세 닫힘 모션, 단일 모델 보고서/재로딩, 300px 일정 패널과 중첩 생성, 색상 입력 검증, 홈 여백·칸반 너비 확인.
+- `catalog-editor.mjs`: 차트 3종과 4개 양식 차트 제거, 문구/간격, 표 세로선의 편집·저장·읽기 상태 확인.
+- `skeletons.mjs`: 21개 로딩 유형을 네 화면 크기로 기록하고 본문 가로 넘침 검사. `PAPERS_SKELETON_VARIANTS`로 선택 재검증하며 이전 성공 기록을 유지한다. 실제 화면의 레이아웃과 이미지도 별도로 대조한다.
+- `settle()`은 데스크톱 SSR 상태가 실제 연결된 버튼으로 오인되지 않도록 React 이벤트 연결을 기다리고, 페이지/문서 에디터 로딩 종료를 확인한다.
+- 일반 로그인/비밀번호 재설정은 입력 활성화까지 기다린다. `omok?state=loading`의 반응형 비교는 자동 진행 완료 후 상태를 기록한다. 진행 중 화면은 최초 기록과 별도 로딩 화면 검증에 남기며 완료 화면과 혼합하지 않는다.
+- 캘린더 아이콘의 링크→패널 버튼 변경, 요청된 차트 제거·전체 너비·홈 여백 등은 차이 보고서에서 근거와 함께 검토한다. 이를 전후 픽셀 완전 일치로 표현하지 않는다.

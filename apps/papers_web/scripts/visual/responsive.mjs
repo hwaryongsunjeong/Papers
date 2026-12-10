@@ -141,12 +141,17 @@ async function worker() {
       },
     );
     const errors = [];
+    page.setDefaultTimeout(20000);
     page.on('pageerror', (e) => errors.push(e.message));
     try {
       await page.goto(origin + c.url, {
         waitUntil: 'domcontentloaded',
         timeout: 60000,
       });
+      if (/\/departments\/[^/]+\/documents$/.test(c.url))
+        await page.waitForURL(`${origin}${c.url}/templates`, {
+          timeout: 30000,
+        });
       await settle(page);
       await capture(page, c, 'initial');
       await page
