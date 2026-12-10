@@ -3,41 +3,27 @@ import { gsap } from 'gsap';
 import { homeClassNames } from '@/features/home/components/homeStyles';
 
 import { ActionTooltip as ShellTooltip } from '@/components/common/ActionTooltip';
-import { useProduct } from '@/providers/ProductProvider';
-import { notificationLabels } from '@/features/search/components/ServerDiscovery';
 
-import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { Popover } from 'radix-ui';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import {
   ArrowUpToLine,
-  BarChart3,
   Bell,
   CalendarDays,
   CircleHelp,
   Moon,
-  Undo2,
-  UserRound,
 } from 'lucide-react';
 import { OmokChat } from '@/features/assistant/components/OmokChat';
 import { CalendarToolPanel } from './CalendarToolPanel';
 import { Rail } from '@/components/common/AppLayout';
-import { useStored } from '@/features/workspace/hooks/useStored';
 import { usePageGuide } from '@/features/home/hooks/usePageGuide';
 import {
-  notificationCatalog,
-  initialReadNotifications,
-} from '@/features/workspace/utils/notificationCatalog';
-
-const notices = [0, 1, 3].map((id, index) => {
-  const item = notificationCatalog.find((notice) => notice.id === id)!;
-  return {
-    ...item,
-    title: item.previewTitle,
-    icon: [UserRound, BarChart3, Undo2][index],
-  };
-});
+  useToolPanel,
+  type ToolPanelModel,
+} from '@/features/home/hooks/useToolPanel';
+import { toolLabels, type ToolId } from '@/features/home/utils/toolPanel';
+import { ToolPanel, toolPanelId } from './ToolPanel';
+import { NotificationToolPanel, useUnreadCount } from './NotificationToolPanel';
 
 export function ShellTools({
   base,
@@ -48,14 +34,9 @@ export function ShellTools({
   sample: boolean;
   scrollToTop: () => void;
 }) {
-  const product = useProduct();
-  const [read, markRead] = useStored<number[]>(
-    'read',
-    initialReadNotifications,
-  );
+  const panel = useToolPanel()!;
+  const unread = useUnreadCount(sample);
   const startGuide = usePageGuide();
-  const [chat, setChat] = useState(false);
-  const [calendar, setCalendar] = useState(false);
   const [toast, setToast] = useState(false);
   const toastRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -81,11 +62,6 @@ export function ShellTools({
     },
     [],
   );
-  const unread = product
-    ? product.notifications.filter((n) => !n.readAt).length
-    : sample
-      ? [0, 1, 2, 3, 4, 5].filter((id) => !read.includes(id)).length
-      : 0;
   function showComingSoon() {
     setToast(true);
     if (toastRef.current) {
@@ -108,169 +84,69 @@ export function ShellTools({
   return (
     <>
       <Rail aria-label="도구">
-        <Popover.Root>
-          <Popover.Trigger asChild>
-            <button
-              type="button"
-              className={homeClassNames('tool notificationTool')}
-              aria-label="알림"
-              data-unread={unread > 0}
-            >
-              <Bell size={19} />
-            </button>
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Content
-              className={homeClassNames('shellNotifications')}
-              side="left"
-              align="start"
-              sideOffset={18}
-              collisionPadding={12}
-              role="region"
-              aria-label="알림 미리보기"
-            >
-              <header>
-                <strong>알림</strong>
-                <span>읽지 않음 {unread}</span>
-              </header>
-              {product?.notifications.length ? (
-                product.notifications
-                  .slice()
-                  .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-                  .slice(0, 5)
-                  .map((n) => (
-                    <Link
-                      key={n.id}
-                      href="/notifications"
-                      className={homeClassNames('notificationPreviewRow')}
-                      data-read={!!n.readAt}
-                    >
-                      <span
-                        className={homeClassNames('notificationPreviewIcon')}
-                      >
-                        <Bell size={17} />
-                      </span>
-                      <span
-                        className={homeClassNames('notificationPreviewCopy')}
-                      >
-                        <small>{notificationLabels[n.kind]}</small>
-                        <b>{n.title || '제목 없음'}</b>
-                      </span>
-                    </Link>
-                  ))
-              ) : sample ? (
-                notices.map(
-                  ({ id, kind, title, time, href, icon: Icon, tone }) => (
-                    <Link
-                      key={id}
-                      href={href}
-                      className={homeClassNames('notificationPreviewRow')}
-                      data-read={read.includes(id)}
-                      onClick={() =>
-                        markRead((current) => [...new Set([...current, id])])
-                      }
-                    >
-                      <span
-                        className={homeClassNames(
-                          'notificationPreviewIcon ' + tone,
-                        )}
-                      >
-                        <Icon size={17} />
-                      </span>
-                      <span
-                        className={homeClassNames('notificationPreviewCopy')}
-                      >
-                        <span
-                          className={homeClassNames(
-                            'notificationPreviewHeading',
-                          )}
-                        >
-                          <small>{kind}</small>
-                          <time>{time}</time>
-                        </span>
-                        <b>{title}</b>
-                      </span>
-                    </Link>
-                  ),
-                )
-              ) : (
-                <p className={homeClassNames('notificationPreviewEmpty')}>
-                  새 알림이 없어요
-                </p>
-              )}
-              <Link
-                className={homeClassNames('allNotifications')}
-                href="/notifications"
-              >
-                모든 알림 보기
-              </Link>
-            </Popover.Content>
-          </Popover.Portal>
-        </Popover.Root>
-        <ShellTooltip label="캘린더">
-          <button
-            type="button"
-            className={homeClassNames('tool') + ' text-white/80'}
-            aria-label="캘린더"
-            aria-haspopup="dialog"
-            aria-expanded={calendar}
-            onClick={() => setCalendar(true)}
-          >
-            <CalendarDays size={19} />
-          </button>
-        </ShellTooltip>
-        <ShellTooltip label="알아보기">
-          <button
-            className={homeClassNames('tool')}
-            type="button"
-            aria-label="알아보기"
-            onClick={startGuide}
-          >
-            <CircleHelp size={18} />
-          </button>
-        </ShellTooltip>
-        <ShellTooltip label="테마 변경">
-          <button
-            className={homeClassNames('tool')}
-            type="button"
-            aria-label="테마 변경"
-            onClick={showComingSoon}
-          >
-            <Moon size={18} />
-          </button>
-        </ShellTooltip>
-
-        <ShellTooltip label="오목이 AI 챗봇">
-          <button
-            type="button"
-            className={homeClassNames('tool brand')}
-            onClick={() => setChat(true)}
-            aria-label="오목이 AI 챗봇"
-          >
-            <span className={homeClassNames('mascot')} aria-hidden />
-          </button>
-        </ShellTooltip>
-
-        <button
-          className={homeClassNames('toTop')}
-          type="button"
-          aria-label="맨 위로"
-          onClick={scrollToTop}
+        <RailTool
+          tool="notifications"
+          panel={panel}
+          className="notificationTool"
+          data-unread={unread > 0}
         >
-          <ArrowUpToLine size={18} />
-        </button>
+          <Bell size={19} />
+        </RailTool>
+        <RailTool tool="calendar" panel={panel} className="text-white/80">
+          <CalendarDays size={19} />
+        </RailTool>
+        <RailTool tool="chat" panel={panel} className="brand">
+          <span className={homeClassNames('mascot')} aria-hidden />
+        </RailTool>
+
+        {/* 패널을 열지 않는 보조 도구는 맨 위로 버튼 위에 따로 모은다. */}
+        <div className="mt-auto flex flex-col items-center gap-3">
+          <ShellTooltip label="알아보기">
+            <button
+              className={homeClassNames('tool')}
+              type="button"
+              aria-label="알아보기"
+              onClick={startGuide}
+            >
+              <CircleHelp size={18} />
+            </button>
+          </ShellTooltip>
+          <ShellTooltip label="테마 변경">
+            <button
+              className={homeClassNames('tool')}
+              type="button"
+              aria-label="테마 변경"
+              onClick={showComingSoon}
+            >
+              <Moon size={18} />
+            </button>
+          </ShellTooltip>
+          <button
+            className={homeClassNames('toTop')}
+            type="button"
+            aria-label="맨 위로"
+            onClick={scrollToTop}
+          >
+            <ArrowUpToLine size={18} />
+          </button>
+        </div>
       </Rail>
-      <CalendarToolPanel
-        open={calendar}
-        onOpenChange={setCalendar}
-        sample={sample}
-      />
-      <OmokChat
-        key={base}
-        open={chat}
-        onClose={() => setChat(false)}
-        space={base}
-      />
+      <ToolPanel
+        tool={panel.tool}
+        open={panel.open}
+        onClose={panel.close}
+        onExited={panel.exited}
+      >
+        {panel.tool === 'notifications' && (
+          <NotificationToolPanel sample={sample} onClose={panel.close} />
+        )}
+        {panel.tool === 'calendar' && (
+          <CalendarToolPanel sample={sample} onClose={panel.close} />
+        )}
+        {panel.tool === 'chat' && (
+          <OmokChat key={base} space={base} onClose={panel.close} />
+        )}
+      </ToolPanel>
       {toast && (
         <div
           ref={toastRef}
@@ -282,5 +158,42 @@ export function ShellTools({
         </div>
       )}
     </>
+  );
+}
+
+/** 레일에서 패널을 여닫는 버튼. 열린 도구는 aria-expanded로 표시한다. */
+function RailTool({
+  tool,
+  panel,
+  className,
+  children,
+  ...props
+}: {
+  tool: ToolId;
+  panel: ToolPanelModel;
+  className?: string;
+  children: ReactNode;
+  'data-unread'?: boolean;
+}) {
+  const label = toolLabels[tool];
+  return (
+    <ShellTooltip label={label}>
+      <button
+        {...props}
+        type="button"
+        className={homeClassNames('tool ' + (className ?? ''))}
+        aria-label={label}
+        aria-controls={toolPanelId}
+        aria-expanded={panel.open && panel.tool === tool}
+        data-tool={tool}
+        onClick={() => panel.toggle(tool)}
+        onKeyDown={(event) => {
+          // 레일에 포커스가 있어도 Escape로 열린 패널을 닫는다.
+          if (event.key === 'Escape' && panel.open) panel.close();
+        }}
+      >
+        {children}
+      </button>
+    </ShellTooltip>
   );
 }

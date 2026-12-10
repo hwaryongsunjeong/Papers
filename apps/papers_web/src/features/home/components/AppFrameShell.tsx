@@ -4,13 +4,14 @@ import { ShellTools } from '@/features/home/components/ShellTools';
 import { Shell, Main } from '@/components/common/AppLayout';
 
 import { useAppFrame } from '../hooks/useAppFrame';
+import { ToolPanelProvider } from '../hooks/useToolPanel';
 import { ShellSidebar } from './ShellSidebar';
 import { ShellMobileMenu } from './ShellMobileMenu';
 export function AppFrameShell(props: Parameters<typeof useAppFrame>[0]) {
   const model = useAppFrame(props);
   const { children, logoutError, home, sample, base, compact, main } = model;
   return (
-    <>
+    <ToolPanelProvider>
       <Shell data-compact={compact}>
         <ShellSidebar {...model} />
         <Main ref={main} data-content-workspace={!home}>
@@ -32,6 +33,6 @@ export function AppFrameShell(props: Parameters<typeof useAppFrame>[0]) {
           }
         />
       </Shell>
-    </>
+    </ToolPanelProvider>
   );
 }

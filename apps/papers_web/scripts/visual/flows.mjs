@@ -71,7 +71,7 @@ try {
     await p.keyboard.press('Escape');
     await button('오목이 AI 챗봇').click();
     await s('chat');
-    await inspect(p, 'flow-shell-chat', p.getByRole('dialog').last());
+    await inspect(p, 'flow-shell-chat', p.locator('[data-tool-panel="chat"]'));
     await button('오목이 프로필 보기').click();
     await s('chat-profile');
     await button('오목이 프로필 닫기').click();

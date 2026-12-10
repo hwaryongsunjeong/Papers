@@ -26,7 +26,6 @@ import type { LibraryState } from '../hooks/useLibraryState';
 import { galleryLayout } from './galleryLayout';
 export function LibraryCollection(model: LibraryState) {
   const {
-    base,
     template,
     product,
     remoteItems,
@@ -62,7 +61,7 @@ export function LibraryCollection(model: LibraryState) {
   } = model;
   return (
     <div className={catalogClassNames('libraryCollection')}>
-      <LibraryAssistantBanner space={base} />
+      <LibraryAssistantBanner />
       <div className="my-4 flex items-center justify-between gap-3">
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
           <label className="flex h-10 w-full items-center gap-2 rounded-lg bg-muted/60 px-3 sm:w-[min(65%,420px)]">
