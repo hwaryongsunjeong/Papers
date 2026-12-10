@@ -54,7 +54,7 @@ export function LabReportDocument({
       <header className="overflow-hidden rounded-2xl bg-[#f5f0f3] p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs font-semibold tracking-widest text-primary">
-            AI LAB / {single ? 'MODEL REPORT' : 'COMPARISON REPORT'}
+            {single ? 'AI LAB / MODEL REPORT' : 'AI LAB / COMPARISON REPORT'}
           </span>
           <span className="rounded-full bg-white px-3 py-1 text-xs text-primary">
             모의 평가
@@ -64,10 +64,19 @@ export function LabReportDocument({
           {doc.title}
         </h2>
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-          {single
-            ? `${report.models[0].name.split(' · ')[0]}의 교과 정확도, 설명 품질, 안전성과 응답 성능을 확인합니다.`
-            : `학습 도우미 후보 ${report.models.length}개의 교과 정확도, 설명 품질, 안전성과 응답 성능을 같은 화면에서 비교합니다.`}{' '}
-          수치는 화면 시연을 위한 가상 결과입니다.
+          {single ? (
+            <>
+              {report.models[0].name.split(' · ')[0]}의 교과 정확도, 설명 품질,
+              안전성과 응답 성능을 확인합니다. 수치는 화면 시연을 위한 가상
+              결과입니다.
+            </>
+          ) : (
+            <>
+              학습 도우미 후보 {report.models.length}개의 교과 정확도, 설명
+              품질, 안전성과 응답 성능을 같은 화면에서 비교합니다. 수치는 화면
+              시연을 위한 가상 결과입니다.
+            </>
+          )}
         </p>
         <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 border-t border-primary/10 pt-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-2">
@@ -237,9 +246,17 @@ export function LabReportDocument({
           </h3>
           <ul className="list-disc space-y-3 pl-4 text-sm leading-relaxed text-secondary-foreground">
             <li>
-              {single
-                ? `기본 정확도는 ${accuracies[0].value}%입니다. 평균 점수뿐 아니라 운영할 과목의 결과를 확인하세요.`
-                : `후보 간 기본 정확도 차이는 ${spread}%p입니다. 평균 점수뿐 아니라 운영할 과목의 결과를 확인하세요.`}
+              {single ? (
+                <>
+                  기본 정확도는 {accuracies[0].value}%입니다. 평균 점수뿐 아니라
+                  운영할 과목의 결과를 확인하세요.
+                </>
+              ) : (
+                <>
+                  후보 간 기본 정확도 차이는 {spread}%p입니다. 평균 점수뿐
+                  아니라 운영할 과목의 결과를 확인하세요.
+                </>
+              )}
             </li>
             <li>
               안전성은 부적절 요청 거절률과 정상 질문 오거절률을 함께 봐야
