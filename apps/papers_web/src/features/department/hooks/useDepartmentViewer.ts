@@ -67,6 +67,7 @@ export function useDepartmentViewer(id: string) {
   }
   const navigation = useUnsavedNavigation(dirty, save, () => setEditing(false));
   return {
+    ready: repository.ready,
     doc,
     properties,
     navigation,

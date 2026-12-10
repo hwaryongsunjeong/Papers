@@ -1,6 +1,6 @@
 'use client';
 import { actionClassNames } from '@/components/common/actionStyles';
-import { LoadingState } from '@/components/common/LoadingState';
+import { SkeletonState } from '@/components/common/LoadingState';
 
 import {
   EditorSaveError,
@@ -89,7 +89,7 @@ export function ServerDocumentPage(
                 </h2>
                 <div>
                   {state.busy ? (
-                    <LoadingState />
+                    <SkeletonState compact />
                   ) : id === 'new' ? (
                     '선택한 양식으로 새 초안을 만들까요? 페이지를 여는 것만으로 문서가 저장되지는 않아요.'
                   ) : (

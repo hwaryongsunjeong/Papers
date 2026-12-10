@@ -3,6 +3,7 @@ import { TemplateThumbnail } from './TemplateThumbnail';
 import type { TemplateContent } from '../utils/customTemplates';
 import { templateCatalog } from '@/features/workspace/__fixtures__/fixtures';
 import { cn } from '@/lib/utils';
+import { galleryLayout } from './galleryLayout';
 
 export function GalleryCard({
   id,
@@ -38,10 +39,7 @@ export function GalleryCard({
           selected ? 'border-primary' : 'border-border hover:border-brand-line',
         )}
       >
-        <div
-          className="aspect-[32/21] w-full shrink-0 overflow-hidden bg-muted/70 p-2"
-          aria-hidden
-        >
+        <div className={galleryLayout.preview} aria-hidden>
           <div className="h-full overflow-hidden rounded-t-md bg-white">
             <TemplateThumbnail
               id={id ?? name}
@@ -51,7 +49,7 @@ export function GalleryCard({
             />
           </div>
         </div>
-        <div className="grid w-full content-start gap-1.5 p-3 text-left">
+        <div className={galleryLayout.metadata}>
           {template && (
             <span className="w-fit rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
               {metadata?.category ?? item?.label ?? '내 템플릿'}

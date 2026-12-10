@@ -88,19 +88,13 @@ export function SkeletonState({ compact = false }: { compact?: boolean }) {
       role="status"
       aria-label="콘텐츠 로딩"
       aria-busy="true"
-      className={compact ? 'w-full space-y-3 py-4' : 'w-full space-y-6 p-6'}
+      className="w-full space-y-3 py-4"
     >
       <div aria-hidden className="space-y-4 motion-safe:animate-pulse">
         <div className="h-7 w-2/5 rounded-lg bg-muted" />
         <div className="h-4 w-3/5 rounded-md bg-muted" />
         <div className="h-4 w-full rounded-md bg-muted" />
         <div className="h-4 w-4/5 rounded-md bg-muted" />
-        {!compact && (
-          <div className="grid grid-cols-2 gap-4 pt-4">
-            <div className="h-36 rounded-xl bg-muted" />
-            <div className="h-36 rounded-xl bg-muted" />
-          </div>
-        )}
       </div>
     </div>
   );

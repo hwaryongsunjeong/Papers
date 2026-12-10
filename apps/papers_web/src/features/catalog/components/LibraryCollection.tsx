@@ -23,6 +23,7 @@ import {
   documentContent,
 } from '@/features/editor/utils/editorContent';
 import type { LibraryState } from '../hooks/useLibraryState';
+import { galleryLayout } from './galleryLayout';
 export function LibraryCollection(model: LibraryState) {
   const {
     base,
@@ -136,14 +137,7 @@ export function LibraryCollection(model: LibraryState) {
       </div>
 
       <div className={catalogClassNames('libraryLayout')}>
-        <div
-          ref={gallery}
-          style={{
-            gridTemplateColumns:
-              'repeat(auto-fill, minmax(min(100%, 220px), 1fr))',
-          }}
-          className="grid gap-4"
-        >
+        <div ref={gallery} className={galleryLayout.grid}>
           {filtered.slice(0, visibleCount).map((id) => (
             <GalleryCard
               id={id}

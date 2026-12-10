@@ -1,5 +1,6 @@
 'use client';
 import { LabReportDocument } from '@/features/ai-lab/components/LabReportDocument';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { PageTitle } from '@/components/common/PageTitle';
 
 import Link from 'next/link';
@@ -33,6 +34,7 @@ import { kindLabels } from '../schemas/board';
 export function DepartmentDocumentViewer({ id }: { id: string }) {
   const model = useDepartmentViewer(id);
   const { doc, identity } = model;
+  if (!model.ready) return <PageSkeleton variant="document" />;
   if (!doc)
     return (
       <section className="mx-auto grid max-w-lg gap-4 py-20 text-center">
