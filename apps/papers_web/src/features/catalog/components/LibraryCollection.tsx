@@ -6,6 +6,7 @@ import { LibraryAssistantBanner } from './LibraryAssistantBanner';
 import { WorkspaceNewTemplate } from '@/features/workspace/components/WorkspaceGallery';
 
 import { Button, Tabs, TabsList, TabsTrigger } from '@/components/ui';
+import { ScrollFade } from '@/components/common/ScrollFade';
 
 import { GalleryCard } from '@/features/catalog/components/GalleryCard';
 import { Plus, Search } from 'lucide-react';
@@ -62,33 +63,21 @@ export function LibraryCollection(model: LibraryState) {
   return (
     <div className={catalogClassNames('libraryCollection')}>
       <LibraryAssistantBanner />
-      <div className="my-4 flex items-center justify-between gap-3">
-        <div className="flex w-full flex-wrap items-center justify-between gap-3">
-          <label className="flex h-10 w-full items-center gap-2 rounded-lg bg-muted/60 px-3 sm:w-[min(65%,420px)]">
-            <Search size={16} aria-hidden />
-            <input
-              ref={searchInput}
-              className="h-full min-w-0 w-full border-0 bg-transparent text-sm outline-none"
-              aria-label="검색"
-              placeholder={template ? '템플릿 이름 검색' : '블록 이름 검색'}
-              value={search}
-              onChange={(e) => {
-                setInitialSelection('');
-                setSearch(e.target.value);
-              }}
-            />
-          </label>
-          {(template || product) && (
-            <Button
-              className="ml-auto h-9 text-xs"
-              variant="outline"
-              onClick={newTemplate}
-            >
-              <Plus size={16} />
-              {template ? '새 템플릿' : '새 블록'}
-            </Button>
-          )}
-        </div>
+      <div className="my-4">
+        <label className="flex h-10 w-full items-center gap-2 rounded-lg bg-muted/60 px-3 sm:w-[min(65%,420px)]">
+          <Search size={16} aria-hidden />
+          <input
+            ref={searchInput}
+            className="h-full min-w-0 w-full border-0 bg-transparent text-sm outline-none"
+            aria-label="검색"
+            placeholder={template ? '템플릿 이름 검색' : '블록 이름 검색'}
+            value={search}
+            onChange={(e) => {
+              setInitialSelection('');
+              setSearch(e.target.value);
+            }}
+          />
+        </label>
       </div>
 
       {draft && (
@@ -110,29 +99,42 @@ export function LibraryCollection(model: LibraryState) {
           }}
         />
       )}
-      <div ref={filters} className="mb-5 min-w-0">
+      <div ref={filters} className="mb-5 flex min-w-0 items-center gap-3">
         <Tabs
+          className="min-w-0 flex-1 rounded-lg bg-muted"
           value={tab}
           onValueChange={(value) => {
             setInitialSelection('');
             setTab(value);
           }}
         >
-          <TabsList className="h-auto max-w-full flex-wrap justify-start gap-1 p-1">
-            {tabs.map((value) => (
-              <TabsTrigger
-                key={value}
-                value={value}
-                className="h-8 flex-none whitespace-nowrap px-3 text-xs"
-              >
-                {value}{' '}
-                <span className="ml-1 opacity-60">
-                  {items.filter((id) => inTab(id, value)).length}
-                </span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <ScrollFade className="rounded-lg">
+            <TabsList className="h-auto w-max flex-nowrap justify-start gap-1 bg-transparent p-1">
+              {tabs.map((value) => (
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                  className="h-8 flex-none whitespace-nowrap px-3 text-xs"
+                >
+                  {value}{' '}
+                  <span className="ml-1 opacity-60">
+                    {items.filter((id) => inTab(id, value)).length}
+                  </span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </ScrollFade>
         </Tabs>
+        {(template || product) && (
+          <Button
+            className="h-9 shrink-0 text-xs"
+            variant="outline"
+            onClick={newTemplate}
+          >
+            <Plus size={16} />
+            {template ? '새 템플릿' : '새 블록'}
+          </Button>
+        )}
       </div>
 
       <div className={catalogClassNames('libraryLayout')}>
