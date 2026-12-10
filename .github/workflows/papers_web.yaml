@@ -29,15 +29,20 @@ jobs:
       - run: pnpm --filter @papers/web run build
 
   publish:
-    name: Publish web image
+    name: Publish web image and update GitOps manifest
     if: github.ref == 'refs/heads/main'
     needs: check
     runs-on: ubuntu-24.04-arm
+    concurrency:
+      group: papers-web-gitops-deploy
+      cancel-in-progress: false
     permissions:
-      contents: read
+      contents: write
       id-token: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
       - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
           role-to-assume: arn:aws:iam::973042980684:role/papers-github-web-ecr
@@ -60,3 +65,28 @@ jobs:
           DIGEST: ${{ steps.image.outputs.digest }}
           COMMIT: ${{ github.sha }}
         run: echo "Web image source=$COMMIT digest=$DIGEST"
+      - name: Update GitOps deployment image tag on main
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          manifest="infra/argocd/applications/papers-web/resources/deployment.yaml"
+          new_image="973042980684.dkr.ecr.ap-northeast-1.amazonaws.com/papers/web:${IMAGE_TAG}"
+
+          # 빌드 중 main에 다른 커밋이 올라왔을 수 있으므로 최신 main으로 rebase 후 이미지 태그만 갱신한다.
+          git fetch origin main
+          git checkout main
+          git reset --hard origin/main
+
+          sed -i -E "s|(image: 973042980684\.dkr\.ecr\.ap-northeast-1\.amazonaws\.com/papers/web:).*|\1${IMAGE_TAG}|" "$manifest"
+          if git diff --quiet -- "$manifest"; then
+            echo "Deployment manifest already uses ${new_image}; skipping commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$manifest"
+          git commit -m "deploy(papers-web): 이미지 태그 갱신 (${IMAGE_TAG:0:7})"
+          git push origin main
+          echo "Updated ${manifest} to ${new_image} on main"
