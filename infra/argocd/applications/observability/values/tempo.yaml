@@ -1,0 +1,30 @@
+# Tempo SingleBinary (S3 백엔드 papers-observability-prod + EKS Pod Identity)
+serviceAccount:
+  create: true
+  name: tempo
+
+persistence:
+  enabled: false
+
+tempo:
+  retention: 720h
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: "0.0.0.0:4317"
+        http:
+          endpoint: "0.0.0.0:4318"
+  storage:
+    trace:
+      backend: s3
+      s3:
+        bucket: papers-observability-prod
+        prefix: tempo/
+        region: ap-northeast-1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 384Mi

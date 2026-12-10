@@ -1,14 +1,21 @@
 # 서비스별 비공개 S3 버킷 (MSA 소유권·수명 주기·IAM 완전 격리).
 # - document_exports (papers-document-exports-prod): Document 서비스 전용 — 일반·학습·AI Lab 보고서 내보내기 산출물 및 Presigned URL 재사용
 # - ailab_artifacts  (papers-ailab-artifacts-prod):  AI Lab 서비스 전용 — 사용자 업로드 CSV 및 모델 비교 실험 원본 결과 (보고서 문서는 Document가 소유)
+# - observability    (papers-observability-prod):    관측성 스택 전용 — Loki 로그·Tempo 트레이스 장기 저장 (30일 자동 만료)
 
 locals {
   app_buckets = {
     document_exports = {
-      name = "papers-document-exports-${var.environment}"
+      name        = "papers-document-exports-${var.environment}"
+      expire_days = null
     }
     ailab_artifacts = {
-      name = "papers-ailab-artifacts-${var.environment}"
+      name        = "papers-ailab-artifacts-${var.environment}"
+      expire_days = null
+    }
+    observability = {
+      name        = "papers-observability-${var.environment}"
+      expire_days = 30
     }
   }
 }
@@ -63,6 +70,13 @@ resource "aws_s3_bucket_lifecycle_configuration" "app" {
 
     noncurrent_version_expiration {
       noncurrent_days = 30
+    }
+
+    dynamic "expiration" {
+      for_each = local.app_buckets[each.key].expire_days != null ? [local.app_buckets[each.key].expire_days] : []
+      content {
+        days = expiration.value
+      }
     }
   }
 }

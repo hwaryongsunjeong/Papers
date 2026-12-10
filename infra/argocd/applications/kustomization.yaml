@@ -7,3 +7,4 @@ resources:
   - external-secrets
   - qdrant/application.yaml
   - papers-web/application.yaml
+  - observability
