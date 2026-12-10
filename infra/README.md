@@ -15,18 +15,17 @@ Papers/
     ├── terraform/
     │   ├── bootstrap-identity/ # 초기 IAM 사용자와 읽기 전용 정책
     │   ├── bootstrap-storage/  # Terraform state·plan S3 버킷
-    │   ├── bootstrap-cicd/     # CodeBuild 실행 기반과 GitHub 연결
-    │   ├── execution-check/ # CodeBuild 저장 plan·apply 경로 확인
-    │   ├── foundation/      # VPC, ECR, IAM, Velero 백업 버킷, Step Functions
-    │   ├── data/            # RDS·업무 S3와 백업 경계 (목표)
-    │   ├── cluster/         # EKS, 노드, 관리형 애드온, 접근 연결
-    │   └── platform/        # LBC·Argo CD·Velero Helm과 root Application
+    │   ├── bootstrap-cicd/     # CodeBuild GHA 러너와 GitHub OIDC 역할
+    │   ├── foundation/         # VPC, S3 Gateway, ECR, IAM, Velero·점검 버킷, CloudFront·ACM·Route 53
+    │   ├── data/               # RDS·업무 S3·SNS/SQS와 백업 경계 (목표)
+    │   ├── cluster/            # NAT Gateway, EKS, 노드, 관리형 애드온, 접근 연결
+    │   └── platform/           # LBC·Argo CD·Velero Helm 릴리스와 values
     ├── argocd/
     │   ├── root-app.yaml
     │   └── applications/
-    │       ├── cluster-baseline/ # gp3 StorageClass, 개발자·tf-plan 읽기 전용 RBAC
-    │       ├── velero/           # 스냅샷 클래스, 백업·복원 선언
-    │       ├── istio/       # Ambient·Ingress (목표)
+    │       ├── cluster-baseline/ # gp3 StorageClass, 네임스페이스, 개발자·tf-plan RBAC
+    │       ├── velero/           # 스냅샷 클래스, 라벨 백업 스케줄
+    │       ├── istio/            # Gateway API CRDs, Ambient 1.32.1 멀티소스, 사설 NLB Gateway·STRICT mTLS
     │       ├── observability/ # Prometheus·Loki·Alloy·Tempo·Grafana (목표)
     │       ├── external-secrets/ # 외부 원본에서 시크릿 동기화 (목표)
     │       ├── qdrant/      # StatefulSet·gp3 PVC (목표)
@@ -37,14 +36,12 @@ Papers/
     │       ├── lms-api/
     │       ├── omoki/
     │       └── ailab/
-    ├── operations/
-    │   └── codebuild/      # buildspec 및 백업·정리·재기동 확인 보조 코드
-    └── docs/               # 네트워크, Terraform, CI 및 운영 절차
+    └── docs/               # 네트워크, Terraform, CI, 종료·복구 및 운영 절차
 ```
 
 S3 원격 state와 저장 plan은 별도 버킷에 보관한다. Terraform으로 초기 저장소와 실행 기반을 구성하고 클러스터 밖에 유지한다. 최초 적용과 state 이관은 [bootstrap 절차](terraform/bootstrap-storage/README.md)를 따른다. Kubernetes 업무 선언은 Argo CD가, EKS 관리형 애드온과 부트스트랩 Helm 릴리스는 Terraform이 관리한다. 인덱싱과 실험 코드는 각각 `apps/omoki`와 `apps/ailab`에 둔다.
 
-클러스터 종료·복구는 foundation의 Step Functions가 CodeBuild를 실행한다. 종료 시 백업과 외부 자원 정리를 확인하고 platform → cluster 순서로 내린다. 재기동은 cluster → platform 순으로 설치하고 백업 복원과 검색 검증 후 서비스를 연다. EKS를 내리는 동안 원격 state, RDS, 업무·백업 S3 및 복구 실행 기반은 계속 유지한다. [종료·복구 절차](../tracks/infra/docs/eks-recovery-design.md) · [기존 코드와 v8 복구 비교 및 실험 계획](../tracks/infra/docs/eks-recovery-v8-gap.md)
+클러스터 종료·복구는 GitHub Actions Reusable Workflow([eks-stop.yaml](../.github/workflows/eks-stop.yaml), [eks-start.yaml](../.github/workflows/eks-start.yaml))가 실행한다. 종료 시 CloudFront 점검 페이지 전환 → NLB 정리 → 지정 PVC 백업 확인 → `platform` → `cluster`(NAT 포함) 순으로 내린다. 재기동은 `cluster` → `platform` → Velero PVC 복구 → `root-app.yaml` 적용 → CloudFront VPC Origin 연결 순으로 복원한다. [파이프라인 구조](docs/eks-lifecycle-workflows.md) · [종료·복구 설계](../tracks/infra/docs/eks-recovery-design.md)
 
 ## 운영 문서
 

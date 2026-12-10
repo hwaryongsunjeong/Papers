@@ -76,6 +76,7 @@ jobs:
                 | .DefaultCacheBehavior.TargetOriginId = "maintenance-s3"
                 | .DefaultCacheBehavior.CachePolicyId = "658327ea-f89d-4fab-a63d-7e88639e58f6"
                 | del(.DefaultCacheBehavior.OriginRequestPolicyId)
+                | .DefaultRootObject = "index.html"
               ' /tmp/cf-cfg.json > /tmp/cf-maint.json
               aws cloudfront update-distribution --id "$dist_id" --if-match "$etag" --distribution-config file:///tmp/cf-maint.json >/dev/null
               aws cloudfront wait distribution-deployed --id "$dist_id"
