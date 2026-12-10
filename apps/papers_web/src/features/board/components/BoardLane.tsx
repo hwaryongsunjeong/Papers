@@ -45,7 +45,7 @@ export function BoardLane({
       aria-label={status}
       data-lane={status}
       className={cn(
-        'flex h-full min-h-0 flex-col rounded-[22px] bg-[#f5f5f7] p-3',
+        'flex h-full min-h-0 flex-col rounded-[12px] bg-[#f5f5f7] p-3',
         highlighted && 'ring-2 ring-primary',
       )}
       onDragOver={onDragOver}
@@ -104,7 +104,7 @@ export function BoardLane({
         )}
       </header>
       {!collapsed && (
-        <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto pb-[3px] [&>*]:shrink-0">
+        <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto pb-[3px] [&>*]:shrink-0 pt-2">
           {createHref && (
             <Button variant="outline" asChild>
               <Link href={createHref}>

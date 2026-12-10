@@ -224,13 +224,6 @@ export function EmployeeHome() {
               ))}
             </div>
           </section>
-          <Link
-            href="/me"
-            className="mt-auto flex items-center justify-between px-1 py-2 text-xs text-muted-foreground"
-          >
-            내 프로필과 연락처 관리
-            <ArrowUpRight size={13} />
-          </Link>
         </aside>
       </div>
       <HomeWorkNotes identity={identity} />

@@ -67,7 +67,7 @@ const styles: Record<string, string> = {
     '[&]:block [&]:text-xs [&]:text-[#27272a] [&]:leading-[1.4] [&]:mb-[9px] [&]:overflow-hidden [&]:whitespace-nowrap [&]:[text-overflow:ellipsis]',
   tabs: '[.libraryFilters_&]:[row-gap:8px] max-[701px]:[.libraryFilters_&]:flex-nowrap! max-[701px]:[.libraryFilters_&]:overflow-x-auto max-[701px]:[.libraryFilters_&]:justify-start max-[701px]:[.libraryFilters_&]:max-w-full max-[701px]:[.libraryFilters_&]:pb-1 max-[701px]:[.libraryFilters_&_>_button]:[flex:none]',
   libraryCanvas:
-    'grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(340px,32%)] items-start gap-5 @max-[1000px]/workspace:grid-cols-1',
+    'grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(340px,26%)] items-start gap-5 @max-[1000px]/workspace:grid-cols-1',
   libraryCollection: '[&]:min-w-0',
   libraryPermissionNotice:
     '[.libraryPreviewActions_&]:[flex:0_0_100%] [.libraryPreviewActions_&]:min-w-0 [.libraryPreviewActions_&]:mt-0 [.libraryPreviewActions_&]:mr-0 [.libraryPreviewActions_&]:mb-0 [.libraryPreviewActions_&]:ml-0 [.libraryPreviewActions_&]:pt-3.5 [.libraryPreviewActions_&]:pr-4 [.libraryPreviewActions_&]:pb-3.5 [.libraryPreviewActions_&]:pl-4 [.libraryPreviewActions_&]:[border:1px_solid_#e8e3e6] [.libraryPreviewActions_&]:rounded-[12px] [.libraryPreviewActions_&]:[background:#faf7f8] [.libraryPreviewActions_&]:text-[#66545b] [.libraryPreviewActions_&]:text-sm [.libraryPreviewActions_&]:leading-[1.7] [.libraryPreviewActions_&]:[overflow-wrap:anywhere]',

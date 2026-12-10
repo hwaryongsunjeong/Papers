@@ -81,7 +81,7 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
       {
         <>
           <div
-            className="min-h-[400px] flex-1 overflow-x-auto pb-2"
+            className="min-h-[400px] flex-1 overflow-x-auto"
             aria-label="문서 칸반"
             tabIndex={0}
           >
@@ -110,10 +110,6 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
               ))}
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">
-            편집 내용은 자동 저장돼요. 문서를 열어 검토 요청과 승인·반려를
-            진행하세요.
-          </p>
         </>
       }
       {board.creating && (
