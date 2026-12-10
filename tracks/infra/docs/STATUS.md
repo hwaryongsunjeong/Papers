@@ -47,7 +47,7 @@
 3. ~~지정 백업·복구점·최초 설치 분기·점검 페이지·NLB 정리·동시 실행 방지를 구현한다.~~ *(완료 — PR #28~#37, GHA Reusable Workflow + NAT 수명 이동 + S3 Gateway Endpoint)*
 4. ~~격리 종료·복구를 시험해 PVC 복원, 과거 메트릭, 외부 경로, 인덱스 검색과 권한, 단계별 소요 시간을 확인한다.~~ *(합성 PVC 전체 종료·복구 사이클 및 안전장치 실증 완료 — RTO 18m50s, Qdrant·Prometheus·CloudFront 실물 복구는 5~6단계 구축 후 재측정)*
 5. ~~진입 경로, 서비스 보안과 네임스페이스를 구성한다.~~ *(완료 — PR #39~#42, Istio Ambient 1.32.1 `STRICT` mTLS + 무료 티어 CloudFront VPC Origin + `argocd.paperbird.cloud` HTTPS 실증 통과)*
-6. 영속 데이터, 메시징, ESO와 Qdrant를 구성한다. *(6-1 진행 중: `data` root RDS·앱 S3·SNS/SQS/DLQ·SES + OIDC IAM, 6-2 예정: ESO + Qdrant)*
+6. 영속 데이터, 메시징, ESO와 Qdrant를 구성한다. *(6-1 완료: PR #46 `data` root 57개 리소스 생성·검증, 6-2 진행 중: ESO + Qdrant)*
 7. 핵심 서비스(AI 서빙 제외 웹·백엔드)를 먼저 배포·연동한다.
 8. 관측성 스택(Prometheus·Loki·Tempo·Alloy·Grafana)과 AI 서빙·실험(GPU Spot)을 연동한다.
 9. 장애·복구 및 비용을 종합 검증하고 운영 문서를 인계한다.

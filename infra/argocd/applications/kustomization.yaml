@@ -4,3 +4,5 @@ resources:
   - cluster-baseline/application.yaml
   - velero/general/application.yaml
   - istio
+  - external-secrets
+  - qdrant/application.yaml
