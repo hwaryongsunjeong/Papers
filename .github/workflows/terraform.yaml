@@ -10,6 +10,7 @@ on:
         options:
           - bootstrap
           - foundation
+          - data
           - cluster
           - platform
       action:
