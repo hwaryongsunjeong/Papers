@@ -1,4 +1,6 @@
 'use client';
+import { homeClassNames } from '@/features/home/components/homeStyles';
+
 import { Building2, Check, ChevronsUpDown } from 'lucide-react';
 import {
   DropdownMenu,
@@ -7,14 +9,14 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from '@/components/ui';
 import {
   departmentKeys,
   departmentName,
   roleName,
   type Role,
-} from '../model/identity';
-import { usePreviewIdentity } from '../model/usePreviewIdentity';
+} from '@/features/department/utils/identity';
+import { usePreviewIdentity } from '@/features/department/hooks/usePreviewIdentity';
 
 const roles: readonly Role[] = ['STAFF', 'LEAD', 'CEO'];
 
@@ -36,29 +38,33 @@ export function IdentitySwitcher({
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
         <button
-          className="workspace"
+          className={homeClassNames('workspace')}
           type="button"
           aria-label={`부서·역할 전환 (프리뷰), 현재 ${title} ${roleName[identity.role]}`}
         >
           <Building2 size={18} />
-          <span className="wide">
+          <span className={homeClassNames('wide')}>
             <b>{title}</b>
             <small>{roleName[identity.role]} · 프리뷰</small>
           </span>
-          <ChevronsUpDown className="wide workspaceChevron" size={14} />
+          <ChevronsUpDown
+            className={homeClassNames('wide workspaceChevron')}
+            size={14}
+          />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        className="pb-shell-menu spaceMenu"
+        className="w-60 border-0 bg-[#262629] p-2 text-zinc-100 shadow-[0_16px_48px_#0004] [&_[data-slot=dropdown-menu-label]]:px-3 [&_[data-slot=dropdown-menu-label]]:py-2 [&_[data-slot=dropdown-menu-label]]:text-xs [&_[data-slot=dropdown-menu-label]]:font-normal [&_[data-slot=dropdown-menu-label]]:text-zinc-400"
         side={compact ? 'right' : 'bottom'}
         align="start"
-        sideOffset={16}
+        sideOffset={8}
       >
-        <DropdownMenuLabel>역할 (프리뷰)</DropdownMenuLabel>
+        <DropdownMenuLabel>역할 · 화면 미리보기</DropdownMenuLabel>
         {roles.map((role) => (
           <DropdownMenuItem
             key={role}
             onSelect={() => setRole(role)}
+            className="my-0.5 min-h-9 justify-between rounded-md border-0 px-3 text-xs focus:bg-white/10 focus:text-white data-[selected=true]:bg-white/10 data-[selected=true]:text-white"
             data-selected={identity.role === role}
           >
             <span>{roleName[role]}</span>
@@ -67,12 +73,13 @@ export function IdentitySwitcher({
         ))}
         {identity.role !== 'CEO' && (
           <>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>부서 (프리뷰)</DropdownMenuLabel>
+            <DropdownMenuSeparator className="mx-3 my-2 bg-white/10" />
+            <DropdownMenuLabel>부서</DropdownMenuLabel>
             {departmentKeys.map((key) => (
               <DropdownMenuItem
                 key={key}
                 onSelect={() => setDepartment(key)}
+                className="my-0.5 min-h-9 justify-between rounded-md border-0 px-3 text-xs focus:bg-white/10 focus:text-white data-[selected=true]:bg-white/10 data-[selected=true]:text-white"
                 data-selected={identity.department === key}
               >
                 <span>{departmentName[key]}</span>

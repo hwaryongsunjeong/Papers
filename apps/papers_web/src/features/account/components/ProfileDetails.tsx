@@ -1,4 +1,6 @@
 'use client';
+import { managementClassNames } from '@/components/common/ManagementStyles';
+
 import Link from 'next/link';
 import {
   BookOpen,
@@ -8,9 +10,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
-import { useStored, subscribe } from '@/features/workspace/model/useStored';
-import { readSpace } from '@/features/spaces/model/spacePreview';
-import { useBoardDocuments } from '@/features/documents/model/documentCatalog';
+import { useStored, subscribe } from '@/features/workspace/hooks/useStored';
+import { readSpace } from '@/features/spaces/utils/spacePreview';
+import { useBoardDocuments } from '@/features/documents/hooks/useBoardDocuments';
 export function ProfileDetails() {
   const [saved, persist] = useStored('profile-details', {
     bio: '',
@@ -28,17 +30,17 @@ export function ProfileDetails() {
   );
   const docs = useBoardDocuments(space);
   return (
-    <section className="profileDetails">
-      <div className="profileDetailsHeading">
+    <section className={managementClassNames('profileDetails')}>
+      <div className={managementClassNames('profileDetailsHeading')}>
         <div>
           <span>MY WORKSPACE</span>
           <h2>나의 업무 공간</h2>
         </div>
-        <Link href="/guide">
-          활용 가이드 <ArrowUpRight size={15} />
+        <Link href="/contact">
+          문의하기 <ArrowUpRight size={15} />
         </Link>
       </div>
-      <div className="profileOverview">
+      <div className={managementClassNames('profileOverview')}>
         <article>
           <FileText />
           <b>{docs.length}</b>
@@ -57,7 +59,7 @@ export function ProfileDetails() {
           <span>다음 문서의 시작점</span>
         </article>
       </div>
-      <div className="profileDetailGrid">
+      <div className={managementClassNames('profileDetailGrid')}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -87,7 +89,7 @@ export function ProfileDetails() {
               placeholder="이번 분기 목표, 담당 프로젝트…"
             />
           </label>
-          <div className="profileTimeFields">
+          <div className={managementClassNames('profileTimeFields')}>
             <label>
               업무 시간
               <input
@@ -114,7 +116,7 @@ export function ProfileDetails() {
               </select>
             </label>
           </div>
-          <div className="profileDetailSave">
+          <div className={managementClassNames('profileDetailSave')}>
             <span role="status">{message}</span>
             <button type="submit" disabled={!draft}>
               소개 저장
@@ -122,7 +124,7 @@ export function ProfileDetails() {
           </div>
         </form>
         <aside>
-          <div className="profileQuickStart">
+          <div className={managementClassNames('profileQuickStart')}>
             <Sparkles />
             <h3>나에게 맞는 시작</h3>
             <p>
@@ -140,7 +142,7 @@ export function ProfileDetails() {
               일정 살펴보기 <ArrowUpRight size={15} />
             </Link>
           </div>
-          <div className="profileRecent">
+          <div className={managementClassNames('profileRecent')}>
             <h3>현재 부서 문서</h3>
             {docs.slice(0, 4).map((d) => (
               <Link

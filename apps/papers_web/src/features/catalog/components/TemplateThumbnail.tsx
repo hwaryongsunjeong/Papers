@@ -1,100 +1,39 @@
 import Image from 'next/image';
-import type { CSSProperties } from 'react';
-import type { EditorBlock } from '@/features/editor/components/editorSchema';
-import type { TemplateContent } from '@/features/catalog/model/customTemplates';
-import { contentText } from '@/features/editor/model/editorContent';
+import { FileText } from 'lucide-react';
+import { LibraryDocumentPreview } from './LibraryDocumentPreview';
+import type { TemplateContent } from '../utils/customTemplates';
+import thumbnails from '../utils/thumbnail-manifest.json';
 
-function MiniBlock({ block }: { block: EditorBlock }) {
-  const text = contentText(block.content);
-  const children = block.children?.map((child, i) => (
-    <MiniBlock key={i} block={child} />
-  ));
-  if (block.type === 'heading') return <b className="miniHeading">{text}</b>;
-  if (block.type === 'table')
-    return (
-      <table className="miniTable">
-        <tbody>
-          {block.content?.rows.slice(0, 5).map((row, i) => (
-            <tr key={i}>
-              {row.cells.slice(0, 6).map((cell, j) => (
-                <td key={j}>{contentText(cell).trim() || '—'}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    );
-  if (block.type === 'image' && block.props?.url)
-    return (
-      <Image
-        unoptimized
-        width={320}
-        height={320}
-        className="miniImage"
-        src={block.props?.url}
-        alt=""
-        loading="lazy"
-      />
-    );
-  if (block.type === 'pbColumns')
-    return <div className="miniColumns">{children}</div>;
-  if (block.type === 'pbColumn')
-    return <div className="miniColumn">{children}</div>;
-  if (block.type === 'pbPanel')
-    return (
-      <div className={`miniPanel miniPanel-${block.props?.tone ?? 'info'}`}>
-        {children}
-      </div>
-    );
-  if (block.type === 'checkListItem')
-    return (
-      <div className="miniCheck">
-        <span>{block.props?.checked ? '✓' : '□'}</span>
-        <span>{text}</span>
-      </div>
-    );
-  if (block.type === 'quote')
-    return <blockquote className="miniQuote">{text}</blockquote>;
-  if (block.type === 'codeBlock') return <pre className="miniCode">{text}</pre>;
-  if (block.type === 'pbStatus')
-    return <span className="miniStatus">{block.props?.value}</span>;
-  if (block.type === 'bulletListItem' || block.type === 'numberedListItem')
-    return (
-      <div className="miniList">
-        {block.type === 'numberedListItem' ? '1.' : '•'} {text}
-        {children}
-      </div>
-    );
-  return (
-    <div className="miniParagraph">
-      {text}
-      {children}
-    </div>
-  );
-}
-
-/** Render the authored document in order; do not replace it with a generic skeleton. */
+/** Static captures of the real BlockNote preview, refreshed with the seed content. */
 export function TemplateThumbnail({
-  content,
+  id,
   name,
-  tone,
+  content,
+  liveFallback = false,
 }: {
-  content: TemplateContent;
+  id?: string;
   name: string;
-  tone: string;
+  content?: TemplateContent;
+  tone?: string;
+  liveFallback?: boolean;
 }) {
-  const blocks = content.sections?.flatMap((section) => section.blocks) ?? [];
-  return (
-    <div
-      className="templateThumb authoredThumb"
-      style={{ '--thumb-tone': tone } as CSSProperties}
-    >
-      <strong className="thumbTitle">{name}</strong>
-      <div className="miniDocument">
-        {blocks.slice(0, 12).map((block, i) => (
-          <MiniBlock key={i} block={block} />
-        ))}
-      </div>
+  const src = (thumbnails as Record<string, string>)[id ?? name];
+  if (!src && liveFallback && content) {
+    return <LibraryDocumentPreview name={name} content={content} />;
+  }
+  return src ? (
+    <Image
+      src={src}
+      alt={`${name} 본문 미리보기`}
+      width={640}
+      height={420}
+      className="h-full w-full object-contain object-top"
+      sizes="(min-width: 1500px) 200px, 240px"
+    />
+  ) : (
+    <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
+      <FileText size={24} strokeWidth={1.25} />
+      <span className="text-xs">선택해서 본문 확인</span>
     </div>
   );
 }

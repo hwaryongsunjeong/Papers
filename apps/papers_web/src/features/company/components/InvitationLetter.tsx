@@ -1,11 +1,12 @@
 'use client';
+import { companyClassNames } from '@/features/company/components/companyStyles';
+
 import Image from 'next/image';
 import { logoMark } from '@/components/common/papersLogo';
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ShieldCheck } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import '@/styles/invitation.css';
+import { Button } from '@/components/ui';
 
 const reduced = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -183,68 +184,81 @@ export function InvitationLetter({
   }, [stage, accepted]);
 
   return (
-    <div className="inviteStage" ref={setStage}>
-      <div className="inviteShake">
-        <div className="inviteFlight">
-          <div className="inviteEnvelope">
-            <span className="inviteBack" aria-hidden />
-            <span className="inviteFlap" aria-hidden />
-            <div className="invitePaper">
-              <span className="inviteLine inviteBadge">
+    <div className={companyClassNames('inviteStage')} ref={setStage}>
+      <div className={companyClassNames('inviteShake')}>
+        <div className={companyClassNames('inviteFlight')}>
+          <div className={companyClassNames('inviteEnvelope')}>
+            <span className={companyClassNames('inviteBack')} aria-hidden />
+            <span className={companyClassNames('inviteFlap')} aria-hidden />
+            <div className={companyClassNames('invitePaper')}>
+              <span className={companyClassNames('inviteLine inviteBadge')}>
                 <ShieldCheck size={14} aria-hidden /> 관리자 초대장
               </span>
-              <h2 className="inviteLine">{company}</h2>
-              <p className="inviteLine" role="status">
+              <h2 className={'inviteLine'}>{company}</h2>
+              <p className={'inviteLine'} role="status">
                 {accepted
                   ? '이제 함께예요! 팀을 만나러 가볼까요?'
                   : '회사를 함께 운영할 당신을 기다리고 있어요.'}
               </p>
               {error && (
-                <p className="inviteError" role="alert">
+                <p className={companyClassNames('inviteError')} role="alert">
                   {error}
                 </p>
               )}
               {accepted ? (
                 <>
-                  <strong className="inviteStamp">합류 완료</strong>
-                  <Button className="inviteAccept" onClick={onVisit}>
+                  <strong className={companyClassNames('inviteStamp')}>
+                    합류 완료
+                  </strong>
+                  <Button
+                    className={companyClassNames('inviteAccept')}
+                    onClick={onVisit}
+                  >
                     회사 둘러보기
                   </Button>
                 </>
               ) : (
                 <Button
-                  className="inviteAccept"
+                  className={companyClassNames('inviteAccept')}
                   disabled={busy}
                   onClick={onAccept}
                 >
                   {busy ? '수락하는 중…' : '초대 수락'}
                 </Button>
               )}
-              <button type="button" className="inviteLater" onClick={onLater}>
+              <button
+                type="button"
+                className={companyClassNames('inviteLater')}
+                onClick={onLater}
+              >
                 {accepted ? '닫기' : '나중에 볼게요'}
               </button>
             </div>
-            <span className="inviteFront" aria-hidden />
-            <span className="inviteSeal" aria-hidden>
-              <Image
-                {...logoMark}
-                alt=""
-                style={{ height: 26, width: 'auto' }}
-              />
+            <span className={companyClassNames('inviteFront')} aria-hidden />
+            <span className={companyClassNames('inviteSeal')} aria-hidden>
+              <Image {...logoMark} alt="" className="h-6.5 w-auto" />
             </span>
           </div>
         </div>
       </div>
       {pieces(7).map((i) => (
-        <span className="inviteTrail" key={i} aria-hidden />
+        <span
+          className={companyClassNames('inviteTrail')}
+          key={i}
+          aria-hidden
+        />
       ))}
       {pieces(18).map((i) => (
-        <span className="inviteSpark" key={i} aria-hidden />
+        <span
+          className={companyClassNames('inviteSpark')}
+          key={i}
+          aria-hidden
+        />
       ))}
       {playing && (
         <button
           type="button"
-          className="inviteSkip"
+          className={companyClassNames('inviteSkip')}
           onClick={() => intro.current?.progress(1)}
         >
           연출 건너뛰기

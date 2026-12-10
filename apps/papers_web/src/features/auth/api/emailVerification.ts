@@ -1,28 +1,23 @@
-import { api, type Account } from '@/lib/api/client';
-export type EmailProof = {
-  state:
-    | 'none'
-    | 'sending'
-    | 'pending'
-    | 'verified'
-    | 'expired'
-    | 'failed'
-    | 'consumed';
-  email?: string;
-  challengeId?: string;
-  expiresAt?: string;
-  resendAfter?: string;
-  verifiedUntil?: string;
-  delivery?: 'smtp' | 'local';
-};
+import { api } from '@/lib/api/client';
+import { readSession } from './session';
+import {
+  emailProofSchema,
+  emailRequestSchema,
+  emailVerifySchema,
+} from '../schemas/auth';
+import type { z } from 'zod';
+export type EmailProof = z.infer<typeof emailProofSchema>;
 export const emailStatus = () =>
-  api<EmailProof>('identity', '/auth/signup/email/status');
+  api('identity', '/auth/signup/email/status', { schema: emailProofSchema });
 export async function emailAction(action: 'request' | 'verify', body: unknown) {
-  const account = await api<Account>('identity', '/auth/me');
-  return api<EmailProof>('identity', '/auth/signup/email/' + action, {
+  const account = await readSession();
+  return api('identity', '/auth/signup/email/' + action, {
     method: 'POST',
     csrf: account.csrfToken,
-    body,
+    body: (action === 'request' ? emailRequestSchema : emailVerifySchema).parse(
+      body,
+    ),
+    schema: emailProofSchema,
     timeoutMs: 30000,
   });
 }

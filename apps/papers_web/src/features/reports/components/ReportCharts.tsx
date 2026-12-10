@@ -1,9 +1,6 @@
+import { reportsClassNames } from '@/features/reports/components/reportsStyles';
 import type { ReactNode } from 'react';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
 
 export function ReportTooltip({
   label,
@@ -42,12 +39,12 @@ export function WeeklyTrend({
     y = (v: number) => 185 - (v - 63) * 6.35;
   return (
     <>
-      <div className="reportChartHeading">
+      <div className={reportsClassNames('reportChartHeading')}>
         <h2>추천 · 비추천 추이 (주간)</h2>
-        <span className="reportLegend">
-          <i className="positive" />
-          추천 <i className="negative" />
-          비추천 <i className="line" />
+        <span className={reportsClassNames('reportLegend')}>
+          <i className={reportsClassNames('positive')} />
+          추천 <i className={reportsClassNames('negative')} />
+          비추천 <i className={reportsClassNames('line')} />
           추천 비율
         </span>
       </div>
@@ -73,13 +70,13 @@ export function WeeklyTrend({
           return (
             <ReportTooltip key={dates[i]} label={label}>
               <g
-                className="weeklyBar"
+                className={reportsClassNames('weeklyBar')}
                 tabIndex={0}
                 role="img"
                 aria-label={label}
               >
                 <rect
-                  className="barHitArea"
+                  className={reportsClassNames('barHitArea')}
                   x={x(i) - 34}
                   y="12"
                   width="68"
@@ -148,7 +145,7 @@ export function WeeklyTrend({
           </g>
         ))}
       </svg>
-      <div className="reportMobileDates" aria-hidden>
+      <div className={reportsClassNames('reportMobileDates')} aria-hidden>
         {dates.map((date) => (
           <span key={date}>{date}</span>
         ))}
@@ -174,16 +171,16 @@ export function SentimentBars({
   const neutral = [22, 20, 24, 26, 24, 15];
   return (
     <>
-      <div className="reportChartHeading">
+      <div className={reportsClassNames('reportChartHeading')}>
         <h2>속성별 감성 분포</h2>
-        <span className="reportLegend">
-          <i className="positive" />
-          긍정 <i className="neutral" />
-          중립 <i className="negative" />
+        <span className={reportsClassNames('reportLegend')}>
+          <i className={reportsClassNames('positive')} />
+          긍정 <i className={reportsClassNames('neutral')} />
+          중립 <i className={reportsClassNames('negative')} />
           부정
         </span>
       </div>
-      <div className="sentimentRows">
+      <div className={reportsClassNames('sentimentRows')}>
         {names.map((name, i) => {
           const positive = 100 - negative[i] - neutral[i],
             delta = negative[i] - previous[i];
@@ -192,18 +189,27 @@ export function SentimentBars({
               key={name}
               label={`${name} · 긍정 ${positive}% · 중립 ${neutral[i]}% · 부정 ${negative[i]}%`}
             >
-              <div className="sentimentRow" tabIndex={0}>
+              <div className={reportsClassNames('sentimentRow')} tabIndex={0}>
                 <span>{name}</span>
-                <div className="sentimentTrack">
-                  <i style={{ width: positive + '%', background: '#418f7b' }} />
+                <div className={reportsClassNames('sentimentTrack')}>
                   <i
-                    style={{ width: neutral[i] + '%', background: '#d4d4d8' }}
+                    className="bg-[#418f7b]"
+                    style={{ width: positive + '%' }}
                   />
                   <i
-                    style={{ width: negative[i] + '%', background: '#e59170' }}
+                    className="bg-[#d4d4d8]"
+                    style={{ width: neutral[i] + '%' }}
+                  />
+                  <i
+                    className="bg-[#e59170]"
+                    style={{ width: negative[i] + '%' }}
                   />
                 </div>
-                <span className={delta > 2 ? 'negativeDelta' : ''}>
+                <span
+                  className={reportsClassNames(
+                    delta > 2 ? 'negativeDelta' : '',
+                  )}
+                >
                   {delta > 0 ? '+' : ''}
                   {delta}%p
                 </span>
@@ -212,7 +218,9 @@ export function SentimentBars({
           );
         })}
       </div>
-      <p className="chartNote">오른쪽 수치는 지난주 대비 부정 비율 변화</p>
+      <p className={reportsClassNames('chartNote')}>
+        오른쪽 수치는 지난주 대비 부정 비율 변화
+      </p>
     </>
   );
 }

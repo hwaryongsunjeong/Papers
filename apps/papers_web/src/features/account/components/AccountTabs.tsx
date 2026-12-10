@@ -1,5 +1,6 @@
+import { WorkspaceTabs } from '@/features/workspace/components/WorkspacePrimitives';
 import type { ReactNode } from 'react';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui';
 
 /** Manual activation keeps dialog focus restoration from changing a dirty tab. */
 export function AccountTabs({
@@ -15,13 +16,15 @@ export function AccountTabs({
 }) {
   return (
     <Tabs value={value} onValueChange={onChange} activationMode="manual">
-      <TabsList className="tabs">
-        {items.map((tab) => (
-          <TabsTrigger key={tab} value={tab}>
-            {tab}
-          </TabsTrigger>
-        ))}
-      </TabsList>
+      <WorkspaceTabs>
+        <TabsList className="my-3">
+          {items.map((tab) => (
+            <TabsTrigger key={tab} value={tab}>
+              {tab}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </WorkspaceTabs>
       {items.map((tab) => (
         <TabsContent key={tab} value={tab} forceMount hidden={tab !== value}>
           {tab === value ? children : null}

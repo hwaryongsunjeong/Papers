@@ -1,18 +1,22 @@
 'use client';
+import { PageTitle } from '@/components/common/PageTitle';
+
+import { SkeletonState } from '@/components/common/LoadingState';
+import { settingsOptions } from '../api/settings';
 import { AppFrame } from '@/features/home/components/AppFrame';
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/features/auth/api/session';
-import { apiKey } from '@/lib/api/query-client';
+
 import type {
   Profile,
   SpaceSettings,
-} from '@/features/account/model/settingsModel';
+} from '@/features/account/utils/settingsModel';
 import Link from 'next/link';
-import { api, type Account as AccountData } from '@/lib/api/client';
+import { type Account as AccountData } from '@/lib/api/client';
 import { Account } from '@/features/account/components/Account';
 import { ServerSettings } from '@/features/account/components/ServerSettings';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui';
 
 export function SettingsEntry({
   space,
@@ -39,20 +43,18 @@ export function SettingsEntry({
     );
   return (
     <main className="mx-auto max-w-xl space-y-5 p-8">
-      <h1 className="text-2xl font-bold">
+      <PageTitle className="text-2xl font-bold">
         {space ? '부서 설정' : '내 프로필'}
-      </h1>
+      </PageTitle>
       {error ? (
         <>
           <p role="alert">{error}</p>
           <Button onClick={() => void session.refetch()}>다시 연결</Button>
         </>
+      ) : account ? (
+        <p>설정을 확인하려면 로그인해 주세요.</p>
       ) : (
-        <p role="status">
-          {account
-            ? '설정을 확인하려면 로그인해 주세요.'
-            : '계정 정보를 불러오고 있어요.'}
-        </p>
+        <SkeletonState />
       )}
       <Link className="block text-primary underline" href="/">
         부서로 이동
@@ -71,22 +73,16 @@ function SettingsLoader({
   initialTab?: string;
 }) {
   const product = useProduct();
-  const path = spaceId
-    ? '/spaces/' + spaceId + '/settings'
-    : '/account/profile';
-  const query = useQuery({
-    queryKey: apiKey(account.user!.id, 'identity', path),
-    queryFn: ({ signal }) =>
-      api<Profile | SpaceSettings>('identity', path, { signal }),
-    staleTime: 0,
-  });
+  const query = useQuery(settingsOptions(account.user!.id, spaceId));
   if (!query.data)
     return (
       <main className="mx-auto max-w-xl space-y-4 p-8">
-        <h1 className="text-xl font-bold">설정</h1>
-        <p role={query.isError ? 'alert' : 'status'}>
-          {query.error?.message ?? '설정을 불러오고 있어요.'}
-        </p>
+        <PageTitle className="text-xl font-bold">설정</PageTitle>
+        {query.isError ? (
+          <p role="alert">{query.error?.message}</p>
+        ) : (
+          <SkeletonState />
+        )}
         {query.isError && (
           <Button onClick={() => void query.refetch()}>다시 연결</Button>
         )}

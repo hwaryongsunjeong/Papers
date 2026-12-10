@@ -1,11 +1,13 @@
+import { Surface } from './styles';
 import { useRef, type ReactNode } from 'react';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui';
 
 export function WorkspaceDialog({
   open,
   onOpenChange,
   title,
   wide = false,
+  fitToMain = false,
   className,
   children,
   onEscapeKeyDown,
@@ -14,6 +16,7 @@ export function WorkspaceDialog({
   onOpenChange: (open: boolean) => void;
   title: string;
   wide?: boolean;
+  fitToMain?: boolean;
   className?: string;
   children: ReactNode;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
@@ -22,6 +25,7 @@ export function WorkspaceDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        fitToMain={fitToMain}
         aria-describedby={undefined}
         onPointerDownOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={onEscapeKeyDown}
@@ -62,12 +66,16 @@ export function WorkspaceDialog({
           }
         }}
         className={
-          'max-h-[90dvh] overflow-auto rounded-[18px] p-7 ' +
+          'max-h-[90dvh] overflow-auto rounded-xl p-6 ' +
           (className ?? (wide ? 'sm:max-w-[850px]' : 'sm:max-w-[480px]'))
         }
       >
         <DialogTitle>{title}</DialogTitle>
-        <div className="pb-workspace-styles-surface">{children}</div>
+        <Surface
+          className={fitToMain ? 'min-h-0 flex-1 overflow-auto' : undefined}
+        >
+          {children}
+        </Surface>
       </DialogContent>
     </Dialog>
   );

@@ -1,0 +1,227 @@
+'use client';
+
+import { catalogClassNames } from '@/features/catalog/components/catalogStyles';
+
+import { LibraryAssistantBanner } from './LibraryAssistantBanner';
+import { WorkspaceNewTemplate } from '@/features/workspace/components/WorkspaceGallery';
+
+import { Button, Tabs, TabsList, TabsTrigger } from '@/components/ui';
+
+import { GalleryCard } from '@/features/catalog/components/GalleryCard';
+import { Plus, Search } from 'lucide-react';
+
+import { findTemplate } from '@/features/catalog/utils/templateCatalog';
+
+import {
+  customTemplate,
+  libraryContent,
+} from '@/features/catalog/utils/customTemplates';
+import { TemplateEditorDialog } from '@/features/catalog/components/TemplateEditorDialog';
+
+import {
+  blockContent,
+  documentContent,
+} from '@/features/editor/utils/editorContent';
+import type { LibraryState } from '../hooks/useLibraryState';
+import { galleryLayout } from './galleryLayout';
+export function LibraryCollection(model: LibraryState) {
+  const {
+    base,
+    template,
+    product,
+    remoteItems,
+    custom,
+    saveItem,
+    draft,
+    setDraft,
+    q,
+    setQ,
+    search,
+    setSearch,
+    tab,
+    setTab,
+    chosen,
+    select,
+    setInitialSelection,
+    starIds,
+    items,
+    nameOf,
+    inTab,
+    filtered,
+    gallery,
+    filters,
+    searchInput,
+    setPageWindow,
+    pageKey,
+    visibleCount,
+    sentinel,
+    toggleStar,
+    choose,
+    newTemplate,
+    tabs,
+  } = model;
+  return (
+    <div className={catalogClassNames('libraryCollection')}>
+      <LibraryAssistantBanner space={base} />
+      <div className="my-4 flex items-center justify-between gap-3">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3">
+          <label className="flex h-10 w-full items-center gap-2 rounded-lg bg-muted/60 px-3 sm:w-[min(65%,420px)]">
+            <Search size={16} aria-hidden />
+            <input
+              ref={searchInput}
+              className="h-full min-w-0 w-full border-0 bg-transparent text-sm outline-none"
+              aria-label="검색"
+              placeholder={template ? '템플릿 이름 검색' : '블록 이름 검색'}
+              value={search}
+              onChange={(e) => {
+                setInitialSelection('');
+                setSearch(e.target.value);
+              }}
+            />
+          </label>
+          {(template || product) && (
+            <Button
+              className="ml-auto h-9 text-xs"
+              variant="outline"
+              onClick={newTemplate}
+            >
+              <Plus size={16} />
+              {template ? '새 템플릿' : '새 블록'}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {draft && (
+        <TemplateEditorDialog
+          key={draft.id}
+          initial={draft}
+          onClose={() => setDraft(null)}
+          nameTaken={(name) =>
+            !!findTemplate(name) ||
+            custom.some((item) => item.id !== draft.id && item.name === name)
+          }
+          onSave={async (item) => {
+            if (!(await saveItem(item))) return false;
+            setSearch('');
+            setQ('');
+            setTab(template ? 'All' : '전체');
+            if (!product) select(item.id);
+            return true;
+          }}
+        />
+      )}
+      <div ref={filters} className="mb-5 min-w-0">
+        <Tabs
+          value={tab}
+          onValueChange={(value) => {
+            setInitialSelection('');
+            setTab(value);
+          }}
+        >
+          <TabsList className="h-auto max-w-full flex-wrap justify-start gap-1 p-1">
+            {tabs.map((value) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="h-8 flex-none whitespace-nowrap px-3 text-xs"
+              >
+                {value}{' '}
+                <span className="ml-1 opacity-60">
+                  {items.filter((id) => inTab(id, value)).length}
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </div>
+
+      <div className={catalogClassNames('libraryLayout')}>
+        <div ref={gallery} className={galleryLayout.grid}>
+          {filtered.slice(0, visibleCount).map((id) => (
+            <GalleryCard
+              id={id}
+              content={
+                template
+                  ? libraryContent(id, custom)
+                  : (customTemplate(custom, id) ??
+                    documentContent(blockContent(id)))
+              }
+              name={nameOf(id)}
+              metadata={
+                product
+                  ? {
+                      category:
+                        remoteItems.find((item) => item.id === id)?.category ??
+                        '양식',
+                      author: remoteItems.find((item) => item.id === id)
+                        ?.readOnly
+                        ? 'Papers'
+                        : (product.members.find(
+                            (m) =>
+                              m.id ===
+                              remoteItems.find((item) => item.id === id)
+                                ?.authorId,
+                          )?.name ?? '회사 양식'),
+                    }
+                  : undefined
+              }
+              template={template}
+              index={items.indexOf(id)}
+              key={id}
+              choose={() => choose(id)}
+              selected={chosen === id}
+              starred={starIds.includes(id)}
+              toggleStar={() => toggleStar(id)}
+            />
+          ))}
+          {template &&
+            !q &&
+            tab === 'All' &&
+            visibleCount >= filtered.length && (
+              <WorkspaceNewTemplate>
+                <Button
+                  variant="outline"
+                  className="flex h-full min-h-44 w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-muted-foreground/40 bg-transparent text-xs text-muted-foreground shadow-none hover:bg-muted/30"
+                  onClick={newTemplate}
+                >
+                  <span className={catalogClassNames('newTemplateIcon')}>
+                    <Plus size={20} />
+                  </span>
+                  <span>새 템플릿 만들기</span>
+                </Button>
+              </WorkspaceNewTemplate>
+            )}
+          {!filtered.length && (
+            <div className={catalogClassNames('libraryEmpty')}>
+              <p>{template ? '맞는 템플릿이 없어요' : '맞는 블록이 없어요'}</p>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSearch('');
+                  setQ('');
+                  setTab(template ? 'All' : '전체');
+                }}
+              >
+                전체 {template ? '템플릿' : '블록'} 보기
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+      {visibleCount < filtered.length && (
+        <div ref={sentinel} className={catalogClassNames('libraryLoadMore')}>
+          <Button
+            variant="ghost"
+            onClick={() =>
+              setPageWindow({ key: pageKey, count: visibleCount + 15 })
+            }
+          >
+            더 보기 ({Math.min(visibleCount, filtered.length)} /{' '}
+            {filtered.length})
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

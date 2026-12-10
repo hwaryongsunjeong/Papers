@@ -1,0 +1,109 @@
+'use client';
+import { templateDocument } from '@/features/editor/utils/editorContent';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from '@/store/toast-store';
+import { useDepartmentDocuments } from './useDepartmentDocuments';
+import { canReadDocument } from '../utils/board';
+import { stages, type Stage } from '../schemas/board';
+import type { DepartmentKey } from '../utils/identity';
+const tones = [
+  'text-[#8178bd]',
+  'text-[#c39540]',
+  'text-[#418f7b]',
+  'text-[#bd6d55]',
+];
+export function useDepartmentBoard(department: DepartmentKey) {
+  const repository = useDepartmentDocuments();
+  const router = useRouter();
+  const allowed =
+    repository.identity.role === 'CEO' ||
+    repository.identity.department === department;
+  const [query, setQuery] = useState('');
+  const [kind, setKind] = useState('all');
+  const [author, setAuthor] = useState('all');
+  const [collapsed, setCollapsed] = useState<Stage[]>([]);
+  const [sorted, setSorted] = useState<Stage[]>([]);
+  const [creating, setCreating] = useState(false);
+  useEffect(() => {
+    if (repository.ready && !allowed) {
+      toast.error('접근 권한이 없어요.');
+      router.replace('/');
+    }
+  }, [allowed, repository.ready, router]);
+  const docs = repository.documents.filter(
+    (doc) =>
+      doc.department === department &&
+      canReadDocument(repository.identity, doc),
+  );
+  const filtered = docs.filter(
+    (doc) =>
+      (kind === 'all' || doc.kind === kind) &&
+      (author === 'all' || doc.author === author) &&
+      `${doc.title} ${doc.author}`
+        .toLocaleLowerCase()
+        .includes(query.trim().toLocaleLowerCase()),
+  );
+  const toggle = (items: Stage[], stage: Stage) =>
+    items.includes(stage)
+      ? items.filter((item) => item !== stage)
+      : [...items, stage];
+  return {
+    ...repository,
+    allowed,
+    query,
+    setQuery,
+    kind,
+    setKind,
+    author,
+    setAuthor,
+    creating,
+    setCreating,
+    reports: [...filtered].sort((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt),
+    ),
+    total: docs.length,
+    found: filtered.length,
+    authors: [...new Set(docs.map((d) => d.author))],
+    resetFilters: () => {
+      setQuery('');
+      setKind('all');
+      setAuthor('all');
+    },
+    columns: stages
+      .map((stage) =>
+        collapsed.includes(stage) ? '64px' : 'minmax(224px, 1fr)',
+      )
+      .join(' '),
+    lanes: stages.map((status, index) => ({
+      status,
+      tone: tones[index],
+      collapsed: collapsed.includes(status),
+      sorted: sorted.includes(status),
+      cards: filtered
+        .filter((d) => d.status === status)
+        .sort((a, b) =>
+          sorted.includes(status)
+            ? a.title.localeCompare(b.title, 'ko')
+            : b.updatedAt.localeCompare(a.updatedAt),
+        ),
+    })),
+    toggleCollapse: (stage: Stage) =>
+      setCollapsed((items) => toggle(items, stage)),
+    toggleSort: (stage: Stage) => setSorted((items) => toggle(items, stage)),
+    createDocument: (title: string, body: string, templateId?: string) => {
+      const id = repository.create(
+        title,
+        body,
+        templateId
+          ? { sections: templateDocument(templateId).sections, templateId }
+          : undefined,
+      );
+      if (id) {
+        setCreating(false);
+        toast.success('문서를 만들었어요.');
+        router.push(`/documents/${id}`);
+      }
+    },
+  };
+}

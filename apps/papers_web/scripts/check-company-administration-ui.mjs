@@ -63,7 +63,10 @@ try {
     .waitFor();
   await page.getByRole('button', { name: 'invalid 삭제', exact: true }).click();
   await page.getByLabel('초대할 이메일').fill(address + ',');
-  assert.equal(await page.locator('.companyEmailChips>span').count(), 1);
+  assert.equal(
+    await page.getByRole('dialog').locator('span[data-invalid]').count(),
+    1,
+  );
   await page.screenshot({
     path: captures + '/invite-chips.png',
     fullPage: true,
@@ -78,10 +81,7 @@ try {
       .evaluate((el) => el === document.activeElement),
     'invitation completion restores focus',
   );
-  await page
-    .locator('.companyInviteList')
-    .getByText(address, { exact: true })
-    .waitFor();
+  await page.getByRole('list').getByText(address, { exact: true }).waitFor();
   console.log(
     'PASS real owner board / email badges / validation / deduplication / batch API',
   );
@@ -119,7 +119,8 @@ try {
   );
   assert.ok(
     await page
-      .locator('.companyBoard')
+      .getByRole('heading', { name: '관리자 관리', exact: true })
+      .locator('xpath=ancestor::section[1]')
       .evaluate((el) => el.getBoundingClientRect().right <= innerWidth),
     'board exceeds viewport',
   );

@@ -1,9 +1,11 @@
 'use client';
-import { useState } from 'react';
-import { useProduct } from '@/features/workspace/model/ProductProvider';
-import { api, type ServerDocument } from '@/lib/api/client';
+import { managementClassNames } from '@/components/common/ManagementStyles';
+
+import { WorkspaceField } from '@/features/workspace/components/WorkspacePrimitives';
+
+import { useServerMove } from '../hooks/useServerMove';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import { Button } from '@/components/ui/button';
+import { FormSelect, Button } from '@/components/ui';
 export function ServerMoveDialog({
   id,
   target,
@@ -13,13 +15,17 @@ export function ServerMoveDialog({
   target: string;
   close: () => void;
 }) {
-  const product = useProduct()!;
-  const doc = product.space?.docs.find((doc) => doc.id === id);
-  const [expectedVersion, setExpectedVersion] = useState(doc?.version);
-  const [reviewer, setReviewer] = useState(doc?.reviewerId ?? '');
-  const [reason, setReason] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const {
+    doc,
+    reviewer,
+    setReviewer,
+    reason,
+    setReason,
+    busy,
+    error,
+    reviewers,
+    submit,
+  } = useServerMove(id, target, close);
   const review = target === '검토대기';
   if (!doc)
     return (
@@ -40,106 +46,50 @@ export function ServerMoveDialog({
         if (!open && !busy) close();
       }}
     >
-      <p className="break-words">{doc.title || '제목 없음'}</p>
+      <p className={'break-words'}>{doc.title || '제목 없음'}</p>
       <form
-        className="grid gap-4"
-        onSubmit={async (event) => {
+        className={'grid gap-4'}
+        onSubmit={(event) => {
           event.preventDefault();
-          if (busy) return;
-          setBusy(true);
-          setError('');
-          let reviewerSaved = false;
-          try {
-            const path = `/spaces/${product.space!.id}/documents/${id}`;
-            // Read the current version before a two-step reviewer update/transition.
-            // A conflict is never retried automatically or overwritten.
-            let current = await api<ServerDocument>('document', path);
-            if (current.version !== expectedVersion)
-              throw new Error(
-                '다른 변경이 저장됐어요. 보드를 새로고침한 뒤 다시 확인해 주세요.',
-              );
-            if (review && reviewer !== current.reviewerId) {
-              current = await api<ServerDocument>('document', path, {
-                method: 'PATCH',
-                csrf: product.account.csrfToken,
-                body: { version: current.version, reviewerId: reviewer },
-              });
-              reviewerSaved = true;
-            }
-            setExpectedVersion(current.version);
-            await api(
-              'document',
-              path +
-                '/' +
-                (review
-                  ? 'review-request'
-                  : target === '확정'
-                    ? 'approve'
-                    : 'reject'),
-              {
-                method: 'POST',
-                csrf: product.account.csrfToken,
-                body: {
-                  version: current.version,
-                  ...(target === '반려' ? { reason } : {}),
-                },
-              },
-            );
-            await product.refresh();
-            close();
-          } catch (error) {
-            setError(
-              (reviewerSaved
-                ? '리뷰어 변경은 저장됐지만 상태 변경은 확인하지 못했어요. '
-                : '') +
-                (error instanceof Error
-                  ? error.message
-                  : '상태를 변경하지 못했어요.'),
-            );
-          } finally {
-            setBusy(false);
-          }
+          submit();
         }}
       >
         {review && (
-          <label className="field">
-            리뷰어
-            <select
-              required
-              disabled={busy}
-              value={reviewer}
-              onChange={(e) => setReviewer(e.target.value)}
-            >
-              <option value="">팀장을 선택해 주세요</option>
-              {product.members
-                .filter(
-                  (m) =>
-                    m.role === 'leader' &&
-                    m.status === 'active' &&
-                    m.id !== doc.authorId,
-                )
-                .map((m) => (
+          <WorkspaceField>
+            <label className={managementClassNames('field')}>
+              리뷰어
+              <FormSelect
+                required
+                disabled={busy}
+                value={reviewer}
+                onValueChange={(value) => setReviewer(value)}
+              >
+                <option value="">팀장을 선택해 주세요</option>
+                {reviewers.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
                   </option>
                 ))}
-            </select>
-          </label>
+              </FormSelect>
+            </label>
+          </WorkspaceField>
         )}
         {target === '반려' && (
-          <label className="field">
-            반려 사유
-            <textarea
-              required
-              maxLength={4000}
-              disabled={busy}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </label>
+          <WorkspaceField>
+            <label className={managementClassNames('field')}>
+              반려 사유
+              <textarea
+                required
+                maxLength={4000}
+                disabled={busy}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </label>
+          </WorkspaceField>
         )}
         {error && <p role="alert">{error}</p>}
-        <div className="flex justify-end gap-2">
+        <div className={'flex justify-end gap-2'}>
           <Button
             type="button"
             variant="outline"

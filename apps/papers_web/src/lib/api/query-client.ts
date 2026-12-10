@@ -1,3 +1,4 @@
+import type { ZodType } from 'zod';
 import { QueryClient } from '@tanstack/react-query';
 import { ApiError, api, type Service } from './client';
 export const sessionKey = ['session'] as const;
@@ -31,12 +32,27 @@ export function readApi<T>(
   service: Service,
   path: string,
   fresh = false,
+  schema?: ZodType<T>,
 ) {
   return client.fetchQuery({
     queryKey: apiKey(userId, service, path),
-    queryFn: ({ signal }) => api<T>(service, path, { signal }),
+    queryFn: ({ signal }) => api<T>(service, path, { signal, schema }),
     staleTime: fresh ? 0 : 15000,
   });
+}
+function belongsToSpace(
+  key: readonly unknown[],
+  userId: string,
+  spaceId: string,
+) {
+  if (key[0] !== 'private' || key[1] !== userId || typeof key[3] !== 'string')
+    return false;
+  if (key[2] === 'workspace-context') return key[3] === spaceId;
+  const url = new URL(key[3], 'http://api.local');
+  return (
+    url.pathname.startsWith('/spaces/' + spaceId + '/') ||
+    url.searchParams.get('spaceId') === spaceId
+  );
 }
 export function invalidateSpace(
   client: QueryClient,
@@ -44,11 +60,7 @@ export function invalidateSpace(
   spaceId: string,
 ) {
   return client.invalidateQueries({
-    predicate: (q) =>
-      q.queryKey[0] === 'private' &&
-      q.queryKey[1] === userId &&
-      typeof q.queryKey[3] === 'string' &&
-      q.queryKey[3].startsWith('/spaces/' + spaceId + '/'),
+    predicate: (q) => belongsToSpace(q.queryKey, userId, spaceId),
   });
 }
 
@@ -60,11 +72,7 @@ export async function removeSpaceQueries(
 ) {
   const filters = {
     predicate: (q: { queryKey: readonly unknown[] }) =>
-      q.queryKey[0] === 'private' &&
-      q.queryKey[1] === userId &&
-      typeof q.queryKey[3] === 'string' &&
-      (q.queryKey[3].startsWith('/spaces/' + spaceId + '/') ||
-        q.queryKey[3].includes('spaceId=' + spaceId)),
+      belongsToSpace(q.queryKey, userId, spaceId),
   };
   await client.cancelQueries(filters);
   client.removeQueries(filters);

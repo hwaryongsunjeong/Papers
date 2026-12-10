@@ -1,7 +1,8 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { ServerDocumentEditor } from './ServerDocumentEditor';
-import type { ConnectedState } from '@/features/workspace/model/useConnectedWorkspace';
+import type { ConnectedState } from '@/features/workspace/hooks/useConnectedWorkspace';
 import type { ServerDocument } from '@/lib/api/client';
 
 vi.mock('next/dynamic', () => ({ default: () => () => null }));
@@ -56,7 +57,9 @@ function render(
     ...extra,
   } as unknown as ConnectedState;
   return renderToStaticMarkup(
-    <ServerDocumentEditor state={state} onBack={vi.fn()} />,
+    <QueryClientProvider client={new QueryClient()}>
+      <ServerDocumentEditor state={state} onBack={vi.fn()} />
+    </QueryClientProvider>,
   );
 }
 const button = (html: string, label: string) =>
@@ -75,7 +78,7 @@ it('작성자의 문서는 디자인 에디터 구성으로 보인다', () => {
     'writePeopleField',
   ])
     expect(html).toContain(name);
-  expect(html).toMatch(/<article class="paper"/);
+  expect(html).toMatch(/<article\b/);
   expect(html).toContain('aria-label="문서 제목"');
   expect(html).toContain('작성 중');
   expect(html).toContain('리뷰어 · 팀장 1명');
@@ -110,7 +113,7 @@ it('검토 중인 문서를 리뷰어가 열면 읽기 카드와 코멘트, 확�
     { status: 'review', reviewerId: 'lead' },
     { viewer: 'lead' },
   );
-  expect(html).toContain('docViewPaper');
+  expect(html).toContain('data-document-paper="read"');
   expect(html).toContain('12월 첫째 주 보고');
   expect(html).toContain('코멘트');
   expect(button(html, '확정')).toBeDefined();

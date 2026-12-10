@@ -1,10 +1,11 @@
+import { login } from '@/features/auth/api/auth';
 import { useRouter } from 'next/navigation';
 import { type ReactNode } from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { api } from '@/lib/api/client';
+import { Button } from '@/components/ui';
+
 import { InviteAccept } from '@/features/auth/components/InviteAccept';
-import { inputClass } from '@/features/workspace/model/fields';
+import { inputClass } from '@/features/workspace/utils/fields';
 export function ConnectedAuth({
   signup,
   setSignup,
@@ -67,14 +68,13 @@ export function ConnectedAuth({
               router.push('/signup');
               return;
             }
-            await api('identity', '/auth/login', {
-              method: 'POST',
-              csrf,
-              body: {
+            await login(
+              {
                 email: data.get('email'),
                 password: data.get('password'),
               },
-            });
+              csrf,
+            );
             await refreshAccount();
           });
         }}

@@ -1,4 +1,4 @@
-import { Checkbox as Check } from '@/components/ui/checkbox';
+import { Checkbox as Check } from '@/components/ui';
 export function Checkbox({
   label,
   defaultChecked,
@@ -7,7 +7,7 @@ export function Checkbox({
   defaultChecked?: boolean;
 }) {
   return (
-    <label className="pb-components-checkbox-label">
+    <label className="inline-flex items-center gap-2 [&_input]:m-0 [&_input]:size-5 [&_input]:accent-primary">
       <Check defaultChecked={defaultChecked} className="size-5 border-solid" />
       {label}
     </label>

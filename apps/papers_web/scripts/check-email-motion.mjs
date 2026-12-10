@@ -117,12 +117,11 @@ try {
       await digits.first().fill('05602');
       await page.waitForFunction(
         () =>
-          getComputedStyle(document.querySelector('.pb-otp-page')).opacity ===
-          '1',
+          getComputedStyle(document.querySelector('.otpPage')).opacity === '1',
       );
       await page.screenshot({ path: `/tmp/pb-email-pending-${width}.png` });
       await digits.first().fill('999999');
-      await page.locator('.pb-otp-digits[data-invalid=true]').waitFor();
+      await page.locator('.otpDigits[data-invalid=true]').waitFor();
       assert.match(
         await page.locator('#otp-feedback [role=alert]').innerText(),
         /일치하지/,
@@ -145,7 +144,7 @@ try {
         await page.keyboard.type('056022');
       } else await digits.first().fill('056022');
       if (motion !== 'reduce') {
-        await page.locator('.pb-otp-success[data-complete=true]').waitFor();
+        await page.locator('.otpSuccess[data-complete=true]').waitFor();
         assert.ok(await digits.first().isDisabled());
         await page.waitForFunction(
           () =>
@@ -231,12 +230,12 @@ try {
       await page
         .getByLabel('인증번호 1번째 자리', { exact: true })
         .fill('056022');
-      await page.locator('.pb-otp-digits[data-invalid=true]').waitFor();
+      await page.locator('.otpDigits[data-invalid=true]').waitFor();
       await page
         .getByRole('button', { name: '상태 확인', exact: true })
         .click();
       await page
-        .locator('.pb-otp-digits[data-verified=true][data-invalid=false]')
+        .locator('.otpDigits[data-verified=true][data-invalid=false]')
         .waitFor();
       await page.waitForURL('**/signup');
       assert.equal(counts().attempts, 1);

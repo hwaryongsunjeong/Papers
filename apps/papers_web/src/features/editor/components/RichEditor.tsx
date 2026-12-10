@@ -1,4 +1,6 @@
 'use client';
+import { WorkspacePapersEditor } from '@/features/workspace/components/WorkspacePrimitives2';
+
 import {
   getDefaultReactSlashMenuItems,
   SuggestionMenuController,
@@ -15,7 +17,10 @@ import {
   editorSchema,
   type EditorBlock as PartialBlock,
 } from '@/features/editor/components/editorSchema';
-import { blocks, blockGroups } from '@/features/workspace/model/fixtures';
+import {
+  blocks,
+  blockGroups,
+} from '@/features/workspace/__fixtures__/fixtures';
 import { Blocks } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import '@blocknote/shadcn/style.css';
@@ -23,8 +28,8 @@ import {
   legacyBlocks,
   documentContent,
   blockContent,
-} from '@/features/editor/model/editorContent';
-import type { Doc } from '@/features/documents/model/useDocument';
+} from '@/features/editor/utils/editorContent';
+import type { Doc } from '@/features/documents/utils/document';
 import { EditorToolbar } from '@/features/editor/components/EditorToolbar';
 
 export type EditorActions = {
@@ -90,6 +95,12 @@ export default function RichEditor({
         : editor.insertBlocks(blocks, current, 'after');
       let target = inserted[0];
       while (target?.children?.length) target = target.children[0];
+      if (target && !Array.isArray(target.content))
+        target = editor.insertBlocks(
+          [{ type: 'paragraph' }],
+          inserted.at(-1)!,
+          'after',
+        )[0];
       if (target) editor.setTextCursorPosition(target, 'start');
     });
     editor.focus();
@@ -107,15 +118,17 @@ export default function RichEditor({
       actionsRef.current = null;
     };
   });
+  const defaultSlashItems = getDefaultReactSlashMenuItems(editor);
+  const defaultTitles = new Set(defaultSlashItems.map((item) => item.title));
   const suggestionMenu = editable && (
     <SuggestionMenuController
       triggerCharacter="/"
       getItems={async (query) =>
         filterSuggestionItems(
           [
-            ...getDefaultReactSlashMenuItems(editor),
+            ...defaultSlashItems,
             ...blocks.map((name, index) => ({
-              title: name,
+              title: defaultTitles.has(name) ? `${name} 양식` : name,
               subtext: `Papers ${blockGroups[index]} 블록`,
               aliases: [name.replaceAll(' ', ''), blockGroups[index]],
               group: 'Papers 블록',
@@ -138,54 +151,56 @@ export default function RichEditor({
     />
   );
   return (
-    <div className="papers-editor" aria-label="문서 본문">
-      <BlockNoteView
-        editor={editor}
-        theme="light"
-        editable={editable}
-        slashMenu={false}
-        renderEditor={!toolbar}
-        formattingToolbar={!toolbar}
-        onChange={() => {
-          if (applying.current || !editable) return;
-          const value = documentContent(editor.document);
-          if (onChange?.(value)) {
-            lastValue.current = JSON.stringify(value);
-            setSaveFailed(false);
-            return;
-          }
-          const saved = JSON.parse(lastValue.current) as Pick<
-            Doc,
-            'body' | 'sections'
-          >;
-          const blocks = saved.sections?.flatMap((section) => section.blocks);
-          applying.current = true;
-          editor.transact((transaction) => {
-            transaction.setMeta('addToHistory', false);
-            editor.replaceBlocks(
-              editor.document,
-              blocks?.length ? blocks : legacyBlocks(saved.body),
-            );
-          });
-          applying.current = false;
-          setSaveFailed(true);
-        }}
-      >
-        {toolbar ? (
-          <>
-            <EditorToolbar insert={insert} />
-            <BlockNoteViewEditor>{suggestionMenu}</BlockNoteViewEditor>
-          </>
-        ) : (
-          suggestionMenu
+    <WorkspacePapersEditor>
+      <div className="papers-editor" aria-label="문서 본문">
+        <BlockNoteView
+          editor={editor}
+          theme="light"
+          editable={editable}
+          slashMenu={false}
+          renderEditor={!toolbar}
+          formattingToolbar={!toolbar}
+          onChange={() => {
+            if (applying.current || !editable) return;
+            const value = documentContent(editor.document);
+            if (onChange?.(value)) {
+              lastValue.current = JSON.stringify(value);
+              setSaveFailed(false);
+              return;
+            }
+            const saved = JSON.parse(lastValue.current) as Pick<
+              Doc,
+              'body' | 'sections'
+            >;
+            const blocks = saved.sections?.flatMap((section) => section.blocks);
+            applying.current = true;
+            editor.transact((transaction) => {
+              transaction.setMeta('addToHistory', false);
+              editor.replaceBlocks(
+                editor.document,
+                blocks?.length ? blocks : legacyBlocks(saved.body),
+              );
+            });
+            applying.current = false;
+            setSaveFailed(true);
+          }}
+        >
+          {toolbar ? (
+            <>
+              <EditorToolbar insert={insert} />
+              <BlockNoteViewEditor>{suggestionMenu}</BlockNoteViewEditor>
+            </>
+          ) : (
+            suggestionMenu
+          )}
+        </BlockNoteView>
+        {saveFailed && (
+          <p role="alert">
+            본문을 저장하지 못해 마지막 저장 상태로 복원했어요. 저장 공간을
+            확인한 뒤 다시 편집해 주세요.
+          </p>
         )}
-      </BlockNoteView>
-      {saveFailed && (
-        <p role="alert">
-          본문을 저장하지 못해 마지막 저장 상태로 복원했어요. 저장 공간을 확인한
-          뒤 다시 편집해 주세요.
-        </p>
-      )}
-    </div>
+      </div>
+    </WorkspacePapersEditor>
   );
 }

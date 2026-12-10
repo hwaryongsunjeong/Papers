@@ -1,7 +1,8 @@
+import { acceptInvitation } from '@/features/auth/api/auth';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { api } from '@/lib/api/client';
-import { inputClass } from '@/features/workspace/model/fields';
+import { Button } from '@/components/ui';
+
+import { inputClass } from '@/features/workspace/utils/fields';
 
 export function InviteAccept({
   token,
@@ -33,20 +34,16 @@ export function InviteAccept({
         e.preventDefault();
         const data = new FormData(e.currentTarget);
         void run(async () => {
-          await api(
-            'identity',
-            '/invites/' + encodeURIComponent(token) + '/accept',
-            {
-              method: 'POST',
-              csrf,
-              body: existingEmail
-                ? { email: existingEmail }
-                : {
-                    email: data.get('email'),
-                    name: data.get('name'),
-                    password: data.get('password'),
-                  },
-            },
+          await acceptInvitation(
+            token ?? '',
+            existingEmail
+              ? { email: existingEmail }
+              : {
+                  email: data.get('email'),
+                  name: data.get('name'),
+                  password: data.get('password'),
+                },
+            csrf,
           );
           await done();
           setAccepted(true);

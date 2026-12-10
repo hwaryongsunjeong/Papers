@@ -1,8 +1,13 @@
+import { useMutation } from '@tanstack/react-query';
+
+import { managementClassNames } from '@/components/common/ManagementStyles';
+
+import { WorkspaceField } from '@/features/workspace/components/WorkspacePrimitives';
 import { useId, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, Input, Textarea } from '@/components/ui';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
-import type { CustomTemplate } from '@/features/catalog/model/customTemplates';
+import type { CustomTemplate } from '@/features/catalog/utils/customTemplates';
 
 export function TemplateEditorDialog({
   initial,
@@ -17,7 +22,11 @@ export function TemplateEditorDialog({
 }) {
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const saveMutation = useMutation({
+    mutationFn: async (value: CustomTemplate) => onSave(value),
+    retry: false,
+  });
+  const saving = saveMutation.isPending;
   const savingRef = useRef(false);
   const formId = useId();
   const editorRoot = useRef<HTMLDivElement>(null);
@@ -79,17 +88,21 @@ export function TemplateEditorDialog({
             ? '새 블록 만들기'
             : '새 템플릿 만들기'
       }
-      className="templateComposerDialog sm:max-w-[calc(100vw-80px)]"
+      fitToMain
+      className="templateComposerDialog flex min-h-0 flex-col gap-4 overflow-hidden"
       wide
       onEscapeKeyDown={deferEscapeToEditor}
     >
-      <div className="templateComposer">
-        <section className="templateComposerEditor">
-          <p className="mb-3 text-sm text-muted-foreground">
+      <div className="grid min-h-0 gap-5 @min-[760px]/dialog:h-full @min-[760px]/dialog:grid-cols-[minmax(0,1fr)_280px]">
+        <section className="flex min-h-96 min-w-0 flex-col rounded-xl bg-muted/40 p-4 @min-[760px]/dialog:min-h-0 @min-[760px]/dialog:overflow-auto">
+          <p className={'mb-3 text-sm text-muted-foreground'}>
             문서에 반복해서 사용할 본문을 작성하세요. / 를 누르면 블록을 추가할
             수 있어요.
           </p>
-          <div ref={editorRoot} className="min-h-56 rounded-xl border-0">
+          <div
+            ref={editorRoot}
+            className="min-h-80 min-w-0 flex-1 rounded-xl bg-white px-5 pb-8 pt-2"
+          >
             <DynamicEditor
               body={draft.body}
               sections={draft.sections}
@@ -102,7 +115,7 @@ export function TemplateEditorDialog({
             />
           </div>
         </section>
-        <aside className="templateComposerMeta">
+        <aside className="flex min-h-0 flex-col gap-5 rounded-xl bg-muted/40 p-4">
           <form
             id={formId}
             onSubmit={async (e) => {
@@ -110,10 +123,9 @@ export function TemplateEditorDialog({
               e.preventDefault();
               if (invalid || savingRef.current) return;
               savingRef.current = true;
-              setSaving(true);
               setError('');
               try {
-                const ok = await onSave({
+                const ok = await saveMutation.mutateAsync({
                   ...draft,
                   name: draft.name.trim(),
                   description: draft.description.trim(),
@@ -131,38 +143,42 @@ export function TemplateEditorDialog({
                 );
               } finally {
                 savingRef.current = false;
-                setSaving(false);
               }
             }}
           >
-            <label className="field">
-              양식 이름 *
-              <input
-                required
-                disabled={saving}
-                maxLength={120}
-                value={draft.name}
-                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              />
-            </label>
-            <label className="field">
-              설명
-              <textarea
-                rows={2}
-                disabled={saving}
-                maxLength={1000}
-                value={draft.description}
-                onChange={(e) =>
-                  setDraft({ ...draft, description: e.target.value })
-                }
-              />
-            </label>
+            <WorkspaceField>
+              <label className={managementClassNames('field')}>
+                양식 이름 *
+                <Input
+                  required
+                  disabled={saving}
+                  maxLength={120}
+                  value={draft.name}
+                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                />
+              </label>
+            </WorkspaceField>
+            <WorkspaceField>
+              <label className={managementClassNames('field')}>
+                설명
+                <Textarea
+                  rows={2}
+                  disabled={saving}
+                  maxLength={1000}
+                  value={draft.description}
+                  onChange={(e) =>
+                    setDraft({ ...draft, description: e.target.value })
+                  }
+                />
+              </label>
+            </WorkspaceField>
           </form>
           {draft.name.trim() && nameTaken(draft.name.trim()) && (
             <p role="alert">같은 이름의 템플릿이 있어요.</p>
           )}
           {error && <p role="alert">{error}</p>}
-          <div className="actions mt-auto">
+
+          <div className="mt-auto flex justify-end gap-2 pt-4">
             <Button
               type="button"
               variant="outline"

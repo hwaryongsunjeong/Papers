@@ -1,9 +1,8 @@
-import { useRef } from 'react';
-import { Button } from '@/components/ui/button';
-import { submitComment } from '@/features/documents/model/submitComment';
-import { api, ApiError } from '@/lib/api/client';
-import { inputClass } from '@/features/workspace/model/fields';
-import type { ConnectedState } from '@/features/workspace/model/useConnectedWorkspace';
+import { Button } from '@/components/ui';
+import { readDocumentComments } from '../api/documents';
+import { useServerComments } from '../hooks/useServerComments';
+import { inputClass } from '@/features/workspace/utils/fields';
+import type { ConnectedState } from '@/features/workspace/hooks/useConnectedWorkspace';
 
 /** Server comment thread shared by the document editor, reader and workspace. */
 export function ServerComments({ state }: { state: ConnectedState }) {
@@ -18,7 +17,6 @@ export function ServerComments({ state }: { state: ConnectedState }) {
     replyTo,
     setReplyTo,
     space,
-    csrf,
     run,
     commentBody,
     setCommentBody,
@@ -26,7 +24,7 @@ export function ServerComments({ state }: { state: ConnectedState }) {
     setUncertainComment: setUncertain,
     discardComment,
   } = state;
-  const commentInput = useRef<HTMLTextAreaElement>(null);
+  const { commentInput, submit } = useServerComments(state);
   if (!space || !doc || !account?.user) return null;
   return (
     <section className="space-y-3 border-t pt-4">
@@ -67,68 +65,24 @@ export function ServerComments({ state }: { state: ConnectedState }) {
                     </p>
                   </div>
                 ))}
-                <div className="mt-3 flex justify-end">
-                  {replies.length ? (
-                    <small className="text-muted-foreground">
-                      작성자 답글 완료
-                    </small>
-                  ) : doc.authorId === account.user!.id ? (
+                <div className="mt-3 flex justify-start">
+                  {!replies.length && doc.authorId === account.user!.id ? (
                     <Button
                       size="sm"
+                      className="h-auto p-0 text-xs"
                       variant="ghost"
                       disabled={busy || !!uncertain}
                       onClick={() => setReplyTo(c.id)}
                     >
                       답글
                     </Button>
-                  ) : (
-                    <small className="text-muted-foreground">
-                      작성자만 답글을 남길 수 있어요
-                    </small>
-                  )}
+                  ) : null}
                 </div>
               </article>
             );
           })}
       </div>
-      <form
-        className="space-y-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (uncertain) return;
-          const body = commentBody.trim();
-          const parentId = replyTo || null;
-          const previous = comments.map((c) => c.id);
-          void run(async () => {
-            try {
-              const result = await submitComment(
-                `/spaces/${space.id}/documents/${doc.id}/comments`,
-                csrf!,
-                body,
-                parentId,
-                (comment) => {
-                  discardComment();
-                  setComments((current) => [...current, comment]);
-                },
-              );
-              if (result.items) setComments(result.items);
-              else
-                setError(
-                  '댓글은 저장됐지만 목록을 갱신하지 못했어요. 다시 등록하지 말고 목록을 새로 확인해 주세요.',
-                );
-            } catch (error) {
-              if (
-                error instanceof ApiError &&
-                (error.status === 0 ||
-                  error.status >= 500 ||
-                  error.code === 'INVALID_RESPONSE')
-              )
-                setUncertain({ body, parentId, previous, checks: 0 });
-              throw error;
-            }
-          });
-        }}
-      >
+      <form className="space-y-2" onSubmit={submit}>
         {uncertain && (
           <div role="alert" className="rounded-lg bg-amber-50 p-3 text-sm">
             등록 결과를 확인하지 못했어요. 중복 등록을 막기 위해 전송을 잠시
@@ -140,8 +94,7 @@ export function ServerComments({ state }: { state: ConnectedState }) {
               disabled={busy}
               onClick={() =>
                 void run(async () => {
-                  const result = await api<{ items: typeof comments }>(
-                    'document',
+                  const result = await readDocumentComments(
                     `/spaces/${space.id}/documents/${doc.id}/comments`,
                   );
                   setComments(result.items);
@@ -204,6 +157,22 @@ export function ServerComments({ state }: { state: ConnectedState }) {
         )}
         <textarea
           ref={commentInput}
+          onKeyDown={(event) => {
+            if (
+              event.key === 'Enter' &&
+              (event.metaKey || event.ctrlKey) &&
+              !event.nativeEvent.isComposing
+            ) {
+              event.preventDefault();
+              if (
+                !busy &&
+                !uncertain &&
+                commentBody.trim() &&
+                !(doc.authorId === account.user?.id && !replyTo)
+              )
+                event.currentTarget.form?.requestSubmit();
+            }
+          }}
           readOnly={
             !!uncertain || (doc.authorId === account.user.id && !replyTo)
           }
@@ -216,15 +185,20 @@ export function ServerComments({ state }: { state: ConnectedState }) {
           aria-label="코멘트"
           className={inputClass}
         />
-        <Button
-          disabled={
-            busy ||
-            !!uncertain ||
-            (doc.authorId === account.user.id && !replyTo)
-          }
-        >
-          {replyTo ? '답글 등록' : '코멘트 등록'}
-        </Button>
+        <div className="flex items-center justify-end gap-3">
+          <span className="text-xs text-muted-foreground">
+            ⌘ / Ctrl + Enter로 등록
+          </span>
+          <Button
+            disabled={
+              busy ||
+              !!uncertain ||
+              (doc.authorId === account.user.id && !replyTo)
+            }
+          >
+            {replyTo ? '답글 등록' : '코멘트 등록'}
+          </Button>
+        </div>
         {commentBody && (
           <div className="flex flex-wrap gap-2">
             <Button

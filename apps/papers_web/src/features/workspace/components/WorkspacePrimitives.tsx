@@ -1,0 +1,234 @@
+import type { ComponentProps } from 'react';
+import { Slot } from 'radix-ui';
+import { cn } from '@/lib/utils';
+
+export function WorkspaceCard({
+  className,
+  ...props
+}: ComponentProps<typeof Slot.Root>) {
+  return (
+    <Slot.Root
+      {...props}
+      className={cn(
+        '[.gallery_[data-gallery-card]&.card]:p-0 [.gallery_[data-gallery-card]&.card]:gap-0 [.gallery_[data-gallery-card]&.card]:overflow-hidden [.gallery_[data-gallery-card]&.card]:rounded-[18px]',
+        'in-[[data-workspace]]:[&.card]:[border:1px_solid_var(--pb-border)] in-[[data-workspace]]:[&.card]:rounded-[14px] in-[[data-workspace]]:[&.card]:p-5 in-[[data-workspace]]:[&.card]:bg-white in-[[data-workspace]]:[&.card]:grid in-[[data-workspace]]:[&.card]:content-start in-[[data-workspace]]:[&.card]:text-left in-[[data-workspace]]:[&.card]:justify-stretch in-[[data-workspace]]:[&.card]:gap-2',
+        'max-[601px]:in-[[data-workspace]]:[&.card]:p-3.5',
+        'in-[[data-workspace]]:[&.card_h3]:[margin:0]',
+        'in-[[data-workspace]]:[&.card_p]:[margin:0]',
+        className,
+      )}
+    />
+  );
+}
+
+export function WorkspaceEditorActions({
+  className,
+  ...props
+}: ComponentProps<typeof Slot.Root>) {
+  return (
+    <Slot.Root
+      {...props}
+      className={cn(
+        'in-[[data-workspace]]:[&.editorActions]:[margin:0] in-[[data-workspace]]:[&.editorActions]:pt-2.5 in-[[data-workspace]]:[&.editorActions]:pr-6 in-[[data-workspace]]:[&.editorActions]:pb-2.5 in-[[data-workspace]]:[&.editorActions]:pl-6 in-[[data-workspace]]:[&.editorActions]:min-h-16 in-[[data-workspace]]:[&.editorActions]:[border-bottom:1px_solid_var(--pb-border)] in-[[data-workspace]]:[&.editorActions]:mt-0 in-[[data-workspace]]:[&.editorActions]:mr-0 in-[[data-workspace]]:[&.editorActions]:mb-0 in-[[data-workspace]]:[&.editorActions]:ml-0',
+        '@max-[700px]/workspace:in-[[data-workspace]]:[&.editorActions]:p-3',
+        'in-[[data-workspace]]:[&.editorActions_>_a:first-child]:mr-auto in-[[data-workspace]]:[&.editorActions_>_a:first-child]:no-underline',
+        "in-[[data-view='문서_작성']]:[&.editorActions]:min-h-17 in-[[data-view='문서_작성']]:[&.editorActions]:pt-3 in-[[data-view='문서_작성']]:[&.editorActions]:pr-6 in-[[data-view='문서_작성']]:[&.editorActions]:pb-3 in-[[data-view='문서_작성']]:[&.editorActions]:pl-5 in-[[data-view='문서_작성']]:[&.editorActions]:gap-4 in-[[data-view='문서_작성']]:[&.editorActions]:flex-nowrap",
+        "@max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.editorActions]:pr-3 @max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.editorActions]:pl-3 @max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.editorActions]:gap-2.5 @max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.editorActions]:flex-wrap @max-[700px]/workspace:in-[[data-view='문서_작성']]:[&.editorActions]:justify-start",
+        className,
+      )}
+    />
+  );
+}
+
+export function WorkspaceEditorSplit({
+  className,
+  ...props
+}: ComponentProps<typeof Slot.Root>) {
+  return (
+    <Slot.Root
+      {...props}
+      className={cn(
+        '@max-[1000px]/workspace:block @max-[1000px]/workspace:shrink-0 in-[[data-workspace]]:[&.editorSplit]:[grid-template-columns:minmax(0,_1fr)_400px] @max-[1200px]/workspace:in-[[data-workspace]]:[&.editorSplit]:grid-cols-[minmax(0,1fr)_340px] in-[[data-workspace]]:[&.editorSplit]:gap-0! in-[[data-workspace]]:[&.editorSplit]:[align-items:stretch]',
+        '@max-[1000px]/workspace:in-[[data-workspace]]:[&.editorSplit]:[grid-template-columns:1fr]',
+        'in-[[data-workspace]]:[&.editorSplit_>_aside]:bg-white in-[[data-workspace]]:[&.editorSplit_>_aside]:[border:0] in-[[data-workspace]]:[&.editorSplit_>_aside]:[border-left:1px_solid_var(--pb-border-subtle)] in-[[data-workspace]]:[&.editorSplit_>_aside]:rounded-0 in-[[data-workspace]]:[&.editorSplit_>_aside]:p-5',
+        '@max-[1000px]/workspace:in-[[data-workspace]]:[&.editorSplit_>_aside]:[border-left:0] @max-[1000px]/workspace:in-[[data-workspace]]:[&.editorSplit_>_aside]:[border-top:1px_solid_var(--pb-border)]',
+        "[[data-workspace][data-view='문서_열람']_&.editorSplit]:[grid-template-columns:minmax(0,_1fr)_400px]",
+        "@max-[1000px]/workspace:[[data-workspace][data-view='문서_열람']_&.editorSplit]:[grid-template-columns:1fr]",
+        "[[data-workspace][data-view='문서_열람']_&.editorSplit_>_aside]:flex [[data-workspace][data-view='문서_열람']_&.editorSplit_>_aside]:flex-col",
+        "[[data-workspace][data-view='문서_열람']_&.editorSplit_>_aside_>_button]:[align-self:flex-end]",
+        "in-[[data-view='문서_작성']]:[&.editorSplit]:[grid-template-columns:minmax(0,_1fr)_400px] @max-[1200px]/workspace:in-[[data-view='문서_작성']]:[&.editorSplit]:[grid-template-columns:minmax(0,_1fr)_340px]",
+        "@max-[1000px]/workspace:in-[[data-view='문서_작성']]:[&.editorSplit]:[grid-template-columns:minmax(0,_1fr)]",
+        "@min-[1000px]/workspace:in-[[data-view='문서_작성']]:[&.editorSplit]:[flex:1] @min-[1000px]/workspace:in-[[data-view='문서_작성']]:[&.editorSplit]:h-full @min-[1000px]/workspace:in-[[data-view='문서_작성']]:[&.editorSplit]:min-h-0 @min-[1000px]/workspace:in-[[data-view='문서_작성']]:[&.editorSplit]:overflow-hidden",
+        className,
+      )}
+    />
+  );
+}
+
+export function WorkspaceLibraryHead({
+  className,
+  ...props
+}: ComponentProps<typeof Slot.Root>) {
+  return (
+    <Slot.Root
+      {...props}
+      className={cn(
+        'in-[[data-workspace]]:[&.libraryHead]:flex in-[[data-workspace]]:[&.libraryHead]:justify-between in-[[data-workspace]]:[&.libraryHead]:items-center in-[[data-workspace]]:[&.libraryHead]:gap-3 in-[[data-workspace]]:[&.libraryHead]:flex-wrap in-[[data-workspace]]:[&.libraryHead]:mt-[-20px] in-[[data-workspace]]:[&.libraryHead]:mr-0 in-[[data-workspace]]:[&.libraryHead]:mb-3 in-[[data-workspace]]:[&.libraryHead]:ml-0',
+        'in-[[data-workspace]]:[&.libraryHead_p]:text-muted-foreground',
+        'in-[[data-workspace]]:[&.libraryHead_>_div]:flex in-[[data-workspace]]:[&.libraryHead_>_div]:gap-2 in-[[data-workspace]]:[&.libraryHead_>_div]:flex-wrap',
+        className,
+      )}
+    />
+  );
+}
+
+export function WorkspaceTabs({
+  className,
+  ...props
+}: ComponentProps<typeof Slot.Root>) {
+  return (
+    <Slot.Root
+      {...props}
+      className={cn('max-w-full print:hidden', className)}
+    />
+  );
+}
+
+export function WorkspaceScroll({
+  className,
+  ...props
+}: ComponentProps<typeof Slot.Root>) {
+  return (
+    <Slot.Root
+      {...props}
+      className={cn(
+        'in-[[data-workspace]]:[&.scroll]:[border:1px_solid_var(--pb-border)] in-[[data-workspace]]:[&.scroll]:rounded-[16px] in-[[data-workspace]]:[&.scroll]:max-w-full in-[[data-workspace]]:[&.scroll]:overflow-auto',
+        'in-[[data-workspace]]:[&.scroll_th]:bg-muted',
+        '[[data-workspace]_.prose_&.scroll]:[border:0] [[data-workspace]_.prose_&.scroll]:rounded-[8px]',
+        '[[data-workspace]_.reportFilters_+_&.scroll_a]:no-underline',
+        '[[data-workspace]_.reportFilters_+_&.scroll_a:hover]:underline',
+        '[[data-workspace]_.reportFilters_+_&.scroll_td]:h-14.5',
+        className,
+      )}
+    />
+  );
+}
+
+export function WorkspaceProse({
+  className,
+  ...props
+}: ComponentProps<typeof Slot.Root>) {
+  return (
+    <Slot.Root
+      {...props}
+      className={cn(
+        'in-[[data-workspace]]:[&.prose]:whitespace-normal',
+        'in-[[data-workspace]]:[&.prose_p]:whitespace-pre-line in-[[data-workspace]]:[&.prose_p]:leading-[1.8]',
+        'in-[[data-workspace]]:[&.prose_section]:mt-5 in-[[data-workspace]]:[&.prose_section]:mr-0 in-[[data-workspace]]:[&.prose_section]:mb-5 in-[[data-workspace]]:[&.prose_section]:ml-0',
+        'in-[[data-workspace]]:[&.prose_table]:text-sm',
+        'in-[[data-workspace]]:[&.prose_th]:pt-2.5 in-[[data-workspace]]:[&.prose_th]:pr-3.5 in-[[data-workspace]]:[&.prose_th]:pb-2.5 in-[[data-workspace]]:[&.prose_th]:pl-3.5',
+        'in-[[data-workspace]]:[&.prose_td]:pt-2.5 in-[[data-workspace]]:[&.prose_td]:pr-3.5 in-[[data-workspace]]:[&.prose_td]:pb-2.5 in-[[data-workspace]]:[&.prose_td]:pl-3.5',
+        className,
+      )}
+    />
+  );
+}
+
+export function WorkspacePanel({
+  className,
+  ...props
+}: ComponentProps<typeof Slot.Root>) {
+  return (
+    <Slot.Root
+      {...props}
+      className={cn(
+        '[[data-workspace]_.editorSplit_>_&.panel]:[border:0]',
+        "[[data-workspace][data-view='통합_검색']_&.panel]:max-w-260 [[data-workspace][data-view='통합_검색']_&.panel]:[border:0] [[data-workspace][data-view='통합_검색']_&.panel]:p-0",
+        'in-[[data-workspace]]:[&.panel]:[border:1px_solid_var(--pb-border)] in-[[data-workspace]]:[&.panel]:rounded-[14px] in-[[data-workspace]]:[&.panel]:p-5 in-[[data-workspace]]:[&.panel]:bg-white',
+        'max-[601px]:in-[[data-workspace]]:[&.panel]:p-3.5',
+        "[[data-workspace]_.editorSplit_&_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button[aria-selected='true']]:bg-transparent! [[data-workspace]_.editorSplit_&_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button[aria-selected='true']]:text-primary! [[data-workspace]_.editorSplit_&_>_[data-slot='tabs']_>_[data-slot='tabs-list']_>_button[aria-selected='true']]:rounded-0",
+        className,
+      )}
+    />
+  );
+}
+
+export function WorkspaceDocumentStage({
+  className,
+  ...props
+}: ComponentProps<typeof Slot.Root>) {
+  return (
+    <Slot.Root
+      {...props}
+      className={cn(
+        'flex flex-col [&>.paper]:flex-[1_0_auto]',
+        'in-[[data-workspace]]:[&.documentStage]:bg-muted in-[[data-workspace]]:[&.documentStage]:[padding:28px_clamp(12px,_4vw,_80px)] in-[[data-workspace]]:[&.documentStage]:min-h-[calc(100dvh_-_104px)] in-[[data-workspace]]:[&.documentStage]:pt-8 in-[[data-workspace]]:[&.documentStage]:pr-6 in-[[data-workspace]]:[&.documentStage]:pb-8 in-[[data-workspace]]:[&.documentStage]:pl-6',
+        '@max-[1000px]/workspace:in-[[data-workspace]]:[&.documentStage]:p-4',
+        'in-[[data-workspace]]:[&.documentStage_.paper_>_.field_>_input]:[border:0]! in-[[data-workspace]]:[&.documentStage_.paper_>_.field_>_input]:text-3xl! in-[[data-workspace]]:[&.documentStage_.paper_>_.field_>_input]:font-[750]',
+        'in-[[data-workspace]]:[&.documentStage_textarea:not([data-document-comments]_textarea)]:[border:0]!',
+        'in-[[data-workspace]]:[&.documentStage_textarea]:leading-[1.9]',
+        'in-[[data-workspace]]:[&.documentStage_h3]:mt-5 in-[[data-workspace]]:[&.documentStage_h3]:mr-0 in-[[data-workspace]]:[&.documentStage_h3]:mb-2 in-[[data-workspace]]:[&.documentStage_h3]:ml-0',
+        'in-[[data-workspace]]:[&.documentStage_.paper_>_.field_>_input:not([type])]:w-full in-[[data-workspace]]:[&.documentStage_.paper_>_.field_>_input:not([type])]:p-0',
+        'min-[1200px]:in-[[data-workspace]]:[&.documentStage:has(.paper_input)_article.paper]:min-h-80',
+        'in-[[data-workspace]]:[&.documentStage:has(#document-toolbar)]:pt-0',
+        "max-[601px]:in-[[data-view='문서_작성']]:[&.documentStage]:pr-3 max-[601px]:in-[[data-view='문서_작성']]:[&.documentStage]:pb-4 max-[601px]:in-[[data-view='문서_작성']]:[&.documentStage]:pl-3",
+        "@min-[1000px]/workspace:in-[[data-view='문서_작성']]:[&.documentStage]:h-full @min-[1000px]/workspace:in-[[data-view='문서_작성']]:[&.documentStage]:min-h-0 @min-[1000px]/workspace:in-[[data-view='문서_작성']]:[&.documentStage]:overflow-auto",
+        className,
+      )}
+    />
+  );
+}
+
+export function WorkspacePaper({
+  className,
+  ...props
+}: ComponentProps<typeof Slot.Root>) {
+  return (
+    <Slot.Root
+      {...props}
+      className={cn(
+        '[[data-workspace]_.documentStage_article&.paper]:[padding:clamp(18px,_2vw,_32px)] [[data-workspace]_.documentStage_article&.paper]:[box-shadow:0_8px_28px_#18181b0a] [[data-workspace]_.documentStage_article&.paper]:min-h-0 [[data-workspace]_.documentStage_article&.paper]:w-full [[data-workspace]_.documentStage_article&.paper]:mt-0 [[data-workspace]_.documentStage_article&.paper]:mr-auto [[data-workspace]_.documentStage_article&.paper]:mb-0 [[data-workspace]_.documentStage_article&.paper]:ml-auto [[data-workspace]_.documentStage_article&.paper]:bg-white [[data-workspace]_.documentStage_article&.paper]:pt-10 [[data-workspace]_.documentStage_article&.paper]:pr-13 [[data-workspace]_.documentStage_article&.paper]:pb-10 [[data-workspace]_.documentStage_article&.paper]:pl-13 [[data-workspace]_.documentStage_article&.paper]:whitespace-normal [[data-workspace]_.documentStage_article&.paper]:[overflow-wrap:anywhere]',
+        '@max-[1000px]/workspace:[[data-workspace]_.documentStage_article&.paper]:p-5',
+        '[[data-workspace]_article&.paper]:[border:1px_solid_var(--pb-border)] [[data-workspace]_article&.paper]:rounded-[14px] [[data-workspace]_article&.paper]:p-5 [[data-workspace]_article&.paper]:bg-white',
+        'max-[601px]:[[data-workspace]_article&.paper]:p-3.5',
+        'in-[[data-workspace]]:[&.paper]:min-h-85 in-[[data-workspace]]:[&.paper]:whitespace-pre-wrap',
+        '[[data-workspace]_.documentStage_article&.paper_h2]:text-3xl [[data-workspace]_.documentStage_article&.paper_h2]:mt-3.5 [[data-workspace]_.documentStage_article&.paper_h2]:mr-0 [[data-workspace]_.documentStage_article&.paper_h2]:mb-6 [[data-workspace]_.documentStage_article&.paper_h2]:ml-0',
+        "[[data-workspace][data-view='문서_작성']_.documentStage_article&.paper]:pt-10 [[data-workspace][data-view='문서_작성']_.documentStage_article&.paper]:pr-14 [[data-workspace][data-view='문서_작성']_.documentStage_article&.paper]:pb-14 [[data-workspace][data-view='문서_작성']_.documentStage_article&.paper]:pl-14 [[data-workspace][data-view='문서_작성']_.documentStage_article&.paper]:[border:0] [[data-workspace][data-view='문서_작성']_.documentStage_article&.paper]:rounded-[12px] [[data-workspace][data-view='문서_작성']_.documentStage_article&.paper]:[box-shadow:0_1px_2px_#18181b06,_0_10px_20px_#18181b06]",
+        "max-[601px]:[[data-workspace][data-view='문서_작성']_.documentStage_article&.paper]:pt-6 max-[601px]:[[data-workspace][data-view='문서_작성']_.documentStage_article&.paper]:pr-5 max-[601px]:[[data-workspace][data-view='문서_작성']_.documentStage_article&.paper]:pb-8 max-[601px]:[[data-workspace][data-view='문서_작성']_.documentStage_article&.paper]:pl-5 max-[601px]:[[data-workspace][data-view='문서_작성']_.documentStage_article&.paper]:rounded-[12px]",
+        "min-[601px]:@max-[1000px]/workspace:[[data-workspace][data-view='문서_작성']_.documentStage_article&.paper]:p-7",
+        className,
+      )}
+    />
+  );
+}
+
+export function WorkspaceToolbar({
+  className,
+  ...props
+}: ComponentProps<typeof Slot.Root>) {
+  return (
+    <Slot.Root
+      {...props}
+      className={cn(
+        "[[data-workspace][data-view='통합_검색']_&.toolbar]:max-w-270",
+        "[[data-workspace]_[data-view='알림']_&.toolbar]:max-w-270",
+        "[[data-workspace][data-view='통합_검색']_&.toolbar_input]:[flex:1] [[data-workspace][data-view='통합_검색']_&.toolbar_input]:h-13 [[data-workspace][data-view='통합_검색']_&.toolbar_input]:[border:1px_solid_var(--pb-text-primary)]",
+        'in-[[data-workspace]]:[&.toolbar]:flex in-[[data-workspace]]:[&.toolbar]:items-center in-[[data-workspace]]:[&.toolbar]:gap-[var(--pb-size-12)] in-[[data-workspace]]:[&.toolbar]:flex-wrap in-[[data-workspace]]:[&.toolbar]:mt-4 in-[[data-workspace]]:[&.toolbar]:mr-0 in-[[data-workspace]]:[&.toolbar]:mb-4 in-[[data-workspace]]:[&.toolbar]:ml-0',
+        "min-[1200px]:[[data-workspace][data-view='구성원']_>_&.toolbar]:justify-end min-[1200px]:[[data-workspace][data-view='구성원']_>_&.toolbar]:mt-[-55px] min-[1200px]:[[data-workspace][data-view='구성원']_>_&.toolbar]:mr-0 min-[1200px]:[[data-workspace][data-view='구성원']_>_&.toolbar]:mb-2 min-[1200px]:[[data-workspace][data-view='구성원']_>_&.toolbar]:ml-0",
+        "min-[1101px]:[[data-workspace][data-view='알림']_&.toolbar]:max-w-full min-[1101px]:[[data-workspace][data-view='알림']_&.toolbar]:justify-between",
+        className,
+      )}
+    />
+  );
+}
+
+export {
+  WorkspaceActions,
+  WorkspaceButton,
+  WorkspacePrimary,
+  WorkspaceField,
+  WorkspaceMuted,
+  WorkspaceChip,
+  WorkspaceSplit,
+  WorkspaceStack,
+} from './WorkspaceControls';

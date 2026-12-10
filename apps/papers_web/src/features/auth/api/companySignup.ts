@@ -1,3 +1,6 @@
+import { readSession } from './session';
+import { readAdministratorSetup } from '@/features/company/api/invitations';
+import { companyCreatedSchema } from '@/features/company/schemas/invitations';
 import { api, ApiError, type Account } from '@/lib/api/client';
 import {
   emailStatus,
@@ -37,16 +40,13 @@ async function resumeCompany(
         companyName.trim().normalize('NFC') && company.role === 'executive',
   );
   if (matches?.length !== 1) return;
-  const setup = await api<{ canInvite: boolean; state: string }>(
-    'identity',
-    '/companies/' + matches[0].id + '/administrator-setup',
-  );
+  const setup = await readAdministratorSetup(matches[0].id);
   if (setup.canInvite && ['required', 'invited'].includes(setup.state))
     return { companyId: matches[0].id };
 }
 
 export async function registerCompany(draft: Signup, companyName: string) {
-  const current = await api<Account>('identity', '/auth/me');
+  const current = await readSession();
   const existing = await resumeCompany(current, draft.email, companyName);
   if (existing) return existing;
   const proof = await emailStatus();
@@ -61,10 +61,11 @@ export async function registerCompany(draft: Signup, companyName: string) {
       '이메일 인증이 만료되었거나 변경됐어요. 다시 인증해 주세요.',
     );
   try {
-    return await api<{ companyId: string }>('identity', '/auth/signup', {
+    return await api('identity', '/auth/signup', {
       method: 'POST',
       csrf: current.csrfToken,
       body: { ...draft, companyName },
+      schema: companyCreatedSchema,
     });
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
@@ -77,7 +78,7 @@ export async function registerCompany(draft: Signup, companyName: string) {
       error.code === 'INVALID_RESPONSE'
     ) {
       try {
-        const account = await api<Account>('identity', '/auth/me');
+        const account = await readSession();
         const recovered = await resumeCompany(
           account,
           draft.email,

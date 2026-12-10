@@ -1,12 +1,16 @@
 'use client';
+import { useApiMutation } from '@/lib/api/use-api-mutation';
+import { markNotifications } from '../api/notifications';
+import { searchClassNames } from '@/features/search/components/searchStyles';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bell, Search as SearchIcon } from 'lucide-react';
-import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useProduct } from '@/providers/ProductProvider';
 import { Workspace } from '@/features/workspace/components/UI';
-import { Button } from '@/components/ui/button';
-import { api } from '@/lib/api/client';
+import { Button } from '@/components/ui';
+
 export const notificationLabels = {
   'review-request': '검토 요청',
   approve: '확정',
@@ -15,9 +19,14 @@ export const notificationLabels = {
 };
 export function ServerNotifications() {
   const product = useProduct()!;
-  const [tab, setTab] = useState('전체'),
-    [error, setError] = useState(''),
-    [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState('전체');
+  const mutation = useApiMutation({
+    mutationFn: markNotifications,
+    invalidate: () => [['private', product.account.user!.id]],
+    errorToast: false,
+  });
+  const busy = mutation.isPending;
+  const error = mutation.error?.message ?? '';
   const router = useRouter();
   const unread = product.notifications.filter((n) => !n.readAt);
   const shown = product.notifications
@@ -28,29 +37,18 @@ export function ServerNotifications() {
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   async function mark(ids: string[]) {
-    setBusy(true);
-    setError('');
+    mutation.reset();
     try {
-      for (const id of ids)
-        await api('document', `/notifications/${id}/read`, {
-          method: 'PATCH',
-          csrf: product.account.csrfToken,
-        });
-      await product.refresh();
+      await mutation.mutateAsync(ids);
       return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '알림을 갱신하지 못했어요.');
+    } catch {
       return false;
-    } finally {
-      setBusy(false);
     }
   }
   return (
-    <Workspace title="알림">
-      <div className="notificationHeading">
+    <Workspace title="알림" className="w-full max-w-[1040px] self-center">
+      <div className={searchClassNames('notificationHeading')}>
         <div>
-          <small>계정</small>
-          <h2>알림</h2>
           <p>안 읽은 알림 {unread.length}건</p>
         </div>
         <Button
@@ -62,7 +60,7 @@ export function ServerNotifications() {
         </Button>
       </div>
       <div
-        className="discoveryFilterChips notificationFilters"
+        className={searchClassNames('discoveryFilterChips notificationFilters')}
         role="group"
         aria-label="알림 유형"
       >
@@ -79,13 +77,16 @@ export function ServerNotifications() {
         )}
       </div>
       {error && <p role="alert">{error}</p>}
-      <section className="notificationList" aria-label="알림 목록">
+      <section
+        className={searchClassNames('notificationList')}
+        aria-label="알림 목록"
+      >
         <ul>
           {shown.map((n) => (
             <li key={n.id}>
               <Link
                 href={`/spaces/${n.spaceId}/docs/${n.documentId}`}
-                className="notificationRow"
+                className={searchClassNames('notificationRow')}
                 data-read={!!n.readAt}
                 onClick={(e) => {
                   e.preventDefault();
@@ -98,12 +99,12 @@ export function ServerNotifications() {
                     });
                 }}
               >
-                <span className="notificationIcon">
+                <span className={searchClassNames('notificationIcon')}>
                   <Bell size={18} />
                 </span>
-                <div className="notificationCopy">
+                <div className={searchClassNames('notificationCopy')}>
                   <div>
-                    <span className="notificationKind">
+                    <span className={'notificationKind'}>
                       {notificationLabels[n.kind]}
                     </span>
                     <time>{new Date(n.createdAt).toLocaleString('ko-KR')}</time>
@@ -112,7 +113,7 @@ export function ServerNotifications() {
                   <p>{product.spaces.find((s) => s.id === n.spaceId)?.name}</p>
                 </div>
                 <span
-                  className="notificationUnread"
+                  className={searchClassNames('notificationUnread')}
                   aria-label={n.readAt ? '읽음' : '읽지 않음'}
                 />
               </Link>
@@ -120,7 +121,7 @@ export function ServerNotifications() {
           ))}
         </ul>
         {!shown.length && (
-          <div className="discoveryEmpty">
+          <div className={searchClassNames('discoveryEmpty')}>
             <Bell size={30} />
             <h2>새 알림이 없어요</h2>
             <p>문서 검토와 댓글 소식을 여기에서 확인할 수 있어요.</p>
@@ -183,17 +184,19 @@ export function ServerSearch({ initial }: { initial: string }) {
   return (
     <Workspace title="통합 검색">
       <form
-        className="flex gap-3 mb-6"
+        className={'flex gap-3 mb-6'}
         onSubmit={(e) => {
           e.preventDefault();
           submit(query);
           router.replace('/search?q=' + encodeURIComponent(query));
         }}
       >
-        <label className="flex flex-1 items-center gap-2 rounded-xl border p-3">
+        <label
+          className={'flex flex-1 items-center gap-2 rounded-xl border p-3'}
+        >
           <SearchIcon size={18} />
           <input
-            className="w-full outline-none"
+            className={'w-full outline-none'}
             aria-label="검색어"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -202,7 +205,7 @@ export function ServerSearch({ initial }: { initial: string }) {
         </label>
         <Button>검색</Button>
       </form>
-      <div className="discoveryFilterChips">
+      <div className={searchClassNames('discoveryFilterChips')}>
         {['전체', '문서', '템플릿', '블록'].map((k) => (
           <button key={k} aria-pressed={k === kind} onClick={() => setKind(k)}>
             {k}
@@ -221,28 +224,30 @@ export function ServerSearch({ initial }: { initial: string }) {
           ))}
         </select>
       </div>
-      <p className="my-4 text-sm text-muted-foreground">
+      <p className={'my-4 text-sm text-muted-foreground'}>
         접근 가능한 부서의 문서와 양식 {results.length}건
       </p>
-      <div className="grid gap-3">
+      <div className={'grid gap-3'}>
         {results.map((e) => (
           <Link
             key={e.space + e.kind + e.id}
             href={e.href}
-            className="block rounded-xl border p-5 hover:bg-muted"
+            className={'block rounded-xl border p-5 hover:bg-muted'}
           >
-            <small className="text-muted-foreground">
+            <small className={'text-muted-foreground'}>
               {e.spaceName} · {e.kind}
             </small>
-            <h2 className="mt-2 font-semibold">{e.title}</h2>
-            <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
+            <h2 className={'mt-2 font-semibold'}>{e.title}</h2>
+            <p className={'mt-2 line-clamp-2 text-sm text-muted-foreground'}>
               {e.body}
             </p>
           </Link>
         ))}
       </div>
       {!results.length && (
-        <p className="discoveryEmpty">검색 조건에 맞는 결과가 없어요.</p>
+        <p className={searchClassNames('discoveryEmpty')}>
+          검색 조건에 맞는 결과가 없어요.
+        </p>
       )}
     </Workspace>
   );

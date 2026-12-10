@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import Signup from '@/app/(auth)/signup/page';
-import { SignupDraftProvider } from '@/features/auth/model/SignupDraftProvider';
 import { inviteOptions, pendingInvitationsKey } from '../api/invitations';
 import { AdminInviteAccept } from './AdminInviteAccept';
 import { InvitationInbox } from './InvitationInbox';
@@ -34,9 +33,7 @@ function render(node: ReactNode, seed?: (client: QueryClient) => void) {
   const client = new QueryClient();
   seed?.(client);
   return renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <SignupDraftProvider>{node}</SignupDraftProvider>
-    </QueryClientProvider>,
+    <QueryClientProvider client={client}>{node}</QueryClientProvider>,
   );
 }
 const withInvite =

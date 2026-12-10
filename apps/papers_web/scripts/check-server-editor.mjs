@@ -240,12 +240,12 @@ try {
     .getByRole('dialog')
     .getByRole('button', { name: '검토 요청', exact: true })
     .click();
-  await p.locator('.docViewPaper').waitFor();
+  await p.locator('[data-document-paper=read]').waitFor();
   const docId = (await docs())[0].id;
   const status = async () => (await docs())[0].status;
   assert.equal(await status(), 'review');
   await r.goto(`${base}/docs/${docId}`, { waitUntil: 'networkidle' });
-  await r.locator('.docViewPaper').waitFor();
+  await r.locator('[data-document-paper=read]').waitFor();
   await r
     .getByLabel('코멘트', { exact: true })
     .fill('수치 근거를 적어 주세요.');
@@ -314,7 +314,7 @@ try {
     .getByRole('dialog')
     .getByRole('button', { name: '검토 요청', exact: true })
     .click();
-  await p.locator('.docViewPaper').waitFor();
+  await p.locator('[data-document-paper=read]').waitFor();
   assert.equal(await status(), 'review');
   await r.reload({ waitUntil: 'networkidle' });
   await r

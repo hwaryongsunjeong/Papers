@@ -1,21 +1,28 @@
 'use client';
+import { emailField, passwordField, fieldMessage } from '../schemas/fields';
+import { authClassNames } from '@/features/auth/components/authStyles';
 
 import { useEffect, useState, type ComponentProps } from 'react';
 import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 import { Brand } from '@/components/common/AuthLayout';
-import { Input } from '@/components/ui/input';
 import {
+  Input,
   Dialog,
   DialogContent,
   DialogTitle,
   DialogDescription,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+  Button,
+} from '@/components/ui';
 
 export function AuthBrand(props: Omit<ComponentProps<typeof Link>, 'href'>) {
   return (
-    <Link href="/" className="authBrand" aria-label="Papers 홈" {...props}>
+    <Link
+      href="/"
+      className={authClassNames('authBrand')}
+      aria-label="Papers 홈"
+      {...props}
+    >
       <Brand />
     </Link>
   );
@@ -25,7 +32,7 @@ export function PasswordInput(props: ComponentProps<typeof Input>) {
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
   return (
-    <div className="authPassword">
+    <div className={authClassNames('authPassword')}>
       <Input {...props} type={visible ? 'text' : 'password'} />
       <button
         type="button"
@@ -47,22 +54,17 @@ export function AuthToast({ message }: { message: string }) {
     return () => window.clearTimeout(timer);
   }, []);
   return visible ? (
-    <p className="authToast" role="status">
+    <p className={authClassNames('authToast')} role="status">
       {message}
     </p>
   ) : null;
 }
 
 export function emailError(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
-    ? ''
-    : '이메일 주소를 확인해 주세요.';
+  return fieldMessage(emailField, value);
 }
-
 export function passwordError(value: string) {
-  return value.length >= 8 && /[a-z]/i.test(value) && /\d/.test(value)
-    ? ''
-    : '8자 이상, 영문과 숫자를 함께 써 주세요.';
+  return fieldMessage(passwordField, value);
 }
 
 export function AuthLeaveDialog({
@@ -87,7 +89,7 @@ export function AuthLeaveDialog({
         <DialogDescription>
           저장하지 않은 회사 정보는 사라져요.
         </DialogDescription>
-        <div className="flex justify-end gap-2">
+        <div className={'flex justify-end gap-2'}>
           <Button
             type="button"
             variant="outline"

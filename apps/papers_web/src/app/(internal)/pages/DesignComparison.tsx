@@ -1,4 +1,6 @@
 'use client';
+import { managementClassNames } from '@/components/common/ManagementStyles';
+
 /* eslint-disable @next/next/no-img-element -- The comparison must display the captured pixels directly without image optimization. */
 import { useRef, useState } from 'react';
 import {
@@ -6,8 +8,8 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+  Button,
+} from '@/components/ui';
 import type { Capture } from './review';
 
 export function DesignComparison({
@@ -39,7 +41,7 @@ export function DesignComparison({
       }}
     >
       <DialogContent
-        className="designCompareDialog"
+        className={managementClassNames('designCompareDialog')}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocus.current?.focus();
@@ -50,7 +52,7 @@ export function DesignComparison({
           실제 화면 캡처 · {capture.capturedAt}. 원본은 1920px 시안이며 모바일은
           반응형 확인용입니다.
         </DialogDescription>
-        <div className="designCompareControls">
+        <div className={managementClassNames('designCompareControls')}>
           <Button
             size="sm"
             variant={mobile ? 'outline' : 'default'}
@@ -97,11 +99,15 @@ export function DesignComparison({
             실제 페이지 열기
           </a>
         </div>
-        {capture.note && <p className="designCompareNote">{capture.note}</p>}
-        <div className="designCompareScroll">
+        {capture.note && (
+          <p className={managementClassNames('designCompareNote')}>
+            {capture.note}
+          </p>
+        )}
+        <div className={managementClassNames('designCompareScroll')}>
           {mode === 'overlay' && !mobile ? (
             <div
-              className="designCompareOverlay"
+              className={managementClassNames('designCompareOverlay')}
               style={{
                 aspectRatio: `1920 / ${Math.max(capture.height, capture.referenceHeight)}`,
               }}
@@ -121,7 +127,7 @@ export function DesignComparison({
               />
             </div>
           ) : (
-            <div className="designCompareColumns">
+            <div className={managementClassNames('designCompareColumns')}>
               <figure>
                 <figcaption>원본 시안 · PC</figcaption>
                 <img
@@ -137,7 +143,9 @@ export function DesignComparison({
                 <figcaption>실제 화면 · {mobile ? 'MO' : 'PC'}</figcaption>
                 <img
                   src={actual}
-                  className={mobile ? 'designCompareMobile' : ''}
+                  className={managementClassNames(
+                    mobile ? 'designCompareMobile' : '',
+                  )}
                   alt={name + ' 실제 화면'}
                 />
               </figure>
