@@ -1,6 +1,6 @@
-import { ComingSoon } from '@/features/department/components/ComingSoon';
+import { LearningDashboard } from '@/features/learning/components/LearningDashboard';
 
-// 학습 로그 대시보드 자리표시 (기획서 v7 7장).
-export default function LearningDashboard() {
-  return <ComingSoon title="학습 로그" />;
+// 학습 로그 대시보드 (기획서 v8 "학습 로그 대시보드와 문서 생성").
+export default function LearningDashboardPage() {
+  return <LearningDashboard />;
 }
