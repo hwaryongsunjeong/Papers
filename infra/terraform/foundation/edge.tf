@@ -77,33 +77,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "maintenance" {
   }
 }
 
-resource "aws_s3_object" "maintenance_index" {
-  bucket       = aws_s3_bucket.maintenance.id
-  key          = "index.html"
-  content_type = "text/html; charset=utf-8"
-  content      = <<-HTML
-    <!doctype html>
-    <html lang="ko">
-    <head>
-      <meta charset="utf-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <title>Papers 점검 중</title>
-      <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; display: flex; min-height: 100vh; align-items: center; justify-content: center; margin: 0; background: #0f172a; color: #f8fafc; }
-        .card { max-width: 460px; padding: 32px; border-radius: 16px; background: #1e293b; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,.35); }
-        h1 { margin: 0 0 12px; font-size: 1.5rem; }
-        p { margin: 0; color: #cbd5e1; line-height: 1.6; }
-      </style>
-    </head>
-    <body>
-      <div class="card">
-        <h1>Papers 시스템 점검 중입니다</h1>
-        <p>현재 클러스터가 계획 점검(유휴 종료) 상태입니다.<br />서비스 재기동 후 다시 접속해 주세요.</p>
-      </div>
-    </body>
-    </html>
-  HTML
-}
+# 점검용 index.html은 풀스택 디자인에 맞춰 s3://papers-maintenance-<account>/index.html 에 수동 업로드한다.
 
 # 3. CloudFront OAC 및 무료 티어 배포 (SNI-only TLS, 유료 WAF/Origin Shield 미사용)
 resource "aws_cloudfront_origin_access_control" "maintenance" {
