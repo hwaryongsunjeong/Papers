@@ -87,11 +87,19 @@ export function LabReportDocument({
       </header>
       <section className="grid gap-4 @min-[600px]/report:grid-cols-3">
         {[
-          ['비교 후보', `${report.models.length}`, '동일 입력 파일로 비교'],
-          ['정확도 차이', `${spread}%p`, '후보 간 최대–최소 차이'],
           [
-            '첫 응답 범위',
-            `${Math.min(...speeds.map((m) => m.value))}–${Math.max(...speeds.map((m) => m.value))}초`,
+            single ? '평가 모델' : '비교 후보',
+            `${report.models.length}`,
+            single ? report.models[0].name : '동일 입력 파일로 비교',
+          ],
+          single
+            ? ['기본 정확도', `${accuracies[0].value}%`, '모의 평가 결과']
+            : ['정확도 차이', `${spread}%p`, '후보 간 최대–최소 차이'],
+          [
+            single ? '첫 응답 시간' : '첫 응답 범위',
+            single
+              ? `${speeds[0].value}초`
+              : `${Math.min(...speeds.map((m) => m.value))}–${Math.max(...speeds.map((m) => m.value))}초`,
             '첫 글자 시간 p95',
           ],
         ].map(([label, value, hint]) => (
@@ -110,7 +118,9 @@ export function LabReportDocument({
       <section>
         <div className="mb-4 flex items-center gap-3">
           <span className="text-xs font-bold text-primary">01</span>
-          <h3 className="text-lg font-semibold">비교 결과 요약</h3>
+          <h3 className="text-lg font-semibold">
+            {single ? '평가 결과 요약' : '비교 결과 요약'}
+          </h3>
         </div>
         <div className="grid gap-5 @min-[700px]/report:grid-cols-2">
           <div className="rounded-xl bg-[#f8f6fa] p-5">

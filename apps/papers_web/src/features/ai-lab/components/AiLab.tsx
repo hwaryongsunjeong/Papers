@@ -1,4 +1,5 @@
 'use client';
+import { pageLayouts } from '@/components/common/pageLayouts';
 import { PageTitle } from '@/components/common/PageTitle';
 
 import { useRef, useState } from 'react';
@@ -72,7 +73,7 @@ function AiLabWorkspace({
       data-workspace
       data-view="AI LAB"
       data-ai-lab
-      className="@container/lab relative mx-auto flex w-full min-w-0 flex-1 flex-col gap-4"
+      className={pageLayouts.lab}
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>

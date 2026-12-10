@@ -1,4 +1,5 @@
 'use client';
+import { pageLayouts } from '@/components/common/pageLayouts';
 import { PageTitle } from '@/components/common/PageTitle';
 
 import Link from 'next/link';
@@ -84,14 +85,14 @@ export function EmployeeHome() {
       ref={root}
       data-workspace
       data-employee-home
-      className="@container/home flex min-h-[calc(100dvh-96px)] w-full max-w-[1200px] self-center min-w-0 flex-col gap-4"
+      className={pageLayouts.employeeHome}
     >
       <header className="flex flex-wrap items-end justify-between gap-3">
         <PageTitle className="mx-0 mt-4 mb-6 text-4xl font-bold tracking-tight">
           {profile.name || author}님, 오늘도 반가워요!
         </PageTitle>
       </header>
-      <div className="grid flex-1 gap-5 @min-[1000px]/home:grid-cols-[minmax(0,1fr)_300px] @min-[1150px]/home:grid-cols-[minmax(0,1fr)_340px]">
+      <div className={pageLayouts.homeColumns}>
         <div className="@container/desks flex min-w-0 flex-col gap-4">
           <section className="relative isolate grid overflow-hidden rounded-xl bg-[#f3f4f6] @min-[600px]/desks:grid-cols-[minmax(0,1fr)_220px]">
             <Image
@@ -162,10 +163,7 @@ export function EmployeeHome() {
               })}
             </div>
           </section>
-          <div
-            className="grid flex-1 gap-5 border-t border-border/70 pt-5 @min-[680px]/desks:grid-cols-2"
-            data-home-desks
-          >
+          <div className={pageLayouts.homeDesks} data-home-desks>
             <section className="flex min-h-56 min-w-0 flex-1 flex-col">
               <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="m-0 text-base font-semibold">내 업무 데스크</h2>
@@ -181,7 +179,7 @@ export function EmployeeHome() {
                   )}
                 </TabsList>
               </Tabs>
-              <div className="flex-1 rounded-xl bg-[#fafafa] px-4 py-1">
+              <div className="min-h-56 rounded-xl bg-[#fafafa] px-4 py-1">
                 <HomeDocumentList
                   items={shown}
                   empty={

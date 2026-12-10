@@ -26,7 +26,7 @@ export function HomeTeamDesk({
           ))}
         </TabsList>
       </Tabs>
-      <div className="flex-1 rounded-xl bg-[#f2f5f4] px-4 py-1">
+      <div className="min-h-56 rounded-xl bg-[#f2f5f4] px-4 py-1">
         {tab === '최근 활동' ? (
           <HomeTeamActivity documents={documents} />
         ) : (

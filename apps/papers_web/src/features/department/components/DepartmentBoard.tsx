@@ -1,4 +1,5 @@
 'use client';
+import { pageLayouts } from '@/components/common/pageLayouts';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { ExecutiveReports } from '@/features/home/components/ExecutiveReports';
 import { PageTitle } from '@/components/common/PageTitle';
@@ -20,7 +21,7 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
     <section
       data-workspace
       aria-labelledby="department-board-title"
-      className="flex min-h-[520px] w-full max-w-[1200px] self-center flex-1 flex-col gap-5"
+      className={pageLayouts.board}
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>

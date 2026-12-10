@@ -1,4 +1,5 @@
 'use client';
+import { pageLayouts } from '@/components/common/pageLayouts';
 import { useState } from 'react';
 import { Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { PageTitle } from '@/components/common/PageTitle';
@@ -33,22 +34,6 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
       null,
     ),
     [calendarError, setCalendarError] = useState('');
-  const onCreate = (date = model.selected, time = '09:00') => {
-    model.setError('');
-    model.select(date);
-    model.setDraft({
-      id: crypto.randomUUID(),
-      date,
-      time,
-      title: '',
-      kind: 'team',
-      space: '내 일정',
-      calendarId: 'personal',
-      visibility: 'private',
-      durationMs: 3600000,
-      spaceId: model.product?.space?.id ?? model.product?.spaces[0]?.id,
-    });
-  };
   const navigate = (delta: number) => {
     const date = new Date(model.month);
     if (view === 'month') {
@@ -92,19 +77,15 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
     : calendars;
   return (
     <AppFrame sample={model.sample} spaces={model.spaces} base="/" home>
-      <section
-        data-workspace
-        data-calendar
-        className="@container/calendar flex min-w-0 w-full max-w-[1400px] self-center flex-col gap-5"
-      >
+      <section data-workspace data-calendar className={pageLayouts.calendar}>
         <header className="flex flex-wrap items-center justify-between gap-3">
           <PageTitle>캘린더</PageTitle>
-          <Button onClick={() => onCreate()}>
+          <Button onClick={() => model.create()}>
             <Plus size={16} />
             일정 추가
           </Button>
         </header>
-        <div className="grid gap-5 @min-[1000px]/calendar:grid-cols-[190px_minmax(0,1fr)]">
+        <div className={pageLayouts.calendarColumns}>
           <CalendarFilters
             model={model}
             groups={groups}
@@ -119,7 +100,7 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
             setCalendarDraft={setCalendarDraft}
             setCalendarError={setCalendarError}
           />
-          <div className="min-w-0 overflow-hidden rounded-2xl border border-border/60 bg-white">
+          <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border/60 bg-white">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 p-4">
               <div className="flex items-center gap-1">
                 <Button
@@ -150,7 +131,7 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
                   오늘
                 </Button>
               </div>
-              <h2 className="text-lg font-semibold">
+              <h2 className="m-0 text-lg font-semibold">
                 {model.month.toLocaleDateString('ko-KR', {
                   year: 'numeric',
                   month: 'long',
@@ -198,7 +179,7 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
               <CalendarMonthView
                 model={model}
                 events={events}
-                onCreate={onCreate}
+                onCreate={model.create}
               />
             ) : (
               <CalendarTimeView
@@ -206,7 +187,7 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
                 model={model}
                 events={events}
                 days={days}
-                onCreate={onCreate}
+                onCreate={model.create}
               />
             )}
           </div>

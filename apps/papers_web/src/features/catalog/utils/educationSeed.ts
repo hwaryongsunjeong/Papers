@@ -128,24 +128,6 @@ export const educationBlocks: {
   description: string;
   content: () => EditorBlock[];
 }[] = [
-  ...(['bar', 'line', 'donut'] as const).map((chartType, i) => ({
-    name: ['막대 차트', '추이 차트', '도넛 차트'][i],
-    group: '학습 지표',
-    description: '항목과 수치를 직접 편집하는 차트예요.',
-    content: (): EditorBlock[] => [
-      {
-        type: 'pbChart',
-        props: {
-          chartType,
-          title: chartType === 'donut' ? '문의 유형 분포' : '주간 학습 완료율',
-          labels:
-            chartType === 'donut' ? '강좌,퀴즈,계정,결제' : '1주,2주,3주,4주',
-          values: chartType === 'donut' ? '18,12,8,4' : '68,74,78,82',
-          unit: chartType === 'donut' ? '건' : '%',
-        },
-      },
-    ],
-  })),
   {
     name: 'KPI 카드',
     group: '학습 지표',
@@ -325,25 +307,6 @@ export function educationTemplateContent(
         ),
       ],
     },
-    ...(template.id === 'education-monthly' ||
-    template.id === 'education-weekly'
-      ? (educationBlockContent('추이 차트') ?? [])
-      : template.id === 'education-course-report'
-        ? [
-            {
-              type: 'pbChart' as const,
-              props: {
-                chartType: 'bar' as const,
-                title: '단원별 퀴즈 정답률',
-                labels: '분수,소수,비율,비례식',
-                values: '91,87,76,81',
-                unit: '%',
-              },
-            },
-          ]
-        : template.id === 'education-learner-support'
-          ? (educationBlockContent('도넛 차트') ?? [])
-          : []),
     ...template.previewSections.flatMap((heading): EditorBlock[] => [
       { type: 'heading', props: { level: 2 }, content: heading },
       ...(educationBlockContent(special[heading]) ??

@@ -42,7 +42,7 @@ export function ExecutiveHome() {
     <section
       data-workspace
       data-executive-home
-      className="@container/executive w-full min-w-0 space-y-6"
+      className="@container/executive w-full min-w-0 shrink-0 space-y-6 pb-8"
     >
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>

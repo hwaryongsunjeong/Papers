@@ -4,7 +4,7 @@ const { chromium } = await import(
   process.env.PLAYWRIGHT_MODULE ?? 'playwright'
 );
 import { createHash } from 'node:crypto';
-import { writeFile } from 'node:fs/promises';
+import { writeFile, readFile } from 'node:fs/promises';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const baseUrl = process.env.BASE_URL ?? 'http://localhost:3000';
 const browser = await chromium.launch({
@@ -13,7 +13,9 @@ const browser = await chromium.launch({
 const page = await browser.newPage({
   viewport: { width: 1800, height: 1100 },
   deviceScaleFactor: 1,
+  reducedMotion: 'reduce',
 });
+page.setDefaultNavigationTimeout(60000);
 await page.addInitScript(() =>
   sessionStorage.setItem(
     'pb-ui-preview-identity',
@@ -23,9 +25,14 @@ await page.addInitScript(() =>
     }),
   ),
 );
-const manifest = {};
+const selected = process.env.PAPERS_CATALOG_IDS?.split(',');
+const manifestPath = `${root}/src/features/catalog/utils/thumbnail-manifest.json`;
+const manifest = selected
+  ? JSON.parse(await readFile(manifestPath, 'utf8'))
+  : {};
+const captured = new Set();
 try {
-  for (const department of ['service', 'lab']) {
+  departments: for (const department of ['service', 'lab']) {
     await page.goto(baseUrl + '/login', { waitUntil: 'domcontentloaded' });
     await page.evaluate(
       (d) =>
@@ -51,7 +58,8 @@ try {
         .locator('[data-library-id]')
         .evaluateAll((nodes) => nodes.map((n) => n.dataset.libraryId));
       for (const id of ids) {
-        if (manifest[id]) continue;
+        if (captured.has(id) || (selected && !selected.includes(id))) continue;
+        captured.add(id);
 
         await page.locator(`[data-library-id=${JSON.stringify(id)}]`).click();
         const paper = page.locator('.libraryPaper');
@@ -91,6 +99,7 @@ try {
         );
         manifest[id] = `/images/catalog/${file}`;
         console.log(id, file);
+        if (selected?.every((key) => captured.has(key))) break departments;
       }
     }
   }

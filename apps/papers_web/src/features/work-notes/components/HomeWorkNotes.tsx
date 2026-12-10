@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type { PreviewIdentity } from '@/features/department/utils/identity';
 import { recommendedNotes } from '../utils/navigation';
 import { WorkNoteCard } from './WorkNoteCard';
@@ -14,18 +14,14 @@ export function HomeWorkNotes({ identity }: { identity: PreviewIdentity }) {
     >
       <header className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div className="flex flex-col gap-1.5">
-          <p className="mb-1.5 flex items-center gap-2 text-xs font-medium text-primary">
-            <BookOpen size={14} aria-hidden />
-            PAPERS WORK NOTES
-          </p>
           <h2 className="m-0 text-xl font-semibold tracking-tight">
-            좋은 기록이, 더 나은 다음으로
+            업무 가이드
           </h2>
         </div>
         <p className="text-xs text-muted-foreground">
           {identity.role === 'CEO'
-            ? '보고를 해석하고 다음 결정을 준비하는 업무 노트'
-            : '작성 예시부터 실무 체크리스트까지, Papers 업무 노트'}
+            ? '보고 검토와 모델 평가를 위한 확인 항목'
+            : '문서 작성 예시와 검토 체크리스트'}
         </p>
       </header>
       <div className="grid gap-4 @min-[950px]/notes:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -45,7 +41,7 @@ export function HomeWorkNotes({ identity }: { identity: PreviewIdentity }) {
           </div>
           <div className="flex w-full flex-col items-start gap-3 p-6 @min-[600px]/notes:w-3/4 @min-[600px]/notes:p-7">
             <span className="inline-flex rounded-full bg-white/80 px-3 py-1 text-[11px] font-semibold text-primary">
-              이번에 읽어볼 노트 · {feature.category}
+              {feature.category} · {feature.minutes}분 읽기
             </span>
             <h3 className="m-0 mt-1 max-w-sm text-2xl font-semibold leading-snug tracking-tight break-keep">
               {feature.title}

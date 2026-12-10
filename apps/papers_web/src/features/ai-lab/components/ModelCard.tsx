@@ -1,4 +1,5 @@
 'use client';
+import { pageLayouts } from '@/components/common/pageLayouts';
 import { LockKeyhole, ArrowUpRight, Check, Cpu } from 'lucide-react';
 import { Button, FormSelect } from '@/components/ui';
 import { demoModels } from '../utils/models';
@@ -31,7 +32,7 @@ export function ModelCard({
   return (
     <article
       data-model-card
-      className="@container/model relative flex min-w-0 flex-col overflow-hidden rounded-xl bg-[#f4f5f7] p-5"
+      className={pageLayouts.modelCard}
       style={{ background: ['#f0f4f7', '#f3f0f6', '#eff5f2'][index] }}
     >
       <header className="flex items-center justify-between gap-3">

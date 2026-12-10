@@ -48,7 +48,7 @@ export function CalendarFilters({
       </label>
       <section>
         <header className="mb-3 flex items-center justify-between">
-          <h2 className="text-xs font-semibold">내 캘린더</h2>
+          <h2 className="m-0 text-xs font-semibold">내 캘린더</h2>
           {!model.product && (
             <Button
               size="icon"
@@ -91,7 +91,7 @@ export function CalendarFilters({
               {!model.product && (
                 <button
                   aria-label={`${c.name} 설정`}
-                  className="p-1 text-muted-foreground"
+                  className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
                   onClick={() => {
                     setCalendarError('');
                     setCalendarDraft(c);
@@ -105,7 +105,7 @@ export function CalendarFilters({
         </div>
       </section>
       <section>
-        <h2 className="mb-3 text-xs font-semibold">일정 유형</h2>
+        <h2 className="m-0 mb-3 text-xs font-semibold">일정 유형</h2>
         <div className="flex flex-wrap gap-x-4 gap-y-2 @min-[1000px]/calendar:block @min-[1000px]/calendar:space-y-2">
           {Object.entries(eventKinds).map(([kind, tone]) => (
             <label key={kind} className="flex items-center gap-2 py-1 text-xs">
@@ -129,7 +129,7 @@ export function CalendarFilters({
       </section>
       {!model.product && (
         <section>
-          <h2 className="mb-3 text-xs font-semibold">구성원 일정</h2>
+          <h2 className="m-0 mb-3 text-xs font-semibold">구성원 일정</h2>
           <div className="flex items-center gap-1">
             <Input
               placeholder="참석자 이메일"

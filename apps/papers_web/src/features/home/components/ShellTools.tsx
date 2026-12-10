@@ -21,6 +21,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { OmokChat } from '@/features/assistant/components/OmokChat';
+import { CalendarToolPanel } from './CalendarToolPanel';
 import { Rail } from '@/components/common/AppLayout';
 import { useStored } from '@/features/workspace/hooks/useStored';
 import { usePageGuide } from '@/features/home/hooks/usePageGuide';
@@ -54,6 +55,7 @@ export function ShellTools({
   );
   const startGuide = usePageGuide();
   const [chat, setChat] = useState(false);
+  const [calendar, setCalendar] = useState(false);
   const [toast, setToast] = useState(false);
   const toastRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -206,13 +208,16 @@ export function ShellTools({
           </Popover.Portal>
         </Popover.Root>
         <ShellTooltip label="캘린더">
-          <Link
-            href="/calendar"
+          <button
+            type="button"
+            className={homeClassNames('tool')}
             aria-label="캘린더"
-            className={homeClassNames('tool') + ' text-white/80'}
+            aria-haspopup="dialog"
+            aria-expanded={calendar}
+            onClick={() => setCalendar(true)}
           >
             <CalendarDays size={19} />
-          </Link>
+          </button>
         </ShellTooltip>
         <ShellTooltip label="알아보기">
           <button
@@ -255,6 +260,11 @@ export function ShellTools({
           <ArrowUpToLine size={18} />
         </button>
       </Rail>
+      <CalendarToolPanel
+        open={calendar}
+        onOpenChange={setCalendar}
+        sample={sample}
+      />
       <OmokChat
         key={base}
         open={chat}

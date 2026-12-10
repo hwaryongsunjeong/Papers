@@ -184,11 +184,6 @@ export function EditorLibraryBrowser(model: EditorSidebarState) {
         </>
       ) : (
         <>
-          <EditorPanelHint>
-            <p className="writePanelHint">
-              누르면 커서가 있는 곳에 블록이 들어가요.
-            </p>
-          </EditorPanelHint>
           <div
             className="writeBlockChoices grid min-h-0 flex-1 auto-rows-max content-start gap-2 overflow-auto"
             onScroll={() => setPreview('')}
@@ -219,7 +214,7 @@ export function EditorLibraryBrowser(model: EditorSidebarState) {
                     </span>
                     <span className="min-w-0">
                       <span className="block text-sm font-medium">{name}</span>
-                      <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+                      <span className="mt-0 block text-xs leading-5 text-muted-foreground">
                         {blockSamples[blocks.indexOf(name)]}
                       </span>
                     </span>

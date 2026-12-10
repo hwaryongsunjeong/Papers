@@ -133,6 +133,22 @@ export function useCalendar({
       setError(e instanceof Error ? e.message : '저장하지 못했어요.');
     }
   }
+  function create(date = selected, time = '09:00') {
+    setError('');
+    select(date);
+    setDraft({
+      id: crypto.randomUUID(),
+      date,
+      time,
+      title: '',
+      kind: 'team',
+      space: '내 일정',
+      calendarId: 'personal',
+      visibility: 'private',
+      durationMs: 3600000,
+      spaceId: product?.space?.id ?? product?.spaces[0]?.id,
+    });
+  }
   const shown = events.filter((e) => filters.includes(e.kind));
   const dayEvents = shown
     .filter((e) => occursOn(e, selected))
@@ -156,6 +172,7 @@ export function useCalendar({
     events,
     editable,
     persist,
+    create,
     shown,
     dayEvents,
     today,

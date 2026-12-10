@@ -1,5 +1,6 @@
 'use client';
 import type { Dispatch, SetStateAction } from 'react';
+import { ColorField } from '@/components/ui/color-field';
 import { CalendarDays } from 'lucide-react';
 import {
   Button,
@@ -88,20 +89,12 @@ export function CalendarSettingsDialog({
                 }
               />
             </label>
-            <label className="flex items-center gap-3 text-xs">
-              색상
-              <input
-                type="color"
-                className="size-8 rounded"
-                value={calendarDraft.color}
-                onChange={(e) =>
-                  setCalendarDraft({
-                    ...calendarDraft,
-                    color: e.target.value,
-                  })
-                }
-              />
-            </label>
+            <ColorField
+              value={calendarDraft.color}
+              onChange={(color) =>
+                setCalendarDraft({ ...calendarDraft, color })
+              }
+            />
             <label className="grid gap-2 text-xs">
               공유 범위
               <FormSelect
@@ -151,6 +144,13 @@ export function CalendarSettingsDialog({
                     삭제
                   </Button>
                 )}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCalendarDraft(null)}
+              >
+                취소
+              </Button>
               <Button type="submit">저장</Button>
             </div>
           </form>

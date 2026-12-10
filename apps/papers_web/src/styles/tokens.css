@@ -452,12 +452,14 @@
   padding: 9.5px 14px;
   border: 0;
   border-bottom: 1px solid var(--pb-border-subtle);
+  border-right: 1px solid var(--pb-border-subtle);
   min-width: 60px;
 }
 [data-workspace][data-view='문서 작성'] .papers-editor table th {
   padding: 9.5px 14px;
   border: 0;
   border-bottom: 1px solid var(--pb-border-subtle);
+  border-right: 1px solid var(--pb-border-subtle);
   min-width: 60px;
 }
 [data-workspace][data-view='문서 작성'] .papers-editor table tr:last-child td {
@@ -634,6 +636,7 @@
   padding: 7px 14px;
   border: 0;
   border-bottom: 1px solid var(--pb-border-subtle);
+  border-right: 1px solid var(--pb-border-subtle);
   background: white;
   line-height: 24px;
 }
@@ -849,4 +852,13 @@ label:has(> svg) > input:focus-visible {
   [data-page-title] {
     @apply text-3xl;
   }
+}
+
+/* Keep table column boundaries visible in both writing and reading views. */
+[data-workspace][data-view='문서 작성']
+  .papers-editor
+  table
+  :is(td, th):last-child,
+[data-document-paper='read'] .papers-editor table :is(td, th):last-child {
+  border-right: 0;
 }

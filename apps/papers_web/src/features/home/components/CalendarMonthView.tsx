@@ -17,8 +17,8 @@ export function CalendarMonthView({
     days.slice(i * 7, i * 7 + 7),
   );
   return (
-    <div className="overflow-x-auto">
-      <div className="min-w-[560px]">
+    <div className="flex flex-1 flex-col overflow-x-auto">
+      <div className="flex min-w-[560px] flex-1 flex-col">
         <div className="grid grid-cols-7 border-b border-border/50">
           {'월화수목금토일'.split('').map((day, i) => (
             <span
@@ -35,7 +35,7 @@ export function CalendarMonthView({
           return (
             <div
               key={i}
-              className="relative grid grid-cols-7 border-b border-border/50 last:border-b-0"
+              className="relative grid flex-1 grid-cols-7 border-b border-border/50 last:border-b-0"
               style={{ minHeight: Math.max(100, 44 + lanes * 30) }}
             >
               {week.map((day) => {

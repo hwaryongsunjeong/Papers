@@ -72,7 +72,7 @@ export function WorkNoteSidebar({
             ))}
           </div>
         ) : (
-          <SkeletonState />
+          <SkeletonState compact />
         )}
       </section>
     </aside>
