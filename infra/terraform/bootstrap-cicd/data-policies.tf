@@ -190,6 +190,45 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
     ]
     resources = ["*"]
   }
+
+  statement {
+    sid = "ManageEsoAndWorkloadPodIdentityRoles"
+    actions = [
+      "iam:CreateRole",
+      "iam:GetRole",
+      "iam:UpdateAssumeRolePolicy",
+      "iam:DeleteRole",
+      "iam:PutRolePolicy",
+      "iam:GetRolePolicy",
+      "iam:DeleteRolePolicy",
+      "iam:AttachRolePolicy",
+      "iam:DetachRolePolicy",
+      "iam:ListRolePolicies",
+      "iam:ListAttachedRolePolicies",
+      "iam:ListInstanceProfilesForRole",
+      "iam:TagRole",
+      "iam:UntagRole",
+      "iam:ListRoleTags",
+    ]
+    resources = [
+      "arn:aws:iam::${var.expected_account_id}:role/papers-external-secrets",
+      "arn:aws:iam::${var.expected_account_id}:role/papers-workload-*",
+    ]
+  }
+
+  statement {
+    sid     = "PassEsoAndWorkloadPodIdentityRoles"
+    actions = ["iam:PassRole"]
+    resources = [
+      "arn:aws:iam::${var.expected_account_id}:role/papers-external-secrets",
+      "arn:aws:iam::${var.expected_account_id}:role/papers-workload-*",
+    ]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["pods.eks.amazonaws.com", "eks.amazonaws.com"]
+    }
+  }
 }
 
 resource "aws_iam_policy" "gha_tf_apply_data" {
@@ -242,6 +281,25 @@ data "aws_iam_policy_document" "gha_tf_destroy_data" {
       "ses:DeleteEmailIdentity",
     ]
     resources = ["*"]
+  }
+
+  statement {
+    sid = "DestroyEsoAndWorkloadPodIdentityRoles"
+    actions = [
+      "iam:GetRole",
+      "iam:DeleteRole",
+      "iam:GetRolePolicy",
+      "iam:DeleteRolePolicy",
+      "iam:DetachRolePolicy",
+      "iam:ListRolePolicies",
+      "iam:ListAttachedRolePolicies",
+      "iam:ListInstanceProfilesForRole",
+      "iam:ListRoleTags",
+    ]
+    resources = [
+      "arn:aws:iam::${var.expected_account_id}:role/papers-external-secrets",
+      "arn:aws:iam::${var.expected_account_id}:role/papers-workload-*",
+    ]
   }
 }
 
