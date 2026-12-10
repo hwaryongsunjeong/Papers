@@ -24,10 +24,10 @@ env:
   BACKUP_LABEL_SELECTOR: "papers.io/velero-backup=required"
 
 jobs:
-  backup-and-check:
-    name: 1. 사전 검사 및 지정 PVC 백업
+  disconnect-edge:
+    name: 1. CloudFront 점검 전환 및 VPC Origin 제거
     if: github.ref == 'refs/heads/main'
-    runs-on: codebuild-papers-gha-runner-${{ github.run_id }}-${{ github.run_attempt }}
+    runs-on: ubuntu-latest
     steps:
       - name: Verify stop confirmation
         shell: bash
@@ -43,7 +43,76 @@ jobs:
           role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-destroy
           aws-region: ap-northeast-1
 
-      - name: Ensure kubectl is installed
+      - name: Switch CloudFront to eks-stopped and delete VPC Origin
+        shell: bash
+        run: |
+          set -euo pipefail
+          dist_id=$(aws ssm get-parameter --region "$AWS_REGION" --name "/papers/edge/distribution-id" --query Parameter.Value --output text 2>/dev/null || true)
+          if [[ -z "$dist_id" ]]; then
+            echo "No CloudFront distribution configured in SSM; skipping edge disconnect."
+            exit 0
+          fi
+
+          echo "Switching CloudFront ${dist_id} default origin to eks-stopped..."
+          aws cloudfront get-distribution-config --id "$dist_id" --output json > /tmp/cf-cfg.json
+          etag=$(jq -r '.ETag' /tmp/cf-cfg.json)
+          old_vo=$(jq -r '[.DistributionConfig.Origins.Items[] | select(.Id == "vpc-nlb") | .VpcOriginConfig.VpcOriginId] | first // ""' /tmp/cf-cfg.json)
+          if [[ -n "$old_vo" || "$(jq -r '.DistributionConfig.DefaultCacheBehavior.TargetOriginId' /tmp/cf-cfg.json)" != "eks-stopped" ]]; then
+            jq '
+              .DistributionConfig
+              | .Origins.Items = (
+                  [.Origins.Items[] | select(.Id != "vpc-nlb" and .Id != "eks-stopped")]
+                  + [{
+                      Id: "eks-stopped",
+                      DomainName: "offline.paperbird.cloud",
+                      OriginPath: "",
+                      CustomHeaders: { Quantity: 0 },
+                      CustomOriginConfig: {
+                        HTTPPort: 80,
+                        HTTPSPort: 443,
+                        OriginProtocolPolicy: "http-only",
+                        OriginSslProtocols: { Quantity: 1, Items: ["TLSv1.2"] },
+                        OriginReadTimeout: 30,
+                        OriginKeepaliveTimeout: 5
+                      },
+                      ConnectionAttempts: 3,
+                      ConnectionTimeout: 10,
+                      OriginShield: { Enabled: false },
+                      OriginAccessControlId: ""
+                    }]
+                )
+              | .Origins.Quantity = (.Origins.Items | length)
+              | .DefaultCacheBehavior.TargetOriginId = "eks-stopped"
+              | .DefaultCacheBehavior.CachePolicyId = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+              | del(.DefaultCacheBehavior.OriginRequestPolicyId)
+            ' /tmp/cf-cfg.json > /tmp/cf-maint.json
+            aws cloudfront update-distribution --id "$dist_id" --if-match "$etag" --distribution-config file:///tmp/cf-maint.json >/dev/null
+            aws cloudfront wait distribution-deployed --id "$dist_id"
+            if [[ -n "$old_vo" ]]; then
+              vo_etag=$(aws cloudfront get-vpc-origin --id "$old_vo" --query 'ETag' --output text 2>/dev/null || true)
+              if [[ -n "$vo_etag" ]]; then
+                aws cloudfront delete-vpc-origin --id "$old_vo" --if-match "$vo_etag" >/dev/null || true
+                echo "Requested deletion of CloudFront VPC Origin: ${old_vo}"
+              fi
+            fi
+          else
+            echo "CloudFront ${dist_id} is already pointed at eks-stopped."
+          fi
+
+  backup-and-check:
+    name: 2. NLB 정리 및 지정 PVC 백업·검증
+    needs: disconnect-edge
+    runs-on: codebuild-papers-gha-runner-${{ github.run_id }}-${{ github.run_attempt }}
+    env:
+      KUBECONFIG: /tmp/papers-stop-kubeconfig
+    steps:
+      - name: Assume GitHub OIDC destroy role
+        uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-destroy
+          aws-region: ap-northeast-1
+
+      - name: Configure kubectl and kubeconfig
         shell: bash
         run: |
           set -euo pipefail
@@ -52,68 +121,19 @@ jobs:
             curl -fsSL "https://dl.k8s.io/release/v1.36.0/bin/linux/${arch}/kubectl" -o /usr/local/bin/kubectl
             chmod +x /usr/local/bin/kubectl
           fi
+          aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" --kubeconfig "$KUBECONFIG"
           kubectl version --client
 
-      - name: Backup required PVCs and verify EBS snapshots
+      - name: 2-1. Pause Argo CD sync and remove Gateway/NLB
         shell: bash
         run: |
           set -euo pipefail
-          export KUBECONFIG=/tmp/papers-stop-kubeconfig
-          aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" --kubeconfig "$KUBECONFIG"
-
-          # 0) CloudFront 배포가 존재하면 기본 동작을 eks-stopped(즉시 502 → /maintenance/index.html 503)로 전환하고 VPC Origin을 제거한다.
-          dist_id=$(aws ssm get-parameter --region "$AWS_REGION" --name "/papers/edge/distribution-id" --query Parameter.Value --output text 2>/dev/null || true)
-          if [[ -n "$dist_id" ]]; then
-            echo "Switching CloudFront ${dist_id} default origin to eks-stopped..."
-            aws cloudfront get-distribution-config --id "$dist_id" --output json > /tmp/cf-cfg.json
-            etag=$(jq -r '.ETag' /tmp/cf-cfg.json)
-            old_vo=$(jq -r '[.DistributionConfig.Origins.Items[] | select(.Id == "vpc-nlb") | .VpcOriginConfig.VpcOriginId] | first // ""' /tmp/cf-cfg.json)
-            if [[ -n "$old_vo" || "$(jq -r '.DistributionConfig.DefaultCacheBehavior.TargetOriginId' /tmp/cf-cfg.json)" != "eks-stopped" ]]; then
-              jq '
-                .DistributionConfig
-                | .Origins.Items = (
-                    [.Origins.Items[] | select(.Id != "vpc-nlb" and .Id != "eks-stopped")]
-                    + [{
-                        Id: "eks-stopped",
-                        DomainName: "offline.paperbird.cloud",
-                        OriginPath: "",
-                        CustomHeaders: { Quantity: 0 },
-                        CustomOriginConfig: {
-                          HTTPPort: 80,
-                          HTTPSPort: 443,
-                          OriginProtocolPolicy: "http-only",
-                          OriginSslProtocols: { Quantity: 1, Items: ["TLSv1.2"] },
-                          OriginReadTimeout: 30,
-                          OriginKeepaliveTimeout: 5
-                        },
-                        ConnectionAttempts: 3,
-                        ConnectionTimeout: 10,
-                        OriginShield: { Enabled: false },
-                        OriginAccessControlId: ""
-                      }]
-                  )
-                | .Origins.Quantity = (.Origins.Items | length)
-                | .DefaultCacheBehavior.TargetOriginId = "eks-stopped"
-                | .DefaultCacheBehavior.CachePolicyId = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
-                | del(.DefaultCacheBehavior.OriginRequestPolicyId)
-              ' /tmp/cf-cfg.json > /tmp/cf-maint.json
-              aws cloudfront update-distribution --id "$dist_id" --if-match "$etag" --distribution-config file:///tmp/cf-maint.json >/dev/null
-              aws cloudfront wait distribution-deployed --id "$dist_id"
-              if [[ -n "$old_vo" ]]; then
-                vo_etag=$(aws cloudfront get-vpc-origin --id "$old_vo" --query 'ETag' --output text 2>/dev/null || true)
-                if [[ -n "$vo_etag" ]]; then
-                  aws cloudfront delete-vpc-origin --id "$old_vo" --if-match "$vo_etag" >/dev/null || true
-                  echo "Requested deletion of CloudFront VPC Origin: ${old_vo}"
-                fi
-              fi
-            fi
-          fi
-
-          # 1) LBC가 살아 있는 동안 Argo CD root/istio-ingress 자동 동기화를 먼저 중지하고 Istio Gateway(사설 NLB)를 정리한다.
           if kubectl -n istio-system get gateway papers-gateway >/dev/null 2>&1; then
+            # 상위 root Application이 istio-ingress를 selfHeal로 복구하지 않도록 먼저 자동 동기화를 중지한다.
             kubectl -n argocd patch application root --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}' || true
             kubectl -n argocd patch application istio-ingress --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}' || true
             kubectl -n istio-system delete gateway papers-gateway --ignore-not-found
+
             nlb_clean_deadline=$((SECONDS + 300))
             while (( SECONDS < nlb_clean_deadline )); do
               rem_lb=$(kubectl get svc -A -o json | jq '[.items[] | select(.spec.type == "LoadBalancer")] | length')
@@ -130,34 +150,34 @@ jobs:
             echo "LoadBalancer(${lb_count}) 또는 Ingress(${ing_count})가 남아 있어 종료를 중단합니다." >&2
             exit 1
           fi
+          echo "Verified 0 LoadBalancer services and 0 Ingress resources."
 
-          # 2) 백업 대상 라벨이 붙은 PVC 인벤토리 수집 및 EBS CSI 바인딩 검증
-          collect_inventory() {
-            kubectl get pvc -A -l "$BACKUP_LABEL_SELECTOR" -o json > /tmp/pvcs.json
-            kubectl get pv -o json > /tmp/pvs.json
-            jq -ce --slurpfile pvs /tmp/pvs.json '
-              ($pvs[0].items | map({(.metadata.name): .}) | add // {}) as $pvmap |
-              [ .items[] |
-                .metadata.namespace as $ns |
-                .metadata.name as $name |
-                (.status.phase // "") as $phase |
-                (.spec.volumeName // "") as $pvname |
-                ($pvmap[$pvname] // null) as $pv |
-                if $phase != "Bound" or $pv == null then
-                  error("PVC is not bound: \($ns)/\($name)")
-                elif ($pv.spec.csi.driver // "") != "ebs.csi.aws.com" or (($pv.spec.csi.volumeHandle // "") == "") then
-                  error("PVC is not backed by EBS CSI: \($ns)/\($name)")
-                else
-                  {namespace: $ns, name: $name, pv: $pvname, volume_id: $pv.spec.csi.volumeHandle}
-                end
-              ] | sort_by(.namespace, .name)
-            ' /tmp/pvcs.json
-          }
+      - name: 2-2. Collect required PVC inventory and check Velero BSL
+        id: inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          kubectl get pvc -A -l "$BACKUP_LABEL_SELECTOR" -o json > /tmp/pvcs.json
+          kubectl get pv -o json > /tmp/pvs.json
+          jq -ce --slurpfile pvs /tmp/pvs.json '
+            ($pvs[0].items | map({(.metadata.name): .}) | add // {}) as $pvmap |
+            [ .items[] |
+              .metadata.namespace as $ns |
+              .metadata.name as $name |
+              (.status.phase // "") as $phase |
+              (.spec.volumeName // "") as $pvname |
+              ($pvmap[$pvname] // null) as $pv |
+              if $phase != "Bound" or $pv == null then
+                error("PVC is not bound: \($ns)/\($name)")
+              elif ($pv.spec.csi.driver // "") != "ebs.csi.aws.com" or (($pv.spec.csi.volumeHandle // "") == "") then
+                error("PVC is not backed by EBS CSI: \($ns)/\($name)")
+              else
+                {namespace: $ns, name: $name, pv: $pvname, volume_id: $pv.spec.csi.volumeHandle}
+              end
+            ] | sort_by(.namespace, .name)
+          ' /tmp/pvcs.json > /tmp/before-inv.json
+          echo "Required PVC inventory before backup: $(cat /tmp/before-inv.json)"
 
-          before_inv=$(collect_inventory)
-          echo "Required PVC inventory before backup: ${before_inv}"
-
-          # 3) Velero BackupStorageLocation 상태 확인
           bsl=$(kubectl -n velero get backupstoragelocation default -o json)
           [[ "$(jq -r '.status.phase // ""' <<<"$bsl")" == "Available" ]] || {
             echo "Velero BackupStorageLocation default is not Available" >&2
@@ -166,8 +186,13 @@ jobs:
           bucket=$(jq -er '.spec.objectStorage.bucket' <<<"$bsl")
           prefix=$(jq -r '.spec.objectStorage.prefix // ""' <<<"$bsl")
           [[ -z "$prefix" ]] || { echo "Unexpected Velero bucket prefix: $prefix" >&2; exit 1; }
+          echo "velero_bucket=${bucket}" >> "$GITHUB_OUTPUT"
 
-          # 4) 지정 Schedule 템플릿으로 수동 백업 생성 및 완료 대기
+      - name: 2-3. Run Velero backup and wait for completion
+        id: backup
+        shell: bash
+        run: |
+          set -euo pipefail
           backup_name="pvc-data-${GITHUB_RUN_ID}"
           kubectl -n velero exec deployment/velero -- /velero backup create "$backup_name" --from-schedule pvc-data
 
@@ -186,19 +211,32 @@ jobs:
             sleep 5
           done
 
-          # 5) 백업 도중 PVC 인벤토리 변경 여부 재확인
-          after_inv=$(collect_inventory)
-          [[ "$before_inv" == "$after_inv" ]] || {
-            echo "Required PVC inventory changed during backup" >&2
-            exit 1
-          }
+          # 백업 도중 PVC 인벤토리가 변하지 않았는지 재확인
+          kubectl get pvc -A -l "$BACKUP_LABEL_SELECTOR" -o json > /tmp/pvcs-after.json
+          kubectl get pv -o json > /tmp/pvs-after.json
+          jq -ce --slurpfile pvs /tmp/pvs-after.json '
+            ($pvs[0].items | map({(.metadata.name): .}) | add // {}) as $pvmap |
+            [ .items[] |
+              {namespace: .metadata.namespace, name: .metadata.name, pv: .spec.volumeName, volume_id: ($pvmap[.spec.volumeName].spec.csi.volumeHandle // "")}
+            ] | sort_by(.namespace, .name)
+          ' /tmp/pvcs-after.json > /tmp/after-inv.json
+          diff -u /tmp/before-inv.json /tmp/after-inv.json
+          echo "backup_name=${backup_name}" >> "$GITHUB_OUTPUT"
 
-          # 6) S3 volumeinfo 및 AWS EBS 스냅샷 교차 검증
+      - name: 2-4. Verify EBS snapshots and record recovery manifest
+        shell: bash
+        env:
+          VELERO_BUCKET: ${{ steps.inventory.outputs.velero_bucket }}
+          BACKUP_NAME: ${{ steps.backup.outputs.backup_name }}
+        run: |
+          set -euo pipefail
+          before_inv=$(cat /tmp/before-inv.json)
           pvc_count=$(jq 'length' <<<"$before_inv")
           volumes_json="[]"
+
           if [[ "$pvc_count" -gt 0 ]]; then
-            aws s3api get-object --bucket "$bucket" \
-              --key "backups/${backup_name}/${backup_name}-volumeinfo.json.gz" \
+            aws s3api get-object --bucket "$VELERO_BUCKET" \
+              --key "backups/${BACKUP_NAME}/${BACKUP_NAME}-volumeinfo.json.gz" \
               /tmp/volumeinfo.json.gz >/dev/null
             gzip -dc /tmp/volumeinfo.json.gz > /tmp/volumeinfo.json
 
@@ -230,7 +268,6 @@ jobs:
               end
             ' /tmp/volumeinfo.json)
 
-            # 각 EBS 스냅샷의 소유 계정·완료 상태·원본 볼륨 일치 검증
             while IFS= read -r row; do
               vol_id=$(jq -r '.volume_id' <<<"$row")
               snap_id=$(jq -r '.snapshot_id' <<<"$row")
@@ -247,10 +284,9 @@ jobs:
             done < <(jq -c '.[]' <<<"$volumes_json")
           fi
 
-          # 7) 정리 매핑 및 최신 복구 지점 기록 (S3 + SSM)
           created_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           jq -n \
-            --arg backup "$backup_name" \
+            --arg backup "$BACKUP_NAME" \
             --arg commit "$GITHUB_SHA" \
             --arg run_id "$GITHUB_RUN_ID" \
             --arg created_at "$created_at" \
@@ -258,13 +294,13 @@ jobs:
             '{backup: $backup, commit: $commit, run_id: $run_id, created_at: $created_at, volumes: $volumes}' \
             > /tmp/cleanup-manifest.json
 
-          aws s3api put-object --bucket "$bucket" \
+          aws s3api put-object --bucket "$VELERO_BUCKET" \
             --key "metadata/cleanup/${GITHUB_RUN_ID}.json" \
             --body /tmp/cleanup-manifest.json \
             --if-none-match '*' \
             --server-side-encryption AES256 >/dev/null
 
-          aws s3api put-object --bucket "$bucket" \
+          aws s3api put-object --bucket "$VELERO_BUCKET" \
             --key "metadata/recovery/latest.json" \
             --body /tmp/cleanup-manifest.json \
             --server-side-encryption AES256 >/dev/null
@@ -272,13 +308,13 @@ jobs:
           aws ssm put-parameter --region "$AWS_REGION" \
             --name "/papers/recovery/last-backup" \
             --type String \
-            --value "$backup_name" \
+            --value "$BACKUP_NAME" \
             --overwrite >/dev/null
 
-          echo "Verified backup and recovery manifest recorded: ${backup_name} (PVCs=${pvc_count})"
+          echo "Verified backup and recovery manifest recorded: ${BACKUP_NAME} (PVCs=${pvc_count})"
 
   destroy-platform:
-    name: 2. Platform 제거
+    name: 3. Platform 제거
     needs: backup-and-check
     uses: ./.github/workflows/terraform.yaml
     with:
@@ -287,7 +323,7 @@ jobs:
       confirm_destroy: destroy
 
   destroy-cluster:
-    name: 3. Cluster 제거
+    name: 4. Cluster 제거
     needs: destroy-platform
     uses: ./.github/workflows/terraform.yaml
     with:
@@ -296,7 +332,7 @@ jobs:
       confirm_destroy: destroy
 
   cleanup-ebs:
-    name: 4. 분리된 원본 EBS 볼륨 정리
+    name: 5. 분리된 원본 EBS 볼륨 정리
     needs: destroy-cluster
     runs-on: ubuntu-latest
     steps:
@@ -310,7 +346,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # 1) EKS 클러스터 완전 삭제 확인
           if err=$(aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" 2>&1); then
             echo "EKS cluster still exists; refusing EBS cleanup" >&2
             exit 1
@@ -319,7 +354,6 @@ jobs:
             exit 1
           fi
 
-          # 2) 종료 실행에서 기록한 정리 매핑 조회
           bucket=$(aws ssm get-parameter --region "$AWS_REGION" --name "/papers/velero/bucket" --query Parameter.Value --output text)
           aws s3api get-object --bucket "$bucket" \
             --key "metadata/cleanup/${GITHUB_RUN_ID}.json" \
@@ -332,7 +366,6 @@ jobs:
             exit 1
           }
 
-          # 3) 스냅샷 재검증 후 available(분리) 상태인 원본 볼륨만 삭제
           while IFS= read -r row; do
             vol_id=$(jq -r '.volume_id' <<<"$row")
             snap_id=$(jq -r '.snapshot_id' <<<"$row")
