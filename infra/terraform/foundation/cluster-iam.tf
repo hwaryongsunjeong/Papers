@@ -90,7 +90,8 @@ resource "aws_iam_role_policy_attachment" "eks_addon" {
   policy_arn = each.value
 }
 
-# 관리자 역할은 기존 IAM 사용자만 신뢰한다.
+# 관리자 역할은 지정된 관리자 IAM 사용자(papers-user1)와 AWS 루트 계정만 신뢰한다.
+# AWS EKS Access Entry는 :root ARN 직접 등록을 금지하므로, 루트 계정에서도 이 역할로 전환해 kubectl 접근한다.
 data "aws_iam_user" "eks_admin" {
   user_name = var.eks_admin_user_name
 }
@@ -100,7 +101,15 @@ data "aws_iam_policy_document" "eks_admin_trust" {
     actions = ["sts:AssumeRole"]
     principals {
       type        = "AWS"
-      identifiers = [data.aws_iam_user.eks_admin.arn]
+      identifiers = ["arn:aws:iam::${var.expected_account_id}:root"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:PrincipalArn"
+      values = [
+        data.aws_iam_user.eks_admin.arn,
+        "arn:aws:iam::${var.expected_account_id}:root",
+      ]
     }
   }
 }
