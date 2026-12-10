@@ -124,6 +124,19 @@ data "aws_iam_policy_document" "gha_tf_plan" {
       "ssm:GetParameter",
       "ssm:GetParameters",
       "ssm:ListTagsForResource",
+      "acm:DescribeCertificate",
+      "acm:ListCertificates",
+      "acm:ListTagsForCertificate",
+      "route53:GetHostedZone",
+      "route53:ListHostedZones",
+      "route53:ListHostedZonesByName",
+      "route53:ListResourceRecordSets",
+      "route53:ListTagsForResource",
+      "route53:GetChange",
+      "cloudfront:Get*",
+      "cloudfront:List*",
+      "elasticloadbalancing:DescribeLoadBalancers",
+      "elasticloadbalancing:DescribeTargetGroups",
     ]
     resources = ["*"]
   }
@@ -345,6 +358,74 @@ data "aws_iam_policy_document" "gha_tf_apply" {
       "arn:aws:s3:::papers-velero-${var.expected_account_id}/backups/*",
       "arn:aws:s3:::papers-velero-${var.expected_account_id}/metadata/*",
     ]
+  }
+
+  statement {
+    sid = "ManageMaintenanceBucket"
+    actions = [
+      "s3:CreateBucket",
+      "s3:GetBucket*",
+      "s3:GetAccelerateConfiguration",
+      "s3:GetEncryptionConfiguration",
+      "s3:GetLifecycleConfiguration",
+      "s3:GetObjectLockConfiguration",
+      "s3:GetReplicationConfiguration",
+      "s3:PutBucketPublicAccessBlock",
+      "s3:PutEncryptionConfiguration",
+      "s3:PutBucketPolicy",
+      "s3:DeleteBucketPolicy",
+      "s3:PutBucketTagging",
+      "s3:ListBucket",
+      "s3:GetObject",
+      "s3:GetObjectTagging",
+      "s3:PutObject",
+      "s3:PutObjectTagging",
+      "s3:DeleteObject",
+    ]
+    resources = [
+      "arn:aws:s3:::papers-maintenance-${var.expected_account_id}",
+      "arn:aws:s3:::papers-maintenance-${var.expected_account_id}/*",
+    ]
+  }
+
+  statement {
+    sid = "ManageEdgeCloudFrontAcmRoute53"
+    actions = [
+      "acm:RequestCertificate",
+      "acm:DescribeCertificate",
+      "acm:ListCertificates",
+      "acm:ListTagsForCertificate",
+      "acm:AddTagsToCertificate",
+      "acm:RemoveTagsFromCertificate",
+      "acm:DeleteCertificate",
+      "route53:GetHostedZone",
+      "route53:ListHostedZones",
+      "route53:ListHostedZonesByName",
+      "route53:ListResourceRecordSets",
+      "route53:ChangeResourceRecordSets",
+      "route53:ListTagsForResource",
+      "route53:GetChange",
+      "cloudfront:CreateDistribution",
+      "cloudfront:GetDistribution",
+      "cloudfront:GetDistributionConfig",
+      "cloudfront:UpdateDistribution",
+      "cloudfront:DeleteDistribution",
+      "cloudfront:CreateOriginAccessControl",
+      "cloudfront:GetOriginAccessControl",
+      "cloudfront:UpdateOriginAccessControl",
+      "cloudfront:DeleteOriginAccessControl",
+      "cloudfront:CreateVpcOrigin",
+      "cloudfront:GetVpcOrigin",
+      "cloudfront:ListVpcOrigins",
+      "cloudfront:UpdateVpcOrigin",
+      "cloudfront:DeleteVpcOrigin",
+      "cloudfront:ListTagsForResource",
+      "cloudfront:TagResource",
+      "cloudfront:UntagResource",
+      "elasticloadbalancing:DescribeLoadBalancers",
+      "elasticloadbalancing:DescribeTargetGroups",
+    ]
+    resources = ["*"]
   }
 
   statement {
@@ -593,6 +674,29 @@ data "aws_iam_policy_document" "gha_tf_destroy" {
       "s3:GetObjectLockConfiguration",
       "s3:GetReplicationConfiguration",
       "s3:ListBucket",
+      "acm:DescribeCertificate",
+      "acm:ListCertificates",
+      "acm:ListTagsForCertificate",
+      "acm:DeleteCertificate",
+      "route53:GetHostedZone",
+      "route53:ListHostedZones",
+      "route53:ListHostedZonesByName",
+      "route53:ListResourceRecordSets",
+      "route53:ChangeResourceRecordSets",
+      "route53:ListTagsForResource",
+      "route53:GetChange",
+      "cloudfront:GetDistribution",
+      "cloudfront:GetDistributionConfig",
+      "cloudfront:UpdateDistribution",
+      "cloudfront:DeleteDistribution",
+      "cloudfront:GetOriginAccessControl",
+      "cloudfront:DeleteOriginAccessControl",
+      "cloudfront:GetVpcOrigin",
+      "cloudfront:ListVpcOrigins",
+      "cloudfront:DeleteVpcOrigin",
+      "cloudfront:ListTagsForResource",
+      "elasticloadbalancing:DescribeLoadBalancers",
+      "elasticloadbalancing:DescribeTargetGroups",
     ]
     resources = ["*"]
   }

@@ -61,7 +61,48 @@ jobs:
           export KUBECONFIG=/tmp/papers-stop-kubeconfig
           aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" --kubeconfig "$KUBECONFIG"
 
-          # 1) LoadBalancer Service / Ingress 잔존 시 LBC가 살아 있는 동안 정리가 선행되어야 하므로 종료를 차단한다.
+          # 0) CloudFront 배포가 존재하면 점검 페이지(maintenance-s3)로 전환하고 VPC Origin을 제거한다.
+          dist_id=$(aws ssm get-parameter --region "$AWS_REGION" --name "/papers/edge/distribution-id" --query Parameter.Value --output text 2>/dev/null || true)
+          if [[ -n "$dist_id" ]]; then
+            echo "Switching CloudFront ${dist_id} to maintenance-s3 origin..."
+            aws cloudfront get-distribution-config --id "$dist_id" --output json > /tmp/cf-cfg.json
+            etag=$(jq -r '.ETag' /tmp/cf-cfg.json)
+            old_vo=$(jq -r '[.DistributionConfig.Origins.Items[] | select(.Id == "vpc-nlb") | .VpcOriginConfig.VpcOriginId] | first // ""' /tmp/cf-cfg.json)
+            if [[ -n "$old_vo" || "$(jq -r '.DistributionConfig.DefaultCacheBehavior.TargetOriginId' /tmp/cf-cfg.json)" != "maintenance-s3" ]]; then
+              jq '
+                .DistributionConfig
+                | .Origins.Items = [.Origins.Items[] | select(.Id != "vpc-nlb")]
+                | .Origins.Quantity = (.Origins.Items | length)
+                | .DefaultCacheBehavior.TargetOriginId = "maintenance-s3"
+                | .DefaultCacheBehavior.CachePolicyId = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+                | del(.DefaultCacheBehavior.OriginRequestPolicyId)
+              ' /tmp/cf-cfg.json > /tmp/cf-maint.json
+              aws cloudfront update-distribution --id "$dist_id" --if-match "$etag" --distribution-config file:///tmp/cf-maint.json >/dev/null
+              aws cloudfront wait distribution-deployed --id "$dist_id"
+              if [[ -n "$old_vo" ]]; then
+                vo_etag=$(aws cloudfront get-vpc-origin --id "$old_vo" --query 'ETag' --output text 2>/dev/null || true)
+                if [[ -n "$vo_etag" ]]; then
+                  aws cloudfront delete-vpc-origin --id "$old_vo" --if-match "$vo_etag" >/dev/null || true
+                  echo "Requested deletion of CloudFront VPC Origin: ${old_vo}"
+                fi
+              fi
+            fi
+          fi
+
+          # 1) LBC가 살아 있는 동안 Istio Gateway(사설 NLB)를 먼저 정리하고 잔존 LoadBalancer/Ingress가 0개인지 확인한다.
+          if kubectl -n istio-system get gateway papers-gateway >/dev/null 2>&1; then
+            kubectl -n argocd patch application istio-ingress --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}' || true
+            kubectl -n istio-system delete gateway papers-gateway --ignore-not-found
+            nlb_clean_deadline=$((SECONDS + 300))
+            while (( SECONDS < nlb_clean_deadline )); do
+              rem_lb=$(kubectl get svc -A -o json | jq '[.items[] | select(.spec.type == "LoadBalancer")] | length')
+              rem_aws=$(aws elbv2 describe-load-balancers --region "$AWS_REGION" --output json | jq '[.LoadBalancers[] | select(.Type == "network" and .Scheme == "internal" and (.LoadBalancerName | startswith("k8s-istiosys-papersga")))] | length')
+              echo "Waiting for NLB cleanup: k8s_lb=${rem_lb}, aws_nlb=${rem_aws}"
+              [[ "$rem_lb" == "0" && "$rem_aws" == "0" ]] && break
+              sleep 10
+            done
+          fi
+
           lb_count=$(kubectl get svc -A -o json | jq '[.items[] | select(.spec.type == "LoadBalancer")] | length')
           ing_count=$(kubectl get ingress -A -o json | jq '.items | length')
           if [[ "$lb_count" != "0" || "$ing_count" != "0" ]]; then
