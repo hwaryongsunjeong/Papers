@@ -7,14 +7,17 @@ metadata:
     argocd.argoproj.io/sync-wave: "-15"
 spec:
   project: default
-  source:
-    repoURL: https://blob.istio.io/istio-release/charts
-    chart: istiod
-    targetRevision: 1.32.1
-    helm:
-      releaseName: istiod
-      valuesObject:
-        profile: ambient
+  sources:
+    - repoURL: https://blob.istio.io/istio-release/charts
+      chart: istiod
+      targetRevision: 1.32.1
+      helm:
+        releaseName: istiod
+        valueFiles:
+          - $values/infra/argocd/applications/istio/values/istiod.yaml
+    - repoURL: https://github.com/hwaryongsunjeong/Papers.git
+      targetRevision: main
+      ref: values
   destination:
     server: https://kubernetes.default.svc
     namespace: istio-system

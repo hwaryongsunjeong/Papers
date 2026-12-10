@@ -7,14 +7,17 @@ metadata:
     argocd.argoproj.io/sync-wave: "-14"
 spec:
   project: default
-  source:
-    repoURL: https://blob.istio.io/istio-release/charts
-    chart: cni
-    targetRevision: 1.32.1
-    helm:
-      releaseName: istio-cni
-      valuesObject:
-        profile: ambient
+  sources:
+    - repoURL: https://blob.istio.io/istio-release/charts
+      chart: cni
+      targetRevision: 1.32.1
+      helm:
+        releaseName: istio-cni
+        valueFiles:
+          - $values/infra/argocd/applications/istio/values/istio-cni.yaml
+    - repoURL: https://github.com/hwaryongsunjeong/Papers.git
+      targetRevision: main
+      ref: values
   destination:
     server: https://kubernetes.default.svc
     namespace: istio-system
