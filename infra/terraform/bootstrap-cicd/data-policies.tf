@@ -118,7 +118,7 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
   }
 
   statement {
-    sid = "ManagePapersAppBucket"
+    sid = "ManagePapersAppBuckets"
     actions = [
       "s3:CreateBucket",
       "s3:DeleteBucket",
@@ -137,7 +137,10 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
       "s3:DeleteBucketPolicy",
       "s3:PutBucketTagging",
     ]
-    resources = ["arn:aws:s3:::papers-app-${var.expected_account_id}"]
+    resources = [
+      "arn:aws:s3:::papers-document-exports-prod",
+      "arn:aws:s3:::papers-ailab-artifacts-prod",
+    ]
   }
 
   statement {

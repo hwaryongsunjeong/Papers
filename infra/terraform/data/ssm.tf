@@ -3,23 +3,25 @@
 
 locals {
   data_ssm_parameters = {
-    "rds/endpoint"                  = aws_db_instance.main.address
-    "rds/port"                      = tostring(aws_db_instance.main.port)
-    "rds/db-name"                   = aws_db_instance.main.db_name
-    "rds/master-secret-arn"         = aws_db_instance.main.master_user_secret[0].secret_arn
-    "s3/app-bucket-name"            = aws_s3_bucket.app.id
-    "s3/app-bucket-arn"             = aws_s3_bucket.app.arn
-    "sns/lms-events-arn"            = aws_sns_topic.events["lms"].arn
-    "sns/document-events-arn"       = aws_sns_topic.events["document"].arn
-    "sns/ailab-events-arn"          = aws_sns_topic.events["ailab"].arn
-    "sqs/document-lms-events-url"   = aws_sqs_queue.consumer["document_lms"].url
-    "sqs/document-lms-events-arn"   = aws_sqs_queue.consumer["document_lms"].arn
-    "sqs/omoki-document-events-url" = aws_sqs_queue.consumer["omoki_document"].url
-    "sqs/omoki-document-events-arn" = aws_sqs_queue.consumer["omoki_document"].arn
-    "sqs/document-ailab-events-url" = aws_sqs_queue.consumer["document_ailab"].url
-    "sqs/document-ailab-events-arn" = aws_sqs_queue.consumer["document_ailab"].arn
-    "ses/domain"                    = local.ses_domain
-    "ses/identity-arn"              = aws_sesv2_email_identity.domain.arn
+    "rds/endpoint"                    = aws_db_instance.main.address
+    "rds/port"                        = tostring(aws_db_instance.main.port)
+    "rds/db-name"                     = aws_db_instance.main.db_name
+    "rds/master-secret-arn"           = aws_db_instance.main.master_user_secret[0].secret_arn
+    "s3/document-exports-bucket-name" = aws_s3_bucket.app["document_exports"].id
+    "s3/document-exports-bucket-arn"  = aws_s3_bucket.app["document_exports"].arn
+    "s3/ailab-artifacts-bucket-name"  = aws_s3_bucket.app["ailab_artifacts"].id
+    "s3/ailab-artifacts-bucket-arn"   = aws_s3_bucket.app["ailab_artifacts"].arn
+    "sns/lms-events-arn"              = aws_sns_topic.events["lms"].arn
+    "sns/document-events-arn"         = aws_sns_topic.events["document"].arn
+    "sns/ailab-events-arn"            = aws_sns_topic.events["ailab"].arn
+    "sqs/document-lms-events-url"     = aws_sqs_queue.consumer["document_lms"].url
+    "sqs/document-lms-events-arn"     = aws_sqs_queue.consumer["document_lms"].arn
+    "sqs/omoki-document-events-url"   = aws_sqs_queue.consumer["omoki_document"].url
+    "sqs/omoki-document-events-arn"   = aws_sqs_queue.consumer["omoki_document"].arn
+    "sqs/document-ailab-events-url"   = aws_sqs_queue.consumer["document_ailab"].url
+    "sqs/document-ailab-events-arn"   = aws_sqs_queue.consumer["document_ailab"].arn
+    "ses/domain"                      = local.ses_domain
+    "ses/identity-arn"                = aws_sesv2_email_identity.domain.arn
   }
 }
 

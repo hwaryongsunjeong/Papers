@@ -8,9 +8,9 @@ output "rds_master_secret_arn" {
   value       = aws_db_instance.main.master_user_secret[0].secret_arn
 }
 
-output "app_s3_bucket_name" {
-  description = "비공개 앱 S3 버킷 이름"
-  value       = aws_s3_bucket.app.id
+output "app_s3_bucket_names" {
+  description = "서비스별 비공개 S3 버킷 이름 목록"
+  value       = { for k, v in aws_s3_bucket.app : k => v.id }
 }
 
 output "sns_topic_arns" {

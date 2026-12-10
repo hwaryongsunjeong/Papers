@@ -1,13 +1,28 @@
-# 비공개 애플리케이션 S3 버킷 (문서 내보내기 Presigned URL, AI Lab CSV 업로드·보고서 산출물).
+# 서비스별 비공개 S3 버킷 (MSA 소유권·수명 주기·IAM 완전 격리).
+# - document_exports (papers-document-exports-prod): Document 서비스 전용 — 일반·학습·AI Lab 보고서 내보내기 산출물 및 Presigned URL 재사용
+# - ailab_artifacts  (papers-ailab-artifacts-prod):  AI Lab 서비스 전용 — 사용자 업로드 CSV 및 모델 비교 실험 원본 결과 (보고서 문서는 Document가 소유)
+
+locals {
+  app_buckets = {
+    document_exports = {
+      name = "papers-document-exports-${var.environment}"
+    }
+    ailab_artifacts = {
+      name = "papers-ailab-artifacts-${var.environment}"
+    }
+  }
+}
 
 resource "aws_s3_bucket" "app" {
-  bucket        = "papers-app-${var.expected_account_id}"
+  for_each      = local.app_buckets
+  bucket        = each.value.name
   force_destroy = false
-  tags          = { Name = "papers-app-${var.expected_account_id}" }
+  tags          = { Name = each.value.name }
 }
 
 resource "aws_s3_bucket_public_access_block" "app" {
-  bucket                  = aws_s3_bucket.app.id
+  for_each                = aws_s3_bucket.app
+  bucket                  = each.value.id
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
@@ -15,14 +30,16 @@ resource "aws_s3_bucket_public_access_block" "app" {
 }
 
 resource "aws_s3_bucket_versioning" "app" {
-  bucket = aws_s3_bucket.app.id
+  for_each = aws_s3_bucket.app
+  bucket   = each.value.id
   versioning_configuration {
     status = "Enabled"
   }
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "app" {
-  bucket = aws_s3_bucket.app.id
+  for_each = aws_s3_bucket.app
+  bucket   = each.value.id
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
@@ -31,7 +48,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "app" {
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "app" {
-  bucket = aws_s3_bucket.app.id
+  for_each = aws_s3_bucket.app
+  bucket   = each.value.id
 
   rule {
     id     = "cleanup-multipart-and-old-versions"
@@ -50,13 +68,15 @@ resource "aws_s3_bucket_lifecycle_configuration" "app" {
 }
 
 data "aws_iam_policy_document" "app_bucket_tls_only" {
+  for_each = aws_s3_bucket.app
+
   statement {
     sid     = "DenyInsecureTransport"
     effect  = "Deny"
     actions = ["s3:*"]
     resources = [
-      aws_s3_bucket.app.arn,
-      "${aws_s3_bucket.app.arn}/*",
+      each.value.arn,
+      "${each.value.arn}/*",
     ]
 
     principals {
@@ -73,6 +93,7 @@ data "aws_iam_policy_document" "app_bucket_tls_only" {
 }
 
 resource "aws_s3_bucket_policy" "app" {
-  bucket = aws_s3_bucket.app.id
-  policy = data.aws_iam_policy_document.app_bucket_tls_only.json
+  for_each = aws_s3_bucket.app
+  bucket   = each.value.id
+  policy   = data.aws_iam_policy_document.app_bucket_tls_only[each.key].json
 }
