@@ -1,4 +1,7 @@
 configs:
+  params:
+    # CloudFront에서 HTTPS를 종료하고 내부 NLB -> Istio Gateway 경로는 HTTP로 전달한다.
+    server.insecure: true
   cm:
     resource.customizations.health.velero.io_Restore: |
       local hs = {}
