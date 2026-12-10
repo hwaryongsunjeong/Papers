@@ -61,22 +61,41 @@ jobs:
           export KUBECONFIG=/tmp/papers-stop-kubeconfig
           aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" --kubeconfig "$KUBECONFIG"
 
-          # 0) CloudFront 배포가 존재하면 점검 페이지(maintenance-s3)로 전환하고 VPC Origin을 제거한다.
+          # 0) CloudFront 배포가 존재하면 기본 동작을 eks-stopped(즉시 502 → /maintenance/index.html 503)로 전환하고 VPC Origin을 제거한다.
           dist_id=$(aws ssm get-parameter --region "$AWS_REGION" --name "/papers/edge/distribution-id" --query Parameter.Value --output text 2>/dev/null || true)
           if [[ -n "$dist_id" ]]; then
-            echo "Switching CloudFront ${dist_id} to maintenance-s3 origin..."
+            echo "Switching CloudFront ${dist_id} default origin to eks-stopped..."
             aws cloudfront get-distribution-config --id "$dist_id" --output json > /tmp/cf-cfg.json
             etag=$(jq -r '.ETag' /tmp/cf-cfg.json)
             old_vo=$(jq -r '[.DistributionConfig.Origins.Items[] | select(.Id == "vpc-nlb") | .VpcOriginConfig.VpcOriginId] | first // ""' /tmp/cf-cfg.json)
-            if [[ -n "$old_vo" || "$(jq -r '.DistributionConfig.DefaultCacheBehavior.TargetOriginId' /tmp/cf-cfg.json)" != "maintenance-s3" ]]; then
+            if [[ -n "$old_vo" || "$(jq -r '.DistributionConfig.DefaultCacheBehavior.TargetOriginId' /tmp/cf-cfg.json)" != "eks-stopped" ]]; then
               jq '
                 .DistributionConfig
-                | .Origins.Items = [.Origins.Items[] | select(.Id != "vpc-nlb")]
+                | .Origins.Items = (
+                    [.Origins.Items[] | select(.Id != "vpc-nlb" and .Id != "eks-stopped")]
+                    + [{
+                        Id: "eks-stopped",
+                        DomainName: "offline.paperbird.cloud",
+                        OriginPath: "",
+                        CustomHeaders: { Quantity: 0 },
+                        CustomOriginConfig: {
+                          HTTPPort: 80,
+                          HTTPSPort: 443,
+                          OriginProtocolPolicy: "http-only",
+                          OriginSslProtocols: { Quantity: 1, Items: ["TLSv1.2"] },
+                          OriginReadTimeout: 30,
+                          OriginKeepaliveTimeout: 5
+                        },
+                        ConnectionAttempts: 3,
+                        ConnectionTimeout: 10,
+                        OriginShield: { Enabled: false },
+                        OriginAccessControlId: ""
+                      }]
+                  )
                 | .Origins.Quantity = (.Origins.Items | length)
-                | .DefaultCacheBehavior.TargetOriginId = "maintenance-s3"
-                | .DefaultCacheBehavior.CachePolicyId = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+                | .DefaultCacheBehavior.TargetOriginId = "eks-stopped"
+                | .DefaultCacheBehavior.CachePolicyId = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
                 | del(.DefaultCacheBehavior.OriginRequestPolicyId)
-                | .DefaultRootObject = "index.html"
               ' /tmp/cf-cfg.json > /tmp/cf-maint.json
               aws cloudfront update-distribution --id "$dist_id" --if-match "$etag" --distribution-config file:///tmp/cf-maint.json >/dev/null
               aws cloudfront wait distribution-deployed --id "$dist_id"

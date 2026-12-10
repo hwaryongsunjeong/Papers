@@ -39,7 +39,7 @@ flowchart LR
 
 | Job | 러너 / OIDC 역할 | 핵심 안전 검증 |
 |---|---|---|
-| `1. backup-and-check` | Private VPC `papers-gha-runner` / `papers-gha-tf-destroy` | `confirm_stop == "stop"` 확인, `LoadBalancer` Service·`Ingress` 0개 확인, 라벨 PVC 전부 `Bound` + `ebs.csi.aws.com` 확인, Velero 백업 `Completed` 대기, 백업 전후 PVC 인벤토리 불변 확인, S3 `volumeinfo` + `aws ec2 describe-snapshots`(`OwnerId`·`completed`·`VolumeId`) 교차 검증 후 `metadata/cleanup/<run_id>.json`, `metadata/recovery/latest.json`, SSM `/papers/recovery/last-backup` 기록 |
+| `1. backup-and-check` | Private VPC `papers-gha-runner` / `papers-gha-tf-destroy` | `confirm_stop == "stop"` 확인, CloudFront 기본 동작을 `eks-stopped`(즉시 502 → `/maintenance/index.html` 503)로 전환 후 VPC Origin·사설 NLB 정리, `LoadBalancer` Service·`Ingress` 0개 확인, 라벨 PVC 전부 `Bound` + `ebs.csi.aws.com` 확인, Velero 백업 `Completed` 대기, 백업 전후 PVC 인벤토리 불변 확인, S3 `volumeinfo` + `aws ec2 describe-snapshots`(`OwnerId`·`completed`·`VolumeId`) 교차 검증 후 `metadata/cleanup/<run_id>.json`, `metadata/recovery/latest.json`, SSM `/papers/recovery/last-backup` 기록 |
 | `2. destroy-platform` | `terraform.yaml` (`platform`/`destroy`) | `backup-and-check` 성공 시에만 실행 |
 | `3. destroy-cluster` | `terraform.yaml` (`cluster`/`destroy`, `ubuntu-latest`) | `platform` 제거 완료 후 EKS·노드·**NAT Gateway·EIP** 함께 삭제 (유휴 비용 \$0) |
 | `4. cleanup-ebs` | `ubuntu-latest` / `papers-gha-tf-destroy` | `aws eks describe-cluster`의 `ResourceNotFoundException` 확인, 종료 실행 매핑의 모든 스냅샷 재검증, 원본 EBS가 `available` + `Attachments == []`일 때만 `delete-volume` 실행 |
@@ -54,7 +54,8 @@ flowchart LR
     B["2~3. cluster\nplan → apply\n(terraform.yaml)"]
     C["4~5. platform\nplan → apply\n(terraform.yaml)"]
     D["6. restore-and-start\n(Private VPC 러너)\ngp3·SnapshotClass 적용 → Velero Restore\nroot-app.yaml 적용 → Synced·Healthy 확인"]
-    A --> B --> C --> D
+    E["7. connect-edge\n(ubuntu-latest)\n사설 NLB 조회 → CloudFront VPC Origin 연결\n기본 동작 vpc-nlb 전환"]
+    A --> B --> C --> D --> E
 ```
 
 | Job | 러너 / OIDC 역할 | 핵심 안전 검증 |
@@ -63,6 +64,7 @@ flowchart LR
 | `2~3. cluster plan → apply` | `terraform.yaml` (`cluster`, `ubuntu-latest`) | **NAT Gateway·EIP** + EKS·노드 함께 생성 (`plan_key` 그대로 `apply` 전달) |
 | `4~5. platform plan → apply` | `terraform.yaml` (`platform`) | LBC·Argo CD·Velero Helm 릴리스 설치 (아직 `root-app` 미적용 → 업무 앱 0개) |
 | `6. restore-and-start` | Private VPC `papers-gha-runner` / `papers-gha-tf-apply` | `gp3` StorageClass·`VolumeSnapshotClass` 적용 → Velero BSL `Available` 대기 → `restore` 모드면 Velero `Restore/papers-restore` 실행 및 `Completed` 대기 → 완료 후 `kubectl apply -f infra/argocd/root-app.yaml` → Argo CD `root`의 `revision == github.sha`, `Synced`, `Healthy` 확인 |
+| `7. connect-edge` | `ubuntu-latest` / `papers-gha-tf-apply` | Istio `Gateway/papers-gateway`가 생성한 사설 NLB `active` 확인 → CloudFront VPC Origin 생성/재사용 및 `Deployed` 대기 → CloudFront 기본 동작을 `vpc-nlb`로 전환 (`DefaultRootObject = ""`, `/maintenance/*` → S3 OAC, `502/503/504` → `/maintenance/index.html` 영구 유지) |
 
 ---
 
