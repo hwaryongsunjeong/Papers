@@ -45,12 +45,17 @@ node scripts/visual/responsive.mjs after
 PAPERS_VISUAL_MANIFEST=responsive-manifest.json node scripts/visual/compare.mjs after
 node scripts/visual/ui-details.mjs
 node scripts/visual/catalog-editor.mjs
+# 문서 용지: 기존/짧은/80문단/하단/저장 후 재편집/다시 짧게
+node scripts/visual/editor-paper.mjs before
+# 수정 후 같은 환경에서 실행. 프로덕션은 PAPERS_VISUAL_URL로 지정한다.
+node scripts/visual/editor-paper.mjs after
 # 개발 서버에서만 실행. 임시 fixture 라우트는 종료 시 제거한다.
 node scripts/visual/skeletons.mjs
 ```
 
 - `ui-details.mjs`: 실제 모션 설정에서 AI 결과/실행 카드 높이, 점수 중심·투명도, 상세 닫힘 모션, 단일 모델 보고서/재로딩, 300px 일정 패널과 중첩 생성, 색상 입력 검증, 홈 여백·칸반 너비 확인.
 - `catalog-editor.mjs`: 차트 3종과 4개 양식 차트 제거, 문구/간격, 표 세로선의 편집·저장·읽기 상태 확인.
+- `editor-paper.mjs`: 네 화면 크기의 용지 최소 높이·본문에 따른 증가/축소·본문 포함 경계·툴바 배경 일치·데스크톱 sticky 유지·가로 넘침을 확인한다. BlockNote 전체 선택 후 붙여넣은 문단 개수도 검사해 테스트 입력이 실제로 교체됐는지 확인한다.
 - `skeletons.mjs`: 21개 로딩 유형을 네 화면 크기로 기록하고 본문 가로 넘침 검사. `PAPERS_SKELETON_VARIANTS`로 선택 재검증하며 이전 성공 기록을 유지한다. 실제 화면의 레이아웃과 이미지도 별도로 대조한다.
 - `settle()`은 데스크톱 SSR 상태가 실제 연결된 버튼으로 오인되지 않도록 React 이벤트 연결을 기다리고, 페이지/문서 에디터 로딩 종료를 확인한다.
 - 일반 로그인/토큰이 있는 비밀번호 재설정은 입력 활성화까지 기다린다. 토큰이 없는 재설정의 비활성 오류 상태는 그대로 기록한다. `omok?state=loading`의 반응형 비교는 자동 진행 완료 후 상태를 기록한다. 진행 중 화면은 최초 기록과 별도 로딩 화면 검증에 남기며 완료 화면과 혼합하지 않는다.

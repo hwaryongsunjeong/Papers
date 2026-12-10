@@ -2,6 +2,13 @@
 
 # fullstack STATUS
 
+## 2026-12-10 문서 용지 높이·툴바 배경 후속 수정
+
+- 문서 툴바의 별도 `#f5f5f7` 배경을 캔버스와 같은 `bg-muted`로 통일했다. 용지는 `flex: 1 0 auto`로 최소 화면 높이를 채우면서 긴 본문을 모두 포함하고, 툴바는 축소되지 않도록 했다. 태블릿의 최소 높이 해제도 제거했다.
+- 변경 전 데스크톱 용지가 860/680px에 고정돼 80개 문단이 흰 배경 밖으로 넘치는 문제와 태블릿 짧은 용지 문제를 재현했다. `editor-paper.mjs`로 기존/짧은/긴 본문·하단 스크롤·저장 후 재편집·다시 짧게 줄이기를 검사했다.
+- 1920×1080·1500×900·1024×768·768×1024에서 개발/프로덕션 각각 24개 상태 기록과 경계·색상·높이 검사를 통과했다. 변경 파일 format/lint, 전체 typecheck, 서버 에디터 테스트 5개와 기본 production build 통과. 프리뷰/모의 API의 Chromium 검증이며 실제 Safari 검증은 아니다.
+- [PR #44](https://github.com/hwaryongsunjeong/Papers/pull/44)에 후속 반영. 산출물: 저장소 밖 `pb-visual-tools/editor-paper-20261210/editor-paper/{before-stable,after-stable,production}`. 초기 촬영 대기 시간 실패 기록도 보존했다.
+
 ## 2026-12-10 웹 기반 정리·UI 개선 PR 제출
 
 - 사용자 요청에 따라 `refactor/fullstack/web-foundation`을 원격에 푸시하고 [PR #44](https://github.com/hwaryongsunjeong/Papers/pull/44)를 `main` 대상으로 생성했다. 아래 날짜별 `push·merge 없음`은 당시 작업 종료 시점의 기록이다.

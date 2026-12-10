@@ -161,9 +161,9 @@ export function WorkspaceDocumentStage({
     <Slot.Root
       {...props}
       className={cn(
-        'flex flex-col [&>.paper]:flex-1',
+        'flex flex-col [&>.paper]:flex-[1_0_auto]',
         'in-[[data-workspace]]:[&.documentStage]:bg-muted in-[[data-workspace]]:[&.documentStage]:[padding:28px_clamp(12px,_4vw,_80px)] in-[[data-workspace]]:[&.documentStage]:min-h-[calc(100dvh_-_104px)] in-[[data-workspace]]:[&.documentStage]:pt-8 in-[[data-workspace]]:[&.documentStage]:pr-6 in-[[data-workspace]]:[&.documentStage]:pb-8 in-[[data-workspace]]:[&.documentStage]:pl-6',
-        '@max-[1000px]/workspace:in-[[data-workspace]]:[&.documentStage]:min-h-0 @max-[1000px]/workspace:in-[[data-workspace]]:[&.documentStage]:p-4',
+        '@max-[1000px]/workspace:in-[[data-workspace]]:[&.documentStage]:p-4',
         'in-[[data-workspace]]:[&.documentStage_.paper_>_.field_>_input]:[border:0]! in-[[data-workspace]]:[&.documentStage_.paper_>_.field_>_input]:text-3xl! in-[[data-workspace]]:[&.documentStage_.paper_>_.field_>_input]:font-[750]',
         'in-[[data-workspace]]:[&.documentStage_textarea:not([data-document-comments]_textarea)]:[border:0]!',
         'in-[[data-workspace]]:[&.documentStage_textarea]:leading-[1.9]',
