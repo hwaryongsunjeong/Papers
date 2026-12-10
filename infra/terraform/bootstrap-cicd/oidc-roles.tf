@@ -481,6 +481,7 @@ data "aws_iam_policy_document" "gha_tf_apply" {
       "arn:aws:iam::${var.expected_account_id}:role/aws-service-role/eks.amazonaws.com/*",
       "arn:aws:iam::${var.expected_account_id}:role/aws-service-role/eks-nodegroup.amazonaws.com/*",
       "arn:aws:iam::${var.expected_account_id}:role/aws-service-role/autoscaling.amazonaws.com/*",
+      "arn:aws:iam::${var.expected_account_id}:role/aws-service-role/vpcorigin.cloudfront.amazonaws.com/*",
     ]
   }
 
