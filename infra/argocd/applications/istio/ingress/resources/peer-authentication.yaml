@@ -1,0 +1,9 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: istio-system
+spec:
+  # Ambient 메시 편입 네임스페이스(papers, lms, omoki, ailab, observability) 전체에 STRICT mTLS를 적용한다.
+  mtls:
+    mode: STRICT
