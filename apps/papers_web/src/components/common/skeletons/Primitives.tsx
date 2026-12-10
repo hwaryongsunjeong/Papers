@@ -64,32 +64,3 @@ export function ListRows({ count = 4 }: { count?: number }) {
     </div>
   );
 }
-export function MiniCalendarSkeleton() {
-  return (
-    <div className="rounded-xl border border-border/70 bg-[#faf8f8] p-3">
-      <div className="mb-3 flex h-12 items-center justify-between rounded-lg bg-white px-1">
-        <Shape className="size-8" />
-        <Shape className="h-4 w-24" />
-        <Shape className="size-8" />
-      </div>
-      <div className="grid grid-cols-7 gap-y-1">
-        {Array.from({ length: 7 }, (_, i) => (
-          <div
-            key={i}
-            className="grid h-[22.5px] place-items-start justify-center"
-          >
-            <Shape className="size-3" />
-          </div>
-        ))}
-        {Array.from({ length: 42 }, (_, i) => (
-          <div
-            key={i}
-            className="grid size-8 place-items-center justify-self-center"
-          >
-            <Shape className="size-3 rounded-full" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}

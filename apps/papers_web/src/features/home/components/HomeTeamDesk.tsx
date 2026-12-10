@@ -15,18 +15,20 @@ export function HomeTeamDesk({
 }) {
   const [tab, setTab] = useState('최근 문서');
   return (
-    <section className="flex min-w-0 flex-col gap-3">
-      <h2 className="m-0 text-base font-semibold">팀 업무 데스크</h2>
-      <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="h-auto gap-0.5 bg-muted/70 p-1">
-          {['최근 문서', '확정 문서', '최근 활동'].map((t) => (
-            <TabsTrigger key={t} value={t} className="px-2 text-xs">
-              {t}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-      <div className="min-h-56 rounded-xl bg-[#f2f5f4] px-4 py-1">
+    <section className="flex min-h-56 min-w-0 flex-col">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="m-0 text-base font-semibold">팀 업무 데스크</h2>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="h-auto gap-0.5 bg-muted/70 p-1">
+            {['최근 문서', '확정 문서', '최근 활동'].map((t) => (
+              <TabsTrigger key={t} value={t} className="px-2 text-xs">
+                {t}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </header>
+      <div className="min-h-56 flex-1 rounded-xl bg-[#f2f5f4] px-4 py-1">
         {tab === '최근 활동' ? (
           <HomeTeamActivity documents={documents} />
         ) : (
