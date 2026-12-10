@@ -353,6 +353,16 @@
   - CSS 전체는 22개 16,250줄이다. 현재 서버가 응답하지 않아 Orca 터미널 `Papers Board 검증 서버`에서 3000 포트를 재시작했고, 기준 서버 3100은 유지했다.
 - 다음: 4단계 documents. push·PR은 아직 하지 않았다. company 도메인의 InvitationInbox·InvitationLetter(invitation.css)는 아직 옮기지 않았다.
 
+## 2026-12-08 학습 로그 대시보드: 공유용 페이지 완료, 저장소 화면 이식 전
+
+- 계획과 결정 이력은 [Plan](design/2026-12-08-learning-dashboard-plan.md)(§7이 시간순 변경 기록), 데이터에서 찾은 사실은 [인사이트](research/2026-12-08-learning-log-insights.md), 만든 방법과 시행착오는 [작업 로그](research/2026-12-08-learning-dashboard-work-log.md)에 있다.
+- 팀 공유용으로 Claude 아티팩트 페이지를 만들었다(링크가 있는 팀원만 열람). 실제 학습 로그 집계와 학습자 ID를 쓰며 원본 CSV는 올리지 않았다. 구성은 맨 위 학습자 선택(전체·개인), 핵심 발견 3줄, 학습 달력, 주별 완료 콘텐츠, 그 아래 코호트·요인·완료 직전·멈춘 지점·점수·히트맵·데이터 품질 카드, 학부모용 문서·CSV·통합본 창이다. 전체 화면과 학습자 화면은 같은 구성이다.
+- 숫자 기준: 완료는 콘텐츠마다 처음 완료한 날에 한 번만 센다(완료 기록 수가 아니라 학습자·콘텐츠 쌍 수). 로그가 없는 날은 "수집된 로그 없음"으로 표시한다. 데이터셋에 학부모 동의 필드가 없어 "동의 정보 없음, 전송 전 LMS 확인 필요"로 둔다.
+- 데이터 생성: 실데이터 생성 스크립트와 결과 파일은 저장소에 두지 않는다(2026-12-10 결정, 저장소 화면은 가짜 데이터만 사용).
+- 저장소 화면(`/dashboard/learning`, `features/learning/components`, `styles/learning-dashboard.css`)은 오전에 만든 첫 구현 그대로다. 공유 페이지의 새 구성(학습자 선택, 학습 달력, 주별 완료, KPI 카드 없음)은 아직 옮기지 않았다. `model/preview.ts`에 가짜 학습자 5명과 가짜 CSV 행이 남아 있고 단위 테스트(`dashboard.test.ts`)도 첫 구현 기준이다. 디자인이 아직 바뀌는 중이라 확정 후 옮긴다.
+- 실행한 것: 데이터 생성 스크립트 실행과 합계 검증(일별 완료 합 = 완료에 도달한 학습자·콘텐츠 쌍, 학습자별 합계 일관), 공유 페이지 스크립트를 가짜 DOM에서 실데이터로 돌려 오류 확인. 하지 않은 것: format·lint·typecheck·test·build 전체(`/check`로 별도), 브라우저에서 눈으로 확인, 저장소 화면의 로컬 실행. 로컬 서버에서 이 페이지가 멈추는 문제는 원인을 찾지 못했다.
+- 주의: `apps/papers_web/AGENTS.md`는 `next dev`가 만드는 미추적 파일이라 그대로 뒀다. 커밋에 포함할지는 `/finish` 때 정한다.
+
 ## 2026-12-07 v7 화면 A묶음: 공통 기반 (`/seq`)
 
 - [작업 목록](design/2026-12-07-v7-frontend-tasks.md)의 A1~A3을 구현했다. 범위는 화면뿐이며 API·DB·서버 연동은 없다.
@@ -790,3 +800,10 @@
 - `def7aa4` 독립 재리뷰 `ctx_3b7b77da8cf8` PASS, 신규 지적 없음. Low3 해소를 확인했다. 리뷰어가 web/Document 단위68·format/lint/typecheck, API14·브라우저9그룹을 직접 통과했다. build·저장 보호9·수정 전 실패 재현은 이번 독립 리뷰에서 미실행이며 구현자 실행과 구분한다.
 - 알림 전체 페이지의 주기 조회 비용은 이미 기록된 규모·보관 정책의 후속 과제로 유지한다. 알림 옵션 전달, 보관/기간 정책, idempotency, 운영 프록시, 메일/RAG/ABSA/S3 등 미완료 범위를 완료로 처리하지 않는다.
 - 결과 수신 후 변경은 기록 문서뿐이다. 최종 구현 승인 SHA는 `def7aa44fbf2e6427c7ef0b1e0e6e9e067213b1e`. 웹3960/Identity4010/Document4020 응답을 재확인했고 PR #116과 원격 브랜치는 변경하지 않았다.
+
+## 2026-12-10 학습 로그 대시보드 공통 구조 이전 (로컬)
+
+- `features/learning`을 공통 구조(components·hooks·api·schemas·utils·__fixtures__)로 옮기고 최신 시안 디자인을 Tailwind·tokens.css로 이식했다. 옛 학습 로그 CSS와 model 폴더 코드는 삭제했다. 데이터는 시드 고정 가짜 로그만 쓴다.
+- 서버 모드는 계약이 없어 요청하지 않고 안내만 표시한다. 필요한 계약: [계약 변경 필요 사항](design/2026-12-10-learning-dashboard-contract-needs.md) `[설계 필요]`.
+- format·lint·typecheck·test(208)·build 통과, 4개 화면 크기 × 사이드바 2상태와 상태별 화면을 브라우저로 확인. 자세한 내용은 [작업 로그](research/2026-12-08-learning-dashboard-work-log.md).
+- 실데이터 흔적(학습자 ID·집계 수치)이 남은 이전 브랜치 대신 `feat/fullstack/learning-dashboard-refactor`에 커밋을 새로 쌓았다. 계획·인사이트·작업 로그의 실데이터 수치는 N·x로 바꾸거나 숫자 없는 관찰로 고쳤다. 이전 브랜치는 로컬 백업으로만 남긴다. push·PR은 아직 안 함.
