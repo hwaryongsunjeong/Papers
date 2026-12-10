@@ -140,14 +140,22 @@ export function ModelEvaluation({
         )}
         {score !== null ? (
           <g ref={center} style={{ opacity: 0 }}>
-            <rect x="119" y="130" width="62" height="40" rx="10" fill="white" />
+            <rect
+              x="119"
+              y="130"
+              width="62"
+              height="40"
+              rx="10"
+              fill="white"
+              fillOpacity=".6"
+            />
             <text
               ref={counter}
               x="150"
-              y="149"
+              y="150"
+              dy=".35em"
               textAnchor="middle"
-              dominantBaseline="middle"
-              className="fill-foreground text-3xl font-bold"
+              className="fill-foreground text-3xl font-bold tabular-nums"
             >
               0
             </text>

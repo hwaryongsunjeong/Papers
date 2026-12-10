@@ -38,6 +38,7 @@ export function LabReportDocument({
         </p>
       </section>
     );
+  const single = report.models.length === 1;
   const metric = (name: string) =>
     report.models.map((m) => ({
       label: m.name.split(' · ')[0],
@@ -53,7 +54,7 @@ export function LabReportDocument({
       <header className="overflow-hidden rounded-2xl bg-[#f5f0f3] p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs font-semibold tracking-widest text-primary">
-            AI LAB / COMPARISON REPORT
+            AI LAB / {single ? 'MODEL REPORT' : 'COMPARISON REPORT'}
           </span>
           <span className="rounded-full bg-white px-3 py-1 text-xs text-primary">
             모의 평가
@@ -63,9 +64,10 @@ export function LabReportDocument({
           {doc.title}
         </h2>
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-          학습 도우미 후보 {report.models.length}개의 교과 정확도, 설명 품질,
-          안전성과 응답 성능을 같은 화면에서 비교합니다. 수치는 화면 시연을 위한
-          가상 결과입니다.
+          {single
+            ? `${report.models[0].name.split(' · ')[0]}의 교과 정확도, 설명 품질, 안전성과 응답 성능을 확인합니다.`
+            : `학습 도우미 후보 ${report.models.length}개의 교과 정확도, 설명 품질, 안전성과 응답 성능을 같은 화면에서 비교합니다.`}{' '}
+          수치는 화면 시연을 위한 가상 결과입니다.
         </p>
         <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 border-t border-primary/10 pt-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-2">
@@ -143,7 +145,7 @@ export function LabReportDocument({
                 <th
                   key={i}
                   className="px-5 py-3 font-semibold"
-                  style={{ color: modelTones[i] }}
+                  style={{ color: modelTones[m.slot ?? i] }}
                 >
                   {m.name.split(' · ')[0]}
                 </th>
@@ -178,12 +180,14 @@ export function LabReportDocument({
           <h3 className="text-lg font-semibold">교과별 정확도</h3>
         </div>
         {report.models.some((m) => m.details.length) ? (
-          <div className="grid gap-4 @min-[850px]/report:grid-cols-3">
+          <div
+            className={`grid gap-4 ${single ? '@min-[700px]/report:max-w-2xl' : '@min-[850px]/report:grid-cols-3'}`}
+          >
             {report.models.map((model, i) => (
               <div key={i} className="rounded-xl border border-border/70 p-5">
                 <h4
                   className="mb-4 text-sm font-semibold"
-                  style={{ color: modelTones[i] }}
+                  style={{ color: modelTones[model.slot ?? i] }}
                 >
                   {model.name.split(' · ')[0]}
                 </h4>
@@ -199,7 +203,7 @@ export function LabReportDocument({
                           className="h-2 rounded-full"
                           style={{
                             width: `${m.value}%`,
-                            background: modelTones[i],
+                            background: modelTones[model.slot ?? i],
                           }}
                         />
                       </div>
@@ -223,8 +227,9 @@ export function LabReportDocument({
           </h3>
           <ul className="list-disc space-y-3 pl-4 text-sm leading-relaxed text-secondary-foreground">
             <li>
-              후보 간 기본 정확도 차이는 {spread}%p입니다. 평균 점수뿐 아니라
-              운영할 과목의 결과를 확인하세요.
+              {single
+                ? `기본 정확도는 ${accuracies[0].value}%입니다. 평균 점수뿐 아니라 운영할 과목의 결과를 확인하세요.`
+                : `후보 간 기본 정확도 차이는 ${spread}%p입니다. 평균 점수뿐 아니라 운영할 과목의 결과를 확인하세요.`}
             </li>
             <li>
               안전성은 부적절 요청 거절률과 정상 질문 오거절률을 함께 봐야

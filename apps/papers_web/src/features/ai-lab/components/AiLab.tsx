@@ -36,13 +36,16 @@ function AiLabWorkspace({
 }) {
   const lab = useLabExperiment(),
     router = useRouter();
-  const [detail, setDetail] = useState<number | null>(null),
-    [reportId, setReportId] = useState<string | null>(null);
+  const [detail, setDetail] = useState(0);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [reportIds, setReportIds] = useState<Record<string, string>>({});
   const root = useRef<HTMLDivElement>(null);
   useEnter(root, { y: 10, duration: 0.4 });
   const running = lab.phase === 'running',
     done = lab.phase === 'done';
-  const report = () => {
+  const report = (selectedModel?: number) => {
+    const scope = selectedModel === undefined ? 'all' : String(selectedModel);
+    const reportId = reportIds[scope];
     if (reportId) {
       router.push(`/documents/${reportId}`);
       return;
@@ -51,14 +54,15 @@ function AiLabWorkspace({
       lab.models,
       lab.file?.name ?? '',
       lab.guardrail,
+      selectedModel,
     );
     const id = repository.createLabReport(
-      `AI LAB 모델 비교 — ${new Date().toLocaleDateString('ko-KR')}`,
+      `AI LAB ${selectedModel === undefined ? '모델 비교' : lab.models[selectedModel].split(' · ')[0] + ' 평가'} — ${new Date().toLocaleDateString('ko-KR')}`,
       labReportSummary(snapshot),
       snapshot,
     );
     if (id) {
-      setReportId(id);
+      setReportIds((ids) => ({ ...ids, [scope]: id }));
       router.push(`/documents/${id}`);
     }
   };
@@ -99,35 +103,31 @@ function AiLabWorkspace({
               active={lab.active === i}
               score={lab.scores[i]}
               completed={done}
-              onDetails={() => setDetail(i)}
+              onDetails={() => {
+                setDetail(i);
+                setDetailOpen(true);
+              }}
             />
           ))}
         </section>
         <LabRunControls
           lab={lab}
-          onReport={report}
-          onReset={() => setReportId(null)}
+          onReport={() => report()}
+          onReset={() => setReportIds({})}
         />
       </div>
-      <Dialog
-        open={detail !== null}
-        onOpenChange={(open) => {
-          if (!open) setDetail(null);
-        }}
-      >
-        {detail !== null && (
-          <EvaluationDetails
-            model={lab.models[detail]}
-            index={detail}
-            fileName={lab.file?.name}
-            guardrail={lab.guardrail}
-            onClose={() => setDetail(null)}
-            onReport={() => {
-              setDetail(null);
-              report();
-            }}
-          />
-        )}
+      <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+        <EvaluationDetails
+          model={lab.models[detail]}
+          index={detail}
+          fileName={lab.file?.name}
+          guardrail={lab.guardrail}
+          onClose={() => setDetailOpen(false)}
+          onReport={() => {
+            setDetailOpen(false);
+            report(detail);
+          }}
+        />
       </Dialog>
     </div>
   );

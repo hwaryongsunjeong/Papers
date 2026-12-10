@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createLabSnapshot, readLabSnapshot, labReportSchema } from './report';
+import {
+  createLabSnapshot,
+  readLabSnapshot,
+  labReportSchema,
+  labReportSummary,
+} from './report';
 import { demoModels } from './models';
 import { departmentDocumentSchema } from '@/features/department/schemas/board';
 
@@ -44,6 +49,23 @@ describe('saved evaluation report', () => {
         body: '측정값이 없는 기존 보고서',
       }),
     ).toBeNull();
+  });
+  it('saves the selected model alone without losing its original comparison slot', () => {
+    const report = createLabSnapshot(
+      demoModels.slice(0, 3),
+      'selected.csv',
+      true,
+      1,
+    );
+    const restored = labReportSchema.parse(JSON.parse(JSON.stringify(report)));
+    expect(restored.models).toHaveLength(1);
+    expect(restored.models[0].name).toBe(demoModels[1]);
+    expect(restored.models[0].slot).toBe(1);
+    expect(restored.models[0].details).toHaveLength(27);
+    expect(labReportSummary(restored)).toContain('Nova 단일 모델 평가');
+    expect(labReportSummary(restored)).not.toMatch(
+      /Atlas|Lumen|후보 모델 비교/,
+    );
   });
   it('rejects malformed metrics rather than presenting fabricated results', () => {
     const snapshot = createLabSnapshot(

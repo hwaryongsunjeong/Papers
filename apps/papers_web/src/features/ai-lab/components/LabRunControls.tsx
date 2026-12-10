@@ -36,8 +36,12 @@ export function LabRunControls({
             평가
           </p>
         </div>
-        {lab.phase === 'done' && (
-          <div className="flex flex-wrap gap-2">
+        <div className="relative shrink-0" data-lab-actions>
+          <div
+            className={`flex flex-wrap gap-2 ${lab.phase === 'running' ? 'invisible' : ''}`}
+            aria-hidden={lab.phase === 'running'}
+            inert={lab.phase === 'running'}
+          >
             <Button
               variant="outline"
               onClick={() => {
@@ -53,15 +57,24 @@ export function LabRunControls({
               <ArrowRight size={14} />
             </Button>
           </div>
-        )}
-        {lab.phase === 'running' && (
-          <div className="h-1.5 w-40 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-primary transition-[width] duration-500"
-              style={{ width: `${((lab.active + 1) / 3) * 100}%` }}
-            />
-          </div>
-        )}
+          {lab.phase === 'running' && (
+            <div className="absolute inset-0 flex items-center justify-end">
+              <div
+                role="progressbar"
+                aria-label="모델 평가 진행률"
+                aria-valuemin={0}
+                aria-valuemax={3}
+                aria-valuenow={lab.active + 1}
+                className="h-1.5 w-40 overflow-hidden rounded-full bg-muted"
+              >
+                <div
+                  className="h-full rounded-full bg-primary transition-[width] duration-500"
+                  style={{ width: `${((lab.active + 1) / 3) * 100}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
       </footer>
     );
   return (
@@ -78,7 +91,7 @@ export function LabRunControls({
             <FlaskConical size={22} />
           </span>
           <div>
-            <h2 className="text-xl font-semibold">
+            <h2 className="my-0 text-xl font-semibold">
               비교할 질문을 준비해 주세요
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">

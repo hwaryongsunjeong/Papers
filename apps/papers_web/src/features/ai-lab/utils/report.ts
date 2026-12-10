@@ -16,6 +16,7 @@ export const labReportSchema = z.object({
     .array(
       z.object({
         name: z.string(),
+        slot: z.number().int().min(0).max(2).optional(),
         metrics: z.array(metric).length(6),
         details: z.array(metric),
       }),
@@ -28,6 +29,7 @@ export function createLabSnapshot(
   models: string[],
   fileName: string,
   guardrail: boolean,
+  selectedModel?: number,
 ): LabReport {
   return {
     version: 1,
@@ -35,21 +37,30 @@ export function createLabSnapshot(
     fileName,
     guardrail,
     createdAt: new Date().toISOString(),
-    models: models.map((name) => ({
-      name,
-      metrics: demoMetrics(name).map(({ name, value, unit }) => ({
+    models: models
+      .map((name, slot) => ({
         name,
-        value,
-        unit,
-      })),
-      details: demoMetricDetails(name),
-    })),
+        slot,
+        metrics: demoMetrics(name).map(({ name, value, unit }) => ({
+          name,
+          value,
+          unit,
+        })),
+        details: demoMetricDetails(name),
+      }))
+      .filter(
+        (_, index) => selectedModel === undefined || index === selectedModel,
+      ),
   };
 }
 export function labReportSummary(report: LabReport) {
   const accuracy = report.models
     .map((m) => m.metrics.find((v) => v.name === '기본 정확도')?.value)
     .filter((v): v is number => v !== undefined);
+  if (report.models.length === 1) {
+    const model = report.models[0];
+    return `${model.name.split(' · ')[0]} 단일 모델 평가 · 기본 정확도 ${accuracy[0]}% · 가드레일 ${report.guardrail ? 'ON' : 'OFF'}. 교과별 정확도, 설명 품질, 안전성과 응답 시간을 확인하세요. (모의 평가)`;
+  }
   return `${report.models.length}개 후보 모델 비교 · 기본 정확도 ${Math.min(...accuracy)}–${Math.max(...accuracy)}% · 가드레일 ${report.guardrail ? 'ON' : 'OFF'}. 교과별 정확도, 설명 품질, 안전성과 응답 시간을 함께 확인하세요. (모의 평가)`;
 }
 /** Older preview reports retain only the measurements actually present in their text. */
