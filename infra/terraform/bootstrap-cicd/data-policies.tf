@@ -140,6 +140,7 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
     resources = [
       "arn:aws:s3:::papers-document-exports-prod",
       "arn:aws:s3:::papers-ailab-artifacts-prod",
+      "arn:aws:s3:::papers-observability-prod",
     ]
   }
 

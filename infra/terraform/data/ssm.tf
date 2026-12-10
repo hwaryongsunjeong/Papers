@@ -11,6 +11,8 @@ locals {
     "s3/document-exports-bucket-arn"  = aws_s3_bucket.app["document_exports"].arn
     "s3/ailab-artifacts-bucket-name"  = aws_s3_bucket.app["ailab_artifacts"].id
     "s3/ailab-artifacts-bucket-arn"   = aws_s3_bucket.app["ailab_artifacts"].arn
+    "s3/observability-bucket-name"    = aws_s3_bucket.app["observability"].id
+    "s3/observability-bucket-arn"     = aws_s3_bucket.app["observability"].arn
     "sns/lms-events-arn"              = aws_sns_topic.events["lms"].arn
     "sns/document-events-arn"         = aws_sns_topic.events["document"].arn
     "sns/ailab-events-arn"            = aws_sns_topic.events["ailab"].arn
