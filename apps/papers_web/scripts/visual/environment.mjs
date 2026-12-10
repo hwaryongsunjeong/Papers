@@ -146,7 +146,10 @@ export async function settle(page) {
   );
   await page.waitForTimeout(250);
   const url = new URL(page.url());
-  if (['/login', '/reset-password'].includes(url.pathname)) {
+  if (
+    url.pathname === '/login' ||
+    (url.pathname === '/reset-password' && url.searchParams.get('token'))
+  ) {
     await page
       .locator('input[type="password"]:not(:disabled)')
       .first()
