@@ -179,6 +179,7 @@ export function WorkspaceDocumentStage({
   );
 }
 
+/** 작성 화면 용지. 열람 용지(DocumentReadPaper)와 같은 최대 880px로 가운데 둔다. */
 export function WorkspacePaper({
   className,
   ...props
@@ -187,7 +188,7 @@ export function WorkspacePaper({
     <Slot.Root
       {...props}
       className={cn(
-        '[[data-workspace]_.documentStage_article&.paper]:[padding:clamp(18px,_2vw,_32px)] [[data-workspace]_.documentStage_article&.paper]:[box-shadow:0_8px_28px_#18181b0a] [[data-workspace]_.documentStage_article&.paper]:min-h-0 [[data-workspace]_.documentStage_article&.paper]:w-full [[data-workspace]_.documentStage_article&.paper]:mt-0 [[data-workspace]_.documentStage_article&.paper]:mr-auto [[data-workspace]_.documentStage_article&.paper]:mb-0 [[data-workspace]_.documentStage_article&.paper]:ml-auto [[data-workspace]_.documentStage_article&.paper]:bg-white [[data-workspace]_.documentStage_article&.paper]:pt-10 [[data-workspace]_.documentStage_article&.paper]:pr-13 [[data-workspace]_.documentStage_article&.paper]:pb-10 [[data-workspace]_.documentStage_article&.paper]:pl-13 [[data-workspace]_.documentStage_article&.paper]:whitespace-normal [[data-workspace]_.documentStage_article&.paper]:[overflow-wrap:anywhere]',
+        '[[data-workspace]_.documentStage_article&.paper]:[padding:clamp(18px,_2vw,_32px)] [[data-workspace]_.documentStage_article&.paper]:[box-shadow:0_8px_28px_#18181b0a] [[data-workspace]_.documentStage_article&.paper]:min-h-0 [[data-workspace]_.documentStage_article&.paper]:w-full [[data-workspace]_.documentStage_article&.paper]:max-w-[880px] [[data-workspace]_.documentStage_article&.paper]:mx-auto [[data-workspace]_.documentStage_article&.paper]:mt-0 [[data-workspace]_.documentStage_article&.paper]:mr-auto [[data-workspace]_.documentStage_article&.paper]:mb-0 [[data-workspace]_.documentStage_article&.paper]:ml-auto [[data-workspace]_.documentStage_article&.paper]:bg-white [[data-workspace]_.documentStage_article&.paper]:pt-10 [[data-workspace]_.documentStage_article&.paper]:pr-13 [[data-workspace]_.documentStage_article&.paper]:pb-10 [[data-workspace]_.documentStage_article&.paper]:pl-13 [[data-workspace]_.documentStage_article&.paper]:whitespace-normal [[data-workspace]_.documentStage_article&.paper]:[overflow-wrap:anywhere]',
         '@max-[1000px]/workspace:[[data-workspace]_.documentStage_article&.paper]:p-5',
         '[[data-workspace]_article&.paper]:[border:1px_solid_var(--pb-border)] [[data-workspace]_article&.paper]:rounded-[14px] [[data-workspace]_article&.paper]:p-5 [[data-workspace]_article&.paper]:bg-white',
         'max-[601px]:[[data-workspace]_article&.paper]:p-3.5',
