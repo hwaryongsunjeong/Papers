@@ -11,13 +11,13 @@ GitHub Actions (.github/workflows/terraform.yaml, main workflow_dispatch)
   ├─ bootstrap-* / foundation → ubuntu-latest (공용 러너)
   │                              └─ OIDC AssumeRole: papers-gha-bootstrap / papers-gha-tf-{plan,apply,destroy}
   └─ cluster / platform       → CodeBuild GHA 러너 (papers-gha-runner, Private VPC)
-                                 ├─ 러너 기본 역할(papers-codebuild-gha-runner): ENI·로그만 허용 (인프라 권한 0)
+                                 ├─ 러너 기본 역할(papers-codebuild-gha-runner): ENI·GitHub 연결만 허용 (인프라 권한 0)
                                  └─ OIDC AssumeRole: papers-gha-tf-{plan,apply,destroy} → Private EKS API 직접 접속
 ```
 
 | 파일 | 역할 |
 |---|---|
-| `main.tf` | CodeConnections, `/papers/codebuild/gha-runner` 로그 그룹, ENI 전용 러너 역할, `papers-gha-runner` 프로젝트 및 `WORKFLOW_JOB_QUEUED` 웹훅 |
+| `main.tf` | CodeConnections, ENI 전용 러너 역할, `papers-gha-runner` 프로젝트 및 `WORKFLOW_JOB_QUEUED` 웹훅 |
 | `oidc-roles.tf` | GitHub OIDC 신뢰 기반 역할 4개(`papers-gha-tf-plan`, `apply`, `destroy`, `bootstrap`)와 최소 권한·권한 상승 방지 Deny 정책 |
 | `variables.tf`, `outputs.tf` | 계정·버킷·선택적 `vpc_config` 입력과 역할 ARN 출력 |
 | `backend.tf`, `versions.tf` | `bootstrap-cicd/terraform.tfstate` 원격 backend 및 Terraform `1.17.3`·AWS `6.74.0` 고정 |
@@ -26,7 +26,7 @@ GitHub Actions (.github/workflows/terraform.yaml, main workflow_dispatch)
 
 - AWS CodeBuild 컨테이너는 기본으로 AWS 공용 네트워크에서 실행되므로, 우리 VPC 내부의 **Private EKS API**에 직접 닿을 수 없다.
 - `vpc_config`로 Private Subnet에 연결하면 CodeBuild가 job 시작 시 우리 Private Subnet에 **가상 네트워크 카드(ENI, Elastic Network Interface)**를 하나 붙여 사설 IP를 받고, job 종료 후 반납(삭제)한다.
-- 따라서 러너 기본 역할(`papers-codebuild-gha-runner`)에는 인프라 변경 권한 없이 오직 이 **네트워크 카드 장착·해제(ENI)와 로그·GitHub 연결 권한만** 부여한다.
+- 따라서 러너 기본 역할(`papers-codebuild-gha-runner`)에는 인프라 변경 권한 없이 오직 이 **네트워크 카드 장착·해제(ENI)와 GitHub 연결 권한만** 부여한다.
 
 ## 실행 순서
 

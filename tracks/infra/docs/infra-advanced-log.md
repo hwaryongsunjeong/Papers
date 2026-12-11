@@ -22,6 +22,8 @@
 | 001 | 2026-12-11 | EKS Stop 4단계 `ec2:DeleteTags` 권한 누락 수정 | PR #63, bootstrap apply #48753239723 |
 | 002 | 2026-12-11 | RDS MySQL 8.0 → 8.4 LTS 업그레이드와 Extended Support 과금 차단 | PR #64, #65, #66 |
 | 003 | 2026-12-11 | CloudWatch 전송 대상 전수 조사 (비용 사전 산정) | 조사 기록 (코드 변경 없음) |
+| 004 | 2026-12-11 | EKS 컨트롤 플레인 로그 끄기 | chore/disable-cloudwatch-logs |
+| 005 | 2026-12-11 | CodeBuild GHA 러너 CloudWatch 로그 끄기 | chore/disable-cloudwatch-logs |
 
 ---
 
@@ -158,6 +160,74 @@
 - AWS 로그인 후 `aws logs describe-log-groups`와 CloudWatch 사용량으로 EKS 로그 수집량을 실측한다.
 - 컨트롤 플레인 로그에서 `audit`, `controllerManager`, `scheduler`를 끄면 수집량을 크게 줄일 수 있다. 수집량 실측 후 필요 여부를 결정한다.
 - 콘솔에서 수동으로 만든 로그 그룹, 알람, 트레일이 있는지는 코드로 확인할 수 없어 별도 점검이 필요하다.
+
+---
+
+## 004. EKS 컨트롤 플레인 로그 끄기
+
+- **날짜**: 2026-12-11
+- **영역**: 비용 절감 (`cluster`, `foundation`)
+
+### 문제상황
+- EKS 컨트롤 플레인 로그 5종(`api`, `audit`, `authenticator`, `controllerManager`, `scheduler`)가 모두 CloudWatch Logs `/aws/eks/papers/cluster`로 수집되고 있었다.
+- 사용자가 비용 항목에서 "CloudWatch에 로그가 계속 쌓여 꽤 비용이 나간다"는 점을 발견했다.
+- 이 로그는 지금 단계에서 읽는 사람이 없고, 필요할 때 다시 켜면 된다는 판단이었다.
+
+### 변경 내용
+1. `cluster/eks.tf`: `enabled_cluster_log_types`를 5종 전체에서 `[]`로 변경했다.
+2. `foundation/eks-logs.tf`: 로그 그룹은 삭제하지 않고 보관 기간을 **30일 → 3일**로 줄였다.
+   - 그룹을 지우면 나중에 로그를 다시 켰을 때 EKS가 보관 기간 무제한 그룹을 자동으로 만들어 비용이 다시 쌍인다. 그룹을 남겨 두면 보관 정책이 유지된다.
+   - 이미 쌓인 로그는 3일이 지나면 자동 삭제된다.
+
+### 수치
+| 항목 | 변경 전 | 변경 후 |
+| :--- | :--- | :--- |
+| 수집하는 로그 종류 | 5종 | 0종 |
+| 로그 그룹 보관 기간 | 30일 | 3일 |
+| 월 로그 수집량, 절감 금액 | 미측정 | 미측정 (다음 청구 주기 CloudWatch 항목으로 확인 필요) |
+
+### 결과
+- 코드에는 반영했다. 클러스터 설정(`cluster`)은 다음 `EKS Start` 때 적용되고, 보관 기간 변경(`foundation`)은 `foundation` `apply` 후 적용된다.
+- 반영 여부와 실제 절감 효과는 적용 후 이 항목에 보완한다.
+
+### 개선점
+- 장애 분석이 필요해지면 `audit`과 `authenticator`만 다시 켜는 것이 가장 저렴하다(`audit`은 보안 추적, `authenticator`는 접근 실패 추적에 쓴다).
+- 다시 켜더라도 운영 중에 모두 켜둔 채로 두지 말고, 필요한 종류만 단기간 켜는 운영 규칙을 정한다.
+
+---
+
+## 005. CodeBuild GHA 러너 CloudWatch 로그 끄기
+
+- **날짜**: 2026-12-11
+- **영역**: 비용 절감 (`bootstrap-cicd`)
+
+### 문제상황
+- Private EKS API 접속용 GHA 러너(`papers-gha-runner`)가 로그를 CloudWatch Logs `/papers/codebuild/gha-runner`(보관 14일)에 쌓고 있었다.
+- 사용자가 "GitHub Actions에 다 찍히는데 필요한가"라는 질문을 했다.
+
+### 판단 근거
+- 러너 프로젝트에서 실행되는 잡의 명령 출력(`terraform`, `kubectl` 등)은 워크플로우 실행 화면(GitHub Actions 로그)에 그대로 남는다. 실제로 지금까지 실패 원인은 모두 GitHub Actions 로그에서 확인했다.
+- CodeBuild 스트림에는 러너 등록·종료 같은 플랫폼 쪽 로그만 추가로 남는다. 러너가 시작되지 못한 실패는 CodeBuild 콘솔의 빌드 상태/이벤트로도 확인할 수 있다.
+
+### 변경 내용
+1. `bootstrap-cicd/main.tf`: `aws_codebuild_project.gha_runner`의 `logs_config.cloudwatch_logs`를 `status = "DISABLED"`로 변경했다.
+2. 로그 그룹 `/papers/codebuild/gha-runner` 리소스를 삭제했다(기존 로그도 함께 사라진다).
+3. 러너 역할(`papers-codebuild-gha-runner`)의 `WriteRunnerLogs` 권한(`logs:CreateLogStream`, `logs:PutLogEvents`)을 제거해 최소 권한을 유지했다. 정책 이름은 `runner-connection`으로 바뀔다.
+4. `bootstrap-cicd/README.md`의 관련 설명을 수정했다.
+
+### 수치
+| 항목 | 변경 전 | 변경 후 |
+| :--- | :--- | :--- |
+| CodeBuild CloudWatch 로그 그룹 | 1개 (14일) | 0개 |
+| 러너 역할의 `logs:*` 권한 | 2개 | 0개 |
+| 월 로그량, 절감 금액 | 미측정 | 미측정 |
+
+### 결과
+- 코드에 반영했다. `bootstrap-cicd` `apply` 후 적용된다. 적용 이후 첫 러너 잡(`EKS Start`/`Stop` 등)이 정상 실행되는지 확인하고 이 항목에 기록한다.
+
+### 개선점
+- 러너 기동 실패처럼 CodeBuild 쪽 원인을 봐야 하는 상황이 생기면, 로그를 다시 켜기 전에 먼저 CodeBuild 빌드 상세와 이벤트를 확인한다.
+- 로그가 필요해지면 보관 기간을 짧게(예: 3일) 두고 다시 켜는 방향으로 한다.
 
 ---
 
