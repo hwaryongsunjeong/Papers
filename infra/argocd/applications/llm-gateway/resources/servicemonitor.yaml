@@ -1,0 +1,18 @@
+# Prometheus(kube-prometheus-stack)가 LiteLLM Proxy의 /metrics 엔드포인트를
+# 30초 주기로 수집해 페르소나(model 별칭)별 요청 수·지연시간·토큰 메트릭을 Grafana에 표시한다.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: llm-gateway
+  namespace: ailab
+  labels:
+    app.kubernetes.io/name: llm-gateway
+    app.kubernetes.io/part-of: papers
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: llm-gateway
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s

@@ -33,6 +33,13 @@ spec:
             - name: http
               containerPort: 4000
               protocol: TCP
+          env:
+            - name: LITELLM_LOCAL_MODEL_COST_MAP
+              value: "true"
+            - name: DISABLE_ADMIN_UI
+              value: "true"
+            - name: STORE_MODEL_IN_DB
+              value: "false"
           envFrom:
             - secretRef:
                 name: llm-gateway-secret
