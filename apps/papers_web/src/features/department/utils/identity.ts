@@ -16,7 +16,7 @@ export const departmentName: Record<DepartmentKey, string> = {
   lab: 'LAB팀',
 };
 export const roleName: Record<Role, string> = {
-  CEO: '대표',
+  CEO: '관리자', // 기획서 v8: 대표 = 관리자(같은 역할). 화면 표시는 관리자로 한다.
   LEAD: '팀장',
   STAFF: '직원',
 };

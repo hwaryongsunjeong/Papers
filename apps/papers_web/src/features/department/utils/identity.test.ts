@@ -14,7 +14,7 @@ const hrefs = (identity: Parameters<typeof navItems>[0]) =>
 describe('부서·역할 이름', () => {
   it('기획서의 이름 규칙을 쓴다', () => {
     expect(departmentName).toEqual({ service: '서비스팀', lab: 'LAB팀' });
-    expect(roleName).toEqual({ CEO: '대표', LEAD: '팀장', STAFF: '직원' });
+    expect(roleName).toEqual({ CEO: '관리자', LEAD: '팀장', STAFF: '직원' });
   });
 });
 
