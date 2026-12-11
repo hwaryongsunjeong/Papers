@@ -1,4 +1,4 @@
-# 영속 RDS MySQL 8.0 단일 인스턴스 (EKS Stop/Start와 독립적으로 유지).
+# 영속 RDS MySQL 8.4 LTS 단일 인스턴스 (EKS Stop/Start와 독립적으로 유지).
 # 마스터 비밀번호는 AWS Secrets Manager(manage_master_user_password)가 자동 생성·보관한다.
 
 data "aws_ssm_parameter" "vpc_id" {
@@ -40,9 +40,9 @@ resource "aws_vpc_security_group_ingress_rule" "rds_mysql_from_private" {
   description       = "MySQL from private subnet ${each.value}"
 }
 
-resource "aws_db_parameter_group" "mysql8" {
-  name   = "papers-mysql8"
-  family = "mysql8.0"
+resource "aws_db_parameter_group" "mysql84" {
+  name   = "papers-mysql84"
+  family = "mysql8.4"
 
   parameter {
     name  = "character_set_server"
@@ -64,13 +64,27 @@ resource "aws_db_parameter_group" "mysql8" {
     value = "ON"
   }
 
-  tags = { Name = "papers-mysql8" }
+  parameter {
+    name         = "performance_schema"
+    value        = "1"
+    apply_method = "pending-reboot"
+  }
+
+  parameter {
+    name  = "slow_query_log"
+    value = "1"
+  }
+
+  tags = { Name = "papers-mysql84" }
 }
 
 resource "aws_db_instance" "main" {
   identifier                  = "papers-mysql"
   engine                      = "mysql"
-  engine_version              = "8.0"
+  engine_version              = "8.4"
+  engine_lifecycle_support    = "open-source-rds-extended-support-disabled"
+  allow_major_version_upgrade = true
+  apply_immediately           = true
   instance_class              = var.rds_instance_class
   allocated_storage           = var.rds_allocated_storage
   max_allocated_storage       = 50
@@ -82,9 +96,13 @@ resource "aws_db_instance" "main" {
   multi_az                    = false
   publicly_accessible         = false
 
+  # db.t4g.micro는 Performance Insights 미지원(비용 $0). 추후 상위 인스턴스 승격 시에도
+  # 의도치 않은 유료 과금을 막기 위해 명시적으로 비활성화한다.
+  performance_insights_enabled = false
+
   db_subnet_group_name   = aws_db_subnet_group.main.name
   vpc_security_group_ids = [aws_security_group.rds.id]
-  parameter_group_name   = aws_db_parameter_group.mysql8.name
+  parameter_group_name   = aws_db_parameter_group.mysql84.name
 
   backup_retention_period    = 7
   backup_window              = "18:00-19:00"
