@@ -1,0 +1,18 @@
+# Karpenter GPU Spot 컨트롤러 Helm values (EKS Pod Identity + Spot 중단 알림 SQS)
+replicas: 1
+
+serviceAccount:
+  create: true
+  name: karpenter
+
+settings:
+  clusterName: papers
+  interruptionQueue: papers-karpenter-interruption
+
+controller:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi

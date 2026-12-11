@@ -1,0 +1,93 @@
+# 노드 1: AI Lab / 바둑이 전용 vLLM GPU Spot Deployment (기본 replicas: 0 -> 유휴 GPU 비용 $0).
+# 실험·서빙 시작 시 replicas를 1로 올리면 Karpenter가 g6.xlarge(L4 24GB) Spot 노드를 자동 프로비저닝한다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-ailab
+  namespace: ailab
+  labels:
+    app.kubernetes.io/name: vllm-ailab
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vllm-ailab
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vllm-ailab
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        papers.io/workload: gpu
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:latest
+          args:
+            - "--model"
+            - "Qwen/Qwen3-8B"
+            - "--served-model-name"
+            - "qwen3.5-9b-fp8"
+            - "--quantization"
+            - "fp8"
+            - "--enable-prefix-caching"
+            - "--enable-chunked-prefill"
+            - "--max-model-len"
+            - "8192"
+            - "--gpu-memory-utilization"
+            - "0.90"
+            - "--port"
+            - "8000"
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: "2"
+              memory: 10Gi
+              nvidia.com/gpu: "1"
+            limits:
+              memory: 14Gi
+              nvidia.com/gpu: "1"
+          volumeMounts:
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm-ailab
+  namespace: ailab
+  labels:
+    app.kubernetes.io/name: vllm-ailab
+    app.kubernetes.io/part-of: papers
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: vllm-ailab
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP

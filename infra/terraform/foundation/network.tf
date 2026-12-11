@@ -39,6 +39,7 @@ resource "aws_subnet" "private" {
   tags = {
     Name                              = "papers-private-${each.key}"
     "kubernetes.io/role/internal-elb" = "1"
+    "karpenter.sh/discovery"          = "papers"
   }
 }
 
