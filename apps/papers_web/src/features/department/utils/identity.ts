@@ -95,11 +95,22 @@ export function navItems(identity: PreviewIdentity): NavItem[] {
       ],
     });
     if (department === 'service')
+      // 서비스팀 로그: 미니 LMS(apps/lms_web)가 보내는 학생·강좌 학습 로그를 본다.
       items.push({
-        id: 'learning',
-        label: '학습 로그',
-        href: '/dashboard/learning',
+        id: 'logs',
+        label: '로그',
+        href: `/departments/${department}/learning-logs`,
         icon: 'learning',
+        children: [
+          {
+            label: '학생 로그',
+            href: `/departments/${department}/learning-logs/students`,
+          },
+          {
+            label: '강좌 로그',
+            href: `/departments/${department}/learning-logs/courses`,
+          },
+        ],
       });
     else
       items.push({

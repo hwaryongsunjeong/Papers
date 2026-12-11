@@ -105,10 +105,10 @@ export function HomeDepartmentStatus({
             학부모 메일 발송 현황은 Document 서비스 연결 후 표시돼요.
           </p>
           <Link
-            href="/dashboard/learning"
+            href="/departments/service/learning-logs/students"
             className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary no-underline"
           >
-            학습 로그 대시보드
+            학생 로그 보기
             <ArrowUpRight size={13} />
           </Link>
         </>

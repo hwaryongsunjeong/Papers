@@ -64,10 +64,10 @@ export function EmployeeHome() {
       icon: Blocks,
     },
     {
-      title: department === 'lab' ? 'AI LAB' : '학습 로그',
+      title: department === 'lab' ? 'AI LAB' : '로그',
       description:
-        department === 'lab' ? '바둑이 모델 비교' : '학습 기록과 보고서',
-      href: department === 'lab' ? '/ai-lab' : '/dashboard/learning',
+        department === 'lab' ? '바둑이 모델 비교' : '학생·강좌 학습 기록',
+      href: department === 'lab' ? '/ai-lab' : `${base}/learning-logs/students`,
       icon: department === 'lab' ? FlaskConical : ChartNoAxesCombined,
     },
   ];
