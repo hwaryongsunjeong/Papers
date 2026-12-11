@@ -48,9 +48,9 @@
 4. ~~격리 종료·복구를 시험해 PVC 복원, 과거 메트릭, 외부 경로, 인덱스 검색과 권한, 단계별 소요 시간을 확인한다.~~ *(합성 PVC 전체 종료·복구 사이클 및 안전장치 실증 완료 — RTO 18m50s, Qdrant·Prometheus·CloudFront 실물 복구는 5~6단계 구축 후 재측정)*
 5. ~~진입 경로, 서비스 보안과 네임스페이스를 구성한다.~~ *(완료 — PR #39~#42, Istio Ambient 1.32.1 `STRICT` mTLS + 무료 티어 CloudFront VPC Origin + `argocd.paperbird.cloud` HTTPS 실증 통과)*
 6. ~~영속 데이터, 메시징, ESO와 Qdrant를 구성한다.~~ *(완료 — PR #46~#48, `data` root RDS MySQL·서비스별 S3·SNS/SQS/DLQ·SES DKIM + ESO Pod Identity + Qdrant `gp3` PVC 실환경 검증 통과, [6단계 보고서](stage6-data-eso-qdrant-report.md))*
-7. 핵심 서비스(AI 서빙 제외 웹·백엔드)를 먼저 배포·연동한다. *(다음 착수 — `papers_web` 우선 배포)*
-8. 관측성 스택(Prometheus·Loki·Tempo·Alloy·Grafana)과 AI 서빙·실험(GPU Spot)을 연동한다.
-9. 장애·복구 및 비용을 종합 검증하고 운영 문서를 인계한다.
+7. ~~핵심 서비스(AI 서빙 제외 웹·백엔드)를 먼저 배포·연동한다.~~ *(1차 완료 — PR #51~#53, `papers_web` GitOps 배포·`main` 자동 태그 갱신·`https://paperbird.cloud` HTTPS 실증, 타 서비스는 앱 구현 시 동일 패턴 편입)*
+8. ~~관측성 스택(Prometheus·Loki·Tempo·Alloy·Grafana)과 AI 서빙·실험(GPU Spot)을 연동한다.~~ *(완료 — PR #54~#60, Prometheus·Alertmanager·Grafana·Loki·Tempo·Alloy + Karpenter `1.15.4`·GPU Operator `v26.7.3`·LLM Gateway ESO 연동 + Qdrant·Prometheus 실물 PVC 복구 실증, [7~8단계 보고서](stage7-8-services-observability-ai-report.md))*
+9. 장애·복구 및 비용을 종합 검증하고 운영 문서를 인계한다. *(다음 착수 — 대계획 승인 필요)*
 
 각 대계획은 시작 전에 세부 작업을 설명하고 사용자 승인을 받는다. 단계가 끝나면 담당자가 수동 재현할 수 있도록 코드 관계와 선행 설정을 문서에 남긴다. 최신 `main`에서 작업 브랜치를 만들고 PR로 반영한다. 에이전트는 `main`에 직접 푸시하거나 병합하지 않는다. `.github/**` 변경은 하네스 PR로 분리한다. 검사·리뷰는 저장소가 정한 사용자 호출 절차를 따른다. 업무 승인이나 콘솔 접근 등 사람이 처리할 조건이 생기면 그 이유와 다음 조치를 함께 기록한다. [공통 하네스](../../../CLAUDE.md) · [작업 경계](../../../docs/BOUNDARIES.md)
 
