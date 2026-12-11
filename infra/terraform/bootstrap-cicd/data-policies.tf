@@ -316,6 +316,12 @@ data "aws_iam_policy_document" "gha_tf_destroy_data" {
   }
 
   statement {
+    sid       = "DeleteKarpenterDiscoveryEc2Tags"
+    actions   = ["ec2:DeleteTags"]
+    resources = ["arn:aws:ec2:ap-northeast-1:${var.expected_account_id}:security-group/*"]
+  }
+
+  statement {
     sid = "DestroyEsoAndWorkloadPodIdentityRoles"
     actions = [
       "iam:GetRole",
