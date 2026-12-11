@@ -78,17 +78,51 @@ export function EmployeeHome() {
       data-employee-home
       className={pageLayouts.employeeHome}
     >
+      <div className="mt-4 mb-2 flex flex-col gap-2.5">
+        <span className="text-sm font-medium text-muted-foreground">
+          {todayLabel}
+        </span>
+        <h1 className="m-0 text-4xl leading-[1.15] font-bold tracking-tight sm:text-5xl">
+          {name}님, 오늘도 반가워요!
+        </h1>
+      </div>
+      {/* 1행: 오목이 배너 · 바로가기(같은 높이), 2행: 업무 데스크 · 부서 업무 현황 */}
       <div className={pageLayouts.homeColumns}>
-        <div className="@container/desks flex min-w-0 flex-col gap-4">
-          <div className="mt-4 mb-2 flex flex-col gap-2.5">
-            <span className="text-sm font-medium text-muted-foreground">
-              {todayLabel}
-            </span>
-            <h1 className="m-0 text-4xl leading-[1.15] font-bold tracking-tight sm:text-5xl">
-              {name}님, 오늘도 반가워요!
-            </h1>
-          </div>
+        <div className="@container/desks min-w-0">
           <HomeOmokBriefing name={name} />
+        </div>
+        <section
+          aria-labelledby="home-shortcuts-title"
+          className="flex min-w-0 flex-col rounded-xl bg-[#f7f7f9] p-5"
+        >
+          <h2
+            id="home-shortcuts-title"
+            className="m-0 mb-2 text-base font-semibold"
+          >
+            바로가기
+          </h2>
+          <div className="flex flex-1 flex-col justify-around">
+            {tools.map(({ title, description, href, icon: Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                className="flex items-center gap-3 rounded-lg py-1.5 text-foreground"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white">
+                  <Icon size={17} className="text-[#72727e]" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <strong className="block text-xs font-medium">{title}</strong>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {description}
+                  </span>
+                </span>
+                <ArrowUpRight size={13} />
+              </Link>
+            ))}
+          </div>
+        </section>
+        <div className="@container/desks flex min-w-0 flex-col">
           <div className={pageLayouts.homeDesks} data-home-desks>
             <section className="flex min-h-56 min-w-0 flex-col">
               <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -119,34 +153,7 @@ export function EmployeeHome() {
             <HomeTeamDesk documents={docs} stars={stars} setStars={setStars} />
           </div>
         </div>
-        <aside className="flex min-w-0 flex-col gap-5">
-          <HomeDepartmentStatus department={department} documents={docs} />
-          <section className="flex-1 rounded-xl bg-[#f7f7f9] p-5">
-            <h2 className="m-0 mb-3 text-base font-semibold">우리 팀 작업실</h2>
-            <div className="space-y-2">
-              {tools.map(({ title, description, href, icon: Icon }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className="flex items-center gap-3 rounded-lg py-2 text-foreground"
-                >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white">
-                    <Icon size={17} className="text-[#72727e]" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <strong className="block text-xs font-medium">
-                      {title}
-                    </strong>
-                    <span className="mt-1 block text-xs text-muted-foreground">
-                      {description}
-                    </span>
-                  </span>
-                  <ArrowUpRight size={13} />
-                </Link>
-              ))}
-            </div>
-          </section>
-        </aside>
+        <HomeDepartmentStatus department={department} documents={docs} />
       </div>
       <HomeWorkNotes identity={identity} />
     </div>

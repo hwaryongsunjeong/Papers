@@ -6,10 +6,13 @@ import { dateKey } from '../utils/calendarData';
 import { occursOn } from '../utils/calendarLayout';
 import { omokScheduleLine } from '../utils/todayBrief';
 
-/** 배너가 길어지지 않도록 일정은 2개까지만 보여 주고 나머지는 "외 N개"로 알린다. */
+/** 고정 높이 배너에 들어가도록 일정은 2개까지만 보여 준다. 나머지는 캘린더에서 본다. */
 const shownCount = 2;
 
-/** 홈 상단 배너: 오목이가 오늘 일정을 말풍선으로 알려 준다. */
+/**
+ * 홈 상단 배너: 오목이가 오늘 일정을 말풍선으로 알려 준다.
+ * 두 열 배치(홈 너비 1000px 이상)에서는 높이를 고정해 오른쪽 바로가기와 높이를 맞춘다.
+ */
 export function HomeOmokBriefing({ name }: { name: string }) {
   const { events, product } = useCalendarEvents(false);
   const panel = useToolPanel();
@@ -27,7 +30,7 @@ export function HomeOmokBriefing({ name }: { name: string }) {
   return (
     <section
       aria-label="오목이의 오늘 일정 브리핑"
-      className="relative isolate flex items-start gap-4 overflow-hidden rounded-2xl bg-[#fbf3ea] p-5 @min-[600px]/desks:gap-5 @min-[600px]/desks:p-6"
+      className="relative isolate flex items-center gap-4 overflow-hidden rounded-2xl bg-[#fbf3ea] p-5 @min-[600px]/desks:gap-5 @min-[600px]/desks:p-6 @min-[1000px]/home:h-60"
     >
       <span
         aria-hidden
@@ -52,9 +55,23 @@ export function HomeOmokBriefing({ name }: { name: string }) {
         <p className="m-0 text-xs font-medium text-[#9a6b5f]">
           {name}님, 오목이가 오늘 일정을 챙겨 왔어요
         </p>
-        <h2 className="mt-1 mb-0 text-lg font-bold tracking-tight @min-[600px]/desks:text-xl">
-          {omokScheduleLine(todayEvents.length)}
-        </h2>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <h2 className="m-0 text-lg font-bold tracking-tight @min-[600px]/desks:text-xl">
+            {omokScheduleLine(todayEvents.length)}
+          </h2>
+          <button
+            type="button"
+            onClick={openCalendar}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {todayEvents.length ? (
+              <CalendarDays size={13} />
+            ) : (
+              <Plus size={13} />
+            )}
+            {todayEvents.length ? '캘린더에서 보기' : '일정 등록하기'}
+          </button>
+        </div>
         {todayEvents.length > 0 && (
           <ul className="m-0 mt-3 grid list-none gap-1.5 p-0">
             {todayEvents.slice(0, shownCount).map((event) => (
@@ -80,33 +97,8 @@ export function HomeOmokBriefing({ name }: { name: string }) {
                 </button>
               </li>
             ))}
-            {todayEvents.length > shownCount && (
-              <li>
-                <button
-                  type="button"
-                  onClick={openCalendar}
-                  className="w-full rounded-xl px-3 py-1.5 text-left text-xs font-medium text-[#9a6b5f] transition-colors hover:bg-[#faf7f5] focus-visible:outline-2 focus-visible:outline-primary"
-                >
-                  외 {todayEvents.length - shownCount}개 일정이 더 있어요
-                </button>
-              </li>
-            )}
           </ul>
         )}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={openCalendar}
-            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            {todayEvents.length ? (
-              <CalendarDays size={13} />
-            ) : (
-              <Plus size={13} />
-            )}
-            {todayEvents.length ? '캘린더에서 보기' : '일정 등록하기'}
-          </button>
-        </div>
       </div>
     </section>
   );

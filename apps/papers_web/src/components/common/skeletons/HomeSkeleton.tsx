@@ -10,23 +10,38 @@ export function HomeSkeleton({ executive = false }: { executive?: boolean }) {
     );
   return (
     <div className={pageLayouts.employeeHome}>
+      <div className="mt-4 mb-2 flex flex-col gap-2.5">
+        <Shape className="h-5 w-28" />
+        <Shape className="h-[42px] w-[min(100%,460px)]" />
+      </div>
       <div className={pageLayouts.homeColumns} data-skeleton-region="columns">
-        <div className="@container/desks flex min-w-0 flex-col gap-4">
-          <div className="mt-4 mb-2 flex flex-col gap-2.5">
-            <Shape className="h-5 w-28" />
-            <Shape className="h-[42px] w-[min(100%,460px)]" />
+        <div
+          className="flex items-center gap-5 rounded-2xl bg-[#fbf3ea] p-6 @min-[1000px]/home:h-60"
+          data-skeleton-region="briefing"
+        >
+          <Shape className="size-18 shrink-0 rounded-full bg-white" />
+          <div className="flex-1 space-y-3 rounded-2xl bg-white p-5">
+            <Shape className="h-4 w-48" />
+            <Shape className="h-6 w-72" />
+            <Shape className="h-9 w-full" />
           </div>
-          <div
-            className="flex items-start gap-5 rounded-2xl bg-[#fbf3ea] p-6"
-            data-skeleton-region="briefing"
-          >
-            <Shape className="size-18 shrink-0 rounded-full bg-white" />
-            <div className="flex-1 space-y-3 rounded-2xl bg-white p-5">
-              <Shape className="h-4 w-48" />
-              <Shape className="h-6 w-72" />
-              <Shape className="h-7 w-28 rounded-full" />
+        </div>
+        <div
+          className="rounded-xl bg-[#f7f7f9] p-5"
+          data-skeleton-region="shortcuts"
+        >
+          <Shape className="mb-3 h-[21px] w-20" />
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-center gap-3 py-1.5">
+              <Shape className="size-9 bg-white" />
+              <div className="flex-1 space-y-2">
+                <Shape className="h-3 w-12" />
+                <Shape className="h-3 w-28" />
+              </div>
             </div>
-          </div>
+          ))}
+        </div>
+        <div className="@container/desks flex min-w-0 flex-col">
           <div className={pageLayouts.homeDesks} data-skeleton-region="desks">
             {[0, 1].map((i) => (
               <div key={i} className="flex min-w-0 flex-col gap-3">
@@ -44,32 +59,15 @@ export function HomeSkeleton({ executive = false }: { executive?: boolean }) {
           </div>
         </div>
         <div
-          className="flex min-w-0 flex-col gap-5"
+          className="space-y-3 rounded-xl bg-[#f7f7f9] p-5"
           data-skeleton-region="sidebar"
         >
-          <div className="space-y-3 rounded-xl bg-[#f7f7f9] p-5">
-            <Shape className="h-[21px] w-28" />
-            <div className="grid grid-cols-2 gap-2">
-              <Shape className="h-[68px] bg-white" />
-              <Shape className="h-[68px] bg-white" />
-            </div>
-            <Shape className="h-12 bg-white" />
+          <Shape className="h-[21px] w-28" />
+          <div className="grid grid-cols-2 gap-2">
+            <Shape className="h-[68px] bg-white" />
+            <Shape className="h-[68px] bg-white" />
           </div>
-          <div className="flex-1 rounded-xl bg-[#f7f7f9] p-5">
-            <Shape className="mb-3 h-[21px] w-28" />
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="flex items-center gap-3 py-2 [&+div]:mt-2"
-              >
-                <Shape className="size-9 bg-white" />
-                <div className="flex-1 space-y-2">
-                  <Shape className="h-3 w-12" />
-                  <Shape className="h-3 w-28" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <Shape className="h-12 bg-white" />
         </div>
       </div>
       <WorkNotesSkeleton />
