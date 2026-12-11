@@ -79,11 +79,11 @@ resource "aws_db_parameter_group" "mysql84" {
 }
 
 resource "aws_db_instance" "main" {
-  identifier               = "papers-mysql"
-  engine                   = "mysql"
-  engine_version           = "8.4"
-  engine_lifecycle_support = "open-source-rds-extended-support-disabled"
-  instance_class           = var.rds_instance_class
+  identifier                  = "papers-mysql"
+  engine                      = "mysql"
+  engine_version              = "8.4"
+  engine_lifecycle_support    = "open-source-rds-extended-support-disabled"
+  instance_class              = var.rds_instance_class
   allocated_storage           = var.rds_allocated_storage
   max_allocated_storage       = 50
   storage_type                = "gp3"
