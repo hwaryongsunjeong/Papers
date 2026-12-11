@@ -1,0 +1,132 @@
+import { cn } from '@/lib/utils';
+import type { Delta, Insight, Kpi } from '../utils/overview';
+import { chartColors } from '../utils/charts';
+import { cardBox } from './ChartCard';
+
+function Sparkline({
+  values,
+  label,
+}: {
+  values: (number | null)[];
+  label: string;
+}) {
+  const v = values.map((x) => (x == null || !Number.isFinite(x) ? null : x));
+  const ok = v.filter((x): x is number => x != null);
+  if (ok.length < 2) return null;
+  const lo = Math.min(...ok),
+    r = Math.max(...ok) - lo || 1,
+    n = v.length - 1;
+  const pts = v.flatMap((y, i) =>
+    y == null ? [] : [[(i / n) * 100, 34 - ((y - lo) / r) * 28]],
+  );
+  const line = pts
+    .map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1))
+    .join(' ');
+  return (
+    <svg
+      viewBox="0 0 100 40"
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={label}
+      className="col-start-2 row-span-2 row-start-2 h-10 w-[88px] self-end"
+    >
+      <path
+        d={`${line} L${pts.at(-1)![0]} 40 L${pts[0][0]} 40Z`}
+        fill={chartColors.brand}
+        opacity={0.08}
+      />
+      <path
+        d={line}
+        fill="none"
+        stroke={chartColors.brand}
+        strokeWidth={1.75}
+        vectorEffect="non-scaling-stroke"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function DeltaBadge({ delta }: { delta: Delta | null }) {
+  if (!delta) return null;
+  return (
+    <span
+      className={cn(
+        'inline-flex h-[22px] items-center gap-[3px] rounded-md bg-muted px-[7px] text-xs font-semibold whitespace-nowrap text-secondary-foreground',
+        delta.tone === 'up' && 'bg-(--pb-performance-bg) text-(--pb-success)',
+        delta.tone === 'down' && 'bg-(--pb-rejected-bg) text-(--pb-warning)',
+      )}
+    >
+      {delta.text}
+    </span>
+  );
+}
+
+export function KpiRow({ kpis }: { kpis: Kpi[] }) {
+  return (
+    <div className="grid grid-cols-1 gap-4 @min-[520px]/learning:grid-cols-2 @min-[800px]/learning:grid-cols-4">
+      {kpis.map((k) => (
+        <article
+          key={k.label}
+          className={cn(
+            cardBox,
+            'grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-0.5 px-[18px] py-4',
+          )}
+        >
+          <h3 className="col-span-full text-[13px] font-medium text-muted-foreground">
+            {k.label}
+          </h3>
+          <p className="mt-1.5 flex items-baseline gap-1">
+            <strong className="text-[28px] leading-none font-bold tracking-[-0.03em] tabular-nums">
+              {k.value}
+            </strong>
+            <span className="text-[13px] text-muted-foreground">{k.unit}</span>
+          </p>
+          <Sparkline values={k.spark} label={k.sparkLabel} />
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <DeltaBadge delta={k.delta} />
+            <span>{k.foot}</span>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+/** 핵심 발견 3칸(전체 기간) */
+export function InsightStrip({
+  insights,
+  label,
+}: {
+  insights: Insight[];
+  label: string;
+}) {
+  return (
+    <div
+      aria-label={label}
+      className="grid grid-cols-1 gap-3.5 @min-[760px]/learning:grid-cols-3 @min-[760px]/learning:gap-0"
+    >
+      {insights.map((s, i) => (
+        <article
+          key={s.label}
+          className={cn(
+            'grid content-start gap-1',
+            i > 0 &&
+              'border-t border-border pt-3.5 @min-[760px]/learning:border-t-0 @min-[760px]/learning:border-l @min-[760px]/learning:pt-0.5',
+            '@min-[760px]/learning:px-5 @min-[760px]/learning:first:pl-0',
+          )}
+        >
+          <small className="text-xs font-semibold text-muted-foreground">
+            {s.label} · 전체 기간
+          </small>
+          <b className="mb-2 text-base leading-[1.35] font-semibold tracking-[-0.01em]">
+            {s.lead}
+            <em className="text-primary not-italic">{s.em}</em>
+            {s.tail}
+          </b>
+          <span className="text-[13px] text-muted-foreground">{s.detail}</span>
+        </article>
+      ))}
+    </div>
+  );
+}

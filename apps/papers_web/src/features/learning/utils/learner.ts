@@ -1,0 +1,289 @@
+// 학습자 한 명 보기 계산(순수 함수).
+import type {
+  LearnerDetails,
+  LearnerSummary,
+  LearningOverview,
+} from '../schemas/learning';
+import {
+  contentLabel,
+  contentMeta,
+  type Dims,
+  type ScatterPoint,
+  type ScorePoint,
+} from './details';
+import type { LearningFilter } from './filters';
+import {
+  EVENT_NAMES,
+  LEVEL_KEYS,
+  contentId,
+  mean,
+  num,
+  pct,
+  sum,
+  type LearningCalendar,
+} from './format';
+import { delta, metricIndex, type Insight, type Kpi } from './overview';
+
+export function learnerModel(
+  ov: LearningOverview,
+  details: LearnerDetails,
+  a: LearnerSummary,
+  f: LearningFilter,
+  dm: Dims,
+  cal: LearningCalendar,
+) {
+  const rec = details.learners[a.id];
+  const {
+    weekEvents: wE,
+    weekDone: wD,
+    scores: scoresAll,
+    contents: csAll,
+    daily,
+  } = rec;
+  const meta = (n: number) => contentMeta(details, n);
+  const label = (n: number) => contentLabel(details, ov.tracks, n);
+  const inR = (w: number) => w >= f.from && w <= f.to;
+  const dimC = (n: number) =>
+    (dm.track < 0 || meta(n)[2] === dm.track) &&
+    (dm.level < 0 || meta(n)[1] === dm.level);
+  const cs = csAll.filter(
+    (c) =>
+      cal.weekOfDay(c[4]) >= f.from &&
+      cal.weekOfDay(c[3]) <= f.to &&
+      dimC(c[0]),
+  );
+  const scores = scoresAll.filter(
+    (s) => inR(cal.weekOfDay(s[0])) && dimC(s[2]),
+  );
+  const evR = sum(wE.filter((_, i) => inR(i)));
+  const activeR = wE.filter((e, i) => e && inR(i)).length;
+  const done = cs.filter((c) => c[1] === 3).length;
+  const avg = mean(scores.map((s) => s[1]));
+  const total = (name: Parameters<typeof metricIndex>[0]) =>
+    sum(ov.cells.map((c) => c[metricIndex(name)]));
+  const allAvg = total('scoreSum') / Math.max(1, total('scoreCount'));
+  const allRate = total('reachComplete') / Math.max(1, total('pairs'));
+  const avgW = ov.weeks.map(
+    (_, w) =>
+      sum(
+        ov.cells.filter((c) => c[0] === w).map((c) => c[metricIndex('events')]),
+      ) / Math.max(1, ov.weeklyLearners[w]),
+  );
+  const avgR = sum(avgW.filter((_, i) => inR(i)));
+  const activeW = wE.filter(Boolean).length;
+  const peak = wE.indexOf(Math.max(...wE));
+  const lastW = wE.findLastIndex((v) => v > 0);
+  const m = (list: readonly (readonly number[])[]) =>
+    mean(list.map((s) => s[1])) ?? 0;
+  const half = Math.ceil(scoresAll.length / 2);
+  const near = csAll.filter((c) => c[1] < 3 && c[2] >= 80);
+  const insights: Insight[] = [
+    {
+      label: '활동 흐름',
+      lead: `${activeW}개 주차 활동 · 가장 많이 한 주 `,
+      em: `${peak + 1}주차`,
+      tail: '',
+      detail:
+        lastW < cal.lastWeek
+          ? `${lastW + 1}주차(${cal.weekLabel(lastW)}) 이후로는 기록이 없어요.`
+          : '마지막 주차까지 활동했어요.',
+    },
+    {
+      label: '완료',
+      lead: `시작 ${num(csAll.length)}개 중 `,
+      em: `${num(csAll.filter((c) => c[1] === 3).length)}개 완료`,
+      tail: '',
+      detail: near.length
+        ? `80% 넘게 하고 멈춘 콘텐츠 ${near.length}개: ${near
+            .slice(0, 3)
+            .map((c) => contentId(c[0]))
+            .join(', ')}${near.length > 3 ? ' 외' : ''}`
+        : '80% 넘게 하고 멈춘 콘텐츠는 없어요.',
+    },
+    {
+      label: '퀴즈',
+      lead: scoresAll.length
+        ? `퀴즈 ${scoresAll.length}회 · 평균 `
+        : '제출한 퀴즈 없음',
+      em: scoresAll.length ? `${m(scoresAll).toFixed(1)}점` : '',
+      tail: '',
+      detail:
+        scoresAll.length >= 4
+          ? `앞쪽 절반 ${m(scoresAll.slice(0, half)).toFixed(1)}점 → 뒤쪽 절반 ${m(scoresAll.slice(half)).toFixed(1)}점 · 전체 평균 ${allAvg.toFixed(1)}점`
+          : `전체 평균은 ${allAvg.toFixed(1)}점이에요.`,
+    },
+  ];
+  const wS = ov.weeks.map((_, w) =>
+    mean(scoresAll.filter((s) => cal.weekOfDay(s[0]) === w).map((s) => s[1])),
+  );
+  const kpis: Kpi[] = [
+    {
+      label: '학습 이벤트',
+      value: num(evR),
+      unit: '건',
+      delta: avgR ? delta(evR / avgR - 1, '%') : null,
+      foot: '활동 학습자 평균 대비',
+      spark: wE,
+      sparkLabel: '주차별 이벤트',
+    },
+    {
+      label: '활동 주차',
+      value: String(activeR),
+      unit: `/ ${f.to - f.from + 1}주`,
+      delta: null,
+      foot: `전체 기간 ${activeW}주 활동`,
+      spark: wE.map((_, i, arr) => arr.slice(0, i + 1).filter(Boolean).length),
+      sparkLabel: '누적 활동 주차',
+    },
+    {
+      label: '완료율',
+      value: pct(cs.length ? done / cs.length : null),
+      unit: '',
+      delta: cs.length ? delta(done / cs.length - allRate, '%p') : null,
+      foot: `${num(cs.length)}개 중 ${num(done)}개 · 전체 평균 대비`,
+      spark: wD,
+      sparkLabel: '주차별 완료 수',
+    },
+    {
+      label: '평균 퀴즈 점수',
+      value: avg == null ? '–' : avg.toFixed(1),
+      unit: '점',
+      delta: avg == null ? null : delta(avg - allAvg, '점'),
+      foot: `${scores.length}회 제출 · 전체 평균 대비`,
+      spark: wS,
+      sparkLabel: '주차별 평균 점수',
+    },
+  ];
+
+  const nd = cal.days;
+  const dE = Array(nd).fill(0),
+    dD = Array(nd).fill(0),
+    dQ = Array(nd).fill(0);
+  for (const [o, e, c, q] of daily) {
+    dE[o] = e;
+    dD[o] = c;
+    dQ[o] = q;
+  }
+  const d0 = f.from * 7,
+    d1 = Math.min(nd - 1, f.to * 7 + 6);
+
+  // 트랙·난이도 필터를 쓰지 않는 차트(선택 기간만)
+  const sR = scoresAll.filter((s) => inR(cal.weekOfDay(s[0])));
+  const csR = csAll.filter(
+    (c) => cal.weekOfDay(c[4]) >= f.from && cal.weekOfDay(c[3]) <= f.to,
+  );
+  const radar = ov.tracks.map((t, i) => {
+    const l = sR.filter((s) => meta(s[2])[2] === i);
+    return { label: t, value: mean(l.map((s) => s[1])), count: l.length };
+  });
+  const trackEvents = ov.tracks.map((t, i) => ({
+    label: t,
+    value: sum(csR.filter((c) => meta(c[0])[2] === i).map((c) => c[5])),
+  }));
+  const eventTypes = EVENT_NAMES.map((l, i) => ({
+    label: l,
+    value: sum(rec.eventTypes[i].filter((_, w) => inR(w))),
+  }));
+  const heat = ov.tracks.map((_, i) =>
+    LEVEL_KEYS.map((__, d) => {
+      const l = sR.filter((s) => meta(s[2])[2] === i && meta(s[2])[1] === d);
+      return { value: mean(l.map((s) => s[1])), count: l.length };
+    }),
+  );
+  const byDay = new Map<number, [number, number]>();
+  for (const [d, v] of scoresAll) {
+    const e = byDay.get(d) ?? [0, 0];
+    e[0] += v;
+    e[1] += 1;
+    byDay.set(d, e);
+  }
+  const dayScores: ScorePoint[] = [...byDay]
+    .sort((p, q) => p[0] - q[0])
+    .map(([d, [t, n]]) => ({
+      d,
+      v: t / n,
+      in: inR(cal.weekOfDay(d)),
+      tip: `${cal.dayLabel(d)} · 하루 평균 ${(t / n).toFixed(1)}점 · 제출 ${n}회`,
+    }));
+  const scatter: ScatterPoint[] = [];
+  for (const c of csR) {
+    const l = scoresAll.filter((s) => s[2] === c[0]);
+    if (!l.length) continue;
+    const y = m(l);
+    scatter.push({
+      x: c[5],
+      y,
+      tip: `${contentId(c[0])} (${label(c[0])}) · 이벤트 ${num(c[5])}건 · 평균 ${y.toFixed(1)}점 (퀴즈 ${l.length}회)`,
+    });
+  }
+
+  // 강의별 진도율(트랙·난이도 필터 적용)
+  const progress = ov.tracks
+    .map((t, i) => {
+      const l = cs.filter((c) => meta(c[0])[2] === i);
+      return {
+        label: t,
+        started: l.length,
+        done: l.filter((c) => c[1] === 3).length,
+        progress: l.length ? sum(l.map((c) => c[2])) / l.length : 0,
+        levels: LEVEL_KEYS.map((_, d) => {
+          const x = l.filter((c) => meta(c[0])[1] === d);
+          return {
+            started: x.length,
+            done: x.filter((c) => c[1] === 3).length,
+          };
+        }),
+      };
+    })
+    .filter((r) => r.started)
+    .sort((p, q) => q.started - p.started);
+  const stalled = Array(10).fill(0);
+  for (const c of cs)
+    if (c[1] < 3) stalled[Math.min(9, Math.floor(c[2] / 10))] += 1;
+  const dist = Array(10).fill(0);
+  for (const s of scores)
+    dist[Math.max(0, Math.min(9, Math.floor((s[1] - 55) / 5)))] += 1;
+  const trend: ScorePoint[] = scoresAll
+    .filter((s) => dimC(s[2]))
+    .map((s) => ({
+      d: s[0],
+      v: s[1],
+      in: inR(cal.weekOfDay(s[0])),
+      tip: `${cal.dayLabel(s[0])} · ${contentId(s[2])} (${label(s[2])}) · ${s[1]}점`,
+    }));
+
+  return {
+    insights,
+    kpis,
+    allAvg,
+    calendar: {
+      d0,
+      values: dE.slice(d0, d1 + 1),
+      tip: (v: number, off: number) =>
+        `학습 활동 ${num(v)}건 · 퀴즈 제출 ${num(dQ[off])}회${dD[off] ? ` · 콘텐츠 ${dD[off]}개 완료` : ''}`,
+    },
+    donut: { done, total: cs.length },
+    activity: { d0, values: dE.slice(d0, d1 + 1) },
+    radar,
+    trackEvents,
+    eventTypes,
+    heat,
+    dayScores,
+    scatter,
+    progress,
+    stalled: { bins: stalled, incomplete: cs.filter((c) => c[1] < 3).length },
+    funnel: rec.funnel,
+    trend,
+    dist: { bins: dist, count: scores.length },
+    contents: cs.map((c) => ({
+      id: contentId(c[0]),
+      label: label(c[0]),
+      stage: c[1],
+      progress: c[2],
+      first: c[3],
+      last: c[4],
+      events: c[5],
+    })),
+  };
+}
+export type LearnerModel = ReturnType<typeof learnerModel>;
