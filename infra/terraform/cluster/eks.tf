@@ -17,7 +17,9 @@ resource "aws_eks_cluster" "papers" {
   version                       = "1.36"
   role_arn                      = data.aws_ssm_parameter.eks_roles["cluster"].value
   bootstrap_self_managed_addons = false
-  enabled_cluster_log_types     = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
+  # 비용 절감을 위해 컨트롤 플레인 로그는 끈다. 필요할 때 ["api", "audit", "authenticator", "controllerManager", "scheduler"] 중
+  # 필요한 항목만 넣어 다시 켠다(로그 그룹은 foundation/eks-logs.tf에 보관 기간과 함께 미리 만들어 둠).
+  enabled_cluster_log_types = []
 
   access_config {
     authentication_mode                         = "API"

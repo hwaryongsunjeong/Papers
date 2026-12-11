@@ -28,11 +28,6 @@ resource "aws_codeconnections_connection" "github" {
   provider_type = "GitHub"
 }
 
-resource "aws_cloudwatch_log_group" "gha_runner" {
-  name              = "/papers/codebuild/gha-runner"
-  retention_in_days = 14
-}
-
 # CodeBuild 기반 GHA 러너의 기본 서비스 역할이다.
 # 네트워크 격리(VPC ENI)와 로그·GitHub 연결 권한만 가지며, 인프라 변경 권한과 state/plan 접근 권한은 없다.
 data "aws_iam_policy_document" "gha_runner_trust" {
@@ -65,12 +60,6 @@ resource "aws_iam_role" "gha_runner" {
 
 data "aws_iam_policy_document" "gha_runner_base" {
   statement {
-    sid       = "WriteRunnerLogs"
-    actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-    resources = ["${aws_cloudwatch_log_group.gha_runner.arn}:*"]
-  }
-
-  statement {
     sid = "UseApprovedGitHubConnection"
     actions = [
       "codeconnections:GetConnection",
@@ -82,7 +71,7 @@ data "aws_iam_policy_document" "gha_runner_base" {
 }
 
 resource "aws_iam_role_policy" "gha_runner_base" {
-  name   = "runner-logs-and-connection"
+  name   = "runner-connection"
   role   = aws_iam_role.gha_runner.id
   policy = data.aws_iam_policy_document.gha_runner_base.json
 }
@@ -162,10 +151,10 @@ resource "aws_codebuild_project" "gha_runner" {
     security_group_ids = local.effective_vpc_config.security_group_ids
   }
 
+  # 잡 출력은 GitHub Actions 로그에 모두 남으므로 CodeBuild 쪽 CloudWatch 로그는 끈다.
   logs_config {
     cloudwatch_logs {
-      group_name  = aws_cloudwatch_log_group.gha_runner.name
-      stream_name = "runner"
+      status = "DISABLED"
     }
   }
 
