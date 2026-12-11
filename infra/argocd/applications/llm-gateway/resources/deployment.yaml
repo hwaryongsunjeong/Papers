@@ -33,6 +33,9 @@ spec:
             - name: http
               containerPort: 4000
               protocol: TCP
+          envFrom:
+            - secretRef:
+                name: llm-gateway-secret
           volumeMounts:
             - name: config
               mountPath: /app/config.yaml
