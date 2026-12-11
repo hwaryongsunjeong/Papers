@@ -124,13 +124,34 @@ jobs:
           aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" --kubeconfig "$KUBECONFIG"
           kubectl version --client
 
-      - name: 2-1. Pause Argo CD sync and remove Gateway/NLB
+      - name: 2-1. Pause Argo CD sync and remove Gateway/NLB and Karpenter GPU nodes
         shell: bash
         run: |
           set -euo pipefail
+          # 상위 root Application이 하위 앱을 selfHeal로 복구하지 않도록 먼저 자동 동기화를 중지한다.
+          kubectl -n argocd patch application root --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}' || true
+
+          # Karpenter가 프로비저닝한 GPU Spot 노드(NodeClaim)가 남아 있으면 cluster destroy 시 ENI 충돌을 막기 위해 먼저 정리한다.
+          if kubectl get crd nodeclaims.karpenter.sh >/dev/null 2>&1; then
+            kubectl -n argocd patch application llm-gateway --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}' || true
+            kubectl -n ailab scale deployment/vllm-ailab --replicas=0 2>/dev/null || true
+            kubectl -n omoki scale deployment/vllm-shared --replicas=0 2>/dev/null || true
+            kubectl delete nodeclaims.karpenter.sh --all --ignore-not-found
+            nc_deadline=$((SECONDS + 300))
+            while (( SECONDS < nc_deadline )); do
+              rem_nc=$(kubectl get nodeclaims.karpenter.sh -o json | jq '.items | length')
+              echo "Waiting for Karpenter NodeClaim cleanup: remaining=${rem_nc}"
+              [[ "$rem_nc" == "0" ]] && break
+              sleep 10
+            done
+            rem_nc=$(kubectl get nodeclaims.karpenter.sh -o json | jq '.items | length')
+            if [[ "$rem_nc" != "0" ]]; then
+              echo "Karpenter NodeClaim(${rem_nc})가 남아 있어 종료를 중단합니다." >&2
+              exit 1
+            fi
+          fi
+
           if kubectl -n istio-system get gateway papers-gateway >/dev/null 2>&1; then
-            # 상위 root Application이 istio-ingress를 selfHeal로 복구하지 않도록 먼저 자동 동기화를 중지한다.
-            kubectl -n argocd patch application root --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}' || true
             kubectl -n argocd patch application istio-ingress --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}' || true
             kubectl -n istio-system delete gateway papers-gateway --ignore-not-found
 
