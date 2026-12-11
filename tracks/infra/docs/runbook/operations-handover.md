@@ -106,7 +106,7 @@
 3. `kubectl -n external-secrets logs -l app.kubernetes.io/name=external-secrets --tail=20`으로 정확한 원인 확인
 
 ### 4) AI 없이 터미널에서 직접 백업·종료해야 할 때
-- [eks-lifecycle-workflows.md](../../../infra/docs/eks-lifecycle-workflows.md#6-수동-재현용-5줄-runbook-ai-없이-직접-종료할-때)의 **5줄 Runbook**을 그대로 따라 하면 됩니다.
+- [eks-lifecycle-workflows.md](../../../../infra/docs/eks-lifecycle-workflows.md#6-수동-재현용-5줄-runbook-ai-없이-직접-종료할-때)의 **5줄 Runbook**을 그대로 따라 하면 됩니다.
 
 ---
 
