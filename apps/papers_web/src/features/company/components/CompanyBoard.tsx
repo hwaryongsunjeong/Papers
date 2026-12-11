@@ -1,5 +1,4 @@
 'use client';
-import { PageTitle } from '@/components/common/PageTitle';
 
 import { SkeletonState } from '@/components/common/LoadingState';
 import { useParams } from 'next/navigation';
@@ -8,6 +7,7 @@ import { useRef, useState } from 'react';
 import { useSession } from '@/features/auth/api/session';
 import type { Account } from '@/lib/api/client';
 import { Button } from '@/components/ui';
+import { StatusPanel } from '@/components/common/StatusPanel';
 import { cn } from '@/lib/utils';
 import { toast } from '@/store/toast-store';
 import {
@@ -135,16 +135,11 @@ function Board({
 
   if (!roster.allowed)
     return (
-      <section className={board}>
-        <PageTitle>회사 관리</PageTitle>
-        <p>
-          이 회사의 {mode === 'administrators' ? '대표' : '관리자'}만 사용할 수
-          있어요.
-        </p>
-        <Button asChild variant="outline">
-          <Link href="/">홈으로</Link>
-        </Button>
-      </section>
+      <StatusPanel
+        restricted
+        title="회사 관리 화면을 열 수 없어요"
+        description={`이 화면은 회사의 ${mode === 'administrators' ? '대표' : '관리자'}만 사용할 수 있어요.`}
+      />
     );
   return (
     <section className={board}>
