@@ -90,10 +90,11 @@ resource "aws_iam_role_policy_attachment" "eks_addon" {
   policy_arn = each.value
 }
 
-# 관리자 역할은 기존 관리자 IAM 사용자(papers-user1)만 신뢰한다.
+# 관리자 역할은 지정한 IAM 사용자(papers-user1~4)만 신뢰한다.
 # (AWS STS는 루트 계정의 AssumeRole 호출을 금지하므로 :root는 포함하지 않는다.)
-data "aws_iam_user" "eks_admin" {
-  user_name = var.eks_admin_user_name
+data "aws_iam_user" "eks_admins" {
+  for_each  = var.eks_admin_user_names
+  user_name = each.value
 }
 
 data "aws_iam_policy_document" "eks_admin_trust" {
@@ -101,7 +102,7 @@ data "aws_iam_policy_document" "eks_admin_trust" {
     actions = ["sts:AssumeRole"]
     principals {
       type        = "AWS"
-      identifiers = [data.aws_iam_user.eks_admin.arn]
+      identifiers = [for user in data.aws_iam_user.eks_admins : user.arn]
     }
   }
 }
