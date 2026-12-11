@@ -5,6 +5,8 @@ resources:
   - velero/general/application.yaml
   - istio
   - external-secrets
+  - karpenter
   - qdrant/application.yaml
   - papers-web/application.yaml
   - observability
+  - llm-gateway/application.yaml

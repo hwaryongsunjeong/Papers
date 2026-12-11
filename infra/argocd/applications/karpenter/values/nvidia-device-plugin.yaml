@@ -1,0 +1,15 @@
+# NVIDIA Device Plugin DaemonSet — Karpenter GPU Spot 노드에만 스케줄링 (CPU 노드에는 0개)
+nodeSelector:
+  papers.io/workload: gpu
+
+tolerations:
+  - key: nvidia.com/gpu
+    operator: Exists
+    effect: NoSchedule
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
