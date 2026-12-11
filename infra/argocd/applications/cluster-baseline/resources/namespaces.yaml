@@ -16,6 +16,11 @@ metadata:
 apiVersion: v1
 kind: Namespace
 metadata:
+  name: gpu-operator
+---
+apiVersion: v1
+kind: Namespace
+metadata:
   name: papers
   labels:
     istio.io/dataplane-mode: ambient

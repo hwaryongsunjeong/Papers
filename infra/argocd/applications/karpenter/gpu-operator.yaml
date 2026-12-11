@@ -1,29 +1,30 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: nvidia-device-plugin
+  name: gpu-operator
   namespace: argocd
   annotations:
-    argocd.argoproj.io/sync-wave: "8"
+    argocd.argoproj.io/sync-wave: "14"
 spec:
   project: default
   sources:
-    - repoURL: https://nvidia.github.io/k8s-device-plugin
-      chart: nvidia-device-plugin
-      targetRevision: 0.20.2
+    - repoURL: https://helm.ngc.nvidia.com/nvidia
+      chart: gpu-operator
+      targetRevision: v26.7.3
       helm:
-        releaseName: nvidia-device-plugin
+        releaseName: gpu-operator
         valueFiles:
-          - $values/infra/argocd/applications/karpenter/values/nvidia-device-plugin.yaml
+          - $values/infra/argocd/applications/karpenter/values/gpu-operator.yaml
     - repoURL: https://github.com/hwaryongsunjeong/Papers.git
       targetRevision: main
       ref: values
   destination:
     server: https://kubernetes.default.svc
-    namespace: kube-system
+    namespace: gpu-operator
   syncPolicy:
     automated:
       prune: false
       selfHeal: true
     syncOptions:
       - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true
