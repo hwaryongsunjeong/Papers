@@ -40,35 +40,6 @@ resource "aws_vpc_security_group_ingress_rule" "rds_mysql_from_private" {
   description       = "MySQL from private subnet ${each.value}"
 }
 
-# 기존 MySQL 8.0 파라미터 그룹.
-# Terraform이 인스턴스 전환 전에 삭제를 시도하는 것을 막기 위해 8.4 전환 완료까지 유지한 뒤 후속 PR에서 제거한다.
-resource "aws_db_parameter_group" "mysql8" {
-  name   = "papers-mysql8"
-  family = "mysql8.0"
-
-  parameter {
-    name  = "character_set_server"
-    value = "utf8mb4"
-  }
-
-  parameter {
-    name  = "collation_server"
-    value = "utf8mb4_unicode_ci"
-  }
-
-  parameter {
-    name  = "time_zone"
-    value = "Asia/Seoul"
-  }
-
-  parameter {
-    name  = "require_secure_transport"
-    value = "ON"
-  }
-
-  tags = { Name = "papers-mysql8" }
-}
-
 resource "aws_db_parameter_group" "mysql84" {
   name   = "papers-mysql84"
   family = "mysql8.4"
@@ -112,8 +83,6 @@ resource "aws_db_instance" "main" {
   engine                      = "mysql"
   engine_version              = "8.4"
   engine_lifecycle_support    = "open-source-rds-extended-support-disabled"
-  allow_major_version_upgrade = true
-  apply_immediately           = true
   instance_class              = var.rds_instance_class
   allocated_storage           = var.rds_allocated_storage
   max_allocated_storage       = 50
