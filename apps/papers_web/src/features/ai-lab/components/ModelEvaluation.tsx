@@ -81,7 +81,7 @@ export function ModelEvaluation({
     <div
       ref={root}
       data-model-evaluation
-      className="flex min-h-0 flex-1 flex-col @min-[560px]/model:flex-row @min-[560px]/model:items-center @min-[560px]/model:gap-6"
+      className="flex min-h-0 flex-1 flex-col justify-center @min-[560px]/model:flex-row @min-[560px]/model:items-center @min-[560px]/model:gap-6"
     >
       <svg
         viewBox="-20 0 340 300"
@@ -171,7 +171,7 @@ export function ModelEvaluation({
           </text>
         )}
       </svg>
-      <dl className="m-0 grid min-w-0 flex-1 grid-cols-1 gap-x-5 gap-y-3 py-3 pb-5 @min-[310px]/model:grid-cols-2">
+      <dl className="m-0 grid min-w-0 grid-cols-1 content-start gap-x-5 gap-y-3 py-3 pb-5 @min-[310px]/model:grid-cols-2 @min-[560px]/model:flex-1">
         {metrics.map((m) => (
           <div key={m.name} className="space-y-1.5">
             <div className="flex items-baseline gap-2 text-xs">

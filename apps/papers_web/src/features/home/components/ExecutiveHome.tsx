@@ -1,28 +1,48 @@
 'use client';
 import Link from 'next/link';
 import {
-  departmentKeys,
-  departmentName,
-} from '@/features/department/utils/identity';
-import { ExecutiveDepartmentReports } from './ExecutiveDepartmentReports';
-import { HomeWorkNotes } from '@/features/work-notes/components/HomeWorkNotes';
-import { reportDate, reportExcerpt } from '../utils/reportPresentation';
-import {
-  ArrowUpRight,
   ArrowRight,
-  FileCheck2,
+  ArrowUpRight,
   BookOpen,
+  FileCheck2,
   FlaskConical,
   Layers3,
 } from 'lucide-react';
-import { PageTitle } from '@/components/common/PageTitle';
-import { DataChart } from '@/components/common/DataChart';
+import { pageLayouts } from '@/components/common/pageLayouts';
+import {
+  departmentKeys,
+  departmentName,
+  roleName,
+} from '@/features/department/utils/identity';
 import { useDepartmentDocuments } from '@/features/department/hooks/useDepartmentDocuments';
 import { kindLabels } from '@/features/department/schemas/board';
 import { readLabSnapshot } from '@/features/ai-lab/utils/report';
+import { useStored } from '@/features/workspace/hooks/useStored';
+import { HomeWorkNotes } from '@/features/work-notes/components/HomeWorkNotes';
+import { reportDate, reportExcerpt } from '../utils/reportPresentation';
+import { ExecutiveDepartmentReports } from './ExecutiveDepartmentReports';
+import { HomeOmokBriefing } from './HomeOmokBriefing';
 
+const kindColor: Record<string, string> = {
+  general: 'bg-primary',
+  lms_summary: 'bg-[#6b7fc7]',
+  lms_parent: 'bg-[#d9a441]',
+  lab_report: 'bg-[#518e83]',
+};
+const departmentIcon = { service: BookOpen, lab: FlaskConical } as const;
+const card = 'rounded-2xl bg-[#f7f7f9] p-5';
+
+/**
+ * 관리자 홈. 직원 홈과 같은 배치(인사말 → 오목이 배너·요약 → 본문·우측 위젯)를 쓴다.
+ * 관리자는 확정된 보고만 본다(기획서 v8 권한표).
+ */
 export function ExecutiveHome() {
   const { documents, identity } = useDepartmentDocuments();
+  const [profile] = useStored(
+    `v8-profile-${identity.role}-${identity.department}`,
+    { name: roleName.CEO },
+  );
+  const name = profile.name || roleName.CEO;
   const reports =
     identity.role === 'CEO'
       ? documents
@@ -32,213 +52,309 @@ export function ExecutiveHome() {
   const latest = reports[0];
   const latestLab = reports.find((d) => d.kind === 'lab_report');
   const snapshot = latestLab ? readLabSnapshot(latestLab) : null;
-  const reportKinds = Object.entries(kindLabels)
+  const ranking = (snapshot?.models ?? [])
+    .map((m) => ({
+      name: m.name.split(' · ')[0],
+      accuracy: m.metrics.find((v) => v.name === '기본 정확도')?.value ?? 0,
+      latency: (m.metrics.find((v) => v.name === '응답 속도') ?? m.metrics[4])
+        ?.value,
+    }))
+    .sort((a, b) => b.accuracy - a.accuracy);
+  const kinds = Object.entries(kindLabels)
     .map(([kind, label]) => ({
+      kind,
       label,
       value: reports.filter((d) => d.kind === kind).length,
     }))
-    .filter((d) => d.value > 0);
+    .filter((k) => k.value > 0);
+  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const thisWeek = reports.filter(
+    (d) => new Date(d.updatedAt).getTime() >= weekAgo,
+  ).length;
+  const todayLabel = new Date().toLocaleDateString('ko-KR', {
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+  });
+  const stats = [
+    { label: '확정된 보고', value: reports.length, Icon: FileCheck2 },
+    {
+      label: departmentName.service,
+      value: reports.filter((d) => d.department === 'service').length,
+      Icon: BookOpen,
+    },
+    {
+      label: departmentName.lab,
+      value: reports.filter((d) => d.department === 'lab').length,
+      Icon: FlaskConical,
+    },
+    {
+      label: '자동 생성 보고',
+      value: reports.filter((d) => d.kind !== 'general').length,
+      Icon: Layers3,
+    },
+  ];
+
   return (
-    <section
+    <div
       data-workspace
       data-executive-home
-      className="@container/executive w-full min-w-0 shrink-0 space-y-6 pb-8"
+      className={pageLayouts.employeeHome}
     >
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="mb-2 text-xs font-semibold tracking-widest text-primary">
-            PAPERS · EXECUTIVE OVERVIEW
-          </p>
-          <PageTitle>팀의 보고에서 다음 결정을 준비하세요</PageTitle>
-          <p className="mt-2 text-sm text-muted-foreground">
-            확정된 문서와 평가 결과를 모아, 검토할 내용을 한곳에서 확인합니다.
-          </p>
+      <div className="mt-4 mb-2 flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-2.5">
+          <span className="text-sm font-medium text-muted-foreground">
+            {todayLabel}
+          </span>
+          <h1 className="m-0 text-4xl leading-[1.15] font-bold tracking-tight sm:text-5xl">
+            {name}님, 오늘도 반가워요!
+          </h1>
         </div>
         <Link
           href="/reports"
-          className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-medium text-white"
+          className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-white no-underline transition-opacity hover:opacity-90"
         >
           전체 보고함
-          <ArrowUpRight size={14} />
+          <ArrowUpRight size={15} />
         </Link>
-      </header>
-      <div className="grid gap-3 @min-[520px]/executive:grid-cols-2 @min-[1000px]/executive:grid-cols-4">
-        {[
-          {
-            label: '확정된 보고',
-            value: reports.length,
-            hint: '전체 부서의 열람 가능한 문서',
-            Icon: FileCheck2,
-          },
-          {
-            label: '서비스팀',
-            value: reports.filter((d) => d.department === 'service').length,
-            hint: '학습 운영 · 서비스 품질',
-            Icon: BookOpen,
-          },
-          {
-            label: 'LAB팀',
-            value: reports.filter((d) => d.department === 'lab').length,
-            hint: '학습 AI · 모델 평가',
-            Icon: FlaskConical,
-          },
-          {
-            label: '자동 생성 보고',
-            value: reports.filter((d) => d.kind !== 'general').length,
-            hint: '학습 로그 · AI LAB',
-            Icon: Layers3,
-          },
-        ].map(({ label, value, hint, Icon }) => (
-          <section
-            key={label}
-            className="flex items-center gap-4 rounded-xl border border-border/70 bg-white p-4"
-          >
-            <span className="grid size-10 place-items-center rounded-xl bg-[#f6f0f2] text-primary">
-              <Icon size={19} />
+      </div>
+
+      {/* 1행: 오목이 배너 · 보고 현황(같은 높이), 2행: 최근 보고·AI 평가 · 부서별 도착·보고 구성 */}
+      <div className={pageLayouts.homeColumns}>
+        <div className="@container/desks min-w-0">
+          <HomeOmokBriefing name={name} />
+        </div>
+        <section
+          aria-labelledby="executive-stats-title"
+          className={`${card} flex min-w-0 flex-col`}
+        >
+          <header className="mb-3 flex items-center justify-between gap-2">
+            <h2
+              id="executive-stats-title"
+              className="m-0 text-base font-semibold"
+            >
+              보고 현황
+            </h2>
+            <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-primary">
+              이번 주 도착 {thisWeek}건
             </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-xs font-medium text-muted-foreground">
-                  {label}
-                </h2>
-                <strong className="text-2xl font-semibold tabular-nums">
+          </header>
+          <div className="grid flex-1 grid-cols-2 gap-2">
+            {stats.map(({ label, value, Icon }) => (
+              <div
+                key={label}
+                className="flex min-w-0 flex-col justify-between rounded-xl bg-white p-3"
+              >
+                <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <Icon size={13} className="shrink-0 text-primary" />
+                  <span className="truncate">{label}</span>
+                </span>
+                <strong className="mt-1 text-2xl font-semibold tabular-nums">
                   {value}
+                  <span className="ml-0.5 text-xs font-normal text-muted-foreground">
+                    건
+                  </span>
                 </strong>
               </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p>
+            ))}
+          </div>
+        </section>
+
+        <div className="flex min-w-0 flex-col gap-5">
+          <section
+            aria-labelledby="latest-report-title"
+            className="rounded-2xl border border-border/70 bg-white p-6"
+          >
+            <p className="m-0 flex flex-wrap items-center gap-2 text-xs font-semibold text-primary">
+              <FileCheck2 size={14} />
+              최근 도착한 보고
+              {latest && (
+                <span className="font-normal text-muted-foreground">
+                  {departmentName[latest.department]} ·{' '}
+                  {reportDate(latest.updatedAt)} · {latest.author}
+                </span>
+              )}
+            </p>
+            <h2
+              id="latest-report-title"
+              className="mt-3 mb-0 text-xl font-bold tracking-tight"
+            >
+              {latest?.title ?? '아직 확정된 보고가 없어요'}
+            </h2>
+            <p className="mt-2 mb-0 line-clamp-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+              {latest
+                ? reportExcerpt(latest)
+                : '부서에서 문서를 확정하면 이곳에 가장 먼저 보여 드려요.'}
+            </p>
+            <Link
+              href={latest ? `/documents/${latest.id}` : '/reports'}
+              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary no-underline"
+            >
+              {latest ? '보고 읽기' : '보고함 열기'}
+              <ArrowRight size={15} />
+            </Link>
+          </section>
+
+          <section
+            aria-labelledby="ai-summary-title"
+            className="rounded-2xl border border-border/70 bg-white p-6"
+          >
+            <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="ai-summary-title"
+                  className="m-0 text-base font-semibold"
+                >
+                  최근 AI 평가
+                </h2>
+                <p className="mt-1 mb-0 text-xs text-muted-foreground">
+                  {latestLab
+                    ? `${latestLab.title} · 모의 평가`
+                    : 'AI LAB 평가 보고서가 도착하면 모델별 결과를 보여 드려요.'}
+                </p>
+              </div>
+              {latestLab && (
+                <Link
+                  href={`/documents/${latestLab.id}`}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary no-underline"
+                >
+                  전체 분석
+                  <ArrowUpRight size={13} />
+                </Link>
+              )}
+            </header>
+            {ranking.length ? (
+              <>
+                <div className="grid grid-cols-[minmax(0,5rem)_minmax(0,1fr)_3rem_3.5rem] items-center gap-x-3 gap-y-3 text-xs">
+                  <span className="text-[11px] text-muted-foreground">
+                    모델
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">
+                    기본 정확도
+                  </span>
+                  <span />
+                  <span className="text-right text-[11px] text-muted-foreground">
+                    응답 속도
+                  </span>
+                  {ranking.map((m, i) => (
+                    <div key={m.name} className="contents">
+                      <span className="truncate font-semibold">{m.name}</span>
+                      <span className="h-2 overflow-hidden rounded-full bg-[#f0eff3]">
+                        <span
+                          className={`block h-full rounded-full ${i === 0 ? 'bg-primary' : 'bg-[#c9c4cf]'}`}
+                          style={{ width: `${m.accuracy}%` }}
+                        />
+                      </span>
+                      <span className="text-right font-semibold tabular-nums">
+                        {m.accuracy}%
+                      </span>
+                      <span className="text-right text-muted-foreground tabular-nums">
+                        {m.latency ?? '-'}초
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-5 rounded-xl bg-[#f7f5f9] px-4 py-3 text-[11px] leading-relaxed text-muted-foreground">
+                  정확도와 응답 속도를 함께 보세요. 이 시연 수치는 실제 모델
+                  선정 근거가 아닙니다.
+                </div>
+              </>
+            ) : (
+              <p className="m-0 grid min-h-28 place-items-center rounded-xl bg-muted/40 p-5 text-center text-sm text-muted-foreground">
+                {latestLab
+                  ? '이전 보고서에는 비교 측정값이 없어요. 보고서 원문을 확인해 주세요.'
+                  : '아직 도착한 AI LAB 보고서가 없어요.'}
+              </p>
+            )}
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-5">
+          <section aria-labelledby="arrivals-title" className={card}>
+            <h2
+              id="arrivals-title"
+              className="m-0 mb-3 text-base font-semibold"
+            >
+              부서별 최근 도착
+            </h2>
+            <div className="grid gap-2">
+              {departmentKeys.map((key) => {
+                const doc = reports.find((d) => d.department === key);
+                const Icon = departmentIcon[key];
+                return (
+                  <Link
+                    key={key}
+                    href={doc ? `/documents/${doc.id}` : '/reports'}
+                    className="flex items-center gap-3 rounded-xl bg-white p-3 text-foreground no-underline transition-colors hover:bg-white/70"
+                  >
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#f6e8ec] text-primary">
+                      <Icon size={16} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[11px] text-muted-foreground">
+                        {departmentName[key]} ·{' '}
+                        {doc
+                          ? `${reportDate(doc.updatedAt)} · ${doc.author}`
+                          : '보고 대기 중'}
+                      </span>
+                      <strong className="block truncate text-xs font-medium">
+                        {doc?.title ?? '아직 확정된 보고가 없어요'}
+                      </strong>
+                    </span>
+                    <ArrowUpRight size={13} className="shrink-0" />
+                  </Link>
+                );
+              })}
             </div>
           </section>
-        ))}
-      </div>
-      <section className="grid overflow-hidden rounded-2xl bg-[#f8f0ed] @min-[850px]/executive:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="p-6 sm:p-7">
-          <span className="flex flex-wrap items-center gap-2 text-xs font-semibold text-primary">
-            <FileCheck2 size={15} />
-            최근 도착한 보고
-            {latest && (
-              <span className="ml-2 font-normal text-muted-foreground">
-                {departmentName[latest.department]} ·{' '}
-                {reportDate(latest.updatedAt)}
-              </span>
-            )}
-          </span>
-          <h2 className="mb-3 mt-4 text-2xl font-semibold tracking-tight">
-            {latest?.title ?? '아직 확정된 보고가 없어요'}
-          </h2>
-          <p className="mb-5 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            {latest
-              ? reportExcerpt(latest)
-              : '부서에서 문서를 확정하면 보고 내용과 도착 현황을 확인할 수 있습니다.'}
-          </p>
-          <Link
-            href={latest ? `/documents/${latest.id}` : '/reports'}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-primary"
-          >
-            보고 읽기
-            <ArrowRight size={15} />
-          </Link>
-        </div>
-        <div className="flex flex-col justify-center gap-4 bg-[#7c2032] p-6 text-white">
-          <p className="text-xs text-white/65">부서별 최근 도착</p>
-          {departmentKeys.map((key) => {
-            const doc = reports.find((d) => d.department === key);
-            return (
-              <Link
-                key={key}
-                href={doc ? `/documents/${doc.id}` : '/reports'}
-                className="flex items-center justify-between gap-4 border-t border-white/15 pt-3 text-white"
-              >
-                <div>
-                  <strong className="text-sm font-medium">
-                    {departmentName[key]}
-                  </strong>
-                  <p className="mt-1 text-xs text-white/65">
-                    {doc
-                      ? reportDate(doc.updatedAt) + ' · ' + doc.author
-                      : '보고 대기 중'}
-                  </p>
+
+          <section aria-labelledby="kinds-title" className={`${card} flex-1`}>
+            <h2 id="kinds-title" className="m-0 mb-3 text-base font-semibold">
+              보고 구성
+            </h2>
+            {reports.length ? (
+              <>
+                <div
+                  className="flex h-2.5 overflow-hidden rounded-full bg-white"
+                  aria-hidden
+                >
+                  {kinds.map((k) => (
+                    <span
+                      key={k.kind}
+                      className={kindColor[k.kind]}
+                      style={{ width: `${(k.value / reports.length) * 100}%` }}
+                    />
+                  ))}
                 </div>
-                <ArrowUpRight size={17} />
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-      <div className="grid items-start gap-5 @min-[1100px]/executive:grid-cols-[minmax(0,1fr)_340px]">
-        <section className="@container/overview min-w-0 rounded-2xl border border-border/70 bg-white p-6">
-          <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">최근 AI 평가 살펴보기</h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {snapshot
-                  ? '모의 평가 · 후보 모델의 기본 정확도와 응답 시간'
-                  : '확정된 AI LAB 보고서의 비교 결과'}
+                <ul className="m-0 mt-4 grid list-none gap-2 p-0">
+                  {kinds.map((k) => (
+                    <li
+                      key={k.kind}
+                      className="flex items-center gap-2 text-xs"
+                    >
+                      <span
+                        aria-hidden
+                        className={`size-2 rounded-full ${kindColor[k.kind]}`}
+                      />
+                      <span className="flex-1">{k.label}</span>
+                      <strong className="font-semibold tabular-nums">
+                        {k.value}건
+                      </strong>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="m-0 py-6 text-sm text-muted-foreground">
+                확정된 보고가 없어요.
               </p>
-            </div>
-            {latestLab && (
-              <Link
-                href={`/documents/${latestLab.id}`}
-                className="flex items-center gap-1 text-xs font-medium text-primary"
-              >
-                전체 분석
-                <ArrowUpRight size={14} />
-              </Link>
             )}
-          </header>
-          {snapshot ? (
-            <>
-              <div className="grid gap-5 @min-[600px]/overview:grid-cols-2">
-                <DataChart
-                  title="기본 정확도"
-                  unit="%"
-                  color="#8872b1"
-                  data={snapshot.models.map((m) => ({
-                    label: m.name.split(' · ')[0],
-                    value: m.metrics[0].value,
-                  }))}
-                />
-                <DataChart
-                  title="첫 응답 시간 · p95"
-                  unit="초"
-                  color="#518e83"
-                  data={snapshot.models.map((m) => ({
-                    label: m.name.split(' · ')[0],
-                    value: m.metrics[4].value,
-                  }))}
-                />
-              </div>
-              <div className="mt-4 rounded-xl bg-[#f7f5f9] px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-                정확도와 응답 시간을 함께 검토하세요. 안전성·과목별 결과는 전체
-                분석에서 확인할 수 있습니다. 이 시연 수치는 실제 모델 선정
-                근거가 아닙니다.
-              </div>
-            </>
-          ) : (
-            <div className="grid min-h-48 place-items-center rounded-xl bg-muted/40 p-5 text-center text-sm text-muted-foreground">
-              {latestLab
-                ? '이전 보고서에 비교 측정값이 없습니다. 보고서 원문을 확인하세요.'
-                : 'AI LAB 평가 보고서가 도착하면 비교 차트가 표시됩니다.'}
-            </div>
-          )}
-        </section>
-        <section className="rounded-2xl bg-[#f7f6f8] p-6">
-          <h2 className="mb-5 text-lg font-semibold">보고 구성</h2>
-          {reports.length ? (
-            <DataChart
-              type="donut"
-              title="확정 문서 유형"
-              data={reportKinds}
-              unit="건"
-            />
-          ) : (
-            <p className="py-12 text-sm text-muted-foreground">
-              확정된 보고가 없습니다.
-            </p>
-          )}
-        </section>
+          </section>
+        </div>
       </div>
+
       <ExecutiveDepartmentReports reports={reports} />
       <HomeWorkNotes identity={identity} />
-    </section>
+    </div>
   );
 }

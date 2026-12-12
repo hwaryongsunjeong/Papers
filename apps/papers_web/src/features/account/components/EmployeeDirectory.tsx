@@ -2,8 +2,18 @@
 import { PageTitle } from '@/components/common/PageTitle';
 
 import { useState } from 'react';
-import { Search, Plus, Users } from 'lucide-react';
-import { FormSelect, Button, Input } from '@/components/ui';
+import {
+  BookOpen,
+  FlaskConical,
+  Info,
+  KeyRound,
+  Plus,
+  Search,
+  Users,
+} from 'lucide-react';
+import { Button, Input } from '@/components/ui';
+import { StatusPanel } from '@/components/common/StatusPanel';
+import { departmentName, roleName } from '@/features/department/utils/identity';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { useEmployeeDirectory } from '../hooks/useEmployeeDirectory';
 import { useEmployeeDialogs } from '../hooks/useEmployeeDialogs';
@@ -16,33 +26,66 @@ export function EmployeeDirectory() {
   const { setError, setCreating, setReset } = dialogs;
   if (!directory.allowed)
     return (
-      <section className="p-8">
-        <PageTitle className="text-3xl font-bold">직원 관리</PageTitle>
-        <p className="mt-3 text-sm text-muted-foreground">
-          대표만 직원 계정을 관리할 수 있어요.
-        </p>
-      </section>
+      <StatusPanel
+        restricted
+        title="직원 관리 화면을 열 수 없어요"
+        description="직원 계정 생성과 비밀번호 초기화는 관리자만 할 수 있어요."
+      />
     );
   const filtered = directory.employees.filter(
     (e) =>
       (department === 'all' || e.department === department) &&
       `${e.name} ${e.loginId}`.toLowerCase().includes(query.toLowerCase()),
   );
+  const count = (dept: 'service' | 'lab', role?: 'LEAD' | 'STAFF') =>
+    directory.employees.filter(
+      (e) => e.department === dept && (!role || e.role === role),
+    ).length;
+  const stats = [
+    {
+      key: 'all',
+      label: '전체 구성원',
+      value: directory.employees.length,
+      hint: `활성 ${directory.employees.filter((e) => e.active).length}명`,
+      Icon: Users,
+      tone: 'bg-[#f6e8ec] text-primary',
+    },
+    {
+      key: 'service',
+      label: departmentName.service,
+      value: count('service'),
+      hint: `팀장 ${count('service', 'LEAD')} · 직원 ${count('service', 'STAFF')}`,
+      Icon: BookOpen,
+      tone: 'bg-[#eef1fb] text-[#4f62b0]',
+    },
+    {
+      key: 'lab',
+      label: departmentName.lab,
+      value: count('lab'),
+      hint: `팀장 ${count('lab', 'LEAD')} · 직원 ${count('lab', 'STAFF')}`,
+      Icon: FlaskConical,
+      tone: 'bg-[#eaf4f1] text-[#3f7d70]',
+    },
+  ];
   return (
     <section
       data-workspace
-      className="flex w-full max-w-[1200px] self-center flex-col gap-5"
+      className="flex w-full max-w-[1200px] self-center flex-col gap-6 pb-8"
     >
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <PageTitle className="m-0 pt-1 text-3xl font-bold">
+          <span className="text-sm font-medium text-muted-foreground">
+            관리자 · 구성원
+          </span>
+          <PageTitle className="mt-1.5 mb-0 text-3xl font-bold tracking-tight sm:text-4xl">
             직원 관리
           </PageTitle>
-          <p className="pt-2 text-sm text-muted-foreground">
+          <p className="mt-2 mb-0 text-sm text-muted-foreground">
             함께 일하는 구성원의 계정과 소속을 관리하세요.
           </p>
         </div>
         <Button
+          className="h-10 rounded-full px-5"
           onClick={() => {
             setError('');
             setCreating(true);
@@ -52,108 +95,143 @@ export function EmployeeDirectory() {
           계정 생성
         </Button>
       </header>
-      <div className="rounded-xl bg-muted/60 px-4 py-3 text-xs leading-5 text-muted-foreground">
+      <p className="m-0 flex items-start gap-2 rounded-xl bg-[#fbf3ea] px-4 py-3 text-xs leading-5 text-[#7a5a4f]">
+        <Info size={14} className="mt-0.5 shrink-0" />
         화면 프리뷰 · 여기서 만든 계정과 임시 비밀번호로 실제 로그인할 수는
         없어요. 실제 계정 발급·초기화·접근 차단은 서버 연동 후 적용됩니다.
-      </div>
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          { label: '전체 구성원', count: directory.employees.length },
-          {
-            label: '서비스팀',
-            count: directory.employees.filter((e) => e.department === 'service')
-              .length,
-          },
-          {
-            label: 'LAB팀',
-            count: directory.employees.filter((e) => e.department === 'lab')
-              .length,
-          },
-        ].map((item) => (
-          <div key={item.label} className="rounded-xl bg-muted/40 p-5">
-            <p className="text-xs text-muted-foreground">{item.label}</p>
-            <strong className="mt-2 block text-2xl font-semibold tabular-nums">
-              {item.count}
-              <span className="ml-1 text-xs font-normal text-muted-foreground">
-                명
-              </span>
-            </strong>
+      </p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {stats.map(({ key, label, value, hint, Icon, tone }) => (
+          <div
+            key={key}
+            className="flex items-center gap-4 rounded-2xl bg-[#f7f7f9] p-5"
+          >
+            <span
+              className={`grid size-11 shrink-0 place-items-center rounded-xl ${tone}`}
+            >
+              <Icon size={20} />
+            </span>
+            <div className="min-w-0">
+              <p className="m-0 text-xs text-muted-foreground">{label}</p>
+              <strong className="mt-1 block text-2xl font-semibold tabular-nums">
+                {value}
+                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                  명
+                </span>
+              </strong>
+              <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">
+                {hint}
+              </p>
+            </div>
           </div>
         ))}
       </div>
-      <div className="flex flex-wrap gap-3">
-        <label className="flex h-11 w-full items-center gap-2 rounded-xl bg-muted/70 px-3 sm:w-80">
-          <Search size={16} />
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex h-10 w-full items-center gap-2 rounded-full bg-muted/70 px-4 sm:w-80">
+          <Search size={16} className="shrink-0 text-muted-foreground" />
           <Input
             aria-label="직원 검색"
             placeholder="이름 또는 이메일 검색"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
+            className="h-full border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
           />
         </label>
-        <FormSelect
+        <div
+          role="radiogroup"
           aria-label="부서 필터"
-          className="h-11 w-44 shrink-0 rounded-xl border-border bg-white text-sm"
-          value={department}
-          onValueChange={(value) => setDepartment(value)}
+          className="flex gap-1 rounded-full bg-muted/70 p-1"
         >
-          <option value="all">전체 부서</option>
-          <option value="service">서비스팀</option>
-          <option value="lab">LAB팀</option>
-        </FormSelect>
-        <span className="ml-auto self-center text-sm text-muted-foreground">
-          전체 {filtered.length}명
+          {[
+            ['all', '전체 부서'],
+            ['service', departmentName.service],
+            ['lab', departmentName.lab],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={department === value}
+              onClick={() => setDepartment(value)}
+              className="rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors aria-checked:bg-white aria-checked:text-foreground aria-checked:shadow-sm"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <span className="ml-auto text-sm text-muted-foreground">
+          {filtered.length}명 표시
         </span>
       </div>
-      <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full min-w-[650px] text-left text-sm whitespace-nowrap">
-          <thead className="bg-muted/50 text-xs text-muted-foreground">
-            <tr>
-              {['구성원', '로그인 아이디', '부서', '역할', '상태', '관리'].map(
-                (h) => (
-                  <th key={h} className="px-5 py-4 font-medium">
-                    {h}
-                  </th>
-                ),
-              )}
+      <div className="overflow-x-auto rounded-2xl border border-border/70 bg-white">
+        <table className="w-full min-w-[720px] text-left text-sm whitespace-nowrap">
+          <thead className="text-xs text-muted-foreground">
+            <tr className="border-b border-border/70">
+              {['구성원', '부서', '역할', '상태', ''].map((h, i) => (
+                <th
+                  key={i}
+                  className="px-5 py-3.5 font-medium first:pl-6 last:pr-6"
+                >
+                  {h || <span className="sr-only">관리</span>}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {filtered.map((e) => (
               <tr
                 key={e.id}
-                className="border-t border-border/60 transition-colors hover:bg-muted/30"
+                className="border-b border-border/50 transition-colors last:border-0 hover:bg-[#fafafb]"
               >
-                <td className="px-5 py-4">
+                <td className="py-3.5 pr-5 pl-6">
                   <span className="flex items-center gap-3">
                     <UserAvatar name={e.name} />
-                    <strong className="font-medium">{e.name}</strong>
+                    <span className="grid gap-0.5">
+                      <strong className="font-semibold">{e.name}</strong>
+                      <span className="text-xs text-muted-foreground">
+                        {e.loginId}
+                      </span>
+                    </span>
                   </span>
                 </td>
-                <td className="px-5 py-4 text-muted-foreground">{e.loginId}</td>
-                <td className="px-5 py-4">
-                  {e.department === 'service' ? '서비스팀' : 'LAB팀'}
+                <td className="px-5 py-3.5">
+                  <span className="inline-flex items-center gap-2 text-sm">
+                    <span
+                      aria-hidden
+                      className={`size-2 rounded-full ${e.department === 'service' ? 'bg-[#6b7fc7]' : 'bg-[#518e83]'}`}
+                    />
+                    {departmentName[e.department]}
+                  </span>
                 </td>
-                <td className="px-5 py-4">
-                  {e.role === 'LEAD' ? '팀장' : '직원'}
-                </td>
-                <td className="px-5 py-4">
+                <td className="px-5 py-3.5">
                   <span
-                    className={`rounded-md px-2 py-1 text-xs ${e.active ? 'bg-emerald-50 text-emerald-700' : 'bg-muted text-muted-foreground'}`}
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${e.role === 'LEAD' ? 'bg-[#f6e8ec] text-primary' : 'bg-muted text-[#52525b]'}`}
                   >
+                    {roleName[e.role]}
+                  </span>
+                </td>
+                <td className="px-5 py-3.5">
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-xs font-medium ${e.active ? 'text-emerald-700' : 'text-muted-foreground'}`}
+                  >
+                    <span
+                      aria-hidden
+                      className={`size-1.5 rounded-full ${e.active ? 'bg-emerald-500' : 'bg-muted-foreground/50'}`}
+                    />
                     {e.active ? '활성' : '비활성'}
                   </span>
                 </td>
-                <td className="px-5 py-4">
+                <td className="py-3.5 pr-6 pl-5 text-right">
                   <Button
                     variant="ghost"
                     size="sm"
+                    className="rounded-full text-xs"
                     onClick={() => {
                       setReset(e);
                       setError('');
                     }}
                   >
+                    <KeyRound size={14} />
                     비밀번호 초기화
                   </Button>
                 </td>

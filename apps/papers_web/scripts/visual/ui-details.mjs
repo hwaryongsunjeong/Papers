@@ -139,11 +139,11 @@ for (const width of widths) {
     );
     const url = p.url();
     await p.getByRole('button', { name: '캘린더', exact: true }).click();
-    const panel = p.locator('[data-calendar-tool]');
+    const panel = p.locator('[data-tool-panel="calendar"]');
     await panel.waitFor();
-    await p.waitForTimeout(250);
+    await p.waitForTimeout(450);
     assert.equal(p.url(), url);
-    assert.equal(Math.round((await panel.boundingBox()).width), 300);
+    assert.equal(Math.round((await panel.boundingBox()).width), 360);
     await shot('calendar-panel-empty');
     await panel.getByRole('button', { name: '이전 달', exact: true }).click();
     await panel.getByRole('button', { name: '다음 달', exact: true }).click();
