@@ -22,6 +22,8 @@ locals {
     "sqs/omoki-document-events-arn"   = aws_sqs_queue.consumer["omoki_document"].arn
     "sqs/document-ailab-events-url"   = aws_sqs_queue.consumer["document_ailab"].url
     "sqs/document-ailab-events-arn"   = aws_sqs_queue.consumer["document_ailab"].arn
+    "sqs/doc-export-jobs-url"         = aws_sqs_queue.doc_export_jobs.url
+    "sqs/doc-export-jobs-arn"         = aws_sqs_queue.doc_export_jobs.arn
     "ses/domain"                      = local.ses_domain
     "ses/identity-arn"                = aws_sesv2_email_identity.domain.arn
   }
