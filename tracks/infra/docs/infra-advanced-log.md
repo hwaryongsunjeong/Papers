@@ -24,6 +24,7 @@
 | 003 | 2026-12-11 | CloudWatch 전송 대상 전수 조사 (비용 사전 산정) | 조사 기록 (코드 변경 없음) |
 | 004 | 2026-12-11 | EKS 컨트롤 플레인 로그 끄기 | chore/disable-cloudwatch-logs |
 | 005 | 2026-12-11 | CodeBuild GHA 러너 CloudWatch 로그 끄기 | chore/disable-cloudwatch-logs |
+| 006 | 2026-12-12 | `papers-user2~4`에 EKS 관리자(cluster-admin) 역할 전환 권한 부여 | PR #69, foundation apply #48931575421 |
 
 ---
 
@@ -187,8 +188,9 @@
 | 월 로그 수집량, 절감 금액 | 미측정 | 미측정 (다음 청구 주기 CloudWatch 항목으로 확인 필요) |
 
 ### 결과
-- 코드에는 반영했다. 클러스터 설정(`cluster`)은 다음 `EKS Start` 때 적용되고, 보관 기간 변경(`foundation`)은 `foundation` `apply` 후 적용된다.
-- 반영 여부와 실제 절감 효과는 적용 후 이 항목에 보완한다.
+- 보관 기간 변경(`foundation`)은 2026-12-12에 적용했다. plan `0 add / 2 change / 0 destroy`(로그 그룹 `30 → 3`일과 004와 별개인 006의 신뢰 정책), apply #48931575421 성공(25초).
+- 클러스터 설정(`cluster`, `enabled_cluster_log_types = []`)은 클러스터가 내려가 있어 다음 `EKS Start` 때 적용된다. 적용 후 로그 수집이 멈췄는지 이 항목에 보완한다.
+- 실제 절감 효과는 다음 청구 주기 CloudWatch 항목으로 확인한다.
 
 ### 개선점
 - 장애 분석이 필요해지면 `audit`과 `authenticator`만 다시 켜는 것이 가장 저렴하다(`audit`은 보안 추적, `authenticator`는 접근 실패 추적에 쓴다).
@@ -223,11 +225,47 @@
 | 월 로그량, 절감 금액 | 미측정 | 미측정 |
 
 ### 결과
-- 코드에 반영했다. `bootstrap-cicd` `apply` 후 적용된다. 적용 이후 첫 러너 잡(`EKS Start`/`Stop` 등)이 정상 실행되는지 확인하고 이 항목에 기록한다.
+- 2026-12-12에 `bootstrap` plan(#48931115339) → apply(#48931324163)로 적용했다. 결과는 `1 added, 1 changed, 2 destroyed`이다.
+  - 로그 그룹 삭제 1, CodeBuild 프로젝트 인플레이스 수정 1.
+  - 러너 역할 정책은 이름을 `runner-connection`으로 바꿔서 Terraform이 교체(삭제 1, 생성 1)했다. 권한이 잠깐 비는 구간은 없었다(러너 잡이 없던 시간).
+- 적용 이후 첫 러너 잡(`EKS Start`/`Stop` 등)이 정상 실행되는지 아직 확인하지 못했다. 다음 `EKS Start`에서 확인하고 이 항목에 기록한다.
 
 ### 개선점
 - 러너 기동 실패처럼 CodeBuild 쪽 원인을 봐야 하는 상황이 생기면, 로그를 다시 켜기 전에 먼저 CodeBuild 빌드 상세와 이벤트를 확인한다.
 - 로그가 필요해지면 보관 기간을 짧게(예: 3일) 두고 다시 켜는 방향으로 한다.
+
+---
+
+## 006. `papers-user2~4`에 EKS 관리자(cluster-admin) 역할 전환 권한 부여
+
+- **날짜**: 2026-12-12
+- **영역**: 접근 제어 (`foundation`)
+
+### 문제상황
+- `papers-eks-admin`(cluster-admin) 역할은 `papers-user1`만 맡을 수 있었고, `papers-user2~4`는 읽기 전용 `eks-developer-role`만 가능했다.
+- 사용자가 4명 모두에게 관리자 권한을 주도록 요청했다.
+
+### 변경 내용
+- `foundation/variables.tf`: `eks_admin_user_name`(문자열 1개)을 `eks_admin_user_names`(집합, 기본값 `papers-user1~4`)로 바꿨다.
+- `foundation/cluster-iam.tf`: `data.aws_iam_user.eks_admins`를 `for_each`로 읽고, `papers-eks-admin` 신뢰 정책의 신뢰 대상을 4명 전체로 넓혔다(PR #69).
+- `cluster`의 Access Entry에는 변경이 없다. 이 역할에 이미 `AmazonEKSClusterAdminPolicy`가 클러스터 전체 범위로 붙어 있기 때문이다.
+
+### 수치
+| 항목 | 변경 전 | 변경 후 |
+| :--- | :--- | :--- |
+| 관리자 역할을 맡을 수 있는 사용자 | 1명 (`papers-user1`) | 4명 (`papers-user1~4`) |
+| 읽기 전용 개발자 역할 대상 | 4명 | 4명 (변경 없음) |
+| plan 결과 | - | `foundation` 0 add / 2 change / 0 destroy (신뢰 정책 1, 004의 로그 그룹 1) |
+| apply | - | #48931575421 성공 (25초) |
+
+### 결과
+- 신뢰 정책에 `papers-user1~4` 4개 ARN이 들어간 것을 plan 로그로 확인했고 apply는 성공했다.
+- 검증 한계: AWS 세션이 만료돼 `aws iam get-role`로 실제 역할 상태를 재조회하지 못했다. 각 사용자가 실제로 `papers-eks-admin`을 맡아 `kubectl`이 되는지도 아직 확인하지 못했다.
+
+### 개선점
+- 4명 모두 Secret을 포함한 전체 리소스를 읽고 쓰고 지울 수 있다. 직접 `apply`한 리소스는 클러스터를 내리면 사라지지만, 클러스터 밖 AWS 리소스와 `papers.io/velero-backup=required` PVC는 남는다.
+- 다음 `EKS Start` 후 `user2~4` 중 한 명으로 역할 전환과 `kubectl get nodes`를 확인한다.
+- 감사 추적이 필요해지면 EKS 컨트롤 플레인 로그의 `audit`를 단기간 다시 켜는 방법이 있다(004 참고).
 
 ---
 
