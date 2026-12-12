@@ -227,7 +227,7 @@
 ### 결과
 - 2026-12-12에 `bootstrap` plan(#48931115339) → apply(#48931324163)로 적용했다. 결과는 `1 added, 1 changed, 2 destroyed`이다.
   - 로그 그룹 삭제 1, CodeBuild 프로젝트 인플레이스 수정 1.
-  - 러너 역할 정책은 이름을 `runner-connection`으로 바꿔서 Terraform이 교체(삭제 1, 생성 1)했다. 권한이 잠깐 비는 구간은 없었다(러너 잡이 없던 시간).
+  - 러너 역할 정책은 이름을 `runner-connection`으로 바꿔서 Terraform이 교체(삭제 1, 생성 1)했다.
 - 적용 이후 첫 러너 잡(`EKS Start`/`Stop` 등)이 정상 실행되는지 아직 확인하지 못했다. 다음 `EKS Start`에서 확인하고 이 항목에 기록한다.
 
 ### 개선점
