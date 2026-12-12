@@ -48,8 +48,8 @@
 ## 학습 로그 경계
 
 - 각 백엔드 서비스는 같은 MySQL 인스턴스에서 자기 스키마와 전용 계정을 사용하며 다른 서비스 스키마에 직접 접근하지 않는다.
-- `lms_api`가 학습 로그·별점·강의평·퀴즈 수치 원본을 소유한다. `document`는 대시보드 집계와 보고서(학습 로그 보고서 `lms_summary`/`lms_parent`, 강의별 분석 보고서 `lms_course`) 생성에 필요한 사본을 소유하고 제공한다.
-- `document` 서비스 내부에는 **CQRS 2단계**를 적용한다: ① 코드 레벨에서 쓰기(`CommandService`)와 조회(`QueryService`) 분리, ② 같은 MySQL `document` 스키마 안에 원본 사본 테이블 외 대시보드·보고서용 사전 집계 테이블(강의별·학습자별 통계 등) 유지. (물리 DB 분리나 Event Sourcing은 적용하지 않는다.)
+- `lms_api`가 학습 로그·별점·강의평·퀴즈 수치 원본을 같은 `lms` 스키마 1개에 소유한다. `document`도 별도 DB로 분리하지 않고 같은 `document` 스키마 1개에 원본 사본을 중복 없이 한 번만 저장해, 학습 로그 보고서(`lms_summary`/`lms_parent`)와 강의별 분석 보고서(`lms_course`)에 공통으로 활용한다.
+- `document` 서비스 내부에는 **CQRS 2단계**를 적용한다: ① 코드 레벨에서 쓰기(`CommandService`)와 조회(`QueryService`) 분리, ② 같은 MySQL `document` 스키마 안에 원본 사본 테이블 외 보고서 목적별 사전 집계 테이블(학습자별·강의별 통계 등) 유지. (물리 DB 분리나 Event Sourcing은 적용하지 않는다.)
 - LMS에서 Document로 로그·강의 평가 데이터를 전달할 때 Outbox와 SNS·SQS를 사용한다. LMS는 원본 데이터와 Outbox 이벤트를 같은 DB 트랜잭션에 기록한다. 이벤트 중복을 로그 ID로 처리하며 전달 지연을 허용한다. 이벤트 소비 실패는 DLQ를 사용하는 전방 복구(Outbox + 멱등성 + DLQ)로 처리하며, 보상 트랜잭션이 필요한 도메인이 아니므로 Saga 패턴은 사용하지 않는다. 재시도·DLQ 처리·재처리·과거 데이터 동기화와 이벤트 계약의 세부 사항은 풀스택이 설계한다.
 
 ## 서비스와 데이터 소유권
@@ -62,7 +62,7 @@ SSR 웹은 별도 배포한다. 업무 서비스는 Identity·Document·오목�
 | Document | `apps/document` | 템플릿·보고서 양식, 문서(`general`/`lms_summary`/`lms_parent`/`lms_course`/`lab_report`), 5단계 칸반, 승인·반려, 부서·대표 조회 권한, 감사 이력, 학부모 전송·내보내기 요청 접수 및 이력, 학습 로그·별점·강의평·퀴즈 사본 및 대시보드 집계(CQRS 2단계) | MySQL `document` (원본 사본 + 대시보드 집계 테이블) |
 | Doc Export 워커 | `apps/document` 내 워커 진입점 또는 별도 앱 (`[설계 필요]`) | SQS 기반 비동기 워커(NestJS). PDF/CSV 렌더링 및 비공개 S3 업로드, 학부모 메일 예약·수동 발송(발송 직전 LMS API 동의 확인 후 SES 발송, 재시도·DLQ) | 비공개 S3 내보내기 산출물 (`document` 상태 갱신) |
 | RAG | `apps/omoki` | 검색·답변 API, 검색·권한 로직, 인덱싱 워커 | MySQL `rag`, Qdrant 검색용 인덱스 |
-| 미니 LMS | `apps/lms_web`, `apps/lms_api` | 학습자 가입·로그인, 강좌·영상·퀴즈·별점·강의평, 학습 로그·강의 평가 데이터 전송. Papers와 분리된 별도 사이트이며 학습자 계정(`learners`)을 따로 소유한다 `[확정]` 배포 단위·코드 담당 `[설계 필요]` | MySQL `lms` (`[설계 필요]`) |
+| 미니 LMS | `apps/lms_web`, `apps/lms_api` | 로그인·계정 인증 없이 데모 학습자 프로필 선택으로 강좌·영상·퀴즈·별점·강의평·동의 체크 체험, 학습 로그·강의 평가 데이터 전송. Papers와 분리된 별도 사이트이며 학습자 프로필(`learners`)을 따로 소유한다 `[확정]` 배포 단위·코드 담당 `[설계 필요]` | MySQL `lms` (단일 스키마, `[설계 필요]`) |
 | AI LAB | `apps/ailab` (목표; 아직 미구현) | AI LAB 실행(`lab_runs`·`lab_run_cards`), 모델 어댑터(초기 mock). AI LAB은 별도 서비스이며 학습 로그 원본은 LMS, Papers용 사본은 Document가 소유한다 | `[설계 필요]` |
 
 - 외부 사용자 요청은 CloudFront VPC origin → 사설 NLB → Istio Ingress를 거쳐 SSR 웹 또는 해당 업무 API의 사용자용 경로로 간다. 내부 API, 워커, Qdrant, 모델 서버는 내부 경로에서 접근한다. 외부 TLS 종료, 인증·세션 방식과 서비스별 L7 정책은 `[설계 필요]`다.
