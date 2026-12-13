@@ -20,6 +20,7 @@ flowchart LR
     API --> LGW
     LGW --> OLLM[가드레일·플래너·보고서 vLLM · 9B-FP8 GPU Spot]
     WEB --> BLLM[AI Lab · 바둑이 vLLM · 9B-FP8 GPU Spot]
+    API --> XLLM[외부 LLM API · 수강평 감정 분석]
 ```
 
 | 영역 | 구성 |
@@ -28,7 +29,7 @@ flowchart LR
 | IaC | Terraform과 CodeBuild. Git 소스와 plan을 같은 커밋에 고정하고 S3에 state·plan을 보관한다. 인프라 상태를 수명에 따라 분리한다. |
 | CI/CD | GitHub Actions가 검증하고 ECR에 이미지 게시. Argo CD가 `main`에 기록된 이미지 digest와 Kubernetes 선언을 동기화한다. |
 | 스케일링 | Karpenter로 GPU Spot 노드를 관리한다. KEDA는 이벤트 기반 워크로드의 스케일링이 필요한 경우 선택적으로 사용한다. |
-| 데이터·이벤트 | RDS MySQL 한 인스턴스에 백엔드별 스키마·계정. Qdrant는 EKS StatefulSet과 EBS CSI 기반 gp3 PVC. 서비스 간 연동은 API 또는 Outbox → SNS → SQS이며 소비 실패는 DLQ로 보낸다. |
+| 데이터·이벤트 | RDS MySQL 한 인스턴스에 백엔드별 스키마·계정. 같은 스키마 안의 테이블끼리만 외래 키를 둔다. Qdrant는 EKS StatefulSet과 EBS CSI 기반 gp3 PVC. 서비스 간 연동은 API 또는 Outbox → SNS → SQS이며 소비 실패는 DLQ로 보낸다. 메시지 종류와 큐 구성은 아래 「서비스 데이터와 이벤트 흐름」을 따른다. |
 | 문서·메일 | 비공개 S3에 내보내기 산출물 보관. Document가 권한 확인과 URL 발급, 학부모용 문서의 예약·수동 SES 발송을 담당한다. Route 53은 발신 DNS에 활용한다. |
 | 관측 | Prometheus가 메트릭을 수집하고 Alloy가 로그를 Loki로, OTLP 트레이스를 Tempo로 전달한다. 앱 간 HTTP와 SNS/SQS에 OpenTelemetry 컨텍스트를 전파한다. Grafana에서 로그·메트릭·트레이스를 연결한다. 관측 데이터의 기존 28일 보관 목표를 이어가며 신호별 용량·샘플링·스토리지 비용을 검증한다. |
 | 서비스 보안 | Istio Ambient mTLS로 워크로드 간 통신을 보호한다. 서비스 계정별 통신 허용 범위와 STRICT 적용은 ingress, probe, 운영 워크로드까지 검증하며 단계적으로 적용한다. HTTP 수준 메시 정책이 필요하면 waypoint를 검토한다. |
@@ -50,6 +51,26 @@ CloudFront는 VPC origin으로 사설 NLB에 연결한다. NLB에 보안 그룹�
 ### 관리 화면 공개
 
 Argo CD와 Grafana는 CloudFront를 통해 HTTPS로 공개하고 각 제품의 사용자 이름·비밀번호 로그인으로 접근을 제한한다. 익명 접근은 끄고 초기 자격 증명은 운영용으로 교체한다. 이전에 정한 Route 53의 `papers.cloud`와 `argocd.papers.cloud`·`grafana.papers.cloud`를 도메인 구성 기준으로 삼는다. 실제 DNS·인증서, Argo CD CLI의 gRPC-Web 경로와 Grafana의 브라우저 동작은 배포 시 검증한다. [Argo CD CLI 옵션](https://argo-cd.readthedocs.io/en/stable/user-guide/commands/argocd/) EKS 관리 API 접근 정책은 관리 화면과 별개다.
+
+## 서비스 데이터와 이벤트 흐름
+
+2026-12-13 서비스별 DB 스키마 설계에서 정한 데이터 경계다 `[확정]`. 테이블·컬럼·제약은 [DB 스키마](../../../docs/product/db-schema-v8.md)를 따른다.
+
+- **스키마와 참조**: 서비스마다 MySQL 스키마(`identity`, `document`, `lms`, `ailab`, `rag`)와 전용 계정을 둔다. 같은 스키마 안의 테이블끼리는 외래 키를 둘 수 있다. 다른 서비스의 엔티티는 외래 키 없이 ID 값만 저장한다. 서비스 간 데이터 전달은 Outbox → SNS → SQS를 쓴다.
+- **LMS → Document 메시지**: `lms_api`는 대시보드에 필요한 내용만 사실 단위로 나눠 보낸다. Document는 받은 내용만 사본으로 저장하고, 대시보드와 `lms_*` 보고서를 그 사본과 자기 집계 테이블(CQRS 2단계)로만 만든다. 대시보드를 볼 때 `lms_api`를 호출하지 않는다.
+
+| 메시지 | 내용 | Document에서 쓰는 곳 | 큐 |
+|---|---|---|---|
+| 학습 로그 | 필수 10개 항목(`log_id`·`event_time`·`user_id`·`content_id`·`event_name`·`progress_status`·`score`·`schema_version`·`batch_id`·`device_os`)과 `content_type`·`track_id` 등 추가 컬럼 | `lms_summary`·`lms_parent`(같은 사본 테이블, `lms_parent`는 학습자별로 묶은 결과), `lms_course`의 단계별 남은 학생 | 기본 큐 |
+| 재생·응답 상세 | `log_id`와 재생 위치·이전 위치·재생 속도, 퀴즈 문항별 선택 답 | `lms_course` | SNS 필터 정책으로 분리한 상세 큐. 30초 간격 `video_heartbeat` 등 양이 많아 학습 로그 처리를 막지 않게 한다 |
+| 수강평 | 원문, 별점, 감정 분석 결과(후기 전체 감정, 항목별 반응) | `lms_course` | 기본 큐 |
+| 기준 정보 | 강좌·섹션·콘텐츠·문항·개념 구간·감정 분석 항목, 학습자 이름, 보호자 이메일·동의 변경 | 이름·강좌명 표시, 학부모 메일 | 기본 큐 |
+
+- 큐 사이의 전달 순서는 보장하지 않는다. 상세 메시지가 학습 로그보다 먼저 도착해도 각각 저장한다. 소비 측은 이벤트 ID(Inbox)로 중복을 막고 원본 갱신 시각·버전이 오래된 메시지는 무시한다. 카탈로그 사본은 분석에 필요한 필드(구조·제목·길이·구간·보기·과목·난이도)만 받는다. 수강 등록·완료는 별도 메시지로 보내지 않고, Document가 학습 로그(`course_start`, `video_complete`, `quiz_submit`)로 수강생·완료 수를 계산한다. Document API와 `doc_export` 워커는 `document` 스키마의 Inbox를 소비 컴포넌트 이름으로 구분해 함께 쓴다.
+- **수강평 감정 분석**: `lms_api`가 외부 LLM API로 수행한다(보안 승인). 수강평 저장과 분석을 분리해 비동기로 재시도하고, 결과는 수강평 메시지로 Document에 보낸다.
+- **`lms_course` 보고서 문장**: 과목 분석 화면에서 미리보기 창을 열면 Document가 LLM 게이트웨이의 `papers-report-generator`(Node 2 vLLM)를 호출해 근거·제안 문장을 만들고 보고서 초안으로 저장한다. 같은 사용자·강좌·기간이고 집계 갱신 시각이 같으면 초안을 재사용한다. "문서로 만들기"는 초안을 그대로 확정 문서로 옮기고, 쓰지 않은 초안은 24시간 뒤 지운다.
+- **`lab_report`**: `ailab`이 실험 원본을 소유한다. 실행 기록은 사용자별 최근 실행 1건만 남기고, 새 실행을 시작하면 그 사용자의 이전 실행·응답·지표를 지운다. 이전 실행이 아직 실행 중이면 새 실행을 시작할 수 없다. 보고서는 최근 완료된 실행으로만 만들며 범위별(모델 비교 1건, 모델 1개 평가 A·B·C 각 1건) 최대 4건이다. 보고서 요청 시 `ailab`이 결과 스냅샷을 Outbox → SNS → SQS로 보내고 Document가 요청 ID당 한 번만 문서를 만든다. 응답 원문 전체는 SNS·SQS 메시지 한도(256KB)를 넘을 수 있으므로 스냅샷에는 모델별 지표와 대표 응답(모델별 기본 최대 3건)만 담는다.
+- **AI Lab 실행 기록**: 슬롯마다 모델 ID·고정 revision·런타임 이미지 digest·추론 옵션과 모델 로딩·워밍업 시간을 저장한다. LLM 응답은 프롬프트·응답 원문, 지연, 토큰 수, 가드레일 결과 단위로 저장하고, Spot 중단 시 저장된 응답 위치부터 이어서 실행한다.
 
 ## Kubernetes 네임스페이스
 
@@ -84,7 +105,7 @@ Argo CD와 Grafana는 CloudFront를 통해 HTTPS로 공개하고 각 제품의 �
 3. 재기동은 같은 소스 revision의 IaC로 cluster → platform을 복원하고 Argo CD로 선언을 동기화한다. 최초 기동과 백업 복원은 클러스터 밖의 기록으로 구분한다. 빈 PVC는 최초 설치에서만 허용한다. 복구 재기동에서 백업이 없거나 만료됐거나 조회에 실패하면 중단한다. Qdrant 워크로드를 열기 전에 PVC 복원을 확인하고, 인덱스 복원 지점 이후의 변경을 Document 원본으로부터 재처리해 검색과 권한을 확인한다. 이미 소비된 이벤트의 복구까지 SQS에 맡기지 않는다.
 4. 클러스터 계획 종료·복구 오케스트레이션은 별도 Step Functions 대신 **GitHub Actions(`workflow_dispatch` + `concurrency` 동시 실행 방지) + Private VPC CodeBuild GHA 러너 + OIDC**로 구현하고 단계별 중단·재시도를 검증한다 `[확정]`. 첫 검증은 수동 종료·복구로 진행한다. 정기 종료는 서비스 중단 허용 시간과 백업·복구 목표를 합의하고 실측한 뒤 결정한다. 7일보다 오래 종료해야 할 때는 종료 전에 복구 지점 보관을 검토한다. [ADR-20261208](adr/ADR-20261208-codebuild-and-eks-api-access.md)
 
-RDS와 S3 원본은 EKS 종료 대상에서 분리한다. Velero는 복구가 필요한 PVC만 백업한다. 첫 대상은 Qdrant와 Prometheus다. 계획된 EKS 종료 뒤에도 종료 전 메트릭을 조회할 수 있어야 한다. Prometheus 단일 인스턴스와 gp3 PVC를 초기 검증안으로 사용한다. 새 PVC는 원본에서 재구축할 수 있는지와 허용 복구 시간을 기준으로 서비스 담당과 인프라가 검토하며 백업 목록에 명시한다. PVC·PV와 CSI 스냅샷의 연관 관계 및 필수 목록 전체의 백업 성공을 종료 전에 확인한다. 평상시 자동 백업은 사용하지 않는다. 계획 종료 시 Velero 백업을 생성해 7일 보관한다. 예기치 않은 장애에서는 마지막으로 성공한 백업 이후의 Prometheus 데이터가 유실될 수 있으며 Qdrant는 Document 원본으로 재색인하는 경로를 검증한다. EBS 스냅샷과 S3의 Velero 메타데이터 수명은 따로 관리한다. [Velero 리소스 필터](https://velero.io/docs/main/resource-filtering/) Qdrant의 앱 일관성과 스냅샷 이후의 색인 재처리, Prometheus 과거 메트릭 조회를 복구 시험으로 검증한다. Loki 로그와 Tempo 트레이스는 S3를 영속 저장소로 사용해 클러스터 종료 후에도 보존한다. 종료 전 수집 중인 데이터와 로컬 WAL의 S3 반영·복구 방법을 검증한다. 월 비용 비교에는 EKS 제어 평면, CPU·GPU 실행 시간, NLB·NAT, EBS·스냅샷, RDS, S3, 네트워크 및 외부 API를 포함한다. 기존 4주 AWS 기본 예산은 500달러이며 추가 예산은 협의한다. 임베딩 약 30달러는 기존 별도 산정값이다. 현재의 실제 GPU 단가와 문서 생성 OpenAI API 비용은 다시 산정한다. [Amazon EKS 요금](https://aws.amazon.com/eks/pricing/) · [AWS EBS 스냅샷](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html)
+RDS와 S3 원본은 EKS 종료 대상에서 분리한다. Velero는 복구가 필요한 PVC만 백업한다. 첫 대상은 Qdrant와 Prometheus다. 계획된 EKS 종료 뒤에도 종료 전 메트릭을 조회할 수 있어야 한다. Prometheus 단일 인스턴스와 gp3 PVC를 초기 검증안으로 사용한다. 새 PVC는 원본에서 재구축할 수 있는지와 허용 복구 시간을 기준으로 서비스 담당과 인프라가 검토하며 백업 목록에 명시한다. PVC·PV와 CSI 스냅샷의 연관 관계 및 필수 목록 전체의 백업 성공을 종료 전에 확인한다. 평상시 자동 백업은 사용하지 않는다. 계획 종료 시 Velero 백업을 생성해 7일 보관한다. 예기치 않은 장애에서는 마지막으로 성공한 백업 이후의 Prometheus 데이터가 유실될 수 있으며 Qdrant는 Document 원본으로 재색인하는 경로를 검증한다. EBS 스냅샷과 S3의 Velero 메타데이터 수명은 따로 관리한다. [Velero 리소스 필터](https://velero.io/docs/main/resource-filtering/) Qdrant의 앱 일관성과 스냅샷 이후의 색인 재처리, Prometheus 과거 메트릭 조회를 복구 시험으로 검증한다. Loki 로그와 Tempo 트레이스는 S3를 영속 저장소로 사용해 클러스터 종료 후에도 보존한다. 종료 전 수집 중인 데이터와 로컬 WAL의 S3 반영·복구 방법을 검증한다. 월 비용 비교에는 EKS 제어 평면, CPU·GPU 실행 시간, NLB·NAT, EBS·스냅샷, RDS, S3, 네트워크 및 외부 API를 포함한다. 기존 4주 AWS 기본 예산은 500달러이며 추가 예산은 협의한다. 임베딩 약 30달러는 기존 별도 산정값이다. 현재의 실제 GPU 단가와 수강평 감정 분석용 외부 LLM API 비용은 다시 산정한다. [Amazon EKS 요금](https://aws.amazon.com/eks/pricing/) · [AWS EBS 스냅샷](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html)
 
 복구 완료의 증거와 격리 실험 계획은 [기존 코드와 v8 복구 비교](eks-recovery-v8-gap.md)를 따른다. 허용 복구 시간(RTO)은 첫 격리 복구 실측 후 정한다.
 
