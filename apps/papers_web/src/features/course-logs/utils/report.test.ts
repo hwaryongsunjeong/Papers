@@ -94,7 +94,7 @@ describe('courseReportDocument', () => {
     expect(doc).toMatchObject({
       id: 'doc-1',
       department: 'service',
-      kind: 'course_report',
+      kind: 'lms_course',
       status: '확정',
       title: courseReportTitle(report),
       body: courseReportSummary(report),

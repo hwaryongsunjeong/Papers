@@ -103,7 +103,7 @@ export function ExecutiveReports() {
             <div className="rounded-xl bg-white p-4 sm:p-8">
               {chosen.kind === 'lab_report' ? (
                 <LabReportDocument doc={chosen} />
-              ) : chosen.kind === 'course_report' ? (
+              ) : chosen.kind === 'lms_course' ? (
                 <CourseReportView doc={chosen} />
               ) : (
                 <>

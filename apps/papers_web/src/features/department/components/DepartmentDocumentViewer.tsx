@@ -150,7 +150,7 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
             <DocumentReadPaper aria-label="문서 보고서">
               {doc.kind === 'lab_report' ? (
                 <LabReportDocument doc={doc} />
-              ) : doc.kind === 'course_report' ? (
+              ) : doc.kind === 'lms_course' ? (
                 <CourseReportView doc={doc} />
               ) : (
                 <>

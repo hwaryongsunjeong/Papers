@@ -9,7 +9,7 @@ import {
 } from '@/features/course-logs/utils/report';
 export function reportExcerpt(doc: DepartmentDocument) {
   const lab = doc.kind === 'lab_report' ? readLabSnapshot(doc) : null;
-  const course = doc.kind === 'course_report' ? readCourseSnapshot(doc) : null;
+  const course = doc.kind === 'lms_course' ? readCourseSnapshot(doc) : null;
   return lab
     ? labReportSummary(lab)
     : course

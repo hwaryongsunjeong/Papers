@@ -270,7 +270,7 @@ export function courseReportDocument(
   return {
     id,
     department: 'service',
-    kind: 'course_report',
+    kind: 'lms_course',
     courseReport: report,
     status: '확정',
     title: courseReportTitle(report),

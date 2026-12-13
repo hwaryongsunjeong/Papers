@@ -29,7 +29,7 @@ const kindColor: Record<string, string> = {
   lms_summary: 'bg-[#6b7fc7]',
   lms_parent: 'bg-[#d9a441]',
   lab_report: 'bg-[#518e83]',
-  course_report: 'bg-[#b45317]',
+  lms_course: 'bg-[#b45317]',
 };
 const departmentIcon = { service: BookOpen, lab: FlaskConical } as const;
 const card = 'rounded-2xl bg-[#f7f7f9] p-5';
