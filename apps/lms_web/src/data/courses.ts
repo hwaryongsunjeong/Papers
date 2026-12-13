@@ -3,6 +3,8 @@ import type { Course, Question } from './types';
 // 모든 강좌·수강평·수강생 수는 화면 시연용 가상 데이터다.
 // DEFAULT: 기획서 v8 기본값은 강좌 3개이지만, 목록 화면이 실제 LMS처럼 보이도록 6개를 둔다.
 // DEFAULT: 강좌당 영상 2개·퀴즈 2개, 퀴즈당 객관식 5문항(기획서 v8 · LMS API README).
+// DEFAULT: 기획서 v8은 한 강좌 안에 "수업 영상"·"퀴즈" 탭을 두지만, 천재교육 데이터셋처럼
+//   영상 강좌와 퀴즈 강좌를 따로 둔다(2026-12-12 사용자 결정). 아래 원본을 둘로 나눈다.
 
 const q = (
   id: string,
@@ -12,7 +14,9 @@ const q = (
   explanation: string,
 ): Question => ({ id, prompt, choices, answer, explanation });
 
-export const courses: Course[] = [
+type Combined = Omit<Course, 'kind' | 'related'>;
+
+const combined: Combined[] = [
   {
     id: 'fraction-5',
     title: '초등 5학년 분수의 덧셈과 뺄셈 완전 정복',
@@ -997,6 +1001,244 @@ export const courses: Course[] = [
     ],
   },
 ];
+
+type QuizMeta = Pick<
+  Course,
+  | 'title'
+  | 'subtitle'
+  | 'rating'
+  | 'reviewCount'
+  | 'students'
+  | 'updatedAt'
+  | 'tags'
+  | 'description'
+  | 'goals'
+  | 'audience'
+  | 'reviews'
+> & { badge?: Course['badge'] };
+
+/** 퀴즈 강좌 정보. 문항은 원본 강좌의 "확인 문제" 영역을 그대로 쓴다. */
+const quizMeta: Record<string, QuizMeta> = {
+  'fraction-5': {
+    title: '초등 5학년 분수 덧셈·뺄셈 확인 문제',
+    subtitle: '통분과 약분, 대분수 계산을 10문항으로 점검해요',
+    rating: 4.8,
+    reviewCount: 412,
+    students: 9310,
+    updatedAt: '2026-11-28',
+    tags: ['분수', '확인 문제', '해설 포함'],
+    description: [
+      '통분 개념과 분수의 덧셈·뺄셈을 두 세트, 10문항으로 확인해요. 문항마다 해설이 붙어 있어 틀린 이유를 바로 알 수 있어요.',
+    ],
+    goals: [
+      '통분과 약분을 실수 없이 할 수 있어요',
+      '대분수 계산에서 받아내림을 할 수 있어요',
+    ],
+    audience: [
+      '분수 영상 강좌를 들은 초등 5학년',
+      '시험 전에 분수 단원을 점검하고 싶은 학생',
+    ],
+    reviews: [
+      {
+        author: '하**',
+        rating: 5,
+        date: '2026-12-02',
+        text: '해설이 짧고 정확해서 아이 혼자 채점해요.',
+      },
+      {
+        author: '윤**',
+        rating: 4,
+        date: '2026-11-21',
+        text: '마지막 세트가 조금 어려워요.',
+      },
+    ],
+  },
+  'integer-m1': {
+    title: '중학 수학 1-1 정수와 유리수 확인 문제',
+    subtitle: '절댓값부터 정수의 사칙계산까지 10문항',
+    rating: 4.7,
+    reviewCount: 286,
+    students: 6120,
+    updatedAt: '2026-12-03',
+    tags: ['정수', '유리수', '확인 문제'],
+    badge: '신규',
+    description: [
+      '정수와 절댓값, 부호가 섞인 사칙계산을 두 세트로 확인해요. 자주 틀리는 부호 실수를 해설에서 짚어 줘요.',
+    ],
+    goals: [
+      '수직선에서 정수의 크기를 비교할 수 있어요',
+      '부호 규칙에 맞게 곱셈·나눗셈을 할 수 있어요',
+    ],
+    audience: ['정수와 유리수 영상 강좌를 들은 중학 1학년'],
+    reviews: [
+      {
+        author: '민**',
+        rating: 5,
+        date: '2026-12-08',
+        text: '음수 곱셈에서 왜 틀렸는지 해설로 알았어요.',
+      },
+      {
+        author: '서**',
+        rating: 4,
+        date: '2026-11-30',
+        text: '두 번째 세트가 진짜 시험 같아요.',
+      },
+    ],
+  },
+  'tense-basic': {
+    title: '영어 시제 확인 문제',
+    subtitle: '기본 시제와 진행형을 10문항으로 점검해요',
+    rating: 4.8,
+    reviewCount: 733,
+    students: 12740,
+    updatedAt: '2026-11-25',
+    tags: ['영문법', '시제', '확인 문제'],
+    badge: '인기',
+    description: [
+      '현재·과거·미래와 진행형을 예문 문항으로 확인해요. 해설에 비슷한 예문을 함께 넣었어요.',
+    ],
+    goals: [
+      '문장에 맞는 시제를 고를 수 있어요',
+      '진행형으로 쓰지 않는 동사를 구별할 수 있어요',
+    ],
+    audience: ['시제 영상 강좌를 들은 중학생'],
+    reviews: [
+      {
+        author: '지**',
+        rating: 5,
+        date: '2026-12-05',
+        text: '짧아서 매일 풀기 좋아요.',
+      },
+      {
+        author: '은**',
+        rating: 4,
+        date: '2026-11-19',
+        text: '진행형 세트가 헷갈렸는데 해설 덕분에 정리됐어요.',
+      },
+    ],
+  },
+  'matter-m2': {
+    title: '중학 과학 원소와 원자 확인 문제',
+    subtitle: '원소 기호와 분자식을 10문항으로 확인해요',
+    rating: 4.7,
+    reviewCount: 198,
+    students: 4380,
+    updatedAt: '2026-11-22',
+    tags: ['원소', '분자', '확인 문제'],
+    description: ['원소 기호, 불꽃 반응 색, 분자식을 두 세트로 확인해요.'],
+    goals: [
+      '자주 나오는 원소 기호를 쓸 수 있어요',
+      '분자식에서 원자 수를 셀 수 있어요',
+    ],
+    audience: ['원소와 원자 영상 강좌를 들은 중학 2학년'],
+    reviews: [
+      {
+        author: '태**',
+        rating: 5,
+        date: '2026-12-01',
+        text: '불꽃 반응 색깔 문제가 시험에 그대로 나왔어요.',
+      },
+      {
+        author: '수**',
+        rating: 4,
+        date: '2026-11-17',
+        text: '분자식 문제를 더 늘려 주세요.',
+      },
+    ],
+  },
+  'python-first': {
+    title: '파이썬 첫 코딩 확인 문제',
+    subtitle: '변수·자료형·조건문·반복문을 10문항으로 점검해요',
+    rating: 4.8,
+    reviewCount: 521,
+    students: 10870,
+    updatedAt: '2026-12-06',
+    tags: ['파이썬', '코딩 기초', '확인 문제'],
+    badge: '추천',
+    description: [
+      '코드를 읽고 결과를 고르는 문항으로 변수와 반복문을 확인해요.',
+    ],
+    goals: [
+      '코드의 출력 결과를 예상할 수 있어요',
+      '반복문이 멈추는 조건을 설명할 수 있어요',
+    ],
+    audience: ['파이썬 첫 코딩 영상 강좌를 들은 학생'],
+    reviews: [
+      {
+        author: '도**',
+        rating: 5,
+        date: '2026-12-07',
+        text: 'while True 문제에서 크게 배웠어요.',
+      },
+      {
+        author: '하**',
+        rating: 4,
+        date: '2026-11-29',
+        text: '해설에 실행 화면이 있어서 좋아요.',
+      },
+    ],
+  },
+  'nonfiction-k': {
+    title: '수능 국어 비문학 독해 확인 문제',
+    subtitle: '문단 구조와 과학 지문 독해를 10문항으로 연습해요',
+    rating: 4.6,
+    reviewCount: 143,
+    students: 2950,
+    updatedAt: '2026-11-30',
+    tags: ['비문학', '독해', '확인 문제'],
+    description: [
+      '문단의 역할과 과학 지문의 정의·인과를 묻는 문항으로 독해 전략을 확인해요.',
+    ],
+    goals: [
+      '문단의 역할을 파악할 수 있어요',
+      '선지를 지문 근거와 대조할 수 있어요',
+    ],
+    audience: ['비문학 독해 전략 영상 강좌를 들은 고등학생'],
+    reviews: [
+      {
+        author: '규**',
+        rating: 5,
+        date: '2026-12-04',
+        text: '근거 찾기 연습으로 딱이에요.',
+      },
+      {
+        author: '예**',
+        rating: 4,
+        date: '2026-11-20',
+        text: '지문이 더 길었으면 좋겠어요.',
+      },
+    ],
+  },
+};
+
+const isQuizSection = (section: Combined['sections'][number]) =>
+  section.lessons.every((lesson) => lesson.kind === 'quiz');
+
+/** 원본 강좌 하나를 영상 강좌와 퀴즈 강좌로 나눈다 */
+function split(course: Combined): Course[] {
+  const quizId = `${course.id}-quiz`;
+  return [
+    {
+      ...course,
+      kind: 'video',
+      related: quizId,
+      sections: course.sections.filter((s) => !isQuizSection(s)),
+    },
+    {
+      ...course,
+      ...quizMeta[course.id],
+      badge: quizMeta[course.id].badge,
+      id: quizId,
+      kind: 'quiz',
+      related: course.id,
+      sections: course.sections
+        .filter(isQuizSection)
+        .map((s) => ({ ...s, title: '문제 세트' })),
+    },
+  ];
+}
+
+export const courses: Course[] = combined.flatMap(split);
 
 export const categories = [
   '전체',

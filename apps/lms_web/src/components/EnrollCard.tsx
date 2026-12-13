@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Clock3,
   FileQuestion,
+  ListChecks,
   PlayCircle,
 } from 'lucide-react';
 import type { Course } from '@/data/types';
@@ -13,6 +14,7 @@ import {
   formatDuration,
   lessonHref,
   lessonsOf,
+  questionCount,
   totalDuration,
 } from '@/lib/course';
 import { useCompleted } from '@/lib/progress';
@@ -25,17 +27,34 @@ export function EnrollCard({ course }: { course: Course }) {
   const enrolled = progress.enrolled(course.id) || done.length > 0;
   const percent = courseProgress(course, done);
   const next = lessons.find((l) => !done.includes(l.id)) ?? lessons[0];
-  const videos = lessons.filter((l) => l.kind === 'video').length;
-  const quizzes = lessons.length - videos;
+  const quiz = course.kind === 'quiz';
   const info = [
     { Icon: BarChart3, label: '난이도', value: course.level },
-    { Icon: PlayCircle, label: '수업 영상', value: `${videos}개` },
-    { Icon: FileQuestion, label: '퀴즈', value: `${quizzes}개` },
-    {
-      Icon: Clock3,
-      label: '영상 길이',
-      value: formatDuration(totalDuration(course)),
-    },
+    ...(quiz
+      ? [
+          {
+            Icon: FileQuestion,
+            label: '문제 세트',
+            value: `${lessons.length}세트`,
+          },
+          {
+            Icon: ListChecks,
+            label: '문항',
+            value: `객관식 ${questionCount(course)}문항`,
+          },
+        ]
+      : [
+          {
+            Icon: PlayCircle,
+            label: '수업 영상',
+            value: `${lessons.length}개`,
+          },
+          {
+            Icon: Clock3,
+            label: '영상 길이',
+            value: formatDuration(totalDuration(course)),
+          },
+        ]),
     { Icon: CalendarDays, label: '업데이트', value: course.updatedAt },
   ];
   return (
@@ -46,7 +65,7 @@ export function EnrollCard({ course }: { course: Course }) {
           <div className="mt-3 flex items-end justify-between">
             <strong className="text-3xl font-extrabold">{percent}%</strong>
             <span className="text-xs text-sub">
-              {done.length} / {lessons.length} 수업 완료
+              {done.length} / {lessons.length} {quiz ? '세트' : '수업'} 완료
             </span>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface">
@@ -66,16 +85,18 @@ export function EnrollCard({ course }: { course: Course }) {
         href={lessonHref(course.id, next)}
         className="mt-5 flex h-12 items-center justify-center gap-2 rounded-xl bg-brand text-[15px] font-bold text-white no-underline transition-colors hover:bg-brand-strong"
       >
-        <PlayCircle size={18} />
+        {quiz ? <ListChecks size={18} /> : <PlayCircle size={18} />}
         {enrolled
           ? percent === 100
             ? '다시 학습하기'
             : '이어서 학습하기'
-          : '수강 시작하기'}
+          : quiz
+            ? '문제 풀기 시작'
+            : '수강 시작하기'}
       </Link>
       {enrolled && percent < 100 && (
         <p className="m-0 mt-2 truncate text-center text-xs text-sub">
-          다음 수업 · {next.title}
+          다음 {quiz ? '세트' : '수업'} · {next.title}
         </p>
       )}
       <ul className="m-0 mt-6 list-none space-y-3 border-t border-line p-0 pt-5">

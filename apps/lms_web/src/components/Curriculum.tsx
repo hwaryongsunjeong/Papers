@@ -1,56 +1,32 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
 import { CheckCircle2, FileQuestion, PlayCircle } from 'lucide-react';
 import type { Course } from '@/data/types';
-import { cn } from '@/lib/cn';
-import { clock, lessonHref, lessonsOf } from '@/lib/course';
+import { clock, lessonHref, lessonsOf, questionCount } from '@/lib/course';
 import { useCompleted } from '@/lib/progress';
 
-const tabs = [
-  { key: 'video', label: '수업 영상' },
-  { key: 'quiz', label: '퀴즈' },
-] as const;
-
-/** 커리큘럼: 기획서 v8의 "수업 영상"·"퀴즈" 탭으로 나눠 보여 준다. */
+/** 커리큘럼: 영상 강좌는 수업 영상, 퀴즈 강좌는 문제 세트를 보여 준다 */
 export function Curriculum({ course }: { course: Course }) {
-  const [tab, setTab] = useState<'video' | 'quiz'>('video');
   const progress = useCompleted();
   const done = progress.completed(course.id);
   const lessons = lessonsOf(course);
-  const shown = lessons.filter((l) => l.kind === tab);
+  const quiz = course.kind === 'quiz';
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="m-0 text-xl font-bold">커리큘럼</h2>
+        <h2 className="m-0 text-xl font-bold">
+          {quiz ? '문제 세트' : '커리큘럼'}
+        </h2>
         <span className="text-sm text-sub">
-          전체 {lessons.length}개 수업 · 완료 {done.length}개
+          {quiz
+            ? `${lessons.length}세트 · ${questionCount(course)}문항`
+            : `수업 영상 ${lessons.length}개`}{' '}
+          · 완료 {done.filter((id) => lessons.some((l) => l.id === id)).length}
+          개
         </span>
       </div>
-      <div role="tablist" aria-label="수업 종류" className="mt-4 flex gap-2">
-        {tabs.map(({ key, label }) => {
-          const count = lessons.filter((l) => l.kind === key).length;
-          return (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => setTab(key)}
-              className={cn(
-                'rounded-full border px-4 py-2 text-sm font-semibold transition-colors',
-                tab === key
-                  ? 'border-brand bg-brand-soft text-brand'
-                  : 'border-line text-sub hover:text-ink',
-              )}
-            >
-              {label} {count}
-            </button>
-          );
-        })}
-      </div>
       <ol className="m-0 mt-4 list-none overflow-hidden rounded-2xl border border-line p-0">
-        {shown.map((lesson, i) => {
+        {lessons.map((lesson, i) => {
           const complete = done.includes(lesson.id);
           const Icon = lesson.kind === 'video' ? PlayCircle : FileQuestion;
           return (

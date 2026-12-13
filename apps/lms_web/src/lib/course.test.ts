@@ -8,6 +8,7 @@ import {
   lessonHref,
   lessonsOf,
   neighbors,
+  questionCount,
   totalDuration,
 } from './course';
 
@@ -103,5 +104,17 @@ describe('퀴즈 채점', () => {
   });
   it('고르지 않은 문항은 오답이다', () => {
     expect(gradeQuiz(questions, [0, null, null, null, null]).score).toBe(20);
+  });
+});
+
+describe('questionCount', () => {
+  it('퀴즈 수업의 문항 수를 모두 더한다', () => {
+    expect(questionCount(course)).toBe(
+      lessonsOf(course).reduce(
+        (sum, l) => sum + (l.kind === 'quiz' ? l.questions.length : 0),
+        0,
+      ),
+    );
+    expect(questionCount({ ...course, sections: [] })).toBe(0);
   });
 });

@@ -30,6 +30,15 @@ export function courseProgress(course: Course, completed: string[]) {
   return Math.round((done / lessons.length) * 100);
 }
 
+/** 퀴즈 수업의 문항 수 합 */
+export function questionCount(course: Course) {
+  return lessonsOf(course).reduce(
+    (sum, lesson) =>
+      sum + (lesson.kind === 'quiz' ? lesson.questions.length : 0),
+    0,
+  );
+}
+
 /** 영상 수업 길이의 합(초) */
 export function totalDuration(course: Course) {
   return lessonsOf(course).reduce(
