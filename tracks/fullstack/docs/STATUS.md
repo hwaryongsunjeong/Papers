@@ -2,6 +2,13 @@
 
 # fullstack STATUS
 
+## 2026-12-13 SPEC 정리와 데이터 사전 초안
+
+- PR #75(`docs/harness/spec-chart-and-ai-serving`, 팀장 승인 필요): SPEC·기획서에 Recharts 차트 스택, 대시보드 보고서 문장 생성은 오목이, 임베딩·가드레일 외 AI는 자체 서빙 vLLM, `lms_course` 제목 `과목 분석 리포트 — ○○ (YYYY.MM.DD)`를 반영했다. 가드레일 문장은 바꾸지 않았다(보안 담당 결정).
+- PR #76(`docs/fullstack/data-dictionary`): [데이터 사전 초안](design/2026-12-13-data-dictionary.md) `[설계 필요]`. DB 스키마는 인프라 담당, API·이벤트 명세는 풀스택이 맡기로 해서 이름·ID·enum·이벤트 후보를 먼저 맞추는 문서다. 함께 정할 것 9개(학습 로그 확장, 강의평 규칙, 강좌 사본 방식, 시드 강좌 수, Cognito 등).
+- 다음: 데이터 사전 합의 → `contracts/` 공통 규칙 → Identity → LMS → Document → AI Lab·오목이 순서로 계약 PR. 이 기록은 STATUS 충돌을 피하려고 이 브랜치에 함께 적는다.
+- 미실행: 리뷰·독립 검증(문서 변경).
+
 ## 2026-12-12 강좌 로그(과목 분석 대시보드) 화면 — 더미 데이터
 
 - [과목 분석 대시보드 설계 메모](design/2026-12-11-course-analysis-dashboard.md) `[설계 필요]`를 쓰고, 그 4장 화면 구성대로 서비스팀 **로그 > 강좌 로그**를 만들었다. 브랜치 `feat/fullstack/course-analysis-dashboard`는 PR #49 브랜치(`feat/fullstack/right-tool-panel`) 위에서 갈라졌다.
