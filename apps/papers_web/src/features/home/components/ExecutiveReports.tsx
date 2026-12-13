@@ -1,4 +1,5 @@
 'use client';
+import { CourseReportView } from '@/features/course-logs/components/CourseReportView';
 import { useState } from 'react';
 import { Search, ArrowUpRight, ArrowLeft, FileText } from 'lucide-react';
 import { PageTitle } from '@/components/common/PageTitle';
@@ -102,6 +103,8 @@ export function ExecutiveReports() {
             <div className="rounded-xl bg-white p-4 sm:p-8">
               {chosen.kind === 'lab_report' ? (
                 <LabReportDocument doc={chosen} />
+              ) : chosen.kind === 'course_report' ? (
+                <CourseReportView doc={chosen} />
               ) : (
                 <>
                   <DynamicEditor

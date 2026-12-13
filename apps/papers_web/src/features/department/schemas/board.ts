@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { labReportSchema } from '@/features/ai-lab/utils/report';
+import { courseReportSchema } from '@/features/course-logs/utils/report';
 import type { Doc } from '@/features/documents/utils/document';
 // 사용자 결정: 자동 저장과 별개인 업무 상태 네 가지.
 export const stages = ['작성', '검토', '확정', '반려'] as const;
@@ -14,6 +15,8 @@ export const kindLabels = {
   lms_summary: '학습 로그 통합본',
   lms_parent: '학부모용 리포트',
   lab_report: 'AI LAB 보고서',
+  // DEFAULT: 서비스팀 과목 분석 리포트. 생성 즉시 확정·수정 불가인 정형 문서(설계 메모 결정 ④, 종류 키 이름은 팀장 확인)
+  course_report: '과목 분석 리포트',
 };
 export const draftSchema = z.object({
   title: z
@@ -26,7 +29,13 @@ export const draftSchema = z.object({
 const documentFields = draftSchema.extend({
   id: z.string(),
   department: z.enum(['service', 'lab']),
-  kind: z.enum(['general', 'lms_summary', 'lms_parent', 'lab_report']),
+  kind: z.enum([
+    'general',
+    'lms_summary',
+    'lms_parent',
+    'lab_report',
+    'course_report',
+  ]),
   status: z.preprocess(
     (value) =>
       typeof value === 'string' ? (previousStages[value] ?? value) : value,
@@ -54,6 +63,7 @@ const documentFields = draftSchema.extend({
   cc: z.array(z.string()).optional(),
   templateId: z.string().optional(),
   labReport: labReportSchema.optional(),
+  courseReport: courseReportSchema.optional(),
   // BlockNote owns individual block validation; preview persistence validates the envelope.
   sections: z
     .custom<Doc['sections']>(

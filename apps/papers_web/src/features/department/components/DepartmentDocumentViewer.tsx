@@ -1,5 +1,6 @@
 'use client';
 import { LabReportDocument } from '@/features/ai-lab/components/LabReportDocument';
+import { CourseReportView } from '@/features/course-logs/components/CourseReportView';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 import Link from 'next/link';
@@ -149,6 +150,8 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
             <DocumentReadPaper aria-label="문서 보고서">
               {doc.kind === 'lab_report' ? (
                 <LabReportDocument doc={doc} />
+              ) : doc.kind === 'course_report' ? (
+                <CourseReportView doc={doc} />
               ) : (
                 <>
                   <DocumentTypeBadge>{kindLabels[doc.kind]}</DocumentTypeBadge>
