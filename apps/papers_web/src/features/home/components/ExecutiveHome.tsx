@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -38,6 +39,8 @@ const card = 'rounded-2xl bg-[#f7f7f9] p-5';
  * 관리자는 확정된 보고만 본다(기획서 v8 권한표).
  */
 export function ExecutiveHome() {
+  // 렌더마다 시각이 바뀌지 않게 화면을 연 시각으로 이번 주를 센다
+  const [openedAt] = useState(() => Date.now());
   const { documents, identity } = useDepartmentDocuments();
   const [profile] = useStored(
     `v8-profile-${identity.role}-${identity.department}`,
@@ -68,7 +71,7 @@ export function ExecutiveHome() {
       value: reports.filter((d) => d.kind === kind).length,
     }))
     .filter((k) => k.value > 0);
-  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const weekAgo = openedAt - 7 * 24 * 60 * 60 * 1000;
   const thisWeek = reports.filter(
     (d) => new Date(d.updatedAt).getTime() >= weekAgo,
   ).length;
