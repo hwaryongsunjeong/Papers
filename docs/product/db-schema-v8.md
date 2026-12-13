@@ -35,7 +35,7 @@ AILab_DB의 스키마 이름은 requirements R1.1에서 `[설계 필요]`로 남
   - 삽입 후 값이 바뀌는 테이블에는 `updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)`.
   - **Append-only(쓰기 후 불변)** 테이블(학습 로그, 각종 이력, Outbox·Inbox 등)은 `created_at`만 두고 `updated_at`은 두지 않는다.
   - 사람이 만들거나 고치는 테이블에는 `created_by`(User ID, Identity 밖에서는 Cross_Service_Reference)(R1.12).
-- **스냅샷(R1.8):** 정형 문서·이력이 다른 서비스의 표시값(사용자·학습자 이름, 강좌명)을 보여줄 때는 Cross_Service_Reference와 함께 표시값을 스냅샷으로 저장하고, 원본이 바뀌어도 바꾸지 않는다.
+- **다른 서비스의 이름 함께 저장(R1.8):** 문서·이력·알림이 다른 서비스가 가진 이름(작성자 이름, 학습자 이름, 강좌명)을 보여 줘야 하면 ID와 함께 그 이름을 같은 행에 저장한다. 다른 서비스 테이블은 JOIN할 수 없고, 화면을 그릴 때마다 Identity·LMS를 호출하지 않기 위해서다. 원본 이름이 나중에 바뀌어도 이미 쓴 문서·이력에는 작성 당시 이름을 그대로 둔다.
 - **ID 타입 규약:** UUID는 `CHAR(36)`, 업무 키 `user_id`/`track_id`/`content_id`는 `VARCHAR(20)`, `log_id`는 `CHAR(36)`. 내부 대리 키는 `BIGINT UNSIGNED AUTO_INCREMENT`.
 - **enum 성격 값:** 고정 집합은 `VARCHAR` + `CHECK`로, 바뀔 수 있는 분류(Aspect)는 기준 테이블로 둔다(D10).
 
@@ -586,8 +586,8 @@ erDiagram
         varchar status
         varchar title
         int version
-        json report_snapshot
-        int snapshot_version
+        json report_data
+        int report_data_version
     }
 ```
 
@@ -635,15 +635,15 @@ erDiagram
 | `reviewer_user_id` | CHAR(36) | Y | | NULL | 리뷰어(Cross_Service_Ref) |
 | `template_id` | BIGINT UNSIGNED | Y | | NULL | 생성에 쓴 양식 |
 | `author_user_id` | CHAR(36) | N | | | 작성자(Cross_Service_Ref) |
-| `author_name` | VARCHAR(40) | N | | | 작성자 이름 스냅샷 |
+| `author_name` | VARCHAR(40) | N | | | 작성 당시 작성자 이름(Identity 조회 없이 표시) |
 | `confirmer_user_id` | CHAR(36) | Y | | NULL | 확정자 |
 | `confirmed_at` | DATETIME(3) | Y | | NULL | 확정 시각 |
 | `rejection_reason` | VARCHAR(2000) | Y | | NULL | 현재 반려 사유 |
 | `version` | INT | N | | 1 | 낙관적 잠금 |
 | `source_lab_run_id` | CHAR(36) | Y | | NULL | lab_report 출처(Cross_Service_Ref) |
 | `source_request_id` | CHAR(36) | Y | UK | NULL | lab_report·report_request 멱등 키 |
-| `report_snapshot` | JSON | Y | | NULL | 정형 문서 스냅샷 |
-| `snapshot_version` | INT | Y | | NULL | 스냅샷 포맷 버전 |
+| `report_data` | JSON | Y | | NULL | 정형 문서의 보고서 내용(숫자·문장·차트 값). 생성 때 값으로 고정하고 이후 바꾸지 않는다 |
+| `report_data_version` | INT | Y | | NULL | `report_data` 형식 버전 |
 | `deleted_at` | DATETIME(3) | Y | | NULL | soft delete |
 | `deleted_by` | CHAR(36) | Y | | NULL | 삭제 User |
 | `created_at`/`updated_at` | DATETIME(3) | N | | CURRENT | |
@@ -690,7 +690,7 @@ Append-only. 상태 변경과 같은 트랜잭션에 추가.
 | `id` | BIGINT UNSIGNED | N | PK AI | |
 | `document_id` | CHAR(36) | N | FK | |
 | `author_user_id` | CHAR(36) | N | | Cross_Service_Ref |
-| `author_name` | VARCHAR(40) | N | | 이름 스냅샷 |
+| `author_name` | VARCHAR(40) | N | | 작성 당시 작성자 이름 |
 | `author_role_in_doc` | VARCHAR(8) | N | CHECK | `작성자`/`리뷰어`/`참조자` |
 | `text` | VARCHAR(4000) | N | | trim 후, 최대 길이 기본 4000(`[설계 필요]`) |
 | `parent_comment_id` | BIGINT UNSIGNED | Y | FK(self) | 최상위 댓글만 가리킴 |
@@ -731,7 +731,7 @@ Append-only. 상태 변경과 같은 트랜잭션에 추가.
 | `id` | BIGINT UNSIGNED | N | PK AI | |
 | `recipient_user_id` | CHAR(36) | N | | Cross_Service_Ref |
 | `document_id` | CHAR(36) | N | FK | |
-| `title_snapshot` | VARCHAR(120) | N | | 생성 시 문서 제목 |
+| `document_title` | VARCHAR(120) | N | | 생성 시 문서 제목 |
 | `type` | VARCHAR(16) | N | CHECK | `review-request`/`approve`/`reject`/`comment` |
 | `read_at` | DATETIME(3) | Y | | 미읽음 NULL |
 | `created_at` | DATETIME(3) | N | | |
@@ -798,7 +798,7 @@ Append-only. 상태 변경과 같은 트랜잭션에 추가.
 | `status` | VARCHAR(4) | N | CHECK | `완료`/`예정` |
 | `source_insight_title` | VARCHAR(200) | Y | | 인사이트 출처 |
 | `created_by` | CHAR(36) | N | | |
-| `author_name` | VARCHAR(40) | N | | 이름 스냅샷 |
+| `author_name` | VARCHAR(40) | N | | 작성 당시 작성자 이름 |
 | `created_at`/`updated_at` | DATETIME(3) | N | | |
 
 **improvement_effect** — `id`, `record_id` FK, `metric_label`, `before_value` DECIMAL(18,4), `after_value` DECIMAL(18,4), `unit`, `created_at`/`updated_at`. 레코드당 최대 effect 수 `[설계 필요]`.
@@ -868,8 +868,8 @@ PK `(user_id, note_slug, item_key)` — 조합당 1행(R30.2).
 | `period_kind` | VARCHAR(8) | N | CHECK | `d7`/`d30`/`term` |
 | `period_from`/`period_to` | DATE | N | | |
 | `agg_refreshed_at` | DATETIME(3) | N | | 쓴 집계 갱신 시각 |
-| `report_snapshot` | JSON | N | | R20 포맷 |
-| `snapshot_version` | INT | N | | |
+| `report_data` | JSON | N | | 초안의 보고서 내용(R20 형식). 문서로 만들 때 그대로 옮긴다 |
+| `report_data_version` | INT | N | | |
 | `generator_model` | VARCHAR(50) | N | | `papers-report-generator` |
 | `sentence_generated_at` | DATETIME(3) | N | | |
 | `created_at` | DATETIME(3) | N | | 24h 만료 기준 |
@@ -1066,7 +1066,7 @@ Append-only. 응답 시간과 분리.
 | `score` | DOUBLE | Y | | 정의 `[설계 필요]` |
 | `created_at` | DATETIME(3) | N | | |
 
-Append-only. UNIQUE `(slot_id, prompt_no)`. 큰 원문은 AILab_DB에만 두고 스냅샷엔 샘플만(D14).
+Append-only. UNIQUE `(slot_id, prompt_no)`. 큰 원문은 AILab_DB에만 두고 보고서 데이터에는 대표 응답만 담는다(D14).
 
 ### metric_result (R26.15)
 
@@ -1099,7 +1099,7 @@ UNIQUE `(lab_run_id, scope)` — run당 최대 4건(R27.2).
 
 ### ailab_outbox (R17)
 
-lms_outbox와 동일 구조. report-requested 이벤트 payload: request_id, lab_run_id, scope, created_by, result snapshot(R27.1·R27.4).
+lms_outbox와 동일 구조. report-requested 이벤트 payload: request_id, lab_run_id, scope, created_by, 보고서 데이터(R27.1·R27.4).
 
 ---
 
@@ -1205,7 +1205,7 @@ document_inbox와 동일 구조, `consumer_name`은 `Omoki_Service` 고정. PK `
 | Reference_Message (catalog) | lms_outbox (`reference`) | 변경 엔티티·변경 유형 + 분석 필드만 (R12.13) | document.*_copy (catalog) | 엔티티 ID | source_updated_at (R18.10) |
 | Reference_Message (aspect) | lms_outbox (`reference`) | aspect_key, label, is_active (R16.13) | document.aspect_copy | aspect_key | source_updated_at |
 | document event | document_outbox | document_id, version, dept, kind, status, deletion flag (R28.1) | rag.index_state | document_id | last_received_version 이하 무시(R28.3) |
-| report-requested | ailab_outbox | request_id, lab_run_id, scope, created_by, result snapshot (R27.1·R27.4) | document.document (lab_report) | request_id | request_id당 문서 1개(R27.6, source_request_id UNIQUE) |
+| report-requested | ailab_outbox | request_id, lab_run_id, scope, created_by, 보고서 데이터 (R27.1·R27.4) | document.document (lab_report) | request_id | request_id당 문서 1개(R27.6, source_request_id UNIQUE) |
 
 - **큐 분리(R17.11·R17.12):** `message_type='learning_detail'`을 SNS 메시지 속성으로 발행 → 필터 정책이 Detail_Message를 별도 SQS 큐로. 수신 측은 다른 큐의 관련 메시지를 기다리지 않고 처리.
 - **enrollment·completion은 메시지 없음(R13.5):** Document는 Learning_Log 사본으로 started/finished를 집계.
@@ -1218,10 +1218,10 @@ document_inbox와 동일 구조, `consumer_name`은 `Omoki_Service` 고정. PK `
 |---|---|---|
 | report_draft | `created_at` 기준 24시간 경과 시 삭제, 그 전에도 24h 초과분은 없는 것으로 취급 | R21.5 |
 | report_draft | "문서로 만들기" 성공 시 같은 트랜잭션에서 삭제 | R20.1 |
-| lab_run (이전 실행) | 사용자가 새 실행 시작 시 그 사용자의 이전 run·slot·load·response·metric·report_request 삭제(같은 트랜잭션). Document의 lab_report·스냅샷은 보존 | R26.6·R27.8 |
+| lab_run (이전 실행) | 사용자가 새 실행 시작 시 그 사용자의 이전 run·slot·load·response·metric·report_request 삭제(같은 트랜잭션). Document의 lab_report 문서와 보고서 데이터는 보존 | R26.6·R27.8 |
 | document | soft delete(`deleted_at`·`deleted_by` 설정, 행 유지). 복구·영구 삭제 방식 `[설계 필요]` | R5.10 |
 | library_item | 폐기·삭제 시 `is_active=false`, 행 유지, 기존 문서 본문 불변 | R8.3 |
-| 정형 문서 스냅샷 | 생성 후 불변(복제·집계·개선 기록 변경에도 유지) | R20.15·R27.8 |
+| 정형 문서의 보고서 데이터 | 생성 후 불변(복제·집계·개선 기록 변경에도 유지) | R20.15·R27.8 |
 | Cross_Service_Reference | 원본 삭제·비활성화돼도 저장된 ID 값 유지, DB cascade 없음 | R1.10·R2.11 |
 | library_recent_use | User·space·type당 최대 50건 유지(초과분 제거) | R8.5 |
 | Velero 백업 대상 아님 | 모든 테이블 RDS. (백업 정책은 인프라 문서) | — |
@@ -1230,9 +1230,9 @@ document_inbox와 동일 구조, `consumer_name`은 `Omoki_Service` 고정. PK `
 
 ## Correctness Properties
 
-*속성(property)은 시스템의 모든 유효한 실행에서 참이어야 하는 특성이다. 사람이 읽는 명세와 기계가 검증하는 정확성 보증을 잇는 형식 진술이며, 아래 속성은 스키마가 보장해야 할 데이터 불변식과 사본·집계·스냅샷 로직을 대상으로 한다.*
+*속성(property)은 시스템의 모든 유효한 실행에서 참이어야 하는 특성이다. 사람이 읽는 명세와 기계가 검증하는 정확성 보증을 잇는 형식 진술이며, 아래 속성은 스키마가 보장해야 할 데이터 불변식과 사본·집계·보고서 데이터 로직을 대상으로 한다.*
 
-프로퍼티 리플렉션: 멱등 처리(17.4·14.14·18.8)는 하나로 합쳤고, 버전 역행 무시(17.10·18.10·28.3)도 하나로 합쳤으며, 스냅샷 왕복(20.10·27.7)은 kind별 중복을 하나의 왕복 속성으로 통합했다.
+프로퍼티 리플렉션: 멱등 처리(17.4·14.14·18.8)는 하나로 합쳤고, 버전 역행 무시(17.10·18.10·28.3)도 하나로 합쳤으며, 보고서 데이터 왕복(20.10·27.7)은 kind별 중복을 하나의 왕복 속성으로 통합했다.
 
 ### Property 1: 집계 재계산 일치
 
@@ -1246,9 +1246,9 @@ document_inbox와 동일 구조, `consumer_name`은 `Omoki_Service` 고정. PK `
 
 **Validates: Requirements 19.12, 19.6**
 
-### Property 3: 보고서 스냅샷 왕복
+### Property 3: 보고서 데이터 왕복
 
-*For all* 저장된 `lms_course`·`lab_report`·`lms_summary`·`lms_parent` Report_Snapshot 값에 대해, 직렬화한 뒤 다시 파싱하면 동일한 Report_Snapshot이 나온다. `lab_report`의 경우 저장된 스냅샷은 소비한 이벤트의 result snapshot과 필드 단위로 같다.
+*For all* 저장된 `lms_course`·`lab_report`·`lms_summary`·`lms_parent` Report_Data 값에 대해, 직렬화한 뒤 다시 파싱하면 동일한 Report_Data이 나온다. `lab_report`의 경우 저장된 보고서 데이터는 소비한 이벤트의 보고서 데이터과 필드 단위로 같다.
 
 **Validates: Requirements 20.10, 27.7, 22.3, 22.6**
 
@@ -1302,11 +1302,11 @@ document_inbox와 동일 구조, `consumer_name`은 `Omoki_Service` 고정. PK `
 - **트랜잭셔널 쓰기(Outbox 패턴):** 업무 데이터와 Outbox 행은 같은 트랜잭션에 기록한다. 일부 쓰기 실패 시 전부 롤백한다(R11.7, R12.15, R14.12, R16.12, R17.2).
 - **소비 실패:** Consumer는 처리 중 변경을 롤백하고 Inbox 행을 `failed`로 기록, 실패 수·마지막 오류 코드를 남겨 재전달 시 다시 처리한다(R17.6). 재시도·DLQ·간격은 `[설계 필요]`.
 - **낙관적 잠금:** `version` 불일치는 버전 충돌 오류로 거부한다(R5.12, R6.11, R8.8, R10.11).
-- **스냅샷 불일치:** 알 수 없는 `snapshot_version`이거나 포맷 불일치면 제목·kind·상태·작성자만 반환하고 스냅샷 값은 반환하지 않으며 행은 바꾸지 않는다(R20.11).
+- **보고서 데이터 형식 불일치:** 알 수 없는 `report_data_version`이거나 형식이 맞지 않으면 제목·kind·상태·작성자만 반환하고 보고서 내용은 반환하지 않으며 행은 바꾸지 않는다(R20.11).
 
 ## Testing Strategy
 
-- **속성 테스트:** 위 Property 1~10을 각각 단일 property-based 테스트로 구현한다. 대상 언어의 PBT 라이브러리를 쓰고(직접 구현 금지), 각 테스트는 최소 100회 반복한다. 태그 형식: `Feature: msa-db-schema, Property {번호}: {속성 텍스트}`. 집계·스냅샷·CSV·멱등·단조 갱신은 순수 로직 계층에서 생성 입력으로 검증하고, DB 제약(Property 7·8·9의 UNIQUE/CHECK)은 인메모리 또는 테스트 DB에서 위반 연산이 거부되는지 확인한다.
+- **속성 테스트:** 위 Property 1~10을 각각 단일 property-based 테스트로 구현한다. 대상 언어의 PBT 라이브러리를 쓰고(직접 구현 금지), 각 테스트는 최소 100회 반복한다. 태그 형식: `Feature: msa-db-schema, Property {번호}: {속성 텍스트}`. 집계·보고서 데이터·CSV·멱등·단조 갱신은 순수 로직 계층에서 생성 입력으로 검증하고, DB 제약(Property 7·8·9의 UNIQUE/CHECK)은 인메모리 또는 테스트 DB에서 위반 연산이 거부되는지 확인한다.
 - **단위·예제 테스트:** 시드 멱등(R11.11), UTC 왕복(R1.6), CEO/실행/수강평 유일 제약의 경계(중복 삽입 거부), seek 전후 위치·score 규칙 같은 구체 케이스.
 - **통합 테스트:** 스키마 간 권한 거부(R1.9), SNS 필터로 Detail_Message 큐 분리, Outbox→SNS→SQS→Inbox 흐름은 대표 예시 1~3건으로 검증한다(입력에 따라 거의 변하지 않으므로 PBT 대상 아님).
 
