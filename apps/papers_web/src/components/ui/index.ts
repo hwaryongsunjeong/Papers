@@ -19,3 +19,4 @@ export * from './popover';
 export * from './form-select';
 
 export { Textarea } from './textarea';
+export * from './chart';

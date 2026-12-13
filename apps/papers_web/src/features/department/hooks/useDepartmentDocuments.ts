@@ -10,6 +10,10 @@ import {
 } from '../schemas/board';
 import { usePreviewIdentity } from './usePreviewIdentity';
 import {
+  courseReportDocument,
+  type CourseReport,
+} from '@/features/course-logs/utils/report';
+import {
   canEditDocument,
   canReadDocument,
   canTransition,
@@ -62,6 +66,16 @@ export function useDepartmentDocuments() {
         ...extra,
       };
       return persist((current) => [...current, doc]) ? id : null;
+    },
+    /** 과목 분석 리포트: 스냅샷으로 확정 문서를 만든다 */
+    createCourseReport(report: CourseReport) {
+      const doc = courseReportDocument(
+        identity,
+        report,
+        `v8-${crypto.randomUUID()}`,
+      );
+      if (!doc) return null;
+      return persist((current) => [...current, doc]) ? doc.id : null;
     },
     createLabReport(
       title: string,

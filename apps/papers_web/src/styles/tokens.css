@@ -35,6 +35,11 @@
   --color-accent: var(--pb-brand-soft);
   --color-accent-foreground: var(--pb-brand);
   --color-destructive: var(--pb-rejected-fg);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
   --color-card: var(--pb-surface);
   --color-card-foreground: var(--pb-text-primary);
   /* 웹 기반 공사: 여러 화면에서 반복되는 값을 토큰으로 둔다 */
@@ -51,6 +56,12 @@
 }
 
 :root {
+  /* 차트 색(shadcn chart, ADR-20261212). 강좌 로그 tone과 같은 값 */
+  --chart-1: #7a1f2e;
+  --chart-2: #3f8a7c;
+  --chart-3: #b45317;
+  --chart-4: #b7832f;
+  --chart-5: #5b6fb5;
   /* 살짝 튕기는 등장 곡선. Tailwind ease-spring, GSAP springEase(lib/motion)와 같다 */
   --pb-spring: cubic-bezier(0.22, 1.35, 0.36, 1);
   --pb-font-12: 0.75rem;
