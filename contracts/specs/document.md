@@ -30,6 +30,7 @@
 | | `POST /v2/documents/{id}/mail-requests` | 수동·예약 발송 요청 |
 | | `GET /v2/mail-requests`, `POST /v2/mail-requests/{id}/cancel` | 발송 이력, 예약 취소 |
 | 내부 | `GET /internal/v2/documents/{id}/index-content` | 오목이 색인용 본문 |
+| | `GET /internal/v2/documents` | 오목이 재색인용 전체 목록 |
 | | `POST /internal/v2/documents/readable` | 오목이 답변 근거 권한 확인 |
 
 모든 사용자 API는 쿠키로 Identity `/v2/auth/me`를 확인한 뒤 동작한다(공통 규칙 4장).
@@ -43,6 +44,7 @@
 | 작성 완료·제출 | 자기 부서 | 자기 부서 | 불가 | `기획` |
 | 검토 시작·승인·반려 | 불가 | 자기 부서(본인 문서 포함) | 불가 | `기획` |
 | 대시보드·보고서 생성·학부모 메일·CSV | 서비스팀 | 서비스팀 | 불가 | `기획` |
+| 문서 PDF 내보내기 | 볼 수 있는 문서 | 볼 수 있는 문서 | 볼 수 있는 `approved` 문서 | `제안` |
 | AI Lab 보고서 생성 | LAB팀 | LAB팀 | 불가 | `기획` |
 | 댓글 쓰기 | 자기 부서 | 자기 부서 | 불가(보기만) | `제안` |
 
@@ -195,6 +197,7 @@ type ReportSnapshot =
   }
   ```
 - 로그가 하나도 없으면 빈 배열과 `lastEventAt: null`. 화면은 빈 상태를 보여 준다. `기획`
+- 영상 시청 수·퀴즈 응시 수·진도·완강은 [LMS 명세의 완강과 진도 계산](lms.md)을 따른다. `제안`
 
 > **이유:** 기획서의 통합본 구성(학습자별 이벤트 수·영상 시청 수·퀴즈 응시 수·평균 점수, 강좌별 진도)과 같은 숫자다. 대시보드와 보고서가 같은 계산을 쓰게 한다. `lastEventAt`은 "어디까지 반영됐는지"를 보여 줘 이벤트 지연을 설명할 수 있게 한다.
 
@@ -259,6 +262,43 @@ type ReportSnapshot =
 
 보고서는 **미리보기 → 확정** 두 단계다. 네 종류가 같은 흐름을 쓴다.
 
+### 정형 보고서 스냅샷 모양
+
+`lms_course`는 화면의 `courseReportSchema` v1, `lab_report`는 `labReportSchema` v1을 그대로 쓴다. 나머지 두 종류는 아래와 같다. 모든 스냅샷은 `version`을 가진다. `제안`
+
+```ts
+type LearningSummarySnapshot = {      // lms_summary
+  version: 1;
+  generatedAt: string;
+  period: { from: string; to: string };
+  totals: { logs: number; learners: number; videoViews: number; quizAttempts: number };
+  learners: { learnerId: string; name: string; events: number; videoViews: number;
+              quizAttempts: number; averageScore: number | null }[];
+  courses: { courseId: string; title: string; kind: 'video' | 'quiz';
+             learners: number; completed: number; averageProgress: number }[];
+};
+
+type ParentReportSnapshot = {         // lms_parent
+  version: 1;
+  generatedAt: string;
+  period: { from: string; to: string };
+  learner: { id: string; name: string };
+  courses: { courseId: string; title: string; kind: 'video' | 'quiz';
+             progress: number; completed: boolean }[];
+  quizzes: { quizId: string; title: string; courseTitle: string;
+             attempts: number; bestScore: number; lastScore: number; lastSubmittedAt: string }[];
+  averageScore: number | null;        // 기간 안 마지막 응시 점수들의 평균
+  summary: string;                    // 한 줄 요약
+  textSource: 'model' | 'template';
+};
+```
+
+> **이유**
+> - 기획서의 본문 구성(통합본: 기간·학습자별 표·강좌별 진도, 학부모용: 학습자·수강 강좌·진도·퀴즈 점수와 평균·한 줄 요약)을 그대로 필드로 옮겼다.
+> - 통합본에 보호자 이메일을, 학부모용에 로그 원본 필드(`log_id`, `device_os` 등)를 넣지 않는 것은 기획서 규칙이다. 스냅샷 모양에 자리를 두지 않아 실수로 들어갈 수 없게 한다.
+> - 평균 점수를 "마지막 응시 점수의 평균"으로 두는 이유: 여러 번 응시한 퀴즈의 모든 점수를 평균하면 처음 틀린 점수가 계속 끌어내린다. 학부모에게는 지금 실력에 가까운 값을 보여 준다. 최고 점수와 응시 횟수는 따로 보여 준다.
+> - `version`을 두는 이유: 수정 불가 문서라 저장된 스냅샷은 바뀌지 않는다. 나중에 모양이 바뀌어도 화면이 옛 버전 스냅샷을 구분해 그릴 수 있어야 한다.
+
 ### POST /v2/report-previews — 미리보기 만들기
 
 - 보내는 값 (종류별)
@@ -322,6 +362,7 @@ type ReportSnapshot =
   }
   ```
 - 화면은 2초 간격으로 상태를 확인한다. `제안`
+- 권한: PDF는 그 문서를 볼 수 있는 사람(대표는 승인 문서), CSV는 서비스팀 직원·팀장. `제안`
 - CSV 열 순서·인코딩(UTF-8 BOM)·파일명은 기획서 기본값을 따른다. `기획`
 - 저장소: 화이트보드 계획대로 1단계는 로컬 저장, 이후 비공개 S3와 presigned URL. 어느 단계든 이 API 모양은 같다.
 
@@ -329,6 +370,7 @@ type ReportSnapshot =
 > - SPEC이 PDF·CSV 생성을 `doc_export` 워커로 분리하기로 했다. PDF 렌더링이 무거워서 API 서버에서 하면 다른 요청까지 느려진다. 그래서 요청은 바로 `202`로 받고 결과는 상태 조회로 받는다.
 > - 다운로드는 Document가 권한을 확인한 뒤 짧게 유효한 서명 URL로만 준다. S3 주소를 그대로 주면 링크가 퍼졌을 때 막을 수 없다.
 > - 저장 위치가 바뀌어도 `downloadUrl` 하나로 감싸 두면 화면은 고칠 것이 없다.
+> - 대표에게 PDF를 열어 두는 이유: 대표는 승인 보고서를 받아 보는 사람이라 보고서를 파일로 받아 공유할 일이 있다. 볼 수 있는 문서만 내보내므로 권한 범위는 넓어지지 않는다. 학습 로그 CSV는 원본 로그라 대시보드를 쓰는 서비스팀으로 한정한다.
 
 ## 학부모 메일
 
@@ -346,6 +388,10 @@ type ReportSnapshot =
 - 보내는 값: `{ mode: 'manual' } | { mode: 'scheduled', scheduledAt: string }`
 - 성공 `202`: `MailRequest`
 - 사본의 동의가 없으면 바로 `409 CONSENT_REQUIRED` — "동의가 없어 보낼 수 없어요" `기획`
+- 예약 시각 규칙 `제안`
+  - 화면은 KST로 고르고, API에는 UTC로 보낸다.
+  - 지금부터 10분 뒤 ~ 30일 안, 5분 단위. 벗어나면 `400 INVALID_SCHEDULE`
+  - 같은 문서에 `requested`·`scheduled` 상태 요청이 이미 있으면 `409 MAIL_ALREADY_PENDING`
 - 수신자는 그 학습자의 보호자 이메일 하나이며 요청에서 받지 않는다. `기획`
 - 이벤트: `document.mail.requested`. 실제 발송 직전 동의 재확인과 SES 발송은 `doc_export`가 한다. `기획`
 
@@ -374,6 +420,8 @@ type MailRequest = {
 > - **수신자를 요청에서 받지 않는 이유:** 기획서가 "수신자는 보호자 이메일 하나, 화면에서 임의 변경하지 않는다"고 정했다. 받으면 다른 주소로 보내는 요청을 막아야 한다.
 > - **요청 때 한 번, 발송 직전에 한 번 확인하는 이유:** 요청 때 사본으로 확인하면 사용자가 바로 결과를 안다. 예약 발송은 그사이 동의가 바뀔 수 있어서, 기획서대로 발송 직전에 원본(LMS)으로 다시 확인한다.
 > - **확인 불가와 동의 없음을 나누는 이유:** 기획서 규칙이다. LMS가 잠시 멈췄다고 "동의 없음"으로 보이면 직원이 잘못 판단한다.
+> - **예약 시각 규칙을 두는 이유:** 과거나 바로 다음 순간으로 예약하면 사용자가 취소할 틈이 없고, 몇 달 뒤 예약은 그사이 동의·보호자 정보가 바뀔 가능성이 크다. 5분 단위는 워커가 예약을 묶어 처리하기 쉽게 한다.
+> - **같은 문서의 대기 요청을 막는 이유:** 수동 발송과 예약 발송이 겹치면 학부모가 같은 리포트를 두 번 받는다. 이미 기다리는 요청이 있으면 그것을 취소한 뒤 다시 요청하게 한다.
 > - **이력에 이메일을 가려서 남기는 이유:** 어느 주소로 보냈는지는 확인할 수 있어야 하지만, 전체 주소를 Document에 남기면 개인정보 사본이 생긴다.
 
 ## 내부 API (오목이용)
@@ -385,6 +433,15 @@ type MailRequest = {
   - `text`는 블록 본문·스냅샷을 평문으로 바꾼 것
 
 > **이유:** 이벤트에는 문서 ID와 버전만 싣는다(공통 규칙 10장). 오목이는 이벤트를 받은 뒤 이 API로 최신 본문을 가져간다. 그사이 더 새 버전이 나왔으면 그 버전을 색인하면 되므로 순서 문제도 사라진다.
+
+### GET /internal/v2/documents — 재색인용 전체 목록
+
+- 누가: 오목이
+- 쿼리: `updatedAfter`(이 시각 이후 바뀐 문서), `includeDeleted`(기본 `true`), `cursor`, `limit`(최대 500)
+- 성공 `200`: `{ items: { id, version, departmentKey, status, approved, updatedAt, deletedAt }[], nextCursor }`
+- 본문은 싣지 않는다. 오목이는 버전이 다른 문서만 `index-content`로 받아 색인한다.
+
+> **이유:** Qdrant를 새로 띄우거나 DLQ에 이벤트가 쌓였을 때, 이벤트만으로는 빠진 문서를 알 수 없다. 전체 목록과 버전을 받아 자기 인덱스와 비교하면 빠진 것만 다시 색인할 수 있다. 학습 로그의 "다시 받기" API와 같은 역할이다.
 
 ### POST /internal/v2/documents/readable — 답변 근거 권한 확인
 
