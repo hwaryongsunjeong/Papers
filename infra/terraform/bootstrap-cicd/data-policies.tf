@@ -92,6 +92,8 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
     actions = [
       "secretsmanager:CreateSecret",
       "secretsmanager:DescribeSecret",
+      # 일회성 rds-bootstrap 워크플로우 실행용 — 5개 서비스 DB 계정 생성 완료 후 워크플로우와 함께 제거 예정.
+      "secretsmanager:GetSecretValue",
       "secretsmanager:PutSecretValue",
       "secretsmanager:UpdateSecret",
       "secretsmanager:DeleteSecret",
@@ -113,6 +115,7 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
     sid = "UseDefaultKmsForRdsAndSecrets"
     actions = [
       "kms:CreateGrant",
+      "kms:Decrypt",
       "kms:DescribeKey",
       "kms:ListAliases",
       "kms:RetireGrant",
