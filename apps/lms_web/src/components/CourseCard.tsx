@@ -1,11 +1,11 @@
 import Link from 'next/link';
-import { ListChecks, PlayCircle, Users } from 'lucide-react';
+import { PlayCircle, Users } from 'lucide-react';
 import type { Course } from '@/data/types';
 import {
   formatDuration,
-  lessonsOf,
-  questionCount,
+  quizCount,
   totalDuration,
+  videoCount,
 } from '@/lib/course';
 import { CourseThumb } from './CourseThumb';
 import { Stars } from './Stars';
@@ -43,18 +43,9 @@ export function CourseCard({
           {course.instructor.name}
           <span aria-hidden>·</span>
           <span className="inline-flex items-center gap-1">
-            {course.kind === 'quiz' ? (
-              <>
-                <ListChecks size={12} />
-                {lessonsOf(course).length}세트 · {questionCount(course)}문항
-              </>
-            ) : (
-              <>
-                <PlayCircle size={12} />
-                영상 {lessonsOf(course).length}개 ·{' '}
-                {formatDuration(totalDuration(course))}
-              </>
-            )}
+            <PlayCircle size={12} />
+            영상 {videoCount(course)}개 · 퀴즈 {quizCount(course)}개 ·{' '}
+            {formatDuration(totalDuration(course))}
           </span>
         </p>
         <p className="m-0 flex items-center gap-1.5 text-xs">

@@ -11,14 +11,9 @@ export const enrollments: Record<
   { completed: string[]; last: string; enrolledAt: string }
 > = {
   'integer-m1': {
-    completed: ['integer-m1-v1', 'integer-m1-v2'],
-    last: 'integer-m1-v2',
+    completed: ['integer-m1-v1', 'integer-m1-v2', 'integer-m1-q1'],
+    last: 'integer-m1-v3',
     enrolledAt: '2026-11-20',
-  },
-  'integer-m1-quiz': {
-    completed: ['integer-m1-q1'],
-    last: 'integer-m1-q2',
-    enrolledAt: '2026-11-27',
   },
   'python-first': {
     completed: ['python-first-v1'],

@@ -35,17 +35,15 @@ export type Review = {
   text: string;
 };
 
-/** 천재교육 데이터셋처럼 영상 강좌와 퀴즈 강좌를 따로 둔다 */
-export type CourseKind = 'video' | 'quiz';
+/** 섹션: 영상 여러 개 뒤 마지막에 퀴즈 1개 (lms.section · lms.content) */
+export type Section = {
+  id: string;
+  title: string;
+  lessons: Lesson[];
+};
 
 export type Course = {
   id: string;
-  kind: CourseKind;
-  /**
-   * 짝을 이루는 강좌 id(영상 ↔ 퀴즈).
-   * DEFAULT: 데이터셋에 둘을 잇는 공통 필드가 없어 운영자가 정한 값으로 둔다.
-   */
-  related: string;
   title: string;
   subtitle: string;
   category: Category;
@@ -63,6 +61,6 @@ export type Course = {
   description: string[];
   goals: string[];
   audience: string[];
-  sections: { title: string; lessons: Lesson[] }[];
+  sections: Section[];
   reviews: Review[];
 };
