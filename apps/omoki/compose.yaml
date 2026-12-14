@@ -1,0 +1,33 @@
+# 로컬 개발 전용. 포트는 루프백에만 연다. 비밀번호는 apps/omoki/.env에서 읽는다.
+name: omoki-v8-local
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${OMOKI_DB_ROOT_PASSWORD:?set OMOKI_DB_ROOT_PASSWORD in .env}
+      IDENTITY_DB_USER: ${OMOKI_DB_IDENTITY_USER:-identity_svc}
+      IDENTITY_DB_PASSWORD: ${OMOKI_DB_IDENTITY_PASSWORD:?set OMOKI_DB_IDENTITY_PASSWORD in .env}
+      DOCUMENT_DB_USER: ${OMOKI_DB_DOCUMENT_USER:-document_svc}
+      DOCUMENT_DB_PASSWORD: ${OMOKI_DB_DOCUMENT_PASSWORD:?set OMOKI_DB_DOCUMENT_PASSWORD in .env}
+      RAG_DB_USER: ${OMOKI_DB_RAG_USER:-rag_svc}
+      RAG_DB_PASSWORD: ${OMOKI_DB_RAG_PASSWORD:?set OMOKI_DB_RAG_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${OMOKI_DB_PORT:-23306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./local/mysql-init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+    healthcheck:
+      # TCP ping: 초기화용 임시 서버는 네트워크가 꺼져 있으므로 실제 서버가 뜰 때까지 기다린다.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--protocol=tcp", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  qdrant:
+    image: qdrant/qdrant:v1.15.4
+    ports:
+      - "127.0.0.1:26333:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+volumes:
+  mysql-data:
+  qdrant-data:
