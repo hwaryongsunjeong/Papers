@@ -15,11 +15,11 @@ Papers v8의 사용자용 API, 서비스 간 내부 API, 서비스 간 이벤트
 | 순서 | 문서 | 무엇을 정하나 |
 |---|---|---|
 | 1 | [공통 규칙](common-rules.md) | 이름, 경로·버전, 인증, 응답·오류 모양, 목록, 동시 수정·중복 요청, 이벤트 봉투와 전달 규칙 |
-| 2 | [Identity](specs/identity.md) | 직원 로그인·세션, 부서·역할, 대표의 계정 관리, 프로필·알림 설정 |
+| 2 | [Identity](specs/identity.md) | 직원 로그인·세션, 부서·역할, 관리자의 계정 관리, 프로필·알림 설정 |
 | 3 | [LMS](specs/lms.md) | 미니 LMS 학습자·강좌(섹션·콘텐츠)·학습 기록·퀴즈·수강평·동의, 완강 기준 |
 | 4 | [Document](specs/document.md) | 문서·칸반·댓글·라이브러리·알림·캘린더, LMS 사본 대시보드, 정형 보고서, 내보내기·학부모 메일 |
 | 5 | [AI Lab](specs/ailab.md) | 바둑이 후보 모델 A·B·C 비교 실행, 결과 지표, 보고서 요청 |
-| 6 | [오목이](specs/omoki.md) | 사내 문서 검색·답변, 대화 기록, 색인 갱신 |
+| 6 | [오목이](specs/omoki.md) | 사내 문서 검색·답변(대화는 저장하지 않음), 색인 갱신 |
 | 7 | [이벤트](specs/events.md) | 서비스 사이 메시지 8종의 payload와 처리 규칙 |
 
 ## 서비스 지도
@@ -27,10 +27,10 @@ Papers v8의 사용자용 API, 서비스 간 내부 API, 서비스 간 이벤트
 | 서비스 | 코드 · DB 스키마 | 원본으로 가진 것 | 사용자 API | 내부 API(다른 서비스용) | 보내는 이벤트 | 받는 이벤트 |
 |---|---|---|---|---|---|---|
 | Identity | `apps/identity` · `identity` | 직원 계정, 세션, 부서, 프로필·알림 설정 | `/v2/auth/*`, `/v2/me/*`, `/v2/users` | 직원 이름·부서·알림 설정 조회 | 없음 | 없음 |
-| LMS | `apps/lms_api` · `lms` | 데모 학습자, 강좌 구조, 학습 로그, 수강평·감정 분석, 보호자 이메일·동의 | `/v1/tracks`, `/v1/learners/{userId}/*` | 발송 직전 동의 확인, 기준 정보·로그 다시 받기 | `lms.*` 4종 | 없음 |
+| LMS | `apps/lms_api` · `lms` | 데모 학습자, 강좌 구조, 학습 로그, 수강평·감정 분석, 보호자 이메일·동의 | `/v1/tracks`, `/v1/learners/{user_id}/*` | 발송 직전 동의 확인, 기준 정보·로그 다시 받기 | `lms.*` 4종 | 없음 |
 | Document | `apps/document` + `doc_export` 워커 · `document` | 문서·상태 이력·댓글, 라이브러리, 알림, 캘린더, LMS 사본과 집계, 정형 보고서, 내보내기·메일 이력 | `/v2/documents`, `/v2/dashboards/*`, `/v2/reports/*` 등 | 오목이 색인 본문·권한 확인 | `document.document.changed`, 작업 큐 2종 | `lms.*` 4종, `ailab.report.requested` |
 | AI Lab | `apps/ailab` · `ailab` | 사용자별 최근 실행 1건, 슬롯별 응답·지표, 보고서 요청 | `/v1/models`, `/v1/datasets`, `/v1/runs` | 없음 | `ailab.report.requested` | 없음 |
-| 오목이 | `apps/omoki` · `rag` + Qdrant | 대화·답변 근거, 색인 상태 | `/v1/chat/*` | 없음 | 없음 | `document.document.changed` |
+| 오목이 | `apps/omoki` · `rag` + Qdrant | 색인 상태(대화는 저장하지 않음) | `/v1/chat/messages` | 없음 | 없음 | `document.document.changed` |
 
 - 화면: `apps/papers_web`(직원용 Papers)는 Identity·Document·AI Lab·오목이를, `apps/lms_web`(미니 LMS)은 LMS만 부른다.
 - 서비스끼리 DB를 직접 읽거나 JOIN하거나 외래 키로 잇지 않는다. 필요한 데이터는 내부 API로 묻거나 이벤트로 사본을 받는다. `[확정]`
