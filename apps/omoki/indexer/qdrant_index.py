@@ -2,7 +2,7 @@
 
 청크별 페이로드: document_id, version, chunk_id, chunk_no, department, approved, status,
 kind, title, content_hash, text. department·approved는 검색 후보를 줄이는 데만 쓰고,
-권한은 Document가 판정한다(B0와 최종 확인).
+권한은 Document가 판정한다(B0).
 """
 
 from __future__ import annotations
