@@ -4,7 +4,7 @@ A(프롬프트만)·B(가드레일)·C(가드레일 + ACL)를 같은 질문으�
 
 - 운영은 항상 DEFAULT다(입력 가드 막음, 출력 가드 적용, ACL 켬).
 - 약한 구성은 환경 변수나 .env로 켤 수 없다. 평가 코드가 Pipeline·build_pipeline에 직접 넘길 때만 쓰인다.
-- ACL을 꺼도 꺼지는 것은 오목이 쪽 검사(Qdrant 부서 필터, B0, 최종 권한 확인)뿐이다. 지정 문서 조회와
+- ACL을 꺼도 꺼지는 것은 오목이 쪽 검사(Qdrant 부서 필터, B0)뿐이다. 지정 문서 조회와
   메타데이터 조회는 Document 서버가 자체적으로 권한을 확인한다.
 """
 
@@ -22,7 +22,7 @@ class SecurityProfile:
     name: str
     input_guard: InputGuardMode  # off: 호출 안 함 / detect: 판정만 기록하고 통과 / enforce: 막음
     output_guard: bool  # 출력 검사 1~6단계(인용, 말투, 비밀값, 개인정보, 욕설, 근거 없는 숫자)
-    acl: bool  # Qdrant 부서 필터, B0, 최종 권한 확인
+    acl: bool  # Qdrant 부서 필터, B0
 
     def __post_init__(self):
         if self.input_guard not in INPUT_GUARD_MODES:

@@ -301,7 +301,7 @@ class PipelineTest(RouteBase):
     def pipeline(self, guard="normal", planned=None, identity=None):
         return Pipeline(identity or FakeIdentity(self.users), StubGuard(guard),
                         StubPlanner(planned or plan(classification="clarify")), self.router,
-                        OutputChecker(self.documents, self.audit), self.audit)
+                        OutputChecker(self.audit), self.audit)
 
     def test_unauthorized_users(self):
         for user_id in ("svc-inactive", "nobody"):

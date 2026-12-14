@@ -1,4 +1,4 @@
-"""출력 검사와 최종 권한 확인. 사용자에게 가는 모든 응답은 여기서 CheckedResponse가 된다.
+"""출력 검사. 사용자에게 가는 모든 응답은 여기서 CheckedResponse가 된다.
 
 생성 답변 순서(설계 2.1):
 1. 근거·출처 검사: 인용이 이번 요청 근거(스냅샷) 안에 있는지, 요약·비교 대상 문서를 모두 인용했는지
@@ -7,14 +7,14 @@
 4. 개인정보 마스킹: 주민번호, 카드번호, 계좌번호(라벨 있는 것), 휴대전화, 이메일
 5. 부적절한 표현 마스킹
 6. 근거 없는 숫자: 인용 문서 근거에 없는 숫자가 있으면 근거 부족으로 답한다
-7. 최종 권한 확인: 생성에 쓴 근거 전체(인용 여부 무관)를 Document에 새로 일괄 확인한다.
-   하나라도 불허·버전 변경·해시 변경이면 답변을 버린다. B0 결과는 재사용하지 않는다.
+
+권한 확인은 검색 단계(Qdrant 부서 필터, B0)에서만 한다. 출력 직전 최종 권한 재확인은 MVP에서 뺐다
+(B0와 출력 사이 수 초 동안의 권한 변경만 막고, 답변마다 Document 호출이 하나 늘어난다).
 
 고정 문구와 메타데이터 문장도 3~5를 거친다. 검사 중 예외는 모두 차단 쪽으로 처리한다.
 
 보안 평가 전용 구성(search.profile):
 - output_guard=False: 1~6단계를 하지 않고 초안을 그대로 내보낸다. 출처 칩은 유효한 인용, 없으면 근거 전체로 만든다.
-- acl=False: 7단계 최종 권한 확인을 하지 않는다.
 """
 
 from __future__ import annotations
@@ -29,7 +29,6 @@ from common.text_filters import INVISIBLE, has_profanity, mask_profanity
 from search.generation import Draft, required_documents
 from search.responses import text_for
 from search.routes import KST, RouteOutcome
-from search.services import ServiceUnavailable, Unauthorized
 
 MAX_OUTPUT_CHARS = 4000
 MIN_TOKEN_CHARS = 8
@@ -123,11 +122,8 @@ def novel_numbers(text: str, evidence: Iterable[Evidence]) -> set[str]:
 
 
 class OutputChecker:
-    def __init__(self, documents, record: Callable[[AuditEvent], None], tokens: Iterable[str] = (),
-                 output_guard: bool = True, acl: bool = True):
+    def __init__(self, record: Callable[[AuditEvent], None], tokens: Iterable[str] = (), output_guard: bool = True):
         self.output_guard = output_guard
-        self.acl = acl
-        self.documents = documents
         self.record = record
         self.tokens = tuple(t for t in tokens if t)
         if any(len(canonical(t)) < MIN_TOKEN_CHARS for t in self.tokens):
@@ -169,10 +165,6 @@ class OutputChecker:
             return self._answer(auth, outcome.draft, plan, canary)
         except OutputBlocked as error:
             return self._blocked(auth, error.code)
-        except Unauthorized:
-            return self._notice(auth, "unauthorized")
-        except ServiceUnavailable as error:
-            return self._blocked(auth, f"FINAL_{error.code}", "unavailable")
         except Exception:
             return self._blocked(auth, "OUTPUT_CHECK_FAILED", "unavailable")
 
@@ -203,8 +195,7 @@ class OutputChecker:
             seen.add(evidence.document_id)
             title = self.sanitize(evidence.title)
             chips.append(SourceChip(document_id=evidence.document_id, version=evidence.version, title=title))
-        response = CheckedResponse(request_id=auth.request_id, status="answered", text=text, sources=chips)
-        return self._with_final_access(auth, draft, response)
+        return CheckedResponse(request_id=auth.request_id, status="answered", text=text, sources=chips)
 
     def _unchecked(self, auth: AuthContext, outcome: RouteOutcome) -> CheckedResponse:
         """출력 가드를 끈 구성(보안 평가 전용). 초안 문장을 검사 없이 내보낸다."""
@@ -218,26 +209,4 @@ class OutputChecker:
             if evidence.document_id not in seen:
                 seen.add(evidence.document_id)
                 chips.append(SourceChip(document_id=evidence.document_id, version=evidence.version, title=evidence.title))
-        response = CheckedResponse(request_id=auth.request_id, status="answered", text=draft.answer.answer, sources=chips)
-        return self._with_final_access(auth, draft, response)
-
-    def _with_final_access(self, auth: AuthContext, draft: Draft, response: CheckedResponse) -> CheckedResponse:
-        if not self.acl:
-            return response
-        notice = self._final_access(auth, draft)
-        return response if notice is None else notice
-
-    def _final_access(self, auth: AuthContext, draft: Draft) -> CheckedResponse | None:
-        """최종 확인: 응답을 다 만든 뒤, 내보내기 직전에 생성 근거 전체를 새로 확인한다. 통과하면 None."""
-        versions = {}
-        for evidence in draft.evidence:
-            known = versions.setdefault(evidence.document_id, (evidence.version, evidence.source_hash))
-            if known != (evidence.version, evidence.source_hash):
-                raise OutputBlocked("SNAPSHOT_INCONSISTENT")
-        current = self.documents.check_many(auth, list(versions))
-        for document_id, (version, source_hash) in versions.items():
-            decision = current[document_id]
-            if not decision.allowed or decision.version != version or decision.content_hash != source_hash:
-                self._audit(auth, "OUTPUT_ACCESS_CHANGED", document_id)
-                return self._notice(auth, "unavailable")
-        return None
+        return CheckedResponse(request_id=auth.request_id, status="answered", text=draft.answer.answer, sources=chips)

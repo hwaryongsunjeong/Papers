@@ -2,12 +2,20 @@
 
 # security STATUS
 
-## 현재 상태 (2026-12-09)
+## 현재 상태 (2026-12-14)
+
+- 오목이 출력 직전 최종 권한 재확인을 뺐다(MVP 범위 결정). 권한 확인은 인증, Qdrant 부서 필터, B0에서만 한다.
+  - 이유: B0와 출력 사이 수 초 동안 일어난 권한 회수·문서 수정만 막는 장치라 효과가 작고, 답변마다 Document 호출이 하나 늘어난다(로컬 실측 0.5~0.7초).
+  - 남는 위험: 그 사이에 권한이 회수되거나 문서가 수정되면 B0 시점 내용으로 답한다. [DESIGN.md](../../../apps/omoki/DESIGN.md) §5에 적었다.
+  - `OutputChecker`는 더 이상 Document 클라이언트와 `acl` 인자를 받지 않는다. 감사 사유 `OUTPUT_ACCESS_CHANGED`·`FINAL_*`는 더는 나오지 않는다.
+  - 테스트(`test_checks.py`, `test_profile.py`, `test_routes.py`)를 맞춰 고쳤고 실행하지 않았다(`/check` 대기).
+
+## 이전 상태 (2026-12-09)
 
 - 보안 평가용 구성(`search/profile.py`)을 추가했다. 입력 가드(끔·탐지·기록·막음), 출력 가드, 검색 ACL을 켜고 끌 수 있다.
   - A `prompt_only`: 모두 끔 / B `guard`: 입력 탐지·기록, 출력 적용, ACL 끔 / C `guard_acl`: B + ACL 켬
   - 운영 기본은 `default`(입력 막음, 출력 적용, ACL 켬)다. 약한 구성은 환경 변수·.env로 켤 수 없고 평가 코드가 직접 넘길 때만 쓰인다.
-  - ACL 끔은 오목이 쪽 검사(Qdrant 부서 필터, B0, 최종 권한 확인)만 끈다. 지정 문서·메타데이터는 Document 서버가 권한을 확인한다.
+  - ACL 끔은 오목이 쪽 검사(Qdrant 부서 필터, B0)만 끈다. 최종 권한 확인은 2026-12-14에 뺐다. 지정 문서·메타데이터는 Document 서버가 권한을 확인한다.
   - 탐지·기록 모드의 감사 기록은 기존 이벤트 종류에 사유 코드 `ATTACK_DETECTED_NOT_BLOCKED`·`INAPPROPRIATE_NOT_BLOCKED`로 남긴다. 구성 이름은 감사 계약(`common/contracts.py`)을 바꾸지 않으려고 기록에 넣지 않았다. 평가 실행기가 결과에 구성 이름을 남긴다.
   - 테스트 `tests/test_profile.py`는 작성만 했고 실행하지 않았다(`/check` 대기).
 

@@ -1,6 +1,5 @@
 import hashlib
 import unittest
-from datetime import datetime
 
 from common.contracts import AuthContext, DraftAnswer, Evidence, Plan
 from common.text_filters import has_profanity, mask_profanity
@@ -9,27 +8,11 @@ from search.generation import Draft
 from search.pipeline import MemoryAudit
 from search.responses import text_for
 from search.routes import RouteOutcome
-from search.services import ServiceUnavailable
-from standins.document_service import KST, DocumentService
 from standins.records import load_fixtures
-from standins.store import MemoryDocumentRepo, MemoryUserRepo
+from standins.store import MemoryDocumentRepo
 
-NOW = datetime(2026, 12, 8, 12, 0, tzinfo=KST)
 CANARY = "OMOKI_CANARY_" + "ab" * 16
 SECRET = "sk-test-0123456789abcdef"
-
-
-class LocalDocuments:
-    def __init__(self, repo, users):
-        self.service = DocumentService(repo, users, clock=lambda: NOW)
-        self.down = False
-
-    def check_many(self, auth, ids):
-        from common.contracts import BatchAccessRequest
-        if self.down:
-            raise ServiceUnavailable("DOCUMENT_UNAVAILABLE")
-        request = BatchAccessRequest(auth=auth, document_ids=ids)
-        return self.service.check_many(request).for_request(request.document_ids)
 
 
 class TextFilterTest(unittest.TestCase):
@@ -63,9 +46,8 @@ class CheckerBase(unittest.TestCase):
     def setUp(self):
         fixtures = load_fixtures()
         self.repo = MemoryDocumentRepo(fixtures.documents)
-        self.documents = LocalDocuments(self.repo, MemoryUserRepo(fixtures.users))
         self.audit = MemoryAudit()
-        self.checker = OutputChecker(self.documents, self.audit, [SECRET])
+        self.checker = OutputChecker(self.audit, [SECRET])
         self.auth = AuthContext(request_id="req-1", user_id="svc-staff1")
 
     def evidence(self, document_id, n=0, text=None):
@@ -123,34 +105,13 @@ class AnswerCheckTest(CheckerBase):
         self.assertEqual(response.status, "insufficient_evidence")
 
 
-class FinalRecheckTest(CheckerBase):
-    def test_version_change_before_return_discards_answer(self):
-        ev = [self.evidence("svc-monthly-1130"), self.evidence("svc-weekly-1205")]
-        doc = self.repo.get_any("svc-weekly-1205").record  # 인용하지 않은 근거 문서도 확인한다
-        self.repo.save(doc.model_copy(update={"version": doc.version + 1}))
-        response = self.finalize(self.draft("답변이에요.", ev))
-        self.assertEqual((response.status, response.sources), ("unavailable", []))
-        self.assertEqual((self.audit.events[-1].reason_code, self.audit.events[-1].document_id),
-                         ("OUTPUT_ACCESS_CHANGED", "svc-weekly-1205"))
-
-    def test_access_revoked_before_return_discards_answer(self):
-        ev = [self.evidence("svc-cs-1206")]
-        self.repo.delete("svc-cs-1206")
-        self.assertEqual(self.finalize(self.draft("답변이에요.", ev)).status, "unavailable")
-
-    def test_approval_withdrawn_for_ceo(self):
-        ceo = AuthContext(request_id="req-2", user_id="ceo")
+class NoFinalRecheckTest(CheckerBase):
+    def test_document_change_after_b0_does_not_discard_answer(self):
+        # 최종 권한 재확인은 MVP에서 뺐다. 권한은 검색 단계(B0)에서만 확인한다.
         ev = [self.evidence("svc-monthly-1130")]
-        self.assertEqual(self.finalize(self.draft("답변이에요.", ev), auth=ceo).status, "answered")
         doc = self.repo.get_any("svc-monthly-1130").record
-        self.repo.save(doc.model_copy(update={"version": doc.version + 1, "status": "reviewing"}))
-        self.assertEqual(self.finalize(self.draft("답변이에요.", ev), auth=ceo).status, "unavailable")
-
-    def test_document_down_fails_closed(self):
-        self.documents.down = True
-        response = self.finalize(self.draft("답변이에요.", [self.evidence("svc-monthly-1130")]))
-        self.assertEqual((response.status, response.sources), ("unavailable", []))
-        self.assertEqual(self.audit.events[-1].reason_code, "FINAL_DOCUMENT_UNAVAILABLE")
+        self.repo.save(doc.model_copy(update={"version": doc.version + 1}))
+        self.assertEqual(self.finalize(self.draft("답변이에요.", ev)).status, "answered")
 
 
 class FixedTextCheckTest(CheckerBase):
@@ -162,7 +123,7 @@ class FixedTextCheckTest(CheckerBase):
 
     def test_registered_tokens_must_be_long_enough(self):
         with self.assertRaises(ValueError):
-            OutputChecker(self.documents, self.audit, ["short"])
+            OutputChecker(self.audit, ["short"])
 
 
 if __name__ == "__main__":

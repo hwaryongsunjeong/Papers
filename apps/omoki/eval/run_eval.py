@@ -269,7 +269,7 @@ def run_latency(settings) -> dict:
         watch.wrap(router.index, "search", "search_total")
         watch.wrap(documents, "content", "document_content")
         watch.wrap(documents, "metadata", "document_metadata")
-        # check_many는 B0(검색 직후)와 최종 확인(출력 검사) 두 곳에서 불린다. 호출 순서로 나눈다.
+        # check_many는 B0(검색 직후)에서만 불린다. 최종 확인을 뺀 뒤에도 옛 결과와 비교하려고 이름 구분은 남긴다.
         def acl_stage() -> str:
             acl_calls.append(1)
             return "acl_b0" if len(acl_calls) == 1 and "generate" not in watch.stages else "acl_final"

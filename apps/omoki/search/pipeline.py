@@ -1,4 +1,4 @@
-"""질문 한 건의 흐름: 인증 → 입력 가드레일 → Planner → 경로 → 출력 검사·최종 권한 확인.
+"""질문 한 건의 흐름: 인증 → 입력 가드레일 → Planner → 경로(검색·B0·생성) → 출력 검사.
 
 인증은 user_id로 Identity에서 부서·역할·활성을 조회한다. 요청에 담긴 부서·역할은 받지 않는다.
 모든 결과(고정 문구 포함)는 OutputChecker를 거쳐 CheckedResponse로만 나간다.
@@ -108,7 +108,7 @@ def build_pipeline(settings, record: Callable[[AuditEvent], None] | None = None,
     # 응답에 나오면 안 되는 등록 비밀값: LLM·임베딩 키, DB 비밀번호.
     secrets = [settings.llm.api_key, settings.embedding.api_key,
                *(account.password for account in settings.database.accounts.values())]
-    checker = OutputChecker(documents, record, secrets, output_guard=profile.output_guard, acl=profile.acl)
+    checker = OutputChecker(record, secrets, output_guard=profile.output_guard)
     return Pipeline(IdentityClient(settings.services.identity_url), InputGuard(llm, settings.llm.guard_model),
                     Planner(llm, settings.llm.planner_model, mode=settings.llm.planner_mode), router, checker, record,
                     profile)

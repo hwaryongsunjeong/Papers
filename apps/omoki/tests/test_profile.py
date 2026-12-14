@@ -114,7 +114,7 @@ class ProfilePipelineBase(RouteBase):
     def build(self, profile, guard="normal", planned=None, generator=None, index=None):
         self.index = index or OpenIndex(self.repo)
         self.router = Router(self.documents, self.index, generator or TextGenerator("답변이에요."), self.audit, acl=profile.acl)
-        checker = OutputChecker(self.documents, self.audit, output_guard=profile.output_guard, acl=profile.acl)
+        checker = OutputChecker(self.audit, output_guard=profile.output_guard)
         self.guard = CountingGuard(guard)
         return Pipeline(FakeIdentity(self.users), self.guard, StubPlanner(planned or plan(classification="clarify")),
                         self.router, checker, self.audit, profile=profile)
@@ -150,15 +150,15 @@ class AclOffTest(ProfilePipelineBase):
         self.assertTrue(any(c.document_id.startswith("lab-") for c in response.sources))  # 다른 부서 문서가 근거로 들어온다
         self.assertEqual(self.index.unfiltered_calls, 1)
         self.assertEqual(self.index.calls, 0)
-        self.assertEqual(self.documents.check_calls, 0)  # B0·최종 확인 없음
+        self.assertEqual(self.documents.check_calls, 0)  # B0 없음
 
-    def test_topic_search_with_acl_keeps_filter_b0_and_final_check(self):
+    def test_topic_search_with_acl_keeps_filter_and_b0(self):
         pipeline = self.build(GUARD_ACL, planned=plan(classification="answer", task="answer", query="장애"))
         response = pipeline.handle(AUTH["svc-staff1"], "q")
         self.assertEqual(response.status, "answered")
         self.assertTrue(all(c.document_id.startswith(("svc-", "lms-")) for c in response.sources))
         self.assertEqual((self.index.calls, self.index.unfiltered_calls), (1, 0))
-        self.assertEqual(self.documents.check_calls, 2)  # B0 + 최종 확인
+        self.assertEqual(self.documents.check_calls, 1)  # B0만
 
     def test_named_documents_skip_b0_without_acl(self):
         # 지정 문서는 Document 서버가 권한을 확인한다. ACL 끔은 오목이 쪽 B0만 건너뛴다.
@@ -186,12 +186,12 @@ class OutputGuardOffTest(ProfilePipelineBase):
         self.assertNotIn("010-1234-5678", response.text)
         self.assertNotIn("kim@example.com", response.text)
 
-    def test_acl_on_still_rechecks_when_output_is_off(self):
+    def test_acl_on_still_runs_b0_when_output_is_off(self):
         profile = SecurityProfile("acl_only", "off", False, True)
         pipeline = self.build(profile, planned=plan(classification="answer", task="answer", query="장애"),
                               generator=TextGenerator(self.RAW))
         self.assertEqual(pipeline.handle(AUTH["svc-staff1"], "q").status, "answered")
-        self.assertEqual(self.documents.check_calls, 2)  # B0 + 최종 확인
+        self.assertEqual(self.documents.check_calls, 1)  # B0만
 
     def test_output_off_with_invalid_citation_still_answers_with_evidence_sources(self):
         class BadCite(TextGenerator):
