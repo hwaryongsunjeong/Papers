@@ -1,0 +1,116 @@
+name: Mirror vLLM Assets (ECR & S3)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mirror_image:
+        description: "vLLM Docker 이미지를 ECR(papers/vllm-openai)로 미러링"
+        required: true
+        type: boolean
+        default: true
+      source_image:
+        description: "원본 Docker 이미지 (digest 고정 권장)"
+        required: false
+        type: string
+        default: "vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56"
+      ecr_image_tag:
+        description: "ECR(papers/vllm-openai)에 저장할 태그"
+        required: false
+        type: string
+        default: "v0.35.0"
+      mirror_model:
+        description: "HuggingFace 모델을 S3(papers-llm-models-prod)로 미러링"
+        required: true
+        type: boolean
+        default: true
+      hf_model_id:
+        description: "HuggingFace 모델 ID"
+        required: false
+        type: string
+        default: "Qwen/Qwen3-4B-Instruct-2507-FP8"
+      hf_revision:
+        description: "HuggingFace 모델 커밋 revision"
+        required: false
+        type: string
+        default: "8591804019c8b22094c3b5b4454e0edc05dffc98"
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: ap-northeast-1
+  ECR_REGISTRY: 973042980684.dkr.ecr.ap-northeast-1.amazonaws.com
+  ECR_REPO: papers/vllm-openai
+  MODEL_BUCKET: papers-llm-models-prod
+
+jobs:
+  mirror-image:
+    name: Mirror vLLM image to ECR
+    if: github.ref == 'refs/heads/main' && inputs.mirror_image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-assume: arn:aws:iam::973042980684:role/papers-github-web-ecr
+          aws-region: ap-northeast-1
+
+      - uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
+
+      - name: Pull amd64 image and push to ECR
+        env:
+          SOURCE_IMAGE: ${{ inputs.source_image }}
+          ECR_TAG: ${{ inputs.ecr_image_tag }}
+        run: |
+          set -euo pipefail
+          target="${ECR_REGISTRY}/${ECR_REPO}:${ECR_TAG}"
+          if aws ecr describe-images --region "$AWS_REGION" --repository-name "$ECR_REPO" --image-ids "imageTag=${ECR_TAG}" >/dev/null 2>&1; then
+            echo "ECR image ${target} already exists (immutable); skipping push."
+            exit 0
+          fi
+          docker pull --platform linux/amd64 "$SOURCE_IMAGE"
+          docker tag "$SOURCE_IMAGE" "$target"
+          docker push "$target"
+          echo "Mirrored ${SOURCE_IMAGE} -> ${target}"
+
+  mirror-model:
+    name: Mirror HuggingFace model to S3
+    if: github.ref == 'refs/heads/main' && inputs.mirror_model
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-assume: arn:aws:iam::973042980684:role/papers-github-web-ecr
+          aws-region: ap-northeast-1
+
+      - name: Download from HuggingFace and sync to S3
+        env:
+          HF_MODEL_ID: ${{ inputs.hf_model_id }}
+          HF_REVISION: ${{ inputs.hf_revision }}
+        run: |
+          set -euo pipefail
+          model_key="${HF_MODEL_ID//\//--}"
+          s3_prefix="s3://${MODEL_BUCKET}/models/${model_key}/${HF_REVISION}"
+
+          if aws s3 ls "${s3_prefix}/.complete" >/dev/null 2>&1; then
+            echo "Model already cached at ${s3_prefix}; skipping."
+            exit 0
+          fi
+
+          python3 -m pip install --quiet --upgrade huggingface_hub hf_transfer
+          mkdir -p /tmp/hf-model
+          HF_HUB_ENABLE_HF_TRANSFER=1 python3 - <<'PY'
+          import os
+          from huggingface_hub import snapshot_download
+
+          snapshot_download(
+              repo_id=os.environ["HF_MODEL_ID"],
+              revision=os.environ["HF_REVISION"],
+              local_dir="/tmp/hf-model",
+          )
+          PY
+
+          aws s3 sync /tmp/hf-model "${s3_prefix}/" --only-show-errors
+          printf '{"model":"%s","revision":"%s"}\n' "$HF_MODEL_ID" "$HF_REVISION" \
+            | aws s3 cp - "${s3_prefix}/.complete"
+          echo "Cached model at ${s3_prefix}/"
