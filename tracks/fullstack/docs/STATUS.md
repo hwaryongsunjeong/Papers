@@ -807,3 +807,12 @@
 - 서버 모드는 계약이 없어 요청하지 않고 안내만 표시한다. 필요한 계약: [계약 변경 필요 사항](design/2026-12-10-learning-dashboard-contract-needs.md) `[설계 필요]`.
 - format·lint·typecheck·test(208)·build 통과, 4개 화면 크기 × 사이드바 2상태와 상태별 화면을 브라우저로 확인. 자세한 내용은 [작업 로그](research/2026-12-08-learning-dashboard-work-log.md).
 - 실데이터 흔적(학습자 ID·집계 수치)이 남은 이전 브랜치 대신 `feat/fullstack/learning-dashboard-refactor`에 커밋을 새로 쌓았다. 계획·인사이트·작업 로그의 실데이터 수치는 N·x로 바꾸거나 숫자 없는 관찰로 고쳤다. 이전 브랜치는 로컬 백업으로만 남긴다. push·PR은 아직 안 함.
+
+## 2026-12-14 학습 로그 대시보드 PR #57 검증 지적 처리
+
+- PR #57(`feat/fullstack/learning-dashboard-refactor`)의 /verify 지적을 처리했다. 목표는 저장소 옮기기이며 파생 작업은 옮긴 뒤로 미룬다.
+- M1 CSV 저장에 강의·난이도 필터 반영, M2 사용 범위·캐시 키·빈 상태·문서 생성 테스트 추가, L1 차트 색을 tokens.css 토큰으로, L2 한국어 줄바꿈(`break-keep`) 적용.
+- 검증 지적(H1)에 따라 기록 문서의 수치 표현을 다시 정리했다.
+- format·lint·typecheck·test(232)·build 통과(12/14 /check).
+- 미룸: L3(서버 전환 때 남는 프리뷰 경로, Identity 부서 정보 필요), 대화상자 클릭 테스트(DOM 테스트 도구 도입은 ADR 필요), 히트맵 바탕 토큰, v8 기본값과 다른 5가지(작업 로그 "12/14 기획서 v8 대조").
+- 다음: PR 본문 갱신, push, /verify 재실행.
