@@ -3,7 +3,7 @@
     python -m indexer.run --migrate   # rag 테이블(index_state, rag_inbox) 만들기. 처음 한 번
     python -m indexer.run             # Ctrl+C까지 2초마다 읽기
     python -m indexer.run --once      # 쌓인 이벤트만 처리하고 종료
-    python -m indexer.run --rebuild   # 컬렉션과 rag 기록을 지우고 처음부터 다시 색인
+    python -m indexer.run --rebuild   # 컬렉션과 rag 기록을 지우고 Document 문서 목록으로 전체 재색인
     python -m indexer.run --redrive   # 실패 목록(DLQ) 재처리
     python -m indexer.run --status    # 색인 상태별 문서 수, 청크 수, 실패 목록
 
@@ -28,7 +28,7 @@ POLL_SECONDS = 2.0
 
 
 def _line(result: BatchResult) -> str:
-    text = (f"indexed={result.indexed} deleted={result.deleted} skipped={result.skipped} "
+    text = (f"indexed={result.indexed} relabeled={result.relabeled} deleted={result.deleted} skipped={result.skipped} "
             f"retrying={result.failed} dead={result.dead}")
     return text + (" (stopped: a service is unavailable or an event failed; will retry)" if result.stopped else "")
 
@@ -64,7 +64,11 @@ def main() -> int:
     if args.redrive:
         print(_line(indexer.redrive()))
         return 0
-    if args.once or args.rebuild:
+    if args.rebuild:
+        result = indexer.reindex()
+        print(_line(result))
+        return 1 if result.stopped or result.failed else 0
+    if args.once:
         result = indexer.drain()
         print(f"{_line(result)} position={indexer.position}")
         return 1 if result.stopped else 0
@@ -73,7 +77,7 @@ def main() -> int:
     try:
         while True:
             result = indexer.drain()
-            if result.indexed or result.deleted or result.failed or result.dead or result.stopped:
+            if result.indexed or result.relabeled or result.deleted or result.failed or result.dead or result.stopped:
                 print(f"{_line(result)} position={indexer.position}", flush=True)
             time.sleep(POLL_SECONDS)
     except KeyboardInterrupt:

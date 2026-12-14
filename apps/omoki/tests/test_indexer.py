@@ -5,7 +5,7 @@ from datetime import datetime
 from common.chunking import CHUNK_SIZE, chunk_text
 from indexer.consumer import MAX_ATTEMPTS, Indexer, chunk_id
 from indexer.qdrant_index import IndexUnavailable, Point
-from indexer.source import QueueMessage, SourceUnavailable, to_index_source
+from indexer.source import QueueMessage, SourceUnavailable
 from indexer.state import RAG_TABLES, MemoryState, from_db_status, to_db_status
 from standins.document_service import KST, DocumentService
 from standins.events import OutboxRow
@@ -28,10 +28,23 @@ class MemoryIndex:
     def __init__(self):
         self.points: dict[str, Point] = {}
         self.down = False
+        self.payload_updates = 0
 
     def _check(self):
         if self.down:
             raise IndexUnavailable("down")
+
+    def current(self, document_id):
+        self._check()
+        chunks = sorted(self.of(document_id), key=lambda p: p.payload["chunk_no"])
+        return chunks[0].payload if chunks else None
+
+    def update_payload(self, document_id, fields):
+        self._check()
+        self.payload_updates += 1
+        for key in [k for k, p in self.points.items() if p.payload["document_id"] == document_id]:
+            point = self.points[key]
+            self.points[key] = Point(point.chunk_id, point.vector, {**point.payload, **fields})
 
     def replace_document(self, document_id, version, points):
         self._check()
@@ -51,7 +64,7 @@ class MemoryIndex:
 
 
 class RepoSource:
-    """Document 대역 서비스를 HTTP 대신 직접 호출한다. 응답은 HttpDocumentSource와 같은 변환을 거친다."""
+    """Document 대역 서비스를 HTTP 대신 직접 호출한다. HttpDocumentSource와 같은 계약 타입을 돌려준다."""
 
     def __init__(self, repo, users):
         self.service = DocumentService(repo, users, clock=lambda: NOW)
@@ -63,13 +76,17 @@ class RepoSource:
             raise SourceUnavailable("down")
         return [QueueMessage(row.seq, row.event) for row in self.service.events(after_event_id, limit)]
 
-    def index_source(self, document_id):
+    def documents(self, cursor=None, limit=500):
+        if self.down:
+            raise SourceUnavailable("down")
+        return self.service.document_list(include_deleted=False, cursor=cursor, limit=limit)
+
+    def index_content(self, document_id):
         if self.down:
             raise SourceUnavailable("down")
         if document_id in self.broken:
             raise ValueError("bad data")
-        content = self.service.index_content(document_id)
-        return to_index_source(content) if content else None
+        return self.service.index_content(document_id)
 
 
 class IndexerBase(unittest.TestCase):
@@ -134,11 +151,16 @@ class InitialIndexTest(IndexerBase):
         statuses = {p.payload["status"] for p in self.index.points.values()}
         self.assertEqual(statuses, {"draft", "review", "confirmed", "rejected"})
 
-    def test_chunk_ids_fit_the_contract_and_are_stable(self):
+    def test_chunk_ids_have_no_version_so_points_stay_put(self):
         self.indexer.drain()
-        point = self.index.of("lab-eval-plan")[0]
-        self.assertEqual(point.chunk_id, chunk_id("lab-eval-plan", self.docs["lab-eval-plan"].version, 0))
-        self.assertEqual(point.point_id, Point(point.chunk_id, [], {}).point_id)
+        point = min(self.index.of("lab-eval-plan"), key=lambda p: p.payload["chunk_no"])
+        self.assertEqual(point.chunk_id, chunk_id("lab-eval-plan", 0))
+        self.assertEqual(point.chunk_id, "lab-eval-plan:0")
+        before = {p.point_id for p in self.index.of("lab-eval-plan")}
+        self.bump("lab-eval-plan", content=self.docs["lab-eval-plan"].content + " 끝에 한 문장.")
+        self.indexer.drain()
+        after = {p.point_id for p in self.index.of("lab-eval-plan")}
+        self.assertTrue(before & after)  # 같은 번호의 청크는 같은 point를 덮어쓴다
 
 
 class RagStateTest(IndexerBase):
@@ -202,11 +224,35 @@ class FollowChangesTest(IndexerBase):
         super().setUp()
         self.indexer.drain()
 
-    def test_approval_updates_the_approved_flag(self):
+    def test_status_change_updates_payload_only(self):
+        """인프라 답 7: 상태만 바뀐 문서는 다시 임베딩하지 않고 페이로드만 고친다."""
+        calls, count = self.embedder.calls, len(self.index.of("svc-cs-1206"))
         new = self.bump("svc-cs-1206", status="confirmed")
-        self.assertEqual(self.indexer.drain().indexed, 1)
+        result = self.indexer.drain()
+        self.assertEqual((result.relabeled, result.indexed), (1, 0))
+        self.assertEqual(self.embedder.calls, calls)
         chunks = self.index.of("svc-cs-1206")
-        self.assertTrue(chunks and all(p.payload["approved"] and p.payload["version"] == new.version for p in chunks))
+        self.assertEqual(len(chunks), count)
+        self.assertTrue(all(p.payload["approved"] and p.payload["status"] == "confirmed"
+                            and p.payload["version"] == new.version for p in chunks))
+
+    def test_title_change_is_reembedded(self):
+        calls = self.embedder.calls
+        self.bump("svc-cs-1206", title="새 제목")
+        result = self.indexer.drain()
+        self.assertEqual((result.indexed, result.relabeled), (1, 0))
+        self.assertGreater(self.embedder.calls, calls)
+        self.assertTrue(all(p.payload["title"] == "새 제목" for p in self.index.of("svc-cs-1206")))
+
+    def test_shorter_edit_removes_extra_chunks(self):
+        self.bump("lab-eval-plan", content=self.docs["lab-eval-plan"].content + "\n\n긴 문단입니다. " * 60)
+        self.indexer.drain()
+        longer = len(self.index.of("lab-eval-plan"))
+        new = self.bump("lab-eval-plan", content="짧아진 본문.")
+        self.indexer.drain()
+        chunks = self.index.of("lab-eval-plan")
+        self.assertLess(len(chunks), longer)
+        self.assertEqual({(p.payload["version"], p.payload["text"]) for p in chunks}, {(new.version, "짧아진 본문.")})
 
     def test_edit_replaces_old_version_chunks(self):
         before = len(self.index.of("lab-eval-plan"))
@@ -230,18 +276,29 @@ class FollowChangesTest(IndexerBase):
         self.assertEqual(self.embedder.calls, calls)
 
 
-class SourceAdapterTest(IndexerBase):
-    """index-content 응답을 지금 인덱서가 쓰는 IndexSource로 바꾸는 변환(5단계에서 없앤다)."""
+class ReindexTest(IndexerBase):
+    """재색인은 outbox가 아니라 Document 문서 목록(GET /internal/v2/documents)을 기준으로 한다."""
 
-    def test_index_content_maps_with_computed_hash(self):
-        doc = self.docs["lab-eval-plan"]
-        source = to_index_source(self.source.service.index_content("lab-eval-plan"))
-        self.assertEqual((source.department, source.status, source.content, source.deleted),
-                         ("lab", doc.status, doc.content, False))
-        self.assertEqual(source.content_hash, hashlib.sha256(doc.content.encode()).hexdigest())
-        version = self.repo.delete("lab-eval-plan")
-        gone = to_index_source(self.source.service.index_content("lab-eval-plan"))
-        self.assertEqual((gone.deleted, gone.version, gone.content), (True, version, ""))
+    def test_reindex_covers_documents_without_events(self):
+        self.repo.outbox.clear()  # outbox에 지난 이벤트가 남아 있지 않은 상황
+        result = self.indexer.reindex(page_size=5)
+        self.assertEqual((result.indexed, result.stopped), (16, False))
+        self.assertEqual({p.payload["document_id"] for p in self.index.points.values()}, set(self.docs))
+        self.assertEqual(self.state.document("lab-eval-plan").index_status, "indexed")
+
+    def test_reindex_skips_deleted_and_later_events_do_no_work(self):
+        self.repo.delete("lab-meeting-1202")
+        result = self.indexer.reindex()
+        self.assertEqual(result.indexed, 15)
+        self.assertEqual(self.index.of("lab-meeting-1202"), [])
+        calls = self.embedder.calls
+        replay = self.indexer.drain()  # outbox에 남은 이벤트는 이미 반영한 version이라 건너뛴다
+        self.assertEqual((replay.indexed, replay.relabeled), (0, 0))
+        self.assertEqual(self.embedder.calls, calls)
+
+    def test_reindex_stops_when_document_is_down(self):
+        self.source.down = True
+        self.assertTrue(self.indexer.reindex().stopped)
 
 
 class OrderingTest(IndexerBase):
@@ -253,7 +310,8 @@ class OrderingTest(IndexerBase):
         # 새 이벤트를 먼저, 옛 이벤트를 나중에 전달한다.
         self.repo.outbox[-2:] = [OutboxRow(events[0].seq, events[1].event), OutboxRow(events[1].seq, events[0].event)]
         result = self.indexer.drain()
-        self.assertEqual((result.indexed, result.skipped), (1, 1))
+        # 두 번 모두 상태만 바뀌었으므로 새 이벤트는 페이로드만 고치고, 옛 이벤트는 무시한다
+        self.assertEqual((result.relabeled, result.skipped), (1, 1))
         self.assertEqual({(p.payload["version"], p.payload["status"]) for p in self.index.of("svc-cs-1206")},
                          {(second.version, "review")})
         self.assertGreater(second.version, first.version)
@@ -308,21 +366,13 @@ class FailureTest(IndexerBase):
         self.assertEqual(self.state.document("svc-weekly-1205").index_status, "indexed")
         self.assertTrue(self.index.of("svc-weekly-1205"))
 
-    def test_hash_mismatch_is_not_indexed(self):
-        original = self.source.index_source
-
-        def tampered(document_id):
-            source = original(document_id)
-            if document_id == "lab-eval-plan" and not source.deleted:
-                return source.model_copy(update={"content": source.content + "변조"})
-            return source
-
-        self.source.index_source = tampered
+    def test_empty_document_goes_to_dead_letters(self):
+        self.indexer.drain()
+        self.bump("lab-eval-plan", content="   ")
         for _ in range(MAX_ATTEMPTS):
             self.indexer.drain()
-        self.assertEqual(self.index.of("lab-eval-plan"), [])
         self.assertEqual(self.state.dead_letters(MAX_ATTEMPTS)[0].last_error_code, "ValueError")
-
+        self.assertEqual(self.state.document("lab-eval-plan").index_status, "failed")
 
 class RagSchemaTest(unittest.TestCase):
     """DDL이 DB 스키마 v8(docs/product/db-schema-v8.md, rag 스키마)의 컬럼과 같은지 본다."""

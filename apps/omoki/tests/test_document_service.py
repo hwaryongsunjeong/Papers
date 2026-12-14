@@ -13,7 +13,7 @@ from common.contracts import (
 )
 from standins.document_service import KST, DocumentService, IdentityUnavailable, Unauthorized
 from standins.records import load_fixtures
-from standins.store import MemoryDocumentRepo, MemoryUserRepo, content_hash
+from standins.store import LEGACY_STATUS, MemoryDocumentRepo, MemoryUserRepo, content_hash
 
 NOW = datetime(2026, 12, 8, 12, 0, tzinfo=KST)  # 화요일
 
@@ -265,6 +265,15 @@ class OutboxTest(StandInBase):
         self.assertTrue(newer)
         self.assertTrue(all(datetime.fromisoformat(i.updated_at) > datetime.fromisoformat("2026-12-05T00:00:00+00:00")
                             for i in newer))
+
+
+class LegacyStatusTest(unittest.TestCase):
+    """예전 로컬 대역 DB에 남은 상태 값을 계약 값으로 바꾸는 표."""
+
+    def test_maps_every_old_value_to_a_contract_value(self):
+        self.assertEqual(LEGACY_STATUS, {"writing": "draft", "written": "draft", "review_waiting": "review",
+                                         "reviewing": "review", "approved": "confirmed"})
+        self.assertTrue(set(LEGACY_STATUS.values()) <= {"draft", "review", "confirmed", "rejected"})
 
 
 if __name__ == "__main__":

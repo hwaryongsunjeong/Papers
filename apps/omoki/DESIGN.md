@@ -94,6 +94,7 @@ flowchart LR
 - 순서 뒤바뀜: `rag.index_state.last_received_version` 이하는 무시한다(R28.3). 같은 version은 색인이 끝나지 않았을 때만 다시 받는다.
 - 실패: 일시적 오류(Document·Qdrant·임베딩)는 실패로 세지 않고 다시 시도한다. 데이터 오류는 `rag_inbox.failure_count`로 세고, 한도를 넘으면 실패 목록(DLQ)에 남긴다.
 - `index_state.doc_status`는 한글(작성·검토·확정·반려)로 저장하고, 코드에서는 계약 값으로 다룬다.
+- 청크 ID는 `문서ID:번호`(version 없음)라 point가 버전과 무관하게 고정된다. 본문 해시와 제목이 같으면 다시 임베딩하지 않고 버전·상태·승인 여부 페이로드만 고친다.
 
 ## 4. omoki_old에서 가져올 것 / 버릴 것
 

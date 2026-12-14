@@ -3,6 +3,9 @@
 청크별 페이로드: document_id, version, chunk_id, chunk_no, department, approved, status,
 kind, title, content_hash, text. department·approved는 검색 후보를 줄이는 데만 쓰고,
 권한은 Document가 판정한다(B0).
+
+chunk_id(`문서ID:번호`)에는 version이 없다. 그래서 point ID가 버전과 무관하게 고정되고,
+상태만 바뀐 문서는 다시 임베딩하지 않고 페이로드만 고칠 수 있다(인프라 답 7).
 """
 
 from __future__ import annotations
@@ -67,6 +70,7 @@ class QdrantIndex:
             self._call("PUT", "/index?wait=true", {"field_name": name, "field_schema": "keyword"})
         self._call("PUT", "/index?wait=true", {"field_name": "approved", "field_schema": "bool"})
         self._call("PUT", "/index?wait=true", {"field_name": "version", "field_schema": "integer"})
+        self._call("PUT", "/index?wait=true", {"field_name": "chunk_no", "field_schema": "integer"})
 
     def replace_document(self, document_id: str, version: int, points: list[Point]) -> None:
         """새 버전 청크를 먼저 쓰고, 그 문서의 다른 버전 청크를 모두 지운다."""
@@ -75,6 +79,18 @@ class QdrantIndex:
             self._call("PUT", "/points?wait=true", {"points": [
                 {"id": p.point_id, "vector": p.vector, "payload": p.payload} for p in batch]})
         self._call("POST", "/points/delete?wait=true", {"filter": _document_filter(document_id, version)})
+
+    def current(self, document_id: str) -> dict | None:
+        """그 문서의 첫 청크 페이로드(본문 해시·제목·version 비교용). 없으면 None."""
+        body = {"filter": {"must": [{"key": "document_id", "match": {"value": document_id}},
+                                    {"key": "chunk_no", "match": {"value": 0}}]},
+                "limit": 1, "with_payload": True, "with_vector": False}
+        points = self._call("POST", "/points/scroll", body).json()["result"]["points"]
+        return points[0]["payload"] if points else None
+
+    def update_payload(self, document_id: str, fields: dict) -> None:
+        """그 문서의 모든 청크 페이로드에서 fields만 바꾼다. 벡터와 본문은 그대로 둔다."""
+        self._call("POST", "/points/payload?wait=true", {"payload": fields, "filter": _document_filter(document_id)})
 
     def delete_document(self, document_id: str) -> None:
         self._call("POST", "/points/delete?wait=true", {"filter": _document_filter(document_id)})
