@@ -111,13 +111,13 @@ erDiagram
         char ceo_guard "generated UK"
     }
     user_profile {
-        char user_id PK_FK
+        char user_id PK, FK
         varchar display_name
         varchar contact_email
         varchar intro
     }
     notification_preference {
-        char user_id PK_FK
+        char user_id PK, FK
         tinyint comments
         tinyint review
         tinyint summary
