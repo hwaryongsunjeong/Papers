@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { demoModels, validCsvFiles } from '../utils/models';
 import { demoAccuracy } from '../utils/comparison';
+import { requestRate as rateRule, toRequestRate } from '../utils/requestRate';
 export function useLabExperiment() {
   const [models, setModels] = useState(demoModels.slice(0, 3));
   const [file, setFile] = useState<File | null>(null);
@@ -11,6 +12,9 @@ export function useLabExperiment() {
   const [scores, setScores] = useState<(number | null)[]>([null, null, null]);
   // Preview control only; enforcement will be provided by the evaluation API.
   const [guardrail, setGuardrail] = useState(true);
+  // 화면 설정만 둔다. 실제 초당 요청 제한은 평가 API가 적용한다.
+  const [requestRate, setRate] = useState<number>(rateRule.initial);
+  const setRequestRate = (value: number) => setRate(toRequestRate(value));
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   function accept(files: File[]) {
@@ -72,6 +76,8 @@ export function useLabExperiment() {
     scores,
     guardrail,
     setGuardrail,
+    requestRate,
+    setRequestRate,
     accept,
     start,
     reset,
