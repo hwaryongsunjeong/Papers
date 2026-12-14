@@ -2,6 +2,15 @@
 
 # fullstack STATUS
 
+## 2026-12-14 main 전체 검사 후 린트·포맷 수정
+
+- `fix/fullstack/lint-format-check`: 이전 보고서 호환성 테스트에서 미사용 `_outline` 변수를 만들지 않고, 복사한 강좌 객체의 선택 필드 `outline`을 삭제한다. 테스트의 입력·검증 목적은 유지한다.
+- Identity·Document README의 중복 빈 줄만 Prettier 형식에 맞췄다. 애플리케이션 동작·의존성·lockfile 변경 없음.
+- Node 26.13.1, pnpm 10.33.2로 전체 6개 패키지의 build·test·format·lint·typecheck를 실행했다. 최종 결과는 전부 종료 코드 0이며 테스트는 75개 파일·352개 통과다.
+- 새 작업 폴더의 첫 의존성 설치에서 Node 20이 사용되어 Rolldown·Oxlint 네이티브 모듈이 누락됐다. 설치 환경을 Node 26으로 맞추고 복구한 뒤, 실패했던 전체 test·lint를 재실행해 통과했다. 검사 설정이나 lockfile은 바꾸지 않았다.
+- 별도 작업 폴더 빌드에서는 기존 main 폴더의 상위 `pnpm-workspace.yaml` 경고가 발생하지 않았다. 원래 폴더의 상위 환경 설정은 수정하지 않았다.
+- 미실행: 실제 DB·API 통합 테스트, 코드 리뷰·독립 검증. README만 있는 LMS API·AI Lab·오목이는 검사 명령 미정의.
+
 ## 2026-12-14 캘린더 공개 범위를 캘린더 종류로 고정, 테마 변경 제거
 
 - 브랜치 `feat/fullstack/calendar-visibility-no-theme`(작업 폴더 `../pb-cal-theme`).

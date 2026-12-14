@@ -63,7 +63,8 @@ describe('createCourseSnapshot', () => {
   });
 
   it('섹션 구조 전에 만든 문서(퀴즈 강좌 이름만 있음)도 읽는다', () => {
-    const { outline: _outline, ...course } = snapshot.course;
+    const course = { ...snapshot.course };
+    delete course.outline;
     const old = {
       ...snapshot,
       course: { ...course, quizCourseTitle: '정수와 유리수 확인 문제' },
