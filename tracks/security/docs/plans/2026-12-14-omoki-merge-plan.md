@@ -1,6 +1,6 @@
 # 로컬 오목이를 main에 합치는 계획
 
-작성: 2026-12-14 · 상태: 계획 (실행 전) · 메인 트랙: security
+작성: 2026-12-14 · 상태: H1~S3 실행(PR #88~#92), 인덱서 rag 테이블 #93 추가. 스택은 한 줄로 쌓았다(H1→I1→S1→S2→S3→I2). S4 미실행 · 메인 트랙: security
 
 - **목표**: 로컬 오목이(`apps/omoki`)를 트랙 경계에 맞게 PR로 나눠 main에 합친다. 운영 연동(실제 Identity·Document·SQS·배포)은 이 계획 밖이며 [연동 계획](2026-12-14-omoki-production-integration.md)을 따른다.
 - **범위 밖**: 운영 배포, rag 스키마 DDL, 계약(`contracts/`) 작성, 대화 저장 API.
