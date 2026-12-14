@@ -6,7 +6,7 @@ import * as RechartsPrimitive from 'recharts';
 import type { TooltipValueType } from 'recharts';
 
 // Format: { THEME_NAME: CSS_SELECTOR }
-// Papers 다크 모드는 data-theme 속성으로 켠다(tokens.css @custom-variant dark).
+// Papers는 다크 모드가 없다. shadcn 차트 설정 모양을 맞추려고 dark 키만 남긴다(tokens.css @custom-variant dark).
 const THEMES = { light: '', dark: '[data-theme="dark"]' } as const;
 
 const INITIAL_DIMENSION = { width: 320, height: 200 } as const;

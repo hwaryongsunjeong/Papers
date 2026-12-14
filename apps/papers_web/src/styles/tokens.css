@@ -6,6 +6,8 @@
 @import 'tw-animate-css';
 @source '../../node_modules/@blocknote/shadcn';
 
+/* 테마 변경(다크 모드)은 없다. shadcn 컴포넌트의 dark: 클래스가 OS 설정으로 켜지지 않도록
+   어디에도 붙이지 않는 속성에 묶어 둔다. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {

@@ -18,6 +18,8 @@ import {
 import { dateKey, eventKinds, type CalendarEvent } from '../utils/calendarData';
 import { eventEnd } from '../utils/calendarLayout';
 import type { CalendarState } from '../hooks/useCalendar';
+import { useLocalCalendars } from '../hooks/useLocalCalendars';
+import { eventScope, scopeText } from '../utils/localCalendars';
 import { canManageCompany } from '@/features/company/utils/permissions';
 export function CalendarEventChip({
   event,
@@ -30,6 +32,11 @@ export function CalendarEventChip({
 }) {
   const [open, setOpen] = useState(false);
   const tone = eventKinds[event.kind];
+  const [calendars] = useLocalCalendars();
+  // 서버 일정은 부서 캘린더에만 있어 모두 팀 공유다.
+  const scope = model.product
+    ? 'team'
+    : eventScope(event.calendarId, calendars);
   const allowed =
     !model.product ||
     event.authorId === model.product.account.user?.id ||
@@ -139,8 +146,7 @@ export function CalendarEventChip({
         )}
         <p className="flex items-center gap-3 text-xs text-muted-foreground">
           <CalendarDays size={16} />
-          {event.space || tone.name} ·{' '}
-          {event.visibility === 'private' ? '나만 보기' : '공유 일정'}
+          {event.space || tone.name} · {scopeText[scope].name}
         </p>
         {!model.product && event.attendees?.some(Boolean) && (
           <div className="flex flex-wrap gap-2 border-t border-border pt-3">

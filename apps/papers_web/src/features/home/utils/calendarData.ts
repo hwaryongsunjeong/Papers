@@ -17,7 +17,6 @@ export type CalendarEvent = {
   calendarId?: string;
   attendees?: string[];
   resource?: string;
-  visibility?: 'private' | 'shared';
   repeat?: 'none' | 'daily' | 'weekly' | 'monthly';
   repeatCount?: number;
   seriesId?: string;
@@ -26,7 +25,7 @@ export type CalendarEvent = {
 export const eventKinds = {
   report: { name: '주간 보고', color: '#7a1f2e', background: '#f6e7ea' },
   review: { name: '검토 마감', color: '#557bff', background: '#e9eeff' },
-  team: { name: '팀 일정', color: '#c38b26', background: '#fcf2dc' },
+  team: { name: '일반 일정', color: '#c38b26', background: '#fcf2dc' },
 };
 export const dateKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

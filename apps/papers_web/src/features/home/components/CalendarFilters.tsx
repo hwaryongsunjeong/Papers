@@ -1,9 +1,16 @@
 'use client';
 import type { CSSProperties, Dispatch, SetStateAction } from 'react';
-import { Plus, Search, SlidersHorizontal, Star } from 'lucide-react';
+import {
+  Lock,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Star,
+  Users,
+} from 'lucide-react';
 import { Button, Input, Checkbox } from '@/components/ui';
 import type { CalendarState } from '../hooks/useCalendar';
-import type { LocalCalendar } from '../utils/localCalendars';
+import { scopeText, type LocalCalendar } from '../utils/localCalendars';
 import { eventKinds } from '../utils/calendarData';
 import type { useStored } from '@/features/workspace/hooks/useStored';
 type Props = {
@@ -61,7 +68,7 @@ export function CalendarFilters({
                   id: crypto.randomUUID(),
                   name: '',
                   color: '#419d8b',
-                  shared: true,
+                  scope: 'team',
                 });
               }}
             >
@@ -87,6 +94,17 @@ export function CalendarFilters({
                   }
                 />
                 <span className="truncate">{c.name}</span>
+                <span
+                  className="ml-auto flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground"
+                  title={scopeText[c.scope].hint}
+                >
+                  {c.scope === 'team' ? (
+                    <Users size={12} aria-hidden />
+                  ) : (
+                    <Lock size={12} aria-hidden />
+                  )}
+                  {scopeText[c.scope].name}
+                </span>
               </label>
               {!model.product && (
                 <button

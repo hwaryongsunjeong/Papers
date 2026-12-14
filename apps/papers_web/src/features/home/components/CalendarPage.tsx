@@ -8,7 +8,8 @@ import { AppFrame } from './AppFrame';
 import { useStored } from '@/features/workspace/hooks/useStored';
 import { useCalendar } from '../hooks/useCalendar';
 import { CalendarEventDialog } from './CalendarEventDialog';
-import { initialCalendars, type LocalCalendar } from '../utils/localCalendars';
+import { useLocalCalendars } from '../hooks/useLocalCalendars';
+import type { LocalCalendar } from '../utils/localCalendars';
 import { CalendarSettingsDialog } from './CalendarSettingsDialog';
 import { CalendarFilters } from './CalendarFilters';
 import { CalendarMonthView } from './CalendarMonthView';
@@ -22,10 +23,7 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
     [query, setQuery] = useState(''),
     [member, setMember] = useState(''),
     [hidden, setHidden] = useState<string[]>([]);
-  const [calendars, setCalendars] = useStored<LocalCalendar[]>(
-    'v8-local-calendars',
-    initialCalendars,
-  );
+  const [calendars, setCalendars] = useLocalCalendars();
   const [favorites, setFavorites] = useStored<string[]>(
     'v8-calendar-favorites',
     [],
@@ -72,7 +70,7 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
         id: s.id,
         name: s.name,
         color: '#7a1f2e',
-        shared: true,
+        scope: 'team' as const,
       }))
     : calendars;
   return (
