@@ -44,7 +44,14 @@ export const courseReportSchema = z.object({
     category: z.string(),
     level: z.string(),
     instructor: z.string(),
-    quizCourseTitle: z.string(),
+    /** 섹션 구조로 바꾼 뒤(2026-12-14) 만든 문서에만 있다. 이전 문서는 퀴즈 강좌 이름만 있었다. */
+    outline: z
+      .object({
+        sections: z.number(),
+        videos: z.number(),
+        quizzes: z.number(),
+      })
+      .optional(),
   }),
   summary: z.object({
     started: z.number(),
@@ -177,7 +184,11 @@ export function createCourseSnapshot(
       category: course.category,
       level: course.level,
       instructor: course.instructor,
-      quizCourseTitle: course.quizCourse.title,
+      outline: {
+        sections: course.sections.length,
+        videos: videoLessons.length,
+        quizzes: course.lessons.filter((l) => l.kind === 'quiz').length,
+      },
     },
     summary: {
       started: course.started,
