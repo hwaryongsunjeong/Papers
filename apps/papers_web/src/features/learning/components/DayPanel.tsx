@@ -41,7 +41,7 @@ export function DayPanel({
       key={day}
       aria-label="날짜별 학습자"
       className={cn(
-        'z-30 flex flex-col overflow-hidden rounded-[14px] border border-border bg-card shadow-[0_12px_40px_rgba(0,0,0,.18)]',
+        'z-30 flex flex-col overflow-hidden rounded-[14px] border border-border bg-card break-keep shadow-[0_12px_40px_rgba(0,0,0,.18)]',
         docked
           ? 'absolute top-0 left-[calc(100%+12px)] max-h-[min(520px,calc(100dvh-40px))] w-80 text-xs'
           : 'fixed inset-x-3 bottom-3 max-h-[70dvh] text-[13px]',

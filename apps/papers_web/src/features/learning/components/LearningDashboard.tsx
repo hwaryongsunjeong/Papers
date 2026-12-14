@@ -102,7 +102,7 @@ export function LearningDashboard() {
     <ChartTipLayer>
       <div
         ref={rootRef}
-        className="@container/learning mx-auto flex w-full max-w-[1320px] flex-col gap-4"
+        className="@container/learning mx-auto flex w-full max-w-[1320px] flex-col gap-4 break-keep"
       >
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div>

@@ -50,7 +50,7 @@ export function SummaryDialog({
   ];
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[min(560px,calc(100vw-24px))]">
+      <DialogContent className="max-w-[min(560px,calc(100vw-24px))] break-keep">
         <DialogHeader>
           <DialogTitle>통합본 문서 만들기</DialogTitle>
           <DialogDescription>
@@ -119,7 +119,7 @@ export function ParentReportDialog({
   if (picked && !list.some((a) => a.id === picked.id)) list.unshift(picked);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-24px)] max-w-[min(560px,calc(100vw-24px))] overflow-auto">
+      <DialogContent className="max-h-[calc(100dvh-24px)] max-w-[min(560px,calc(100vw-24px))] overflow-auto break-keep">
         <DialogHeader>
           <DialogTitle>학부모용 문서 만들기</DialogTitle>
           <DialogDescription>

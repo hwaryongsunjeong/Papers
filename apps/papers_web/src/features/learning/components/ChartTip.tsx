@@ -63,7 +63,7 @@ export function ChartTipLayer({ children }: { children: ReactNode }) {
           <div
             ref={box}
             role="tooltip"
-            className="pointer-events-none fixed z-60 max-w-[300px] rounded-md bg-[#18181b] px-2.5 py-[7px] text-xs leading-[1.45] text-[#fafafa] shadow-[0_12px_32px_rgb(0_0_0/.14)]"
+            className="pointer-events-none fixed z-60 max-w-[300px] rounded-md bg-foreground px-2.5 break-keep py-[7px] text-xs leading-[1.45] text-background shadow-[0_12px_32px_rgb(0_0_0/.14)]"
             style={pos}
           >
             {tip.text}
