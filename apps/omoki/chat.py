@@ -43,8 +43,8 @@ def start_local(settings) -> None:
 
     if not (_port_open(settings.services.identity_url) and _port_open(settings.services.document_url)):
         start(settings)
-    state = MysqlState(settings.database, settings.qdrant.collection)
-    state.create_tables()
+    state = MysqlState(settings.database)
+    state.migrate()  # 로컬 개발 편의: 운영은 indexer.run --migrate를 따로 실행한다
     embedder = make_embedder(settings.embedding)
     index = QdrantIndex(settings.qdrant.url, settings.qdrant.collection)
     index.ensure(len(embedder.embed(["차원 확인"])[0]))

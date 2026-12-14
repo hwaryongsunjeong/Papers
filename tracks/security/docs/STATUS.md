@@ -4,6 +4,44 @@
 
 ## 현재 상태 (2026-12-14)
 
+- OpenAI 임베딩·DeepSeek로 로컬 실제 실행을 마쳤다([기록](test-records/2026-12-14-omoki-local-openai-run.md)). 문서 목록 기준 재색인 16개, 실패 3회 → dead → 복구 후 redrive, 질문 8건(같은 부서·다른 부서·대표·메타데이터·공격·비활성·인사)이 모두 기대대로 나왔다. 대표의 미승인 문서 질문이 `insufficient_evidence`로 나오는 점은 권한 평가에서 더 본다.
+
+- 오목이 vLLM 연결 준비: 가드·Planner와 답변의 LLM 엔드포인트를 나눴다(브랜치 `feat/security/omoki-llm-endpoints`, #94 위).
+  - `OMOKI_GUARD_BASE_URL`·`OMOKI_GUARD_API_KEY`·`OMOKI_GUARD_TIMEOUT`: 가드·Planner 전용(운영: LiteLLM 게이트웨이 `omoki-guardrail`·`omoki-planner` → vLLM 4B). 비우면 기존 `OMOKI_LLM_*`를 쓰므로 로컬 DeepSeek 동작은 그대로다.
+  - Planner `json_schema` 모드 추가: `response_format`에 Planner 스키마를 넣어 vLLM 구조화 출력으로 형식을 강제한다. 서버 스키마 검증은 그대로 둔다.
+  - 가드 키도 출력 검사기의 비밀값 목록에 넣었다. 평가(`eval.run_eval`)와 `check_env.py --api`도 가드 엔드포인트를 쓴다.
+  - 테스트를 먼저 작성했다. `/check`에서 단위 테스트 201개·평가 세트 형식·문법 검사 통과. 실제 vLLM 4B 호출은 하지 않았다(인프라의 `vllm-guard`·게이트웨이 라우팅 대기).
+  - 담당 확인 필요: `common/`(D2 대기), `check_env.py`·`.env.example`·`DESIGN.md`(오목이 루트) 수정 포함.
+
+- 로컬 Docker(MySQL·Qdrant)와 대역 서버로 인덱서를 실제로 돌려 확인했다(브랜치 `feat/infra/omoki-indexer-payload-update`).
+  - 확인한 것: 계정 3개 연결, 계약 GET API(`index-content`, 문서 목록, 없는 문서 404), `--migrate`(옛 테이블 3개 삭제 후 스키마 v8 테이블 생성), `--rebuild`(16개 색인), `doc_status` 한글 저장, 상태 변경 → 페이로드만 갱신(point ID 그대로), 본문 수정 → 다시 색인, 삭제 → 청크 삭제·`removed`, 같은 이벤트 재전달 → 모두 건너뜀, `rag_inbox` 6건 completed.
+  - 확인 중 찾은 문제 2개를 고쳤다(테스트 먼저 작성, `/check`에서 단위 테스트 194개·평가 세트 형식·문법 검사 통과).
+    - 예전 로컬 DB에 옛 상태 값(`reviewing` 등)이 남아 있으면 시드가 실패했다. 대역 테이블 업그레이드에서 계약 값으로 바꾼다(`LEGACY_STATUS`).
+    - `--rebuild`가 outbox를 처음부터 다시 읽어서, outbox에 없는 문서는 색인되지 않았다. Document 문서 목록(`GET /internal/v2/documents`) 기준으로 전체를 다시 색인하게 바꿨다(`Indexer.reindex`). 운영 재색인도 같은 방식이다.
+  - 확인하지 못한 것: MySQL에서의 실패 횟수·실패 목록(`inbox_fail`, `dead_letters`, `--redrive`), 채팅(DeepSeek 호출).
+
+- [오목이 6단계 로드맵](plans/2026-12-14-omoki-roadmap.md)을 만들었다. 2단계(인덱서 마무리) 중 인덱서 v8 계획 5단계 나머지를 했다(브랜치 `feat/infra/omoki-indexer-payload-update`, #93 위).
+  - 청크 ID를 `문서ID:번호`로 바꿔 point ID에서 version을 뺐다. 기존 로컬 Qdrant는 `python -m indexer.run --rebuild`가 필요하다.
+  - 본문 해시와 제목이 지금 색인과 같으면 다시 임베딩하지 않고 버전·상태·승인 여부 페이로드만 고친다(인프라 답 7). 결과에 `relabeled`를 더했다.
+  - 인덱서가 `IndexContent`를 바로 쓴다. `IndexSource`와 변환 함수를 없앴다. 본문 해시는 오목이가 계산하므로 위변조 테스트는 빈 본문 테스트로 바꿨다.
+  - `lms_summary`·`lms_parent` 제외는 팀장 결정 대기라 하지 않았다.
+  - 테스트를 먼저 고쳤다. `/check`에서 단위 테스트 190개·평가 세트 형식·문법 검사 통과. Qdrant REST 경로(`current`, `update_payload`)는 단위 테스트 범위 밖이라 실제 Qdrant로 확인하지 않았다.
+
+- 로컬 오목이를 [합치기 계획](plans/2026-12-14-omoki-merge-plan.md)대로 트랙별 PR 스택으로 올렸다. 머지 순서: [#88](https://github.com/hwaryongsunjeong/Papers/pull/88) harness → [#89](https://github.com/hwaryongsunjeong/Papers/pull/89) infra 인덱서 → [#90](https://github.com/hwaryongsunjeong/Papers/pull/90) 검색·가드레일 → [#91](https://github.com/hwaryongsunjeong/Papers/pull/91) 평가 구성·재확인 제거 → [#92](https://github.com/hwaryongsunjeong/Papers/pull/92) v8 계약 → [#93](https://github.com/hwaryongsunjeong/Papers/pull/93) rag 테이블.
+  - 각 PR의 base는 앞 브랜치다. 앞 PR이 squash 머지되면 다음 PR을 main 위로 rebase하고 base를 main으로 바꾼다.
+  - 옛 PR #8·#29는 링크를 남기고 닫았다. S4(평가 도구 `sc-test/` 이동)는 아직 안 했다.
+  - 팀장 결정 필요: `common/` 담당(D2), 미배정 경로(D3), #93 rag 테이블(DB 스키마).
+  - EKS 배포(Dockerfile, CI, ArgoCD, Pod Identity)는 이 스택에 없다.
+
+- 인덱서 v8 계획 4단계(rag 테이블)와 5단계 중 inbox·버전 비교 부분을 했다.
+  - `indexer/state.py`: 스키마 v8대로 `index_state`·`rag_inbox` DDL. 컬렉션 컬럼은 없앴다(인프라 답 4). `doc_status`는 한글로 저장한다.
+  - `python -m indexer.run --migrate`로 테이블을 만든다. 이전 로컬 테이블(`index_offsets`, `index_failures`, 옛 `index_state`)은 이때 지운다. 평소 실행은 테이블을 만들지 않는다. `chat.py`의 로컬 실행만 자동으로 migrate한다.
+  - 처리 흐름: inbox 중복 확인 → 수신 version 비교(R28.3) → 본문 조회 → Qdrant → `index_state` indexed/removed → inbox completed. 데이터 오류는 `failure_count`로 세고, 한도(로컬 3회)를 넘으면 실패 목록에 남긴다.
+  - 큐 읽기 위치는 rag에 두지 않는다. 로컬 대역 큐는 인덱서 메모리에 두고, 재시작하면 처음부터 읽은 뒤 inbox가 완료분을 거른다. `OutboxEvent`는 없앴다.
+  - 남은 5단계: point ID에서 version 빼기, 해시가 같으면 페이로드만 갱신, `lms_summary`·`lms_parent` 제외(팀장 결정 대기), `IndexSource` 변환 없애기.
+  - `apps/omoki/README.md`(하네스)의 인덱서 명령 설명(`--migrate`, `--status` 출력)은 하네스 PR에서 고친다.
+  - 테스트를 먼저 고쳤다. 사람이 요청하지 않은 상태에서 단위 테스트를 한 번 실행했다(189개 중 1개 실패, 테스트의 컬럼 이름 검사 버그). 고친 뒤 `/check`에서 단위 테스트 189개·평가 세트 형식·문법 검사 통과. MySQL 경로는 실제로 띄워 확인하지 않았다.
+
 - 인덱서 v8 계획([plans/2026-12-14-omoki-indexer-v8-plan.md](plans/2026-12-14-omoki-indexer-v8-plan.md)) 2·3단계를 했다.
   - 계약 타입: `DocumentChangedEvent`(공통 봉투 + `document.document.changed` v1), `IndexContent`, `DocumentListItem`·`DocumentListPage`를 `common/contracts.py`에 더했다. 필드는 camelCase로 주고받고, 모르는 필드는 무시하며, 모르는 `type`·`version`은 거부한다.
   - Document 대역: outbox가 계약 봉투를 쌓는다(`document_outbox`, 이벤트 ID UUID, `change` 4종). `GET /internal/v2/documents/{id}/index-content`·`GET /internal/v2/documents`를 제공한다. 삭제는 `deleted_at`을 남긴다. 옛 `/internal/documents/index-source`는 없앴다.

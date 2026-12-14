@@ -315,40 +315,6 @@ class MetadataResult(Contract):
         return self
 
 
-class IndexSource(Contract):
-    """Document가 인덱서에 주는 문서 한 개의 내부 정보. 권한으로 걸러지지 않는다."""
-    document_id: Id
-    version: int = Field(ge=1)
-    deleted: bool
-    department: Department | None = None
-    status: DocumentStatus | None = None
-    kind: DocumentKind | None = None
-    title: Title | None = None
-    content: str = ""
-    content_hash: Sha256 | None = None
-
-    @model_validator(mode="after")
-    def shape(self):
-        live = (self.department, self.status, self.kind, self.title, self.content_hash)
-        if self.deleted and (any(v is not None for v in live) or self.content):
-            raise ValueError("Deleted sources carry only ID and version")
-        if not self.deleted and (any(v is None for v in live) or not self.content):
-            raise ValueError("Live sources need every field")
-        return self
-
-
-class OutboxEvent(Contract):
-    """로컬 대역 큐의 한 건. event_id는 대역 outbox의 순번이다.
-
-    인덱서가 SQS·rag_inbox로 바뀌면(인덱서 v8 계획 4~7단계) 없어진다.
-    서비스 사이의 실제 이벤트 모양은 아래 DocumentChangedEvent다.
-    """
-    event_id: int = Field(ge=1)
-    document_id: Id
-    version: int = Field(ge=1)
-    event_type: Literal["upserted", "deleted"]
-
-
 # ---- 서비스 사이 계약 (contracts/specs/events.md, contracts/specs/document.md) ----
 
 class WireContract(BaseModel):

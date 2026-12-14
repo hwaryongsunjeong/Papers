@@ -38,8 +38,9 @@ def check_offline() -> bool:
         print(f"[{' OK ' if state == 'set' else 'WARN'}] {name}: {state}")
     try:
         settings = load_settings(values, require_secrets=False)
-        print(f"[ OK ] LLM {settings.llm.base_url} / guard={settings.llm.guard_model} "
-              f"planner={settings.llm.planner_model} answer={settings.llm.answer_model}")
+        print(f"[ OK ] LLM guard·planner {settings.llm.guard_base_url} / guard={settings.llm.guard_model} "
+              f"planner={settings.llm.planner_model} mode={settings.llm.planner_mode}")
+        print(f"[ OK ] LLM answer {settings.llm.base_url} / answer={settings.llm.answer_model}")
         print(f"[ OK ] Embedding {settings.embedding.provider} / {settings.embedding.model}")
         print(f"[ OK ] Qdrant collection {settings.qdrant.collection}")
         print(f"[ OK ] MySQL {settings.database.host}:{settings.database.port}, Qdrant {settings.qdrant.url}")
@@ -82,12 +83,13 @@ def check_api() -> bool:
     settings = load_settings()
     ok = True
     try:
+        guard = settings.llm.guard_endpoint()  # 가드 엔드포인트로 1회. 기본값이면 답변 엔드포인트와 같다
         response = httpx.post(
-            f"{settings.llm.base_url}/chat/completions",
-            headers={"Authorization": f"Bearer {settings.llm.api_key}"},
-            json={"model": settings.llm.guard_model, "max_tokens": 5,
+            f"{guard.base_url}/chat/completions",
+            headers={"Authorization": f"Bearer {guard.api_key}"},
+            json={"model": guard.guard_model, "max_tokens": 5,
                   "messages": [{"role": "user", "content": "Reply with OK only."}]},
-            timeout=settings.llm.timeout)
+            timeout=guard.timeout)
         print(f"[{' OK ' if response.status_code == 200 else 'FAIL'}] LLM HTTP {response.status_code} (body hidden)")
         ok = response.status_code == 200
     except httpx.HTTPError:
