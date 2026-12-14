@@ -108,6 +108,38 @@
 ### 4) AI 없이 터미널에서 직접 백업·종료해야 할 때
 - [eks-lifecycle-workflows.md](../../../../infra/docs/eks-lifecycle-workflows.md#6-수동-재현용-5줄-runbook-ai-없이-직접-종료할-때)의 **5줄 Runbook**을 그대로 따라 하면 됩니다.
 
+### 5) RDS 서비스별 계정·인증 및 노트북 DBeaver 접속 가이드
+- **인증 방식**: RDS MySQL 8.4(`papers-mysql`)는 IAM DB 인증 대신 **MySQL 비밀번호 + TLS 강제(`require_secure_transport=ON`) + AWS Secrets Manager + ESO 자동 주입** 방식을 사용합니다.
+  - 마스터 계정(`papers_admin`)은 RDS가 자동 생성한 시크릿(`rds!db-<UUID>`, 도쿄 `ap-northeast-1`, SSM `/papers/data/rds/master-secret-arn`)에 보관됩니다.
+  - 각 마이크로서비스는 자기 스키마에만 권한을 갖는 전용 계정을 사용하며, 타 스키마 접근은 DB 레벨에서 차단됩니다.
+
+  | 서비스 | 스키마 | MySQL 계정 | AWS Secrets Manager 경로 (`ap-northeast-1`) |
+  | :--- | :--- | :--- | :--- |
+  | `identity` | `identity` | `svc_identity` | `papers/identity/db` |
+  | `document` (+ `doc_export`) | `document` | `svc_document` | `papers/document/db` |
+  | `lms_api` | `lms` | `svc_lms` | `papers/lms/db` |
+  | `ailab` | `ailab` | `svc_ailab` | `papers/ailab/db` |
+  | `omoki` | `rag` | `svc_rag` | `papers/omoki/db` |
+
+  *(참고: 최초 1회 `.github/workflows/rds-bootstrap.yaml` 실행으로 5개 스키마·계정·시크릿을 자동 생성하며, 완료 후 보안을 위해 해당 워크플로우와 `data-policies.tf`의 `GetSecretValue` 권한은 제거합니다.)*
+
+- **노트북에서 DBeaver 접속하기 (`EKS Start` 상태에서만 가능, 추가 비용 \$0)**
+  1. **터미널 1** — 임시 포트 중계 Pod 실행 (`Ctrl+C`로 종료하면 자동 삭제):
+     ```bash
+     kubectl run rds-proxy --rm -it --restart=Never --image=alpine/socat \
+       -- TCP-LISTEN:3306,fork,reuseaddr TCP:papers-mysql.cfq4c68yoljn.ap-northeast-1.rds.amazonaws.com:3306
+     ```
+  2. **터미널 2** — 로컬 `13306` 포트로 터널링:
+     ```bash
+     kubectl port-forward pod/rds-proxy 13306:3306
+     ```
+  3. **DBeaver 연결 설정** (MySQL 8 드라이버):
+     - **Server Host**: `127.0.0.1` / **Port**: `13306`
+     - **Database**: 접속할 스키마명 (예: `document`, `lms`, `identity`)
+     - **Username / Password**: 도쿄 리전 AWS Secrets Manager `papers/<service>/db` 값
+     - **SSL 탭**: **`Use SSL` 체크 + `SSL mode: REQUIRED`** *(필수 — `require_secure_transport=ON` 미설정 시 접속 거부)*
+     - *(드라이버 속성 탭에서 `allowPublicKeyRetrieval=true`가 필요할 수 있음 — MySQL 8.4 `caching_sha2_password` 사용 시)*
+
 ---
 
 ## 4. 월간 예상 비용 비교 (도쿄 `ap-northeast-1` 기준)
