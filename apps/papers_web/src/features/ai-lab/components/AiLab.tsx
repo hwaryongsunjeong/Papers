@@ -87,7 +87,7 @@ function AiLabWorkspace({
       >
         <section
           inert={lab.phase === 'ready'}
-          className={`grid flex-1 gap-4 @min-[900px]/lab:grid-cols-3 ${lab.phase === 'ready' ? 'overflow-hidden' : ''}`}
+          className={`grid gap-4 @min-[900px]/lab:grid-cols-3 ${lab.phase === 'ready' ? 'flex-1 overflow-hidden' : ''}`}
           aria-label="비교 후보 모델"
         >
           {lab.models.map((model, i) => (

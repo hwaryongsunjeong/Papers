@@ -1,6 +1,6 @@
-import { ComingSoon } from '@/features/department/components/ComingSoon';
+import { redirect } from 'next/navigation';
 
-// 학습 로그 대시보드 자리표시 (기획서 v7 7장).
+// 예전 학습 로그 주소는 서비스팀 로그 메뉴로 옮겼다.
 export default function LearningDashboard() {
-  return <ComingSoon title="학습 로그" />;
+  redirect('/departments/service/learning-logs/students');
 }
