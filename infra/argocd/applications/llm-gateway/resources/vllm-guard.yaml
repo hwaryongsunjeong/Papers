@@ -21,7 +21,7 @@ spec:
         app.kubernetes.io/name: vllm-guard
         app.kubernetes.io/part-of: papers
     spec:
-      automountServiceAccountToken: false
+      serviceAccountName: vllm-runner
       nodeSelector:
         papers.io/workload: gpu
         kubernetes.io/arch: amd64
@@ -30,18 +30,35 @@ spec:
           operator: Exists
           effect: NoSchedule
       terminationGracePeriodSeconds: 60
+      initContainers:
+        # S3 Gateway Endpoint(NAT $0)를 통해 캐시된 모델을 로컬 emptyDir로 고속 복사한다.
+        - name: model-sync
+          image: public.ecr.aws/aws-cli/aws-cli:2.24.21
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              S3_URI="s3://papers-llm-models-prod/models/Qwen--Qwen3-4B-Instruct-2507-FP8/8591804019c8b22094c3b5b4454e0edc05dffc98"
+              aws s3 ls "${S3_URI}/.complete" >/dev/null
+              aws s3 sync "${S3_URI}/" /model-cache/model/ --only-show-errors
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: model-cache
+              mountPath: /model-cache
       containers:
         - name: vllm
-          # v0.35.0 공식 멀티 아키텍처 이미지 digest (2026-12-14 조회).
-          image: vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
+          # ECR 미러 이미지 (S3 Gateway Endpoint 경유 -> NAT 비용 $0).
+          # 원본: vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
+          image: 973042980684.dkr.ecr.ap-northeast-1.amazonaws.com/papers/vllm-openai:v0.35.0
           imagePullPolicy: IfNotPresent
           args:
             - --model
-            - Qwen/Qwen3-4B-Instruct-2507-FP8
-            - --revision
-            - 8591804019c8b22094c3b5b4454e0edc05dffc98
-            - --tokenizer-revision
-            - 8591804019c8b22094c3b5b4454e0edc05dffc98
+            - /model-cache/model
             - --served-model-name
             - qwen3-4b-instruct-2507-fp8
             - --host
@@ -62,6 +79,10 @@ spec:
           env:
             - name: HF_HOME
               value: /model-cache/huggingface
+            - name: HF_HUB_OFFLINE
+              value: '1'
+            - name: TRANSFORMERS_OFFLINE
+              value: '1'
             - name: HF_HUB_DISABLE_TELEMETRY
               value: '1'
           ports:

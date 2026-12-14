@@ -13,6 +13,8 @@ locals {
     "s3/ailab-artifacts-bucket-arn"   = aws_s3_bucket.app["ailab_artifacts"].arn
     "s3/observability-bucket-name"    = aws_s3_bucket.app["observability"].id
     "s3/observability-bucket-arn"     = aws_s3_bucket.app["observability"].arn
+    "s3/llm-models-bucket-name"       = aws_s3_bucket.app["llm_models"].id
+    "s3/llm-models-bucket-arn"        = aws_s3_bucket.app["llm_models"].arn
     "sns/lms-events-arn"              = aws_sns_topic.events["lms"].arn
     "sns/document-events-arn"         = aws_sns_topic.events["document"].arn
     "sns/ailab-events-arn"            = aws_sns_topic.events["ailab"].arn

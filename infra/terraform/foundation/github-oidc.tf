@@ -50,7 +50,28 @@ data "aws_iam_policy_document" "github_web_ecr_push" {
     resources = [
       aws_ecr_repository.web.arn,
       aws_ecr_repository.lms_web.arn,
+      aws_ecr_repository.vllm_openai.arn,
     ]
+  }
+
+  statement {
+    sid = "MirrorLlmModelsToS3"
+    actions = [
+      "s3:ListBucket",
+      "s3:GetBucketLocation",
+    ]
+    resources = ["arn:aws:s3:::papers-llm-models-${var.environment}"]
+  }
+
+  statement {
+    sid = "MirrorLlmModelObjectsToS3"
+    actions = [
+      "s3:GetObject",
+      "s3:PutObject",
+      "s3:AbortMultipartUpload",
+      "s3:ListMultipartUploadParts",
+    ]
+    resources = ["arn:aws:s3:::papers-llm-models-${var.environment}/*"]
   }
 }
 

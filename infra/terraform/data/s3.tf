@@ -2,6 +2,7 @@
 # - document_exports (papers-document-exports-prod): Document 서비스 전용 — 일반·학습·AI Lab 보고서 내보내기 산출물 및 Presigned URL 재사용
 # - ailab_artifacts  (papers-ailab-artifacts-prod):  AI Lab 서비스 전용 — 사용자 업로드 CSV 및 모델 비교 실험 원본 결과 (보고서 문서는 Document가 소유)
 # - observability    (papers-observability-prod):    관측성 스택 전용 — Loki 로그·Tempo 트레이스 장기 저장 (30일 자동 만료)
+# - llm_models       (papers-llm-models-prod):       vLLM 모델 캐시 전용 — HuggingFace 모델 가중치 미러링(S3 Gateway Endpoint로 NAT $0 로드)
 
 locals {
   app_buckets = {
@@ -16,6 +17,10 @@ locals {
     observability = {
       name        = "papers-observability-${var.environment}"
       expire_days = 30
+    }
+    llm_models = {
+      name        = "papers-llm-models-${var.environment}"
+      expire_days = null
     }
   }
 }
