@@ -5,8 +5,8 @@ from datetime import datetime
 from common.chunking import CHUNK_SIZE, chunk_text
 from indexer.consumer import MAX_ATTEMPTS, Indexer, chunk_id
 from indexer.qdrant_index import IndexUnavailable, Point
-from indexer.source import SourceUnavailable, to_index_source, to_outbox_event
-from indexer.state import MemoryState
+from indexer.source import QueueMessage, SourceUnavailable, to_index_source
+from indexer.state import RAG_TABLES, MemoryState, from_db_status, to_db_status
 from standins.document_service import KST, DocumentService
 from standins.events import OutboxRow
 from standins.records import load_fixtures
@@ -61,7 +61,7 @@ class RepoSource:
     def events(self, after_event_id, limit=100):
         if self.down:
             raise SourceUnavailable("down")
-        return [to_outbox_event(row.seq, row.event) for row in self.service.events(after_event_id, limit)]
+        return [QueueMessage(row.seq, row.event) for row in self.service.events(after_event_id, limit)]
 
     def index_source(self, document_id):
         if self.down:
@@ -119,7 +119,7 @@ class InitialIndexTest(IndexerBase):
     def test_all_documents_indexed_with_payload(self):
         result = self.indexer.drain()
         self.assertEqual((result.indexed, result.stopped), (16, False))
-        self.assertEqual(self.state.get_offset(), len(self.repo.outbox))
+        self.assertEqual(self.indexer.position, len(self.repo.outbox))
         self.assertEqual({p.payload["document_id"] for p in self.index.points.values()}, set(self.docs))
         for point in self.index.of("svc-incident-video"):
             doc = self.docs["svc-incident-video"]
@@ -139,6 +139,62 @@ class InitialIndexTest(IndexerBase):
         point = self.index.of("lab-eval-plan")[0]
         self.assertEqual(point.chunk_id, chunk_id("lab-eval-plan", self.docs["lab-eval-plan"].version, 0))
         self.assertEqual(point.point_id, Point(point.chunk_id, [], {}).point_id)
+
+
+class RagStateTest(IndexerBase):
+    """rag.index_state·rag_inbox 기록(DB 스키마 v8 rag 스키마)."""
+
+    def test_db_status_is_korean_and_round_trips(self):
+        self.assertEqual([to_db_status(s) for s in ("draft", "review", "confirmed", "rejected")],
+                         ["작성", "검토", "확정", "반려"])
+        for status in ("draft", "review", "confirmed", "rejected"):
+            self.assertLessEqual(len(to_db_status(status)), 4)  # doc_status VARCHAR(4)
+            self.assertEqual(from_db_status(to_db_status(status)), status)
+        with self.assertRaises(KeyError):
+            to_db_status("approved")
+
+    def test_index_state_after_initial_index(self):
+        self.indexer.drain()
+        doc = self.docs["svc-incident-video"]
+        row = self.state.document("svc-incident-video")
+        self.assertEqual((row.last_received_version, row.last_indexed_version, row.department, row.status,
+                          row.deleted, row.index_status),
+                         (doc.version, doc.version, "service", doc.status, False, "indexed"))
+
+    def test_every_event_completes_once_in_inbox(self):
+        self.indexer.drain()
+        entries = [self.state.inbox(row.event.event_id) for row in self.repo.outbox]
+        self.assertTrue(all(e.status == "completed" and e.failure_count == 0 for e in entries))
+        first = self.repo.outbox[0].event
+        self.assertEqual((entries[0].event_type, entries[0].source_service, entries[0].aggregate_version),
+                         ("document.document.changed", "document", first.payload.version))
+
+    def test_status_change_updates_state(self):
+        self.indexer.drain()
+        new = self.bump("svc-cs-1206", status="confirmed")
+        self.indexer.drain()
+        row = self.state.document("svc-cs-1206")
+        self.assertEqual((row.status, row.last_indexed_version, row.last_received_version),
+                         ("confirmed", new.version, new.version))
+
+    def test_delete_marks_removed(self):
+        self.indexer.drain()
+        version = self.repo.delete("lab-meeting-1202")
+        self.indexer.drain()
+        row = self.state.document("lab-meeting-1202")
+        self.assertEqual((row.deleted, row.index_status, row.last_indexed_version), (True, "removed", version))
+
+    def test_received_version_rule(self):
+        """R28.3: 마지막 수신 version 이하는 무시. 같은 version은 색인이 끝나지 않았을 때만 다시 받는다."""
+        payload = self.repo.outbox[0].event.payload
+        self.assertTrue(self.state.receive(payload))
+        self.assertTrue(self.state.receive(payload))  # pending: 재시도 허용
+        self.state.mark_indexed(payload.document_id, payload.version, payload.department_key, payload.status)
+        self.assertFalse(self.state.receive(payload))
+        older = payload.model_copy(update={"version": payload.version - 1}) if payload.version > 1 else None
+        if older:
+            self.assertFalse(self.state.receive(older))
+        self.assertTrue(self.state.receive(payload.model_copy(update={"version": payload.version + 1})))
 
 
 class FollowChangesTest(IndexerBase):
@@ -164,27 +220,18 @@ class FollowChangesTest(IndexerBase):
         self.repo.delete("lab-meeting-1202")
         self.assertEqual(self.indexer.drain().deleted, 1)
         self.assertEqual(self.index.of("lab-meeting-1202"), [])
-        self.assertTrue(self.state.get_indexed("lab-meeting-1202").deleted)
+        self.assertTrue(self.state.document("lab-meeting-1202").deleted)
 
     def test_duplicate_events_do_no_work(self):
         calls = self.embedder.calls
-        self.state.set_offset(0)  # 모든 이벤트를 다시 재생
+        self.indexer.position = 0  # 모든 이벤트를 다시 재생: inbox가 완료된 이벤트를 걸러 낸다
         result = self.indexer.drain()
         self.assertEqual((result.indexed, result.skipped), (0, 16))
         self.assertEqual(self.embedder.calls, calls)
 
 
 class SourceAdapterTest(IndexerBase):
-    """계약 모양(봉투·index-content)을 지금 인덱서가 쓰는 형태로 바꾸는 변환."""
-
-    def test_event_maps_to_queue_item(self):
-        row = self.repo.outbox[0]
-        event = to_outbox_event(row.seq, row.event)
-        self.assertEqual((event.event_id, event.document_id, event.version, event.event_type),
-                         (row.seq, row.event.payload.document_id, row.event.payload.version, "upserted"))
-        version = self.repo.delete("lab-meeting-1202")
-        deleted = to_outbox_event(self.repo.outbox[-1].seq, self.repo.outbox[-1].event)
-        self.assertEqual((deleted.event_type, deleted.version), ("deleted", version))
+    """index-content 응답을 지금 인덱서가 쓰는 IndexSource로 바꾸는 변환(5단계에서 없앤다)."""
 
     def test_index_content_maps_with_computed_hash(self):
         doc = self.docs["lab-eval-plan"]
@@ -226,7 +273,7 @@ class FailureTest(IndexerBase):
         self.source.down = True
         result = self.indexer.drain()
         self.assertTrue(result.stopped)
-        self.assertEqual(self.state.get_offset(), 0)
+        self.assertEqual(self.indexer.position, 0)
         self.source.down = False
         self.assertEqual(self.indexer.drain().indexed, 16)
 
@@ -234,8 +281,10 @@ class FailureTest(IndexerBase):
         self.indexer.poll_once(limit=3)
         self.index.down = True
         self.assertTrue(self.indexer.drain().stopped)
-        self.assertEqual(self.state.get_offset(), 3)
-        self.assertEqual(self.state.failures, {})
+        self.assertEqual(self.indexer.position, 3)
+        self.assertEqual(self.state.dead_letters(MAX_ATTEMPTS), [])
+        # 일시적 오류는 실패 횟수를 세지 않는다
+        self.assertEqual(self.state.inbox(self.repo.outbox[3].event.event_id).failure_count, 0)
         self.index.down = False
         self.assertEqual(self.indexer.drain().indexed, 13)
 
@@ -244,14 +293,19 @@ class FailureTest(IndexerBase):
         results = [self.indexer.drain() for _ in range(MAX_ATTEMPTS)]
         self.assertTrue(all(r.stopped for r in results[:-1]))
         self.assertEqual(results[-1].dead, 1)
-        self.assertEqual(self.state.get_offset(), len(self.repo.outbox))
-        self.assertEqual([f.event.document_id for f in self.state.dead_letters()], ["svc-weekly-1205"])
+        self.assertEqual(self.indexer.position, len(self.repo.outbox))
+        poison = next(r.event for r in self.repo.outbox if r.event.payload.document_id == "svc-weekly-1205")
+        dead = self.state.dead_letters(MAX_ATTEMPTS)
+        self.assertEqual([(d.event_id, d.failure_count, d.last_error_code) for d in dead],
+                         [(poison.event_id, MAX_ATTEMPTS, "ValueError")])
+        self.assertEqual(self.state.document("svc-weekly-1205").index_status, "failed")
         self.assertEqual(self.index.of("svc-weekly-1205"), [])
         self.assertEqual(len({p.payload["document_id"] for p in self.index.points.values()}), 15)
 
         self.source.broken.clear()
         self.assertEqual(self.indexer.redrive().indexed, 1)
-        self.assertEqual(self.state.dead_letters(), [])
+        self.assertEqual(self.state.dead_letters(MAX_ATTEMPTS), [])
+        self.assertEqual(self.state.document("svc-weekly-1205").index_status, "indexed")
         self.assertTrue(self.index.of("svc-weekly-1205"))
 
     def test_hash_mismatch_is_not_indexed(self):
@@ -267,7 +321,42 @@ class FailureTest(IndexerBase):
         for _ in range(MAX_ATTEMPTS):
             self.indexer.drain()
         self.assertEqual(self.index.of("lab-eval-plan"), [])
-        self.assertEqual(self.state.dead_letters()[0].error_code, "ValueError")
+        self.assertEqual(self.state.dead_letters(MAX_ATTEMPTS)[0].last_error_code, "ValueError")
+
+
+class RagSchemaTest(unittest.TestCase):
+    """DDL이 DB 스키마 v8(docs/product/db-schema-v8.md, rag 스키마)의 컬럼과 같은지 본다."""
+
+    def ddl(self, table):
+        return next(s for s in RAG_TABLES if f"CREATE TABLE IF NOT EXISTS {table} " in s)
+
+    def test_index_state_columns(self):
+        ddl = self.ddl("index_state")
+        for column in ("document_id CHAR(36) NOT NULL PRIMARY KEY", "last_received_version INT NOT NULL",
+                       "last_indexed_version INT NULL", "dept_key VARCHAR(20) NOT NULL",
+                       "doc_status VARCHAR(4) NOT NULL", "deletion_flag TINYINT(1) NOT NULL DEFAULT 0",
+                       "index_status VARCHAR(10) NOT NULL", "indexed_at DATETIME(3) NULL",
+                       "created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)",
+                       "updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)",
+                       "CHECK (index_status IN ('pending','indexed','failed','removed'))"):
+            self.assertIn(column, ddl)
+        self.assertNotIn("collection", ddl)
+
+    def test_rag_inbox_columns(self):
+        ddl = self.ddl("rag_inbox")
+        for column in ("event_id CHAR(36) NOT NULL", "consumer_name VARCHAR(30) NOT NULL",
+                       "event_type VARCHAR(50) NOT NULL", "source_service VARCHAR(30) NOT NULL",
+                       "status VARCHAR(10) NOT NULL", "failure_count INT NOT NULL DEFAULT 0",
+                       "last_error_code VARCHAR(50) NULL", "aggregate_version BIGINT NULL",
+                       "source_updated_at DATETIME(3) NULL", "received_at DATETIME(3) NOT NULL",
+                       "processed_at DATETIME(3) NULL", "PRIMARY KEY (event_id, consumer_name)",
+                       "CHECK (status IN ('processing','completed','failed'))"):
+            self.assertIn(column, ddl)
+        # Append-only 성격의 Inbox는 updated_at을 두지 않는다(source_updated_at은 다른 컬럼)
+        self.assertNotRegex(ddl, r"(?<!source_)updated_at")
+
+    def test_only_schema_tables(self):
+        self.assertEqual(len(RAG_TABLES), 2)
 
 
 if __name__ == "__main__":

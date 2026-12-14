@@ -1,12 +1,18 @@
 """Document 변경 이벤트를 Qdrant 청크로 바꾼다.
 
 이벤트는 "문서가 바뀌었다"는 신호로만 쓴다. 인덱서는 항상 문서의 현재 상태를 조회해 색인한다.
-그래서 중복·지연·순서 뒤바뀜 이벤트가 인덱스를 되돌리지 못하고, 이미 색인한 버전 이하는 건너뛴다.
+그래서 중복·지연·순서 뒤바뀜 이벤트가 인덱스를 되돌리지 못한다.
+
+이벤트 한 건의 처리 순서:
+1. rag_inbox: 이미 완료한 이벤트면 건너뛴다(중복 전달).
+2. index_state: 마지막 수신 version 이하면 무시한다(R28.3). 아니면 수신 version을 기록하고 pending.
+3. Document에서 현재 본문을 조회해 Qdrant를 맞추고 index_state를 indexed/removed로 바꾼다.
+4. rag_inbox를 completed로 바꾼다.
 
 실패 처리:
-- Document·Qdrant·임베딩 사용 불가: 읽기 위치를 옮기지 않고 배치를 멈춘다(다음 폴링에 재시도).
-- 그 외(잘못된 데이터, 너무 긴 문서): 시도 횟수를 센다. MAX_ATTEMPTS에 닿으면 실패 목록(DLQ)으로
-  보내고 읽기 위치를 옮긴다. `redrive`가 실패 목록을 재처리한다.
+- Document·Qdrant·임베딩 사용 불가: 위치를 옮기지 않고 배치를 멈춘다(다음 폴링에 재시도). 실패 횟수는 세지 않는다.
+- 그 외(잘못된 데이터, 너무 긴 문서): rag_inbox에 실패 횟수를 센다. MAX_ATTEMPTS에 닿으면 실패 목록(DLQ)에
+  남기고 넘어간다. 로컬 `redrive`가 실패 목록을 재처리한다. 운영 DLQ 재처리는 SQS 전환(6단계)에서 붙인다.
 """
 
 from __future__ import annotations
@@ -15,19 +21,19 @@ import hashlib
 from dataclasses import dataclass
 from typing import Protocol
 
-from common.contracts import APPROVED_STATUS, IndexSource, OutboxEvent
+from common.contracts import APPROVED_STATUS, IndexSource
 from common.embedding import Embedder, EmbeddingUnavailable
 from common.chunking import chunk_text
 from indexer.qdrant_index import IndexUnavailable, Point
-from indexer.source import SourceUnavailable
+from indexer.source import QueueMessage, SourceUnavailable
 
-MAX_ATTEMPTS = 3  # DEFAULT: DLQ로 보내기 전 SQS maxReceiveCount에 해당
+MAX_ATTEMPTS = 3  # DEFAULT: 로컬 대역 DLQ 기준. 운영 SQS는 5회 실패하면 DLQ로 보낸다(인프라 답 2)
 BATCH = 100
 TRANSIENT = (SourceUnavailable, IndexUnavailable, EmbeddingUnavailable)
 
 
 class Source(Protocol):
-    def events(self, after_event_id: int, limit: int = BATCH) -> list[OutboxEvent]: ...
+    def events(self, after_position: int, limit: int = BATCH) -> list[QueueMessage]: ...
     def index_source(self, document_id: str) -> IndexSource | None: ...
 
 
@@ -62,25 +68,34 @@ class Indexer:
         self.index = index
         self.embedder = embedder
         self.state = state
+        self.position = 0  # 로컬 대역 큐의 읽기 위치. 재시작하면 처음부터 읽고, rag_inbox가 완료분을 거른다
 
     # ---- 문서 한 개 -----------------------------------------------------
 
     def sync(self, document_id: str) -> str:
         """문서 한 개의 청크를 현재 상태로 맞춘다. indexed/deleted/skipped 중 하나를 반환한다."""
-        current = self.state.get_indexed(document_id)
+        current = self.state.document(document_id)
         source = self.source.index_source(document_id)
-        if source is None:  # Document에 처음부터 없던 문서: 남은 청크가 있으면 지운다
+        if source is None:  # Document에 없는 문서: 남은 청크가 있으면 지운다
             self.index.delete_document(document_id)
+            if current:
+                self.state.mark_removed(document_id, current.last_received_version)
             return "skipped"
-        if current and source.version <= current.version:
+        indexed = current.last_indexed_version if current else None
+        if indexed is not None and source.version <= indexed:
+            # Document가 이미 색인한 것보다 새 버전을 주지 않았다. 색인은 그대로 두고 상태만 되돌린다.
+            if current.deleted or source.deleted:
+                self.state.mark_removed(document_id, indexed)
+            else:
+                self.state.mark_indexed(document_id, indexed, source.department, source.status)
             return "skipped"
         if source.deleted:
             self.index.delete_document(document_id)
-            self.state.set_indexed(document_id, source.version, True, 0)
+            self.state.mark_removed(document_id, source.version)
             return "deleted"
         points = self._points(source)
         self.index.replace_document(document_id, source.version, points)
-        self.state.set_indexed(document_id, source.version, False, len(points))
+        self.state.mark_indexed(document_id, source.version, source.department, source.status)
         return "indexed"
 
     def _points(self, source: IndexSource) -> list[Point]:
@@ -112,67 +127,65 @@ class Indexer:
 
     # ---- 이벤트 처리 -------------------------------------------------------
 
-    def _handle(self, event: OutboxEvent, result: BatchResult) -> bool:
-        """이벤트 하나를 처리한다. False는 일시적 오류라는 뜻이다: 멈추고 나중에 재시도한다."""
-        indexed = self.state.get_indexed(event.document_id)
-        if indexed and event.version <= indexed.version:
-            result.skipped += 1  # 오래됐거나 중복된 이벤트: 조회할 필요 없음
-            self.state.clear_failure(event.event_id)
+    def _handle(self, message: QueueMessage, result: BatchResult, retry_dead: bool = False) -> bool:
+        """이벤트 하나를 처리한다. False는 다시 시도해야 한다는 뜻이다: 위치를 옮기지 않고 멈춘다."""
+        event = message.event
+        entry = self.state.inbox(event.event_id)
+        if entry and entry.status == "completed":
+            result.skipped += 1  # 중복 전달
+            return True
+        if entry and entry.status == "failed" and entry.failure_count >= MAX_ATTEMPTS and not retry_dead:
+            result.skipped += 1  # 이미 실패 목록에 있다
+            return True
+        self.state.inbox_begin(event)
+        if not self.state.receive(event.payload):
+            self.state.inbox_complete(event.event_id)
+            result.skipped += 1  # 오래됐거나 이미 반영한 version
             return True
         try:
-            outcome = self.sync(event.document_id)
+            outcome = self.sync(event.payload.document_id)
         except TRANSIENT:
             result.stopped = True
             return False
         except Exception as error:  # 이 문서 하나의 데이터 문제. 본문은 절대 기록하지 않는다
-            failure = self.state.record_failure(event, type(error).__name__[:64], MAX_ATTEMPTS)
-            if not failure.dead:
+            failures = self.state.inbox_fail(event.event_id, type(error).__name__)
+            self.state.mark_failed(event.payload.document_id)
+            if failures < MAX_ATTEMPTS and not retry_dead:
                 result.failed += 1
                 result.stopped = True
                 return False
             result.dead += 1
             return True
-        self.state.clear_failure(event.event_id)
+        self.state.inbox_complete(event.event_id)
         setattr(result, outcome, getattr(result, outcome) + 1)
         return True
 
-    def poll_once(self, limit: int = BATCH) -> BatchResult:
+    def poll_once(self, limit: int = BATCH, retry_dead: bool = False) -> BatchResult:
         result = BatchResult()
         try:
-            events = self.source.events(self.state.get_offset(), limit)
+            messages = self.source.events(self.position, limit)
         except TRANSIENT:
             result.stopped = True
             return result
-        for event in events:
-            if not self._handle(event, result):
+        for message in messages:
+            if not self._handle(message, result, retry_dead):
                 break
-            self.state.set_offset(event.event_id)
+            self.position = message.position
         return result
 
-    def drain(self, max_batches: int = 1000) -> BatchResult:
+    def drain(self, max_batches: int = 1000, retry_dead: bool = False) -> BatchResult:
         """이벤트가 바닥나거나 배치가 오류로 멈출 때까지 읽는다."""
         total = BatchResult()
         for _ in range(max_batches):
-            before = self.state.get_offset()
-            result = self.poll_once()
+            before = self.position
+            result = self.poll_once(retry_dead=retry_dead)
             total += result
-            if result.stopped or self.state.get_offset() == before:
+            if result.stopped or self.position == before:
                 break
         return total
 
     def redrive(self) -> BatchResult:
-        """실패 목록을 한 번씩 재처리한다. 또 실패하면 목록에 남는다."""
-        result = BatchResult()
-        for failure in self.state.dead_letters():
-            try:
-                outcome = self.sync(failure.event.document_id)
-            except TRANSIENT:
-                result.stopped = True
-                break
-            except Exception as error:
-                self.state.record_failure(failure.event, type(error).__name__[:64], 1)
-                result.dead += 1
-                continue
-            self.state.clear_failure(failure.event.event_id)
-            setattr(result, outcome, getattr(result, outcome) + 1)
-        return result
+        """로컬 실패 목록을 한 번씩 재처리한다. 처음부터 다시 읽고, 완료된 이벤트는 inbox가 거른다.
+        또 실패하면 목록에 남는다."""
+        self.position = 0
+        return self.drain(retry_dead=True)
