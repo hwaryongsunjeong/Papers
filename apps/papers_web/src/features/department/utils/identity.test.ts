@@ -14,7 +14,7 @@ const hrefs = (identity: Parameters<typeof navItems>[0]) =>
 describe('부서·역할 이름', () => {
   it('기획서의 이름 규칙을 쓴다', () => {
     expect(departmentName).toEqual({ service: '서비스팀', lab: 'LAB팀' });
-    expect(roleName).toEqual({ CEO: '대표', LEAD: '팀장', STAFF: '직원' });
+    expect(roleName).toEqual({ CEO: '관리자', LEAD: '팀장', STAFF: '직원' });
   });
 });
 
@@ -46,27 +46,37 @@ describe('normalizeIdentity', () => {
 });
 
 describe('navItems', () => {
-  it('서비스팀 직원은 학습 로그를 보고 AI LAB은 보지 않는다', () => {
+  it('서비스팀 직원은 로그(학생 로그·강좌 로그)를 보고 AI LAB은 보지 않는다', () => {
     const identity = normalizeIdentity({
       role: 'STAFF',
       department: 'service',
     });
-    expect(labels(identity)).toContain('학습 로그');
+    expect(labels(identity)).toContain('로그');
     expect(labels(identity)).not.toContain('AI LAB');
     expect(hrefs(identity)).toContain('/departments/service/board');
-    expect(hrefs(identity)).toContain('/dashboard/learning');
+    const logs = navItems(identity).find((item) => item.label === '로그');
+    expect(logs?.children).toEqual([
+      {
+        label: '학생 로그',
+        href: '/departments/service/learning-logs/students',
+      },
+      {
+        label: '강좌 로그',
+        href: '/departments/service/learning-logs/courses',
+      },
+    ]);
   });
-  it('LAB팀 팀장은 AI LAB을 보고 학습 로그는 보지 않는다', () => {
+  it('LAB팀 팀장은 AI LAB을 보고 로그는 보지 않는다', () => {
     const identity = normalizeIdentity({ role: 'LEAD', department: 'lab' });
     expect(labels(identity)).toContain('AI LAB');
-    expect(labels(identity)).not.toContain('학습 로그');
+    expect(labels(identity)).not.toContain('로그');
     expect(hrefs(identity)).toContain('/departments/lab/board');
     expect(hrefs(identity)).toContain('/ai-lab');
   });
   it('대표는 통합 보고함과 직원 관리만 보고 대시보드·AI LAB은 쓰지 않는다', () => {
     const identity = normalizeIdentity({ role: 'CEO', department: null });
     expect(hrefs(identity)).toEqual(['/', '/reports', '/admin/users']);
-    expect(labels(identity)).not.toContain('학습 로그');
+    expect(labels(identity)).not.toContain('로그');
     expect(labels(identity)).not.toContain('AI LAB');
   });
   it('직원 관리는 대표에게만 보인다', () => {

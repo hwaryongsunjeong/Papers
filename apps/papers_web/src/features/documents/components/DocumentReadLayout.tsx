@@ -108,6 +108,7 @@ export function DocumentReadStage({
   );
 }
 
+/** 문서 용지. 실제 문서(A4 794px + 여백) 비율에 맞춰 최대 880px로 가운데 둔다. */
 export function DocumentReadPaper({
   className,
   ...props
@@ -116,7 +117,7 @@ export function DocumentReadPaper({
     <article
       {...props}
       className={cn(
-        'whitespace-normal w-full pt-8 px-8 pb-10 min-h-full mx-auto my-0 border-0 rounded-xl shadow-none [overflow-wrap:anywhere] bg-white @max-[1200px]/workspace:p-6 @max-[700px]/workspace:px-4 @max-[700px]/workspace:py-6 @max-[700px]/workspace:min-h-0 [&>h2]:text-3xl [&>h2]:leading-[38px] [&>h2]:my-[18px] [&>h2]:font-[750] [&>h2]:text-[#09090b] [&_h2]:[overflow-wrap:anywhere] @max-[700px]/workspace:[&>h2]:text-2xl @max-[700px]/workspace:[&>h2]:leading-[34px]',
+        'whitespace-normal w-full max-w-[880px] pt-8 px-8 pb-10 min-h-full mx-auto my-0 border-0 rounded-xl shadow-none [overflow-wrap:anywhere] bg-white @max-[1200px]/workspace:p-6 @max-[700px]/workspace:px-4 @max-[700px]/workspace:py-6 @max-[700px]/workspace:min-h-0 [&>h2]:text-3xl [&>h2]:leading-[38px] [&>h2]:my-[18px] [&>h2]:font-[750] [&>h2]:text-[#09090b] [&_h2]:[overflow-wrap:anywhere] @max-[700px]/workspace:[&>h2]:text-2xl @max-[700px]/workspace:[&>h2]:leading-[34px]',
         className,
       )}
     />

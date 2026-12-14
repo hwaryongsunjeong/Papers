@@ -1,0 +1,33 @@
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css');
+@import 'tailwindcss';
+
+/* 에듀페이퍼스 디자인 토큰. 전역 규칙은 base 레이어에만 두어 유틸리티가 이기게 한다. */
+@theme {
+  --font-sans:
+    'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+    sans-serif;
+  --color-brand: #4b4ee8;
+  --color-brand-strong: #3a3cc9;
+  --color-brand-soft: #eef0ff;
+  --color-ink: #1b1d29;
+  --color-sub: #6b7084;
+  --color-line: #e8e9ef;
+  --color-surface: #f6f7fb;
+  --color-star: #f5a524;
+  --color-good: #12a26b;
+  --color-bad: #e5484d;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background: #fff;
+    color: var(--color-ink);
+    word-break: keep-all;
+  }
+  button {
+    cursor: pointer;
+  }
+}

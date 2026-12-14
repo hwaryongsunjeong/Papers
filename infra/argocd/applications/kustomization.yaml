@@ -8,5 +8,6 @@ resources:
   - karpenter
   - qdrant/application.yaml
   - papers-web/application.yaml
+  - lms-web/application.yaml
   - observability
   - llm-gateway/application.yaml

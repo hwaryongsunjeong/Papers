@@ -1,0 +1,364 @@
+'use client';
+import type { ReactNode } from 'react';
+import { ArrowRight, CircleHelp, Lightbulb, Lock } from 'lucide-react';
+import { aspectLabels, timeLabel } from '../utils/analysis';
+import type { CourseReport } from '../utils/report';
+import {
+  AspectBars,
+  FunnelChart,
+  ImpactMatrix,
+  ImpactSummary,
+  WatchCurve,
+} from './charts';
+import {
+  ConfidenceBadge,
+  Stars,
+  formatDate,
+  formatNumber,
+  tone,
+} from './parts';
+
+/**
+ * 과목 분석 리포트 문서(수정 불가). 저장된 스냅샷만으로 그리며,
+ * 차트는 대시보드와 같은 부품이다. 리포트 미리보기도 이 화면을 그대로 쓴다.
+ */
+export function CourseReportDocument({ report }: { report: CourseReport }) {
+  const { course, summary } = report;
+  const gap = summary.completion - summary.base.value;
+  return (
+    <div className="@container/report grid gap-8" data-course-report>
+      <header className="rounded-2xl bg-[#f6f2ee] p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold tracking-[0.2em] text-primary">
+            SERVICE TEAM / COURSE REPORT
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] text-muted-foreground">
+            <Lock size={11} /> 정형 문서 · 수정 불가
+          </span>
+        </div>
+        <h2 className="mt-5 mb-2 text-2xl font-bold tracking-tight">
+          {course.title}
+        </h2>
+        <p className="m-0 text-xs text-muted-foreground">
+          {course.instructor} · {course.category} · {course.level} · 퀴즈{' '}
+          {course.quizCourseTitle}
+        </p>
+        <p className="m-0 mt-1 text-xs text-muted-foreground">
+          집계 {formatDate(report.period.from)} ~ {formatDate(report.period.to)}{' '}
+          · 생성 {formatDate(report.generatedAt)}
+        </p>
+      </header>
+
+      <Block title="1. 요약">
+        <dl className="m-0 grid grid-cols-2 overflow-hidden rounded-xl border border-border/70 @min-[640px]/report:grid-cols-4">
+          <Cell label="별점 평균" first>
+            <span className="flex items-center gap-2">
+              {summary.rating.toFixed(1)}
+              <Stars value={summary.rating} size={13} />
+            </span>
+            <Sub>후기 {summary.reviews}건</Sub>
+          </Cell>
+          <Cell label="수강 시작">
+            {formatNumber(summary.started)}
+            <Unit>명</Unit>
+            <Sub>완강 {formatNumber(summary.completed)}명</Sub>
+          </Cell>
+          <Cell label="완강률">
+            <span style={gap < 0 ? { color: tone.bad } : undefined}>
+              {summary.completion}
+              <Unit>%</Unit>
+            </span>
+            <Sub>
+              {summary.base.label} {summary.base.value}% · {gap > 0 ? '+' : ''}
+              {gap}%p
+            </Sub>
+          </Cell>
+          <Cell label="후기 긍정 비율">
+            {summary.positiveShare}
+            <Unit>%</Unit>
+            <Sub>부정 {100 - summary.positiveShare}%</Sub>
+          </Cell>
+        </dl>
+      </Block>
+
+      <Block title="2. 개선 포인트">
+        {report.insights.length ? (
+          <ol className="m-0 grid list-none gap-3 p-0">
+            {report.insights.map((insight, i) => (
+              <li
+                key={insight.title}
+                className="rounded-xl border border-border/70 p-4"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    {i + 1}
+                  </span>
+                  <ConfidenceBadge value={insight.confidence} />
+                </div>
+                <p className="m-0 mt-1.5 text-[15px] font-bold leading-snug">
+                  {insight.title}
+                </p>
+                <p
+                  className="m-0 mt-1 text-[13px] font-medium"
+                  style={{ color: tone.bad }}
+                >
+                  {insight.symptom}
+                </p>
+                <ul className="m-0 mt-3 grid gap-1 pl-4 text-[13px] leading-relaxed text-[#3a3a42]">
+                  {insight.evidence.map((e) => (
+                    <li key={e.text}>
+                      {e.text}
+                      {e.quote && (
+                        <q className="ml-1 text-muted-foreground">{e.quote}</q>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-3 grid gap-2 @min-[640px]/report:grid-cols-2">
+                  <p className="m-0 rounded-lg bg-[#f7f7f9] p-3 text-[13px] leading-relaxed">
+                    <span className="mb-1 flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                      <CircleHelp size={12} /> 원인 가설
+                    </span>
+                    {insight.hypothesis}
+                  </p>
+                  <div
+                    className="rounded-lg p-3 text-[13px] leading-relaxed"
+                    style={{ background: tone.goodSoft }}
+                  >
+                    <span
+                      className="mb-1 flex items-center gap-1 text-xs font-semibold"
+                      style={{ color: tone.good }}
+                    >
+                      <Lightbulb size={12} /> 개선 제안
+                    </span>
+                    <ol className="m-0 grid gap-1 pl-4">
+                      {insight.suggestions.map((s) => (
+                        <li key={s}>{s}</li>
+                      ))}
+                    </ol>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="m-0 rounded-xl bg-[#f7f7f9] p-4 text-sm text-muted-foreground">
+            기준을 넘는 신호가 없어요.
+          </p>
+        )}
+      </Block>
+
+      <Block title="3. 학습 흐름">
+        <div className="grid gap-4 @min-[720px]/report:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+          <Figure title="단계별 남은 학생">
+            <FunnelChart stages={report.stages} />
+          </Figure>
+          {report.video && (
+            <Figure
+              title={`영상 시청 곡선 · ${report.video.short} ${report.video.title}`}
+              meta={timeLabel(report.video.seconds)}
+            >
+              <WatchCurve
+                bins={report.video.bins}
+                seconds={report.video.seconds}
+                leaves={report.video.leaves}
+                rewinds={report.video.rewinds}
+                title={`${report.video.short} 시청 곡선`}
+              />
+            </Figure>
+          )}
+        </div>
+      </Block>
+
+      <Block title="4. 퀴즈">
+        {report.quizItems.length ? (
+          <table className="w-full border-collapse text-[13px]">
+            <thead>
+              <tr className="border-b border-border/70 text-left text-xs text-muted-foreground">
+                <th className="py-2 pr-3 font-medium">문항</th>
+                <th className="py-2 pr-3 font-medium">문제</th>
+                <th className="py-2 pr-3 text-right font-medium">정답률</th>
+                <th className="py-2 font-medium">가장 많은 오답</th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.quizItems.map((item) => (
+                <tr key={item.label} className="border-b border-border/50">
+                  <td className="py-2 pr-3 whitespace-nowrap">{item.label}</td>
+                  <td className="py-2 pr-3">{item.prompt}</td>
+                  <td
+                    className="py-2 pr-3 text-right font-semibold tabular-nums"
+                    style={{ color: tone.bad }}
+                  >
+                    {item.correct}%
+                  </td>
+                  <td className="py-2">
+                    ‘{item.topWrongChoice}’ · 오답의 {item.topWrongShare}%
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="m-0 text-sm text-muted-foreground">
+            확인이 필요한 문항이 없어요.
+          </p>
+        )}
+      </Block>
+
+      <Block title="5. 후기">
+        <div className="grid gap-4 @min-[720px]/report:grid-cols-2">
+          <Figure title="항목별 반응">
+            <AspectBars stats={report.aspects} />
+          </Figure>
+          <Figure title="별점 영향 × 만족도">
+            <ImpactMatrix stats={report.aspects} />
+            <ImpactSummary stats={report.aspects} />
+          </Figure>
+        </div>
+        <div className="mt-4 grid gap-4 @min-[640px]/report:grid-cols-2">
+          {(['positive', 'negative'] as const).map((polarity) => (
+            <div key={polarity}>
+              <p
+                className="m-0 mb-2 text-xs font-semibold"
+                style={{
+                  color: polarity === 'positive' ? tone.good : tone.bad,
+                }}
+              >
+                {polarity === 'positive' ? '긍정' : '부정'} 표현
+              </p>
+              <ol className="m-0 grid gap-1.5 pl-4 text-[13px] leading-relaxed">
+                {report.keywords[polarity].map((k) => (
+                  <li key={k.keyword}>
+                    <strong>{k.keyword}</strong>{' '}
+                    <span className="text-muted-foreground">
+                      {aspectLabels[k.aspect]} · {k.count}회 · “{k.evidence}”
+                    </span>
+                  </li>
+                ))}
+                {!report.keywords[polarity].length && (
+                  <li className="text-muted-foreground">없음</li>
+                )}
+              </ol>
+            </div>
+          ))}
+        </div>
+      </Block>
+
+      <Block title="6. 개선 기록">
+        {report.improvements.length ? (
+          <ul className="m-0 grid list-none gap-2 p-0 text-[13px]">
+            {report.improvements.map((item) => (
+              <li
+                key={item.date + item.action}
+                className="rounded-lg bg-[#f7f7f9] px-3.5 py-2.5"
+              >
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {formatDate(item.date)} · {item.status}
+                </span>
+                <p className="m-0 mt-0.5 font-medium">{item.action}</p>
+                {item.effect && (
+                  <p className="m-0 mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                    {item.effect.map((e) => (
+                      <span
+                        key={e.label}
+                        className="inline-flex items-center gap-1"
+                      >
+                        {e.label} {e.before}
+                        {e.unit}
+                        <ArrowRight size={11} />
+                        <strong style={{ color: tone.good }}>
+                          {e.after}
+                          {e.unit}
+                        </strong>
+                      </span>
+                    ))}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-sm text-muted-foreground">기록 없음</p>
+        )}
+      </Block>
+
+      <p
+        className="m-0 pt-3 text-[11px] text-muted-foreground"
+        style={{ border: 0, borderTop: '1px dashed #d9cfc2' }}
+      >
+        숫자는 문서를 만든 시점의 학습 로그 집계값이고, 문장은 정해진 규칙으로
+        만들었어요. LMS 데이터는 영상 외 목데이터예요.
+      </p>
+    </div>
+  );
+}
+
+function Block({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className="m-0 mb-3 text-base font-bold tracking-tight">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function Figure({
+  title,
+  meta,
+  children,
+}: {
+  title: string;
+  meta?: string;
+  children: ReactNode;
+}) {
+  return (
+    <figure className="m-0 min-w-0 rounded-xl border border-border/70 p-4">
+      <figcaption className="mb-3 flex items-baseline gap-1.5 text-[13px] font-semibold">
+        <span className="truncate">{title}</span>
+        {meta && (
+          <span className="shrink-0 text-xs font-normal text-muted-foreground">
+            {meta}
+          </span>
+        )}
+      </figcaption>
+      {children}
+    </figure>
+  );
+}
+
+function Cell({
+  label,
+  first = false,
+  children,
+}: {
+  label: string;
+  first?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={
+        first
+          ? 'min-w-0 px-4 py-3.5'
+          : 'min-w-0 border-l border-border/70 px-4 py-3.5 [&:nth-child(3)]:border-l-0 [&:nth-child(n+3)]:border-t @min-[640px]/report:[&:nth-child(3)]:border-l @min-[640px]/report:[&:nth-child(n+3)]:border-t-0'
+      }
+    >
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="m-0 mt-1 text-[22px] leading-tight font-bold tabular-nums">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+const Unit = ({ children }: { children: ReactNode }) => (
+  <span className="ml-0.5 text-sm font-semibold text-muted-foreground">
+    {children}
+  </span>
+);
+const Sub = ({ children }: { children: ReactNode }) => (
+  <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+    {children}
+  </span>
+);
