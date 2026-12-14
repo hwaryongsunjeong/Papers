@@ -133,7 +133,7 @@ export function CourseLogList() {
             label: '수강 시작',
             value: formatNumber(students),
             unit: '명',
-            sub: `영상 강좌 ${rows.length}개`,
+            sub: `강좌 ${rows.length}개`,
           },
           {
             label: '전체 완강률',
