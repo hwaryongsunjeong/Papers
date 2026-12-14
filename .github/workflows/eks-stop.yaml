@@ -136,6 +136,7 @@ jobs:
             kubectl -n argocd patch application llm-gateway --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}' || true
             kubectl -n ailab scale deployment/vllm-ailab --replicas=0 2>/dev/null || true
             kubectl -n omoki scale deployment/vllm-shared --replicas=0 2>/dev/null || true
+            kubectl -n omoki scale deployment/vllm-guard --replicas=0 2>/dev/null || true
             kubectl delete nodeclaims.karpenter.sh --all --ignore-not-found
             nc_deadline=$((SECONDS + 300))
             while (( SECONDS < nc_deadline )); do
