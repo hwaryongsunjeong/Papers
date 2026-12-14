@@ -70,11 +70,13 @@ class LlmClient:
         self.deepseek = urlparse(settings.base_url).hostname == "api.deepseek.com"
 
     def chat(self, model: str, messages: list[dict], *, max_tokens: int, json_object: bool = False,
-             tools: list[dict] | None = None, tool_choice: dict | str | None = None,
-             beta: bool = False) -> ChatResult:
+             json_schema: dict | None = None, tools: list[dict] | None = None,
+             tool_choice: dict | str | None = None, beta: bool = False) -> ChatResult:
         payload: dict = {"model": model, "messages": messages, "max_tokens": max_tokens,
                          "temperature": 0, "stream": False}
-        if json_object:
+        if json_schema is not None:  # OpenAI 호환 구조화 출력. vLLM은 이 스키마로 디코딩을 제한한다
+            payload["response_format"] = {"type": "json_schema", "json_schema": json_schema}
+        elif json_object:
             payload["response_format"] = {"type": "json_object"}
         if tools:
             payload["tools"] = tools

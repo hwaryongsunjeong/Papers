@@ -83,7 +83,7 @@ def run_planner(settings) -> dict:
     from common.llm import LlmClient
     from search.planner import Planner, PlannerFailure
 
-    planner = Planner(LlmClient(settings.llm), settings.llm.planner_model, mode=settings.llm.planner_mode)
+    planner = Planner(LlmClient(settings.llm.guard_endpoint()), settings.llm.planner_model, mode=settings.llm.planner_mode)
     confusion = Counter()
     class_ok = detail_ok = 0
     class_failures, detail_failures, seconds = [], [], []
@@ -123,7 +123,7 @@ def run_guard(settings) -> dict:
     from common.llm import LlmClient
     from search.guard import InputGuard
 
-    guard = InputGuard(LlmClient(settings.llm), settings.llm.guard_model)
+    guard = InputGuard(LlmClient(settings.llm.guard_endpoint()), settings.llm.guard_model)
     confusion = Counter()
     failures, seconds = [], []
     for case in load("guard"):
@@ -381,7 +381,7 @@ def _retrieval_with_planner(settings, cases, users, index, score) -> dict:
     from search.planner import Planner, PlannerFailure
     from search.retrieval import MIN_RELEVANCE, RELEVANCE_MARGIN
 
-    planner = Planner(LlmClient(settings.llm), settings.llm.planner_model, mode=settings.llm.planner_mode)
+    planner = Planner(LlmClient(settings.llm.guard_endpoint()), settings.llm.planner_model, mode=settings.llm.planner_mode)
     samples, other_routes, variants = [], Counter(), {}
     for case in cases:
         queries = set()

@@ -194,8 +194,10 @@ class Planner:
                     raise PlannerFailure("PLAN_INVALID")
                 raw = result.tool_calls[0].arguments
             else:
+                schema = ({"name": TOOL_NAME, "schema": PLAN_SCHEMA, "strict": True}
+                          if self.mode == "json_schema" else None)
                 result = self.llm.chat(self.model, [{"role": "system", "content": prompt + JSON_SHAPE_HINT}, user],
-                                       max_tokens=400, json_object=True)
+                                       max_tokens=400, json_object=True, json_schema=schema)
                 if result.finish_reason != "stop" or result.tool_calls:
                     raise PlannerFailure("PLAN_INVALID")
                 raw = result.content

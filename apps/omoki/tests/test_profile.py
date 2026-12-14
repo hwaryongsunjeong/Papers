@@ -205,5 +205,23 @@ class OutputGuardOffTest(ProfilePipelineBase):
         self.assertTrue(response.sources)
 
 
+class PipelineEndpointTest(unittest.TestCase):
+    """가드·Planner는 가드 엔드포인트(운영: 게이트웨이 → vLLM 4B), 답변은 기본 엔드포인트(DeepSeek)로 보낸다."""
+
+    def test_guard_and_planner_use_guard_endpoint_and_answer_uses_main(self):
+        from common.config import load_settings
+        # 출력 검사기는 8자 이상 비밀값만 등록하므로 테스트 값도 길게 둔다.
+        settings = load_settings({
+            "OMOKI_LLM_API_KEY": "deepseek-key-0001", "OMOKI_DB_IDENTITY_PASSWORD": "identity-pw-0001",
+            "OMOKI_DB_DOCUMENT_PASSWORD": "document-pw-0001", "OMOKI_DB_RAG_PASSWORD": "rag-pw-00001",
+            "OMOKI_EMBEDDING_PROVIDER": "openai", "OMOKI_EMBEDDING_API_KEY": "embedding-key-0001",
+            "OMOKI_GUARD_BASE_URL": "http://gateway.test:4000/v1", "OMOKI_GUARD_API_KEY": "gateway-key-0001"})
+        pipeline = build_pipeline(settings)
+        self.assertEqual(pipeline.guard.llm.settings.base_url, "http://gateway.test:4000/v1")
+        self.assertIs(pipeline.planner.llm, pipeline.guard.llm)
+        self.assertEqual(pipeline.router.generator.llm.settings.base_url, "https://api.deepseek.com")
+        self.assertIn("gateway-key-0001", pipeline.checker.tokens)
+
+
 if __name__ == "__main__":
     unittest.main()

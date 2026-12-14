@@ -16,7 +16,7 @@
 - 모델
   - 오목이 LLM: GPU Spot에서 vLLM으로 서빙. 같은 모델에 가드 페르소나를 씌워 입력 가드레일로도 쓴다.
   - 임베딩: OpenAI Embeddings API. 벡터 DB: Qdrant.
-  - **로컬 버전**: 임베딩은 CPU에서 도는 다국어 MiniLM(개발 전용)을 쓰고 AWS에서 OpenAI로 바꾼다. 가드레일·Planner·생성은 모두 DeepSeek API를 쓴다. OpenAI 호환 어댑터 하나로 감싸 운영의 vLLM으로 `base_url`·모델명만 바꿔 전환한다. DeepSeek는 스키마 강제 출력이 없으므로 서버 스키마 검증을 항상 둔다. 상세는 [plan.md](plan.md)의 결정 사항.
+  - **로컬 버전**: 임베딩은 CPU에서 도는 다국어 MiniLM(개발 전용)을 쓰고 AWS에서 OpenAI로 바꾼다. 가드레일·Planner·생성은 모두 DeepSeek API를 쓴다. OpenAI 호환 어댑터 하나로 감싸 운영의 vLLM으로 `base_url`·모델명만 바꿔 전환한다. 운영은 가드·Planner만 LiteLLM 게이트웨이 → vLLM 4B(`OMOKI_GUARD_*`)로 보내고 답변 생성은 DeepSeek에 남긴다. 4B Planner는 `json_schema` 모드(vLLM 구조화 출력)로 형식을 강제하고, 서버 스키마 검증은 그대로 둔다. DeepSeek는 스키마 강제 출력이 없으므로 서버 스키마 검증을 항상 둔다. 상세는 [plan.md](plan.md)의 결정 사항.
 
 ## 2. 질문 처리 흐름
 

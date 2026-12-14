@@ -95,5 +95,35 @@ class ConfigTest(unittest.TestCase):
             self.assertNotIn("not-a-port-secret", str(error))
 
 
+class GuardEndpointTest(unittest.TestCase):
+    """가드·Planner는 운영에서 LiteLLM 게이트웨이(vLLM 4B)를, 답변은 DeepSeek를 쓴다."""
+
+    def test_guard_endpoint_follows_main_endpoint_by_default(self):
+        llm = load_settings(SECRETS).llm
+        self.assertEqual((llm.guard_base_url, llm.guard_api_key, llm.guard_timeout),
+                         (llm.base_url, llm.api_key, llm.timeout))
+        guard = llm.guard_endpoint()
+        self.assertEqual((guard.base_url, guard.api_key, guard.timeout), (llm.base_url, llm.api_key, llm.timeout))
+
+    def test_guard_endpoint_can_differ_from_answer_endpoint(self):
+        llm = load_settings({**SECRETS, "OMOKI_GUARD_BASE_URL": "http://llm-gateway.ailab.svc.cluster.local:4000/v1/",
+                             "OMOKI_GUARD_API_KEY": "gateway-secret", "OMOKI_GUARD_TIMEOUT": "8"}).llm
+        guard = llm.guard_endpoint()
+        self.assertEqual(guard.base_url, "http://llm-gateway.ailab.svc.cluster.local:4000/v1")
+        self.assertEqual((guard.api_key, guard.timeout), ("gateway-secret", 8.0))
+        self.assertEqual((llm.base_url, llm.api_key), ("https://api.deepseek.com", "llm-secret-value"))
+        self.assertNotIn("gateway-secret", repr(llm))
+        self.assertNotIn("gateway-secret", repr(guard))
+
+    def test_invalid_guard_values_rejected(self):
+        for name, value in (("OMOKI_GUARD_BASE_URL", "ftp://x"), ("OMOKI_GUARD_TIMEOUT", "0")):
+            with self.subTest(name=name), self.assertRaisesRegex(ConfigError, name):
+                load_settings({**SECRETS, name: value})
+
+    def test_json_schema_planner_mode_accepted(self):
+        self.assertEqual(load_settings({**SECRETS, "OMOKI_PLANNER_MODE": "json_schema"}).llm.planner_mode,
+                         "json_schema")
+
+
 if __name__ == "__main__":
     unittest.main()
