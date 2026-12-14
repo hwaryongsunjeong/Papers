@@ -7,6 +7,7 @@ import {
   applyFilter,
   filterToQuery,
   learnersInFilter,
+  learningActionsState,
   parseFilter,
 } from './filters';
 import { calendarOf, niceMax, pearson, pct } from './format';
@@ -173,5 +174,36 @@ describe('화면 계산', () => {
     );
     expect(model.kpis[0].value).toBe(a.events.toLocaleString('ko-KR'));
     expect(model.contents).toHaveLength(a.started);
+  });
+});
+
+describe('문서·CSV 버튼', () => {
+  const base = {
+    hasData: true,
+    ready: true,
+    empty: false,
+    learnerSelected: false,
+  };
+
+  it('데이터가 있고 신원이 확인되면 연다', () => {
+    expect(learningActionsState(base)).toEqual({ off: false, hint: undefined });
+  });
+
+  it('선택 범위에 로그가 없으면 막고 이유를 알려 준다', () => {
+    expect(learningActionsState({ ...base, empty: true })).toEqual({
+      off: true,
+      hint: '배달된 학습 로그가 없어요.',
+    });
+  });
+
+  it('학습자를 고른 개인 화면은 범위가 비어도 막지 않는다', () => {
+    expect(
+      learningActionsState({ ...base, empty: true, learnerSelected: true }).off,
+    ).toBe(false);
+  });
+
+  it('데이터가 오기 전이나 신원 확인 전에는 막는다', () => {
+    expect(learningActionsState({ ...base, hasData: false }).off).toBe(true);
+    expect(learningActionsState({ ...base, ready: false }).off).toBe(true);
   });
 });

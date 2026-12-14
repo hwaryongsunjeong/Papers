@@ -16,7 +16,7 @@ import {
   useLearningScope,
 } from '../hooks/useLearningDashboard';
 import type { LearningDocumentRequest } from '../api/documents';
-import { learnersInFilter } from '../utils/filters';
+import { learnersInFilter, learningActionsState } from '../utils/filters';
 import { LEVEL_KEYS, LEVEL_NAMES, num, pct } from '../utils/format';
 import { overviewModel } from '../utils/overview';
 import { ChartTipLayer } from './ChartTip';
@@ -80,8 +80,12 @@ export function LearningDashboard() {
       ? data.learners.find((a) => a.id === f.learner)
       : undefined;
   const empty = !!model?.empty && !learner;
-  const off = !data || !ready || empty;
-  const offHint = empty ? '배달된 학습 로그가 없어요.' : undefined;
+  const { off, hint: offHint } = learningActionsState({
+    hasData: !!data,
+    ready,
+    empty: !!model?.empty,
+    learnerSelected: !!learner,
+  });
   const openDialog = (kind: 'summary' | 'parent', id: string | null = null) =>
     setDialog({ kind, learner: id, key: Date.now() });
   const pickLearner = (id: string) => {

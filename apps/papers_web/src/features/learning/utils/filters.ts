@@ -79,6 +79,28 @@ const weekMask = (from: number, to: number) => {
   return m;
 };
 
+/**
+ * CSV·통합본·학부모용 버튼을 막을지. 데이터가 없거나 신원 확인 전이거나
+ * 선택 범위에 로그가 없으면 막는다(학습자를 고른 경우는 개인 화면이라 막지 않는다).
+ */
+export function learningActionsState({
+  hasData,
+  ready,
+  empty,
+  learnerSelected,
+}: {
+  hasData: boolean;
+  ready: boolean;
+  empty: boolean;
+  learnerSelected: boolean;
+}) {
+  const noLogs = empty && !learnerSelected;
+  return {
+    off: !hasData || !ready || noLogs,
+    hint: noLogs ? '배달된 학습 로그가 없어요.' : undefined,
+  };
+}
+
 /** 기간 안에 활동했고 트랙·기기 필터에 맞는 학습자. q는 ID 검색어. */
 export function learnersInFilter(
   learners: readonly LearnerSummary[],
