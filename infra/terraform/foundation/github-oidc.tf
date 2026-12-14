@@ -47,7 +47,10 @@ data "aws_iam_policy_document" "github_web_ecr_push" {
       "ecr:PutImage",
       "ecr:UploadLayerPart",
     ]
-    resources = [aws_ecr_repository.web.arn]
+    resources = [
+      aws_ecr_repository.web.arn,
+      aws_ecr_repository.lms_web.arn,
+    ]
   }
 }
 

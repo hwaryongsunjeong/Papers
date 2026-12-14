@@ -1,0 +1,23 @@
+# 오목이(omoki) RAG 검색용 Qdrant Helm values (ARM64 지원, gp3 PVC + Velero 백업 라벨)
+replicaCount: 1
+
+service:
+  type: ClusterIP
+
+persistence:
+  storageClassName: gp3
+  size: 10Gi
+  accessModes:
+    - ReadWriteOnce
+  additionalLabels:
+    papers.io/velero-backup: required
+
+snapshotPersistence:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi

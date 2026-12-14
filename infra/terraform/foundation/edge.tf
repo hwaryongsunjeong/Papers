@@ -1,6 +1,8 @@
 # 외부 진입 경로 기반(영구 유지): Route 53 + ACM(us-east-1) + CloudFront(무료 티어) + S3 점검 페이지.
-# EKS가 내려간 동안 CloudFront는 비공개 S3 점검 페이지를 제공하고,
-# EKS 기동 시 eks-start.yaml이 VPC Origin(사설 NLB)으로 전환한다.
+# DefaultRootObject는 영구히 비워 두고, /maintenance/* 동작을 비공개 S3(OAC)에 연결해
+# 502/503/504 오류 시 자동으로 /maintenance/index.html(HTTP 503)을 제공한다.
+# EKS 기동 시 eks-start.yaml(7번 잡)이 기본 동작을 vpc-nlb(VPC Origin)로 연결하고,
+# EKS 종료 시 eks-stop.yaml이 기본 동작을 eks-stopped(즉시 502)로 전환한 뒤 VPC Origin·NLB를 삭제한다.
 
 locals {
   edge_domain_name = "paperbird.cloud"
@@ -12,6 +14,7 @@ locals {
   ]
   # AWS Managed CloudFront Policies (무료 티어, 추가 비용 없음)
   cf_caching_optimized_policy_id = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+  cf_caching_disabled_policy_id  = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
 }
 
 data "aws_route53_zone" "main" {
@@ -77,7 +80,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "maintenance" {
   }
 }
 
-# 점검용 index.html은 풀스택 디자인에 맞춰 s3://papers-maintenance-<account>/index.html 에 수동 업로드한다.
+# 점검용 HTML은 풀스택 디자인에 맞춰 s3://papers-maintenance-<account>/maintenance/index.html 에 수동 업로드한다.
 
 # 3. CloudFront OAC 및 무료 티어 배포 (SNI-only TLS, 유료 WAF/Origin Shield 미사용)
 resource "aws_cloudfront_origin_access_control" "maintenance" {
@@ -92,7 +95,7 @@ resource "aws_cloudfront_distribution" "edge" {
   enabled             = true
   is_ipv6_enabled     = true
   comment             = "Papers Edge Distribution (VPC Origin + Maintenance S3)"
-  default_root_object = "index.html"
+  default_root_object = ""
   price_class         = "PriceClass_200"
   aliases             = local.edge_aliases
 
@@ -102,13 +105,47 @@ resource "aws_cloudfront_distribution" "edge" {
     origin_access_control_id = aws_cloudfront_origin_access_control.maintenance.id
   }
 
+  # EKS 중단(NLB/VPC Origin 삭제) 상태에서 기본 동작이 가리키는 대기용 오리진.
+  # DNS 레코드가 없어 요청 시 즉시 502를 반환하고, 아래 custom_error_response가 /maintenance/index.html(503)을 제공한다.
+  origin {
+    domain_name = "offline.${local.edge_domain_name}"
+    origin_id   = "eks-stopped"
+
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "http-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+    }
+  }
+
   default_cache_behavior {
-    target_origin_id       = "maintenance-s3"
+    target_origin_id       = "eks-stopped"
     viewer_protocol_policy = "redirect-to-https"
     allowed_methods        = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
     cached_methods         = ["GET", "HEAD"]
     compress               = true
+    cache_policy_id        = local.cf_caching_disabled_policy_id
+  }
+
+  ordered_cache_behavior {
+    path_pattern           = "/maintenance/*"
+    target_origin_id       = "maintenance-s3"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    compress               = true
     cache_policy_id        = local.cf_caching_optimized_policy_id
+  }
+
+  dynamic "custom_error_response" {
+    for_each = [502, 503, 504]
+    content {
+      error_code            = custom_error_response.value
+      response_code         = 503
+      response_page_path    = "/maintenance/index.html"
+      error_caching_min_ttl = 10
+    }
   }
 
   restrictions {
@@ -123,15 +160,14 @@ resource "aws_cloudfront_distribution" "edge" {
     minimum_protocol_version = "TLSv1.2_2021"
   }
 
-  # eks-start/eks-stop 워크플로가 VPC Origin(사설 NLB)과 maintenance-s3 사이를 동적 전환한다.
+  # eks-start/eks-stop 워크플로가 기본 동작의 오리진(vpc-nlb <-> eks-stopped)만 동적 전환한다.
+  # default_root_object(""), ordered_cache_behavior(/maintenance/*), custom_error_response(502/503/504)는 Terraform이 영구 관리한다.
   lifecycle {
     ignore_changes = [
       origin,
-      default_root_object,
       default_cache_behavior[0].target_origin_id,
       default_cache_behavior[0].cache_policy_id,
       default_cache_behavior[0].origin_request_policy_id,
-      custom_error_response,
     ]
   }
 }

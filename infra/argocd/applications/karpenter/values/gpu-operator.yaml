@@ -1,0 +1,57 @@
+# NVIDIA GPU Operator Helm values (EKS AL2023 GPU AMI 전용 최적화)
+# - AL2023 GPU AMI에 호스트 드라이버·Container Toolkit이 사전 설치되어 있으므로 driver/toolkit은 비활성화한다.
+# - Device Plugin + DCGM Exporter(Prometheus ServiceMonitor 연동) + 추후 Time-Slicing(시분할) 확장 지원.
+
+driver:
+  enabled: false
+
+toolkit:
+  enabled: false
+
+devicePlugin:
+  enabled: true
+
+dcgmExporter:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+
+gfd:
+  enabled: true
+
+migManager:
+  enabled: false
+
+daemonsets:
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+
+operator:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+node-feature-discovery:
+  master:
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+  worker:
+    tolerations:
+      - key: nvidia.com/gpu
+        operator: Exists
+        effect: NoSchedule
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        memory: 128Mi

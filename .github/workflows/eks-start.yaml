@@ -277,76 +277,92 @@ jobs:
             exit 1
           fi
 
-          # 5) CloudFront 배포가 존재하면 사설 NLB를 VPC Origin으로 연결하고 서비스 경로로 전환한다.
+  connect-edge:
+    name: 7. CloudFront VPC Origin 연결
+    needs: restore-and-start
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assume GitHub OIDC apply role
+        uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-apply
+          aws-region: ap-northeast-1
+
+      - name: Connect CloudFront distribution to internal NLB via VPC Origin
+        shell: bash
+        run: |
+          set -euo pipefail
           dist_id=$(aws ssm get-parameter --region "$AWS_REGION" --name "/papers/edge/distribution-id" --query Parameter.Value --output text 2>/dev/null || true)
-          if [[ -n "$dist_id" ]]; then
-            echo "Connecting CloudFront distribution ${dist_id} to internal NLB via VPC Origin..."
-            nlb_deadline=$((SECONDS + 600))
-            nlb_arn=""
-            nlb_dns=""
-            while (( SECONDS < nlb_deadline )); do
-              nlb_json=$(aws elbv2 describe-load-balancers --region "$AWS_REGION" --output json)
-              nlb_row=$(jq -c '[.LoadBalancers[] | select(.Type == "network" and .Scheme == "internal" and (.LoadBalancerName | startswith("k8s-istiosys-papersga")))] | first // empty' <<<"$nlb_json")
-              if [[ -n "$nlb_row" ]]; then
-                nlb_state=$(jq -r '.State.Code' <<<"$nlb_row")
-                nlb_arn=$(jq -r '.LoadBalancerArn' <<<"$nlb_row")
-                nlb_dns=$(jq -r '.DNSName' <<<"$nlb_row")
-                echo "Internal NLB: ${nlb_arn} state=${nlb_state}"
-                [[ "$nlb_state" == "active" ]] && break
-              fi
-              sleep 10
-            done
-            [[ -n "$nlb_arn" ]] || { echo "Active internal NLB not found" >&2; exit 1; }
-
-            vpc_origin_id=$(aws cloudfront list-vpc-origins --output json | jq -r --arg arn "$nlb_arn" '
-              [.VpcOriginList.Items[]? | select(.OriginEndpointArn == $arn)] | first | .Id // ""
-            ')
-            if [[ -z "$vpc_origin_id" ]]; then
-              vpc_origin_id=$(aws cloudfront create-vpc-origin \
-                --vpc-origin-endpoint-config "Name=papers-nlb-${GITHUB_RUN_ID},Arn=${nlb_arn},HTTPPort=80,HTTPSPort=443,OriginProtocolPolicy=http-only" \
-                --query 'VpcOrigin.Id' --output text)
-              echo "Created CloudFront VPC Origin: ${vpc_origin_id}"
-            else
-              echo "Reusing CloudFront VPC Origin: ${vpc_origin_id}"
-            fi
-
-            vo_deadline=$((SECONDS + 900))
-            while (( SECONDS < vo_deadline )); do
-              vo_status=$(aws cloudfront get-vpc-origin --id "$vpc_origin_id" --query 'VpcOrigin.Status' --output text)
-              echo "VPC Origin ${vpc_origin_id} status: ${vo_status}"
-              [[ "$vo_status" == "Deployed" ]] && break
-              sleep 15
-            done
-
-            aws cloudfront get-distribution-config --id "$dist_id" --output json > /tmp/cf-cfg.json
-            etag=$(jq -r '.ETag' /tmp/cf-cfg.json)
-            jq --arg dns "$nlb_dns" --arg vo "$vpc_origin_id" '
-              .DistributionConfig
-              | .Origins.Items = (
-                  [.Origins.Items[] | select(.Id != "vpc-nlb")]
-                  + [{
-                      Id: "vpc-nlb",
-                      DomainName: $dns,
-                      OriginPath: "",
-                      CustomHeaders: { Quantity: 0 },
-                      VpcOriginConfig: {
-                        VpcOriginId: $vo,
-                        OriginReadTimeout: 60,
-                        OriginKeepaliveTimeout: 5
-                      },
-                      ConnectionAttempts: 3,
-                      ConnectionTimeout: 10,
-                      OriginShield: { Enabled: false },
-                      OriginAccessControlId: ""
-                    }]
-                )
-              | .Origins.Quantity = (.Origins.Items | length)
-              | .DefaultCacheBehavior.TargetOriginId = "vpc-nlb"
-              | .DefaultCacheBehavior.CachePolicyId = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
-              | .DefaultCacheBehavior.OriginRequestPolicyId = "216adef6-5c7f-47e4-b989-5492eafa07d3"
-              | .DefaultRootObject = ""
-            ' /tmp/cf-cfg.json > /tmp/cf-updated.json
-
-            aws cloudfront update-distribution --id "$dist_id" --if-match "$etag" --distribution-config file:///tmp/cf-updated.json >/dev/null
-            echo "CloudFront ${dist_id} switched to VPC Origin ${vpc_origin_id} (${nlb_dns})"
+          if [[ -z "$dist_id" ]]; then
+            echo "No CloudFront distribution configured in SSM; skipping edge connection."
+            exit 0
           fi
+
+          echo "Connecting CloudFront distribution ${dist_id} to internal NLB via VPC Origin..."
+          nlb_deadline=$((SECONDS + 600))
+          nlb_arn=""
+          nlb_dns=""
+          while (( SECONDS < nlb_deadline )); do
+            nlb_json=$(aws elbv2 describe-load-balancers --region "$AWS_REGION" --output json)
+            nlb_row=$(jq -c '[.LoadBalancers[] | select(.Type == "network" and .Scheme == "internal" and (.LoadBalancerName | startswith("k8s-istiosys-papersga")))] | first // empty' <<<"$nlb_json")
+            if [[ -n "$nlb_row" ]]; then
+              nlb_state=$(jq -r '.State.Code' <<<"$nlb_row")
+              nlb_arn=$(jq -r '.LoadBalancerArn' <<<"$nlb_row")
+              nlb_dns=$(jq -r '.DNSName' <<<"$nlb_row")
+              echo "Internal NLB: ${nlb_arn} state=${nlb_state}"
+              [[ "$nlb_state" == "active" ]] && break
+            fi
+            sleep 10
+          done
+          [[ -n "$nlb_arn" ]] || { echo "Active internal NLB not found" >&2; exit 1; }
+
+          vpc_origin_id=$(aws cloudfront list-vpc-origins --output json | jq -r --arg arn "$nlb_arn" '
+            [.VpcOriginList.Items[]? | select(.OriginEndpointArn == $arn)] | first | .Id // ""
+          ')
+          if [[ -z "$vpc_origin_id" ]]; then
+            vpc_origin_id=$(aws cloudfront create-vpc-origin \
+              --vpc-origin-endpoint-config "Name=papers-nlb-${GITHUB_RUN_ID},Arn=${nlb_arn},HTTPPort=80,HTTPSPort=443,OriginProtocolPolicy=http-only" \
+              --query 'VpcOrigin.Id' --output text)
+            echo "Created CloudFront VPC Origin: ${vpc_origin_id}"
+          else
+            echo "Reusing CloudFront VPC Origin: ${vpc_origin_id}"
+          fi
+
+          vo_deadline=$((SECONDS + 900))
+          while (( SECONDS < vo_deadline )); do
+            vo_status=$(aws cloudfront get-vpc-origin --id "$vpc_origin_id" --query 'VpcOrigin.Status' --output text)
+            echo "VPC Origin ${vpc_origin_id} status: ${vo_status}"
+            [[ "$vo_status" == "Deployed" ]] && break
+            sleep 15
+          done
+
+          aws cloudfront get-distribution-config --id "$dist_id" --output json > /tmp/cf-cfg.json
+          etag=$(jq -r '.ETag' /tmp/cf-cfg.json)
+          jq --arg dns "$nlb_dns" --arg vo "$vpc_origin_id" '
+            .DistributionConfig
+            | .Origins.Items = (
+                [.Origins.Items[] | select(.Id != "vpc-nlb")]
+                + [{
+                    Id: "vpc-nlb",
+                    DomainName: $dns,
+                    OriginPath: "",
+                    CustomHeaders: { Quantity: 0 },
+                    VpcOriginConfig: {
+                      VpcOriginId: $vo,
+                      OriginReadTimeout: 60,
+                      OriginKeepaliveTimeout: 5
+                    },
+                    ConnectionAttempts: 3,
+                    ConnectionTimeout: 10,
+                    OriginShield: { Enabled: false },
+                    OriginAccessControlId: ""
+                  }]
+              )
+            | .Origins.Quantity = (.Origins.Items | length)
+            | .DefaultCacheBehavior.TargetOriginId = "vpc-nlb"
+            | .DefaultCacheBehavior.CachePolicyId = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+            | .DefaultCacheBehavior.OriginRequestPolicyId = "216adef6-5c7f-47e4-b989-5492eafa07d3"
+          ' /tmp/cf-cfg.json > /tmp/cf-updated.json
+
+          aws cloudfront update-distribution --id "$dist_id" --if-match "$etag" --distribution-config file:///tmp/cf-updated.json >/dev/null
+          echo "CloudFront ${dist_id} switched to VPC Origin ${vpc_origin_id} (${nlb_dns})"

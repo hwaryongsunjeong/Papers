@@ -6,7 +6,7 @@ data "aws_iam_openid_connect_provider" "github" {
 }
 
 locals {
-  infra_roots     = ["foundation", "cluster", "platform"]
+  infra_roots     = ["foundation", "data", "cluster", "platform"]
   bootstrap_roots = ["bootstrap-storage", "bootstrap-identity", "bootstrap-cicd"]
 
   infra_state_objects     = [for r in local.infra_roots : "${local.state_bucket_arn}/${r}/terraform.tfstate"]

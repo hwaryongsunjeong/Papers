@@ -1,0 +1,136 @@
+# Papers v8 인프라 운영 인계서 & Runbook
+
+이 문서는 **처음 팀에 합류한 개발자나 인프라 담당자도 별도 도움 없이** Papers AWS/EKS 환경을 켜고 끄고, 새 서비스를 올리고, 장애를 대응할 수 있도록 시나리오 중심으로 정리한 실전 핸드북입니다.
+
+---
+
+## 1. 한눈에 보는 Papers 인프라
+
+### 접속 주소와 용도
+| 주소 | 용도 | 로그인 방법 |
+|---|---|---|
+| https://paperbird.cloud | Papers 웹 서비스 (`papers_web`) | 서비스 계정 |
+| https://argocd.paperbird.cloud | Kubernetes GitOps 배포 현황 (Argo CD) | 초기 `admin` 비밀번호는 `kubectl -n argocd get secret argocd-initial-admin-secret` 조회 |
+| https://grafana.paperbird.cloud | 메트릭(Prometheus) · 로그(Loki) · 트레이스(Tempo) 대시보드 | 초기 `admin` 비밀번호는 `kubectl -n observability get secret kube-prometheus-stack-grafana` 조회 |
+
+### 리소스 수명 주기 (왜 두 그룹으로 나누었나요?)
+비용을 아끼기 위해 **"꺼도 되는 것"**과 **"절대 꺼지면 안 되는 것"**을 Terraform root 단위로 완전히 분리했습니다.
+
+- **항상 켜져 있는 영속 계층** (`bootstrap-*` · `foundation` · `data`):
+  - VPC, S3 Gateway(무료), ECR, CloudFront(무료 티어), Route 53, ACM 인증서, IAM 역할
+  - **RDS MySQL (`papers-mysql`)**, 비공개 S3 버킷 3종(`papers-document-exports-prod`, `papers-ailab-artifacts-prod`, `papers-observability-prod`), SNS/SQS/DLQ, SES(`paperbird.cloud`)
+- **퇴근 시 끄고 출근 시 켜는 컴퓨팅 계층** (`cluster` · `platform`):
+  - EKS 클러스터, `t4g.xlarge` CPU 노드, NAT Gateway, 내부 NLB, Argo CD/Istio/ESO/Qdrant/관측성 Pod
+  - **데이터는 안 사라집니다!** `EKS Stop`이 Qdrant와 Prometheus의 `gp3` 볼륨을 Velero로 자동 백업하고, `EKS Start`가 앱을 띄우기 전에 먼저 복원합니다.
+
+---
+
+## 2. 일상 운영 시나리오 (그대로 따라 하기)
+
+### 시나리오 A. 아침에 출근해서 서버 켜기 (`EKS Start`)
+1. GitHub 저장소 → **Actions** 탭 → 왼쪽 메뉴 **`EKS Start`** 클릭 → **Run workflow**
+2. 입력값 확인:
+   - `mode`: **`restore`** *(어제 백업한 Qdrant·Prometheus 데이터를 그대로 복원합니다. `fresh`는 백업이 하나도 없는 최초 설치 전용이라 백업이 있으면 안전장치가 자동 차단합니다.)*
+   - `target_backup`: **비워 두기** *(가장 최근 성공 백업을 S3 `metadata/recovery/latest.json`에서 자동으로 찾습니다.)*
+   - `eks_public_access_cidrs`: 운영자 공인 IP JSON 배열 *(예: `["211.111.233.40/32","58.235.174.52/32","58.235.174.53/32"]`)*
+3. 약 **18~20분** 뒤 7개 잡이 모두 초록불이 되면 끝입니다.
+   - `https://paperbird.cloud/`, `https://argocd.paperbird.cloud/`, `https://grafana.paperbird.cloud/` 3곳이 모두 열리면 정상!
+
+### 시나리오 B. 퇴근 전 비용 아끼기 (`EKS Stop`)
+1. GitHub **Actions** → **`EKS Stop`** → **Run workflow**
+2. `confirm_stop`에 **`stop`** 입력 후 실행
+3. 약 **15~16분** 동안 아래 작업이 자동으로 순서대로 진행됩니다:
+   - ① CloudFront를 점검 모드(`eks-stopped` → `/maintenance/index.html` HTTP 503)로 전환하고 VPC Origin 삭제
+   - ② Argo CD 자동 동기화 중지 → 실행 중인 GPU Spot 노드(`NodeClaim`)와 내부 NLB 삭제
+   - ③ `papers.io/velero-backup=required` 라벨이 붙은 PVC(Qdrant · Prometheus)를 Velero로 백업하고 AWS EBS 스냅샷 완료까지 교차 검증
+   - ④ `platform` → `cluster`(EKS · 노드 · NAT Gateway · EIP) 제거 및 분리된 원본 EBS 볼륨 정리
+
+> **알아두세요**: AWS CLI로 로컬에서 `kubectl`을 쓰고 싶을 때는 루트 계정이 아니라 **`papers-user1` 프로파일**을 써야 합니다. (AWS 보안 정책상 루트 계정은 EKS Access Entry와 `AssumeRole`이 모두 차단됩니다.)
+> ```bash
+> aws login --profile papers-user1
+> aws eks update-kubeconfig --name papers --region ap-northeast-1 \
+>   --profile papers-user1 --role-arn arn:aws:iam::973042980684:role/papers-eks-admin
+> kubectl get pods -A
+> ```
+
+### 시나리오 C. 새 마이크로서비스(`identity`, `document`, `lms_api` 등) 배포 추가하기
+이미 배포된 `papers_web`을 그대로 복제해서 이름만 바꾸면 됩니다.
+1. `infra/argocd/applications/papers-web/` 폴더를 복사해 `infra/argocd/applications/<서비스명>/` 생성
+   - `application.yaml`의 `name`과 `destination.namespace` 수정 (`papers`, `lms`, `omoki`, `ailab` 중 선택)
+   - `resources/deployment.yaml`의 이미지 경로·포트·환경변수 수정
+   - 외부 공개가 필요하면 `resources/httproute.yaml` 유지, 내부 API 전용이면 `httproute.yaml` 삭제
+2. `infra/argocd/applications/kustomization.yaml` 목록에 `<서비스명>/application.yaml` 한 줄 추가
+3. PR 머지 → Argo CD가 3분 안에 자동 배포!
+4. 자동 이미지 빌드·갱신이 필요하면 `.github/workflows/papers_web.yaml`을 복사해 서비스 경로·ECR 이름만 바꾸면 `main` 머지 시 자동 배포됩니다.
+
+### 시나리오 D. 새 비밀값(DB 비밀번호, API 키 등) 안전하게 주입하기
+비밀번호는 절대 Git에 적지 않고 **AWS Secrets Manager + ESO**로 주입합니다.
+1. AWS 콘솔 → **리전을 반드시 도쿄(`ap-northeast-1`)로 확인** → **Secrets Manager** → 새 보안 암호 저장
+2. 이름을 반드시 **`papers/`**로 시작하게 지정 *(예: `papers/document/db` — `papers-external-secrets` IAM 역할이 `papers/*`만 읽을 수 있도록 최소 권한이 걸려 있습니다.)*
+3. 서비스 폴더에 `ExternalSecret` YAML 추가 (`infra/argocd/applications/llm-gateway/resources/external-secret.yaml` 참고) → ESO가 K8s `Secret`을 자동 생성·갱신합니다.
+
+### 시나리오 E. 새 비동기 이벤트(SNS · SQS · DLQ) 추가하기
+1. `infra/terraform/data/messaging.tf`의 `local.event_topics` / `local.event_consumers` 맵에 항목 추가 후 PR 머지
+2. GitHub **Actions** → **`Terraform`** → `tf_root: data`, `action: plan` 실행 → 로그의 `PLAN_KEY` 복사
+3. 같은 워크플로에서 `tf_root: data`, `action: apply`, `plan_key: <복사한 PLAN_KEY>` 실행하면 SNS 구독 · SQS · DLQ · 정책 · SSM 파라미터(`/papers/data/sqs/*`)가 한 번에 생성됩니다.
+
+### 시나리오 F. GPU Spot(`g6.xlarge`) 켜고 끄기 (AI Lab · 오목이 테스트)
+평소에는 `vllm-ailab`과 `vllm-shared`가 **`replicas: 0`**이라 GPU 비용이 **\$0**입니다.
+- **GPU 켜기**: `kubectl -n ailab scale deployment/vllm-ailab --replicas=1` (또는 YAML 수정 PR)
+  - Karpenter가 1~2분 안에 도쿄 `g6.xlarge` Spot(NVIDIA L4 24GB)을 자동으로 띄우고, GPU Operator가 Device Plugin과 DCGM Exporter를 올려 Grafana에 GPU 메트릭이 찍힙니다.
+- **GPU 끄기**: `kubectl -n ailab scale deployment/vllm-ailab --replicas=0`
+  - 5분 뒤 Karpenter(`consolidateAfter: 5m`)가 빈 GPU 노드를 자동 종료해 다시 **\$0**이 됩니다.
+
+---
+
+## 3. 자주 만나는 상황 & 장애 대응 체크리스트
+
+### 1) 웹 접속 시 `503` 점검 페이지가 뜰 때
+- **정상 점검 중(`EKS Stop` 상태)**: 의도된 동작입니다. 점검 HTML은 `s3://papers-maintenance-973042980684/maintenance/index.html`에 업로드하면 바로 반영됩니다.
+- **EKS가 켜져 있는데 503이 뜰 때**:
+  1. `kubectl -n papers get pods`로 앱 Pod가 `Running / Ready`인지 확인
+  2. `kubectl -n istio-system get gateway papers-gateway`로 내부 NLB가 `PROGRAMMED=True`인지 확인
+  3. CloudFront 콘솔(`E3GXHENZU3KZ2S`)에서 기본 동작 오리진이 `vpc-nlb`를 가리키고 있는지 확인 (`eks-stopped`로 되어 있으면 `EKS Start` 7번 잡 재실행)
+
+### 2) Argo CD `root`가 `OutOfSync / Healthy`에 멈춰 있을 때
+- Argo CD는 같은 커밋에서 자동 Sync가 5회 실패하면 더 이상 자동 재시도하지 않습니다.
+- 해결: Argo CD UI(`https://argocd.paperbird.cloud`)에서 `root` → **Sync** 버튼을 누르거나 아래 명령 1줄 실행:
+  ```bash
+  kubectl -n argocd patch application root --type merge \
+    -p '{"operation":{"initiatedBy":{"username":"admin"},"sync":{"revision":"main"}}}'
+  ```
+
+### 3) `ExternalSecret`이 `SecretSyncedError`일 때
+1. AWS Secrets Manager에서 **리전이 `ap-northeast-1`(도쿄)**인지 먼저 확인 (가장 흔한 실수!)
+2. 시크릿 이름이 `papers/*` 패턴인지, JSON 키 이름이 `ExternalSecret`의 `property`와 일치하는지 확인
+3. `kubectl -n external-secrets logs -l app.kubernetes.io/name=external-secrets --tail=20`으로 정확한 원인 확인
+
+### 4) AI 없이 터미널에서 직접 백업·종료해야 할 때
+- [eks-lifecycle-workflows.md](../../../../infra/docs/eks-lifecycle-workflows.md#6-수동-재현용-5줄-runbook-ai-없이-직접-종료할-때)의 **5줄 Runbook**을 그대로 따라 하면 됩니다.
+
+---
+
+## 4. 월간 예상 비용 비교 (도쿄 `ap-northeast-1` 기준)
+
+*2026년 AWS 도쿄 리전 온디맨드/스팟 표준 단가 기준 근사치(부가세·트래픽 변동 제외)*
+
+| 리소스 | 24시간 상시 운영 (월 730h) | 야간 `EKS Stop` 운영 (평일 10h/일 ≈ 월 220h) | 비고 |
+|---|---:|---:|---|
+| EKS Control Plane (`$0.10/h`) | \$73.0 | **\$22.0** | 종료 시 \$0 |
+| CPU 노드 `t4g.xlarge` (`$0.1728/h`) | \$126.1 | **\$38.0** | 종료 시 \$0 |
+| NAT Gateway (`$0.062/h`) | \$45.3 | **\$13.6** | `cluster` 수명 연동, S3 Gateway는 무료 |
+| 내부 NLB (`$0.0243/h`) | \$17.7 | **\$5.3** | 종료 시 삭제 |
+| RDS MySQL `db.t4g.micro` + 20GiB `gp3` (상시) | \$18.5 | **\$18.5** | 영속 유지 (프리티어 적용 시 더 낮음) |
+| S3 + EBS 스냅샷 + Secrets Manager(2개) + Route 53 | ~\$5.0 | **~\$5.0** | CloudFront·SQS·S3 Gateway는 무료 티어 |
+| **소계 (GPU 제외)** | **약 \$285.6/월** | **약 \$102.4/월** | **야간 종료만으로 약 64% 절감** |
+| GPU Spot `g6.xlarge` (필요 시만 가동, `~$0.30~0.40/h`) | 가동 시간만큼 | 가동 시간만큼 | 미사용 시 5분 후 자동 0대 (**\$0**) |
+
+---
+
+## 5. 추후 고도화 백로그 (정식 운영 전환 전)
+
+1. **LLM Gateway 성능 벤치마크**: 모든 서비스 연동 후 현재 **A안(LiteLLM Proxy + `ServiceMonitor`)**으로 부하테스트 기준선 측정 → **B안(Go 기반 초경량 프록시)** 교체 후 메모리·지연시간 벤치마크 비교
+2. **SES 프로덕션 전환**: AWS 콘솔에서 `paperbird.cloud` SES 샌드박스 해제 요청 (현재 DKIM `Verified=True` 완료)
+3. **RDS 보호 플래그 전환**: 정식 오픈 시 `infra/terraform/data/variables.tf`의 `rds_deletion_protection = true`, `rds_skip_final_snapshot = false`로 상향
+4. **`main` 브랜치 보호 강화**: 팀 규모 확대 시 `main` PR 필수 규칙 활성화 + `papers_web CI`용 GitHub App bypass actor 연결
+5. **잔존 테스트 볼륨 정리**: 4단계 테스트 시 남은 1 GiB 미사용 EBS 볼륨 2개(`vol-0499ae1df7475738c`, `vol-0ef447f89ccf7193a`) EC2 콘솔에서 삭제

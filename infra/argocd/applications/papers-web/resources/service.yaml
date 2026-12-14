@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: papers-web
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: papers-web
+    app.kubernetes.io/part-of: papers
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: papers-web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP

@@ -10,6 +10,14 @@
 - 확인한 것: 차트 데이터 함수 테스트 8개(`reportView.test.ts`)는 먼저 실패를 본 뒤 통과했다. 개발 서버(3000)에서 AI LAB 비교 → 보고서 작성 → 문서 화면을 1440·900·390px로 캡처 확인(콘솔 오류 없음, 390px 가로 넘침 없음). 단일 모델 화면은 저장된 비교 보고서를 모델 하나로 줄여 확인했다.
 - 미실행: 타입 검사·lint·전체 테스트·build, 리뷰·독립 검증.
 
+## 2026-12-13 서비스별 DB 스키마 확정
+
+- 프론트 화면(`apps/papers_web`, `apps/lms_web`)과 사용자 결정을 기준으로 서비스별 DB 스키마를 정했다: [DB 스키마](../../../docs/product/db-schema-v8.md). 기존 `apps/identity`·`apps/document` 마이그레이션은 참고하지 않았다. [데이터 사전 초안](design/2026-12-13-data-dictionary.md)의 함께 정할 항목 중 학습 로그 확장, 강의평 규칙, 강좌 사본 방식은 이 문서로 정리됐다.
+- 같은 작업에서 [기획서 v8](../../../docs/product/Papers_기획서_v8.md), [SPEC](../../../docs/SPEC.md), [인프라 아키텍처 v8](../../infra/docs/architecture-v8.md)을 고쳤다(사용자 허가로 harness 경로를 한 PR에서 직접 수정, 커밋은 트랙별로 나눔): 4단계 칸반, LMS 메시지 4종과 상세 큐 분리, `lms_course` 보고서 초안, 수강평 감정 분석(`lms_api`·외부 LLM), AI Lab 사용자별 최근 실행 1건·범위별 보고서 최대 4건·보고서 데이터에는 대표 응답만.
+- 아래 PR #75 기록의 "보고서 문장 생성은 오목이", "임베딩·가드레일 외 AI는 자체 서빙 vLLM"은 현재 기준이 아니다. 보고서 문장은 LLM 게이트웨이 `papers-report-generator`, 수강평 감정 분석은 외부 LLM API다.
+- 화면 후속 작업: 난이도 표기 `basic`·`intermediate`·`advanced`, 리포트 데이터 `instructor`·`level` 정리, 학습자 학년 하드코딩, 미리보기 창을 Document 초안 API로 전환.
+- 미실행: 검사·리뷰·독립 검증(문서 변경). DB 스키마는 되돌리기 어려운 변경이라 마이그레이션 구현 전에 팀장 확인이 필요하다.
+
 ## 2026-12-13 SPEC 정리와 데이터 사전 초안
 
 - PR #75(`docs/harness/spec-chart-and-ai-serving`, 팀장 승인 필요): SPEC·기획서에 Recharts 차트 스택, 대시보드 보고서 문장 생성은 오목이, 임베딩·가드레일 외 AI는 자체 서빙 vLLM, `lms_course` 제목 `과목 분석 리포트 — ○○ (YYYY.MM.DD)`를 반영했다. 가드레일 문장은 바꾸지 않았다(보안 담당 결정).
