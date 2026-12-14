@@ -22,7 +22,7 @@ import hashlib
 from dataclasses import dataclass
 from typing import Protocol
 
-from common.contracts import APPROVED_STATUS, IndexContent
+from common.contracts import APPROVED_STATUS, DocumentListPage, IndexContent
 from common.embedding import Embedder, EmbeddingUnavailable
 from common.chunking import chunk_text
 from indexer.qdrant_index import IndexUnavailable, Point
@@ -36,6 +36,7 @@ TRANSIENT = (SourceUnavailable, IndexUnavailable, EmbeddingUnavailable)
 class Source(Protocol):
     def events(self, after_position: int, limit: int = BATCH) -> list[QueueMessage]: ...
     def index_content(self, document_id: str) -> IndexContent | None: ...
+    def documents(self, cursor: str | None = None, limit: int = 500) -> DocumentListPage: ...
 
 
 class Index(Protocol):
@@ -200,6 +201,34 @@ class Indexer:
             if result.stopped or self.position == before:
                 break
         return total
+
+    def reindex(self, page_size: int = 500) -> BatchResult:
+        """Document 문서 목록을 기준으로 전체를 다시 색인한다(사람이 직접 실행, 인프라 답 11).
+
+        outbox는 지난 이벤트를 모두 남기지 않으므로 재색인에 쓰지 않는다. 목록에서 받은 문서마다
+        현재 본문을 조회해 맞춘다. 끝난 뒤 큐에 남은 이벤트는 이미 반영한 version이라 건너뛴다.
+        """
+        result, cursor = BatchResult(), None
+        while True:
+            try:
+                page = self.source.documents(cursor, page_size)
+            except TRANSIENT:
+                result.stopped = True
+                return result
+            for item in page.items:
+                try:
+                    outcome = self.sync(item.id)
+                except TRANSIENT:
+                    result.stopped = True
+                    return result
+                except Exception:  # 이 문서 하나의 데이터 문제. 나머지는 계속 색인한다
+                    self.state.mark_failed(item.id)
+                    result.failed += 1
+                    continue
+                setattr(result, outcome, getattr(result, outcome) + 1)
+            if page.next_cursor is None:
+                return result
+            cursor = page.next_cursor
 
     def redrive(self) -> BatchResult:
         """로컬 실패 목록을 한 번씩 재처리한다. 처음부터 다시 읽고, 완료된 이벤트는 inbox가 거른다.

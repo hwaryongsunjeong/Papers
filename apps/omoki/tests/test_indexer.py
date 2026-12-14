@@ -76,6 +76,11 @@ class RepoSource:
             raise SourceUnavailable("down")
         return [QueueMessage(row.seq, row.event) for row in self.service.events(after_event_id, limit)]
 
+    def documents(self, cursor=None, limit=500):
+        if self.down:
+            raise SourceUnavailable("down")
+        return self.service.document_list(include_deleted=False, cursor=cursor, limit=limit)
+
     def index_content(self, document_id):
         if self.down:
             raise SourceUnavailable("down")
@@ -269,6 +274,31 @@ class FollowChangesTest(IndexerBase):
         result = self.indexer.drain()
         self.assertEqual((result.indexed, result.skipped), (0, 16))
         self.assertEqual(self.embedder.calls, calls)
+
+
+class ReindexTest(IndexerBase):
+    """재색인은 outbox가 아니라 Document 문서 목록(GET /internal/v2/documents)을 기준으로 한다."""
+
+    def test_reindex_covers_documents_without_events(self):
+        self.repo.outbox.clear()  # outbox에 지난 이벤트가 남아 있지 않은 상황
+        result = self.indexer.reindex(page_size=5)
+        self.assertEqual((result.indexed, result.stopped), (16, False))
+        self.assertEqual({p.payload["document_id"] for p in self.index.points.values()}, set(self.docs))
+        self.assertEqual(self.state.document("lab-eval-plan").index_status, "indexed")
+
+    def test_reindex_skips_deleted_and_later_events_do_no_work(self):
+        self.repo.delete("lab-meeting-1202")
+        result = self.indexer.reindex()
+        self.assertEqual(result.indexed, 15)
+        self.assertEqual(self.index.of("lab-meeting-1202"), [])
+        calls = self.embedder.calls
+        replay = self.indexer.drain()  # outbox에 남은 이벤트는 이미 반영한 version이라 건너뛴다
+        self.assertEqual((replay.indexed, replay.relabeled), (0, 0))
+        self.assertEqual(self.embedder.calls, calls)
+
+    def test_reindex_stops_when_document_is_down(self):
+        self.source.down = True
+        self.assertTrue(self.indexer.reindex().stopped)
 
 
 class OrderingTest(IndexerBase):

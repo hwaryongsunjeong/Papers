@@ -3,6 +3,7 @@
 이벤트와 본문은 계약 모양(contracts/specs/events.md, document.md)으로 받는다.
 - 이벤트: document.document.changed 봉투. 로컬은 Document 대역의 /internal/outbox/events를 폴링한다.
 - 본문: GET /internal/v2/documents/{id}/index-content
+- 재색인 목록: GET /internal/v2/documents
 
 로컬 대역 큐의 위치(position)는 대역 outbox 순번이다. 운영 SQS(6단계)에는 순번이 없다.
 """
@@ -10,12 +11,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 import httpx
 from pydantic import ValidationError
 
-from common.contracts import DocumentChangedEvent, IndexContent
+from common.contracts import DocumentChangedEvent, DocumentListPage, IndexContent
 
 
 class SourceUnavailable(Exception):
@@ -53,6 +54,17 @@ class HttpDocumentSource:
         if not all(isinstance(s, int) for s in seqs) or seqs != sorted(set(seqs)) or (seqs and seqs[0] <= after_position):
             raise SourceUnavailable("events out of order")
         return [QueueMessage(seq, event) for seq, event in rows]
+
+    def documents(self, cursor: str | None = None, limit: int = 500) -> DocumentListPage:
+        """재색인용 문서 목록 한 페이지. 삭제된 문서는 받지 않는다."""
+        query = {"includeDeleted": "false", "limit": str(limit)}
+        if cursor:
+            query["cursor"] = cursor
+        response = self._send("GET", f"/internal/v2/documents?{urlencode(query)}")
+        try:
+            return DocumentListPage.model_validate(response.json())
+        except (ValueError, ValidationError) as error:
+            raise SourceUnavailable("malformed document list") from error
 
     def index_content(self, document_id: str) -> IndexContent | None:
         path = f"/internal/v2/documents/{quote(document_id, safe='')}/index-content"
