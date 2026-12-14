@@ -80,7 +80,7 @@ SSR 웹은 별도 배포한다. 업무 서비스는 Identity·Document·오목�
 
 | 영역 | 경로 | 스택 | 상태 |
 |---|---|---|---|
-| SSR 웹 | `apps/papers_web` | Next.js, vanilla-extract, TanStack Query, React 기본 상태 | `[확정]` |
+| SSR 웹 | `apps/papers_web` | Next.js, vanilla-extract, TanStack Query, React 기본 상태, 차트는 shadcn chart(Recharts, [ADR-20261212](../tracks/fullstack/docs/adr/ADR-20261212-shadcn-chart-recharts.md)) | `[확정]` |
 | 블록 에디터 | `apps/papers_web` | BlockNote 코어, XL 패키지 금지 | `[확정]` |
 | Identity·Document API | `apps/identity`, `apps/document` | NestJS (기존 TS 백엔드 기준) | `[확정]` |
 | TS 공통 | `apps/*`, `packages/*` 내 TS 프로젝트 | pnpm, TypeScript ~6.0.3, Vitest, Prettier (`singleQuote`, `trailingComma: all`) | `[확정]` |

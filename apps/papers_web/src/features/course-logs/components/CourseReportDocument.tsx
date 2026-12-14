@@ -40,8 +40,9 @@ export function CourseReportDocument({ report }: { report: CourseReport }) {
           {course.title}
         </h2>
         <p className="m-0 text-xs text-muted-foreground">
-          {course.instructor} · {course.category} · {course.level} · 퀴즈{' '}
-          {course.quizCourseTitle}
+          {course.instructor} · {course.category} · {course.level}
+          {course.outline &&
+            ` · 섹션 ${course.outline.sections}개 · 영상 ${course.outline.videos}개 · 퀴즈 ${course.outline.quizzes}개`}
         </p>
         <p className="m-0 mt-1 text-xs text-muted-foreground">
           집계 {formatDate(report.period.from)} ~ {formatDate(report.period.to)}{' '}

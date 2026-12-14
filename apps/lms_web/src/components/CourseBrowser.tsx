@@ -5,7 +5,6 @@ import { useState } from 'react';
 import {
   ArrowRight,
   LayoutGrid,
-  ListChecks,
   PlayCircle,
   SearchX,
   Sparkles,
@@ -20,12 +19,6 @@ import { CourseCard } from './CourseCard';
 import { CourseThumb, categoryIcon } from './CourseThumb';
 
 const levels: ('전체' | Level)[] = ['전체', '입문', '초급', '중급'];
-const types = [
-  { key: 'all', label: '전체' },
-  { key: 'video', label: '영상 강좌' },
-  { key: 'quiz', label: '퀴즈 강좌' },
-] as const;
-type TypeKey = (typeof types)[number]['key'];
 const sorts = {
   popular: {
     label: '인기순',
@@ -52,9 +45,6 @@ export function CourseBrowser() {
   const query = params.get('q')?.trim() ?? '';
   const category = params.get('category') ?? '전체';
   const mine = params.get('mine') === '1';
-  const typeParam = params.get('type');
-  const type: TypeKey =
-    typeParam === 'video' || typeParam === 'quiz' ? typeParam : 'all';
 
   const setParam = (name: string, value: string | null) => {
     const next = new URLSearchParams(params);
@@ -68,7 +58,6 @@ export function CourseBrowser() {
   const enrolled = courses.filter((c) => progress.enrolled(c.id));
   const shown = courses
     .filter((c) => !mine || progress.enrolled(c.id))
-    .filter((c) => type === 'all' || c.kind === type)
     .filter((c) => category === '전체' || c.category === category)
     .filter((c) => level === '전체' || c.level === level)
     .filter(
@@ -168,36 +157,6 @@ export function CourseBrowser() {
           <h2 id="catalog-title" className="m-0 text-xl font-bold">
             {mine ? '내 학습' : query ? `"${query}" 검색 결과` : '전체 강좌'}
           </h2>
-          <div
-            role="tablist"
-            aria-label="강좌 종류"
-            className="flex gap-1 rounded-xl bg-surface p-1"
-          >
-            {types.map(({ key, label }) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={type === key}
-                onClick={() => setParam('type', key === 'all' ? null : key)}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors',
-                  type === key
-                    ? 'bg-white text-ink shadow-sm'
-                    : 'text-sub hover:text-ink',
-                )}
-              >
-                {key === 'video' && <PlayCircle size={15} />}
-                {key === 'quiz' && <ListChecks size={15} />}
-                {label}
-                <span className="text-xs font-medium text-sub tabular-nums">
-                  {key === 'all'
-                    ? courses.length
-                    : courses.filter((c) => c.kind === key).length}
-                </span>
-              </button>
-            ))}
-          </div>
         </div>
         <div
           role="tablist"

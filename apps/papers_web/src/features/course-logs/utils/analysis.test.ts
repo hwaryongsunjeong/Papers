@@ -63,20 +63,8 @@ function course(overrides: Partial<CourseLog> = {}): CourseLog {
         ],
       },
     ],
-    quizCourse: {
-      id: 'c1-quiz',
-      title: '정수와 유리수 확인 문제',
-      quizzes: [
-        {
-          id: 'q1',
-          kind: 'quiz',
-          short: '퀴즈 1',
-          title: '확인',
-          started: 98,
-          finished: 95,
-        },
-      ],
-    },
+    // 분석 함수는 섹션을 쓰지 않으므로 영상만 둔 최소 구성이다
+    sections: [{ id: 's1', title: '1. 정수', lessonIds: ['v1', 'v2'] }],
     quiz: [
       {
         quizId: 'q1',

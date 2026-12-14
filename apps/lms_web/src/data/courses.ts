@@ -2,9 +2,10 @@ import type { Course, Question } from './types';
 
 // 모든 강좌·수강평·수강생 수는 화면 시연용 가상 데이터다.
 // DEFAULT: 기획서 v8 기본값은 강좌 3개이지만, 목록 화면이 실제 LMS처럼 보이도록 6개를 둔다.
-// DEFAULT: 강좌당 영상 2개·퀴즈 2개, 퀴즈당 객관식 5문항(기획서 v8 · LMS API README).
-// DEFAULT: 기획서 v8은 한 강좌 안에 "수업 영상"·"퀴즈" 탭을 두지만, 천재교육 데이터셋처럼
-//   영상 강좌와 퀴즈 강좌를 따로 둔다(2026-12-12 사용자 결정). 아래 원본을 둘로 나눈다.
+// 강좌 → 섹션(순서) → 콘텐츠(순서) 구조다(기획서 v8 "강좌 구조" [확정]).
+// DEFAULT: 강좌마다 섹션 2개, 섹션마다 영상 2개 뒤 마지막에 퀴즈 1개(객관식 5문항).
+//   기획서 기본값(강좌당 영상 2개·퀴즈 2개)에서 섹션마다 영상을 하나씩 더했다(2026-12-14 사용자 결정).
+//   영상 강좌·퀴즈 강좌를 나누던 2026-12-12 결정은 이 구조로 대신한다.
 
 const q = (
   id: string,
@@ -14,9 +15,7 @@ const q = (
   explanation: string,
 ): Question => ({ id, prompt, choices, answer, explanation });
 
-type Combined = Omit<Course, 'kind' | 'related'>;
-
-const combined: Combined[] = [
+export const courses: Course[] = [
   {
     id: 'fraction-5',
     title: '초등 5학년 분수의 덧셈과 뺄셈 완전 정복',
@@ -50,6 +49,7 @@ const combined: Combined[] = [
     ],
     sections: [
       {
+        id: 'fraction-5-s1',
         title: '1. 통분과 약분',
         lessons: [
           {
@@ -68,11 +68,6 @@ const combined: Combined[] = [
             summary:
               '두 분모의 최소공배수를 찾아 통분하고, 계산 결과를 기약분수로 나타내는 방법을 연습해요.',
           },
-        ],
-      },
-      {
-        title: '2. 확인 문제',
-        lessons: [
           {
             kind: 'quiz',
             id: 'fraction-5-q1',
@@ -114,6 +109,28 @@ const combined: Combined[] = [
                 '통분하면 8/12와 9/12라서 3/4가 커요.',
               ),
             ],
+          },
+        ],
+      },
+      {
+        id: 'fraction-5-s2',
+        title: '2. 분수의 덧셈과 뺄셈',
+        lessons: [
+          {
+            kind: 'video',
+            id: 'fraction-5-v3',
+            title: '분모가 다른 진분수의 덧셈과 뺄셈',
+            seconds: 780,
+            summary:
+              '통분한 뒤 분자끼리 더하고 빼는 순서를 띠 그림으로 따라가요.',
+          },
+          {
+            kind: 'video',
+            id: 'fraction-5-v4',
+            title: '대분수의 덧셈과 뺄셈, 받아내림까지',
+            seconds: 905,
+            summary:
+              '자연수 부분과 분수 부분을 나눠 계산하고, 분수 부분이 모자랄 때 받아내리는 방법을 익혀요.',
           },
           {
             kind: 'quiz',
@@ -211,7 +228,8 @@ const combined: Combined[] = [
     audience: ['음수 계산이 낯선 예비 중1', '1학기 중간고사를 준비하는 중학생'],
     sections: [
       {
-        title: '1. 정수와 유리수',
+        id: 'integer-m1-s1',
+        title: '1. 정수와 절댓값',
         lessons: [
           {
             kind: 'video',
@@ -224,16 +242,11 @@ const combined: Combined[] = [
           {
             kind: 'video',
             id: 'integer-m1-v2',
-            title: '부호가 다른 수의 덧셈과 뺄셈',
-            seconds: 921,
+            title: '유리수의 뜻과 수의 대소 비교',
+            seconds: 734,
             summary:
-              '수직선 위를 오른쪽·왼쪽으로 이동하며 부호가 다른 수의 덧셈과 뺄셈을 계산해요.',
+              '분수로 나타낼 수 있는 수를 수직선에 놓고, 음수끼리 크기를 비교하는 방법을 알아봐요.',
           },
-        ],
-      },
-      {
-        title: '2. 확인 문제',
-        lessons: [
           {
             kind: 'quiz',
             id: 'integer-m1-q1',
@@ -275,6 +288,28 @@ const combined: Combined[] = [
                 '수직선에서 오른쪽에 있는 -2가 더 커요.',
               ),
             ],
+          },
+        ],
+      },
+      {
+        id: 'integer-m1-s2',
+        title: '2. 정수의 사칙계산',
+        lessons: [
+          {
+            kind: 'video',
+            id: 'integer-m1-v3',
+            title: '부호가 다른 수의 덧셈과 뺄셈',
+            seconds: 921,
+            summary:
+              '수직선 위를 오른쪽·왼쪽으로 이동하며 부호가 다른 수의 덧셈과 뺄셈을 계산해요.',
+          },
+          {
+            kind: 'video',
+            id: 'integer-m1-v4',
+            title: '정수의 곱셈과 나눗셈, 부호 정하기',
+            seconds: 812,
+            summary:
+              '음수를 몇 번 곱했는지로 결과의 부호를 정하고, 나눗셈도 같은 규칙으로 계산해요.',
           },
           {
             kind: 'quiz',
@@ -369,6 +404,7 @@ const combined: Combined[] = [
     ],
     sections: [
       {
+        id: 'tense-basic-s1',
         title: '1. 시제의 기본',
         lessons: [
           {
@@ -382,16 +418,11 @@ const combined: Combined[] = [
           {
             kind: 'video',
             id: 'tense-basic-v2',
-            title: '지금 하고 있는 일: 진행형',
-            seconds: 548,
+            title: '불규칙 동사의 과거형 묶어 외우기',
+            seconds: 575,
             summary:
-              'be동사 + -ing로 만드는 진행형과, 진행형으로 잘 쓰지 않는 동사를 알아봐요.',
+              '자주 쓰는 불규칙 동사를 소리가 비슷한 묶음으로 나눠 과거형을 익혀요.',
           },
-        ],
-      },
-      {
-        title: '2. 확인 문제',
-        lessons: [
           {
             kind: 'quiz',
             id: 'tense-basic-q1',
@@ -433,6 +464,28 @@ const combined: Combined[] = [
                 '주어가 복수이고 과거라 were를 써요.',
               ),
             ],
+          },
+        ],
+      },
+      {
+        id: 'tense-basic-s2',
+        title: '2. 진행형',
+        lessons: [
+          {
+            kind: 'video',
+            id: 'tense-basic-v3',
+            title: '지금 하고 있는 일: 진행형',
+            seconds: 548,
+            summary:
+              'be동사 + -ing로 만드는 진행형과, 진행형으로 잘 쓰지 않는 동사를 알아봐요.',
+          },
+          {
+            kind: 'video',
+            id: 'tense-basic-v4',
+            title: '과거진행형으로 그때 하던 일 말하기',
+            seconds: 590,
+            summary:
+              'was/were + -ing로 과거의 한 순간에 하던 일을 말하고, 단순 과거와 구별해요.',
           },
           {
             kind: 'quiz',
@@ -524,7 +577,8 @@ const combined: Combined[] = [
     audience: ['물질 단원을 처음 배우는 중2', '원소 기호 암기가 어려운 학생'],
     sections: [
       {
-        title: '1. 원소와 원자',
+        id: 'matter-m2-s1',
+        title: '1. 원소와 원소 기호',
         lessons: [
           {
             kind: 'video',
@@ -537,16 +591,11 @@ const combined: Combined[] = [
           {
             kind: 'video',
             id: 'matter-m2-v2',
-            title: '원자와 분자, 모형으로 이해하기',
-            seconds: 677,
+            title: '원소 기호 읽고 쓰기',
+            seconds: 640,
             summary:
-              '원자 모형과 분자 모형을 조립하며 물(H₂O)과 산소(O₂)의 차이를 알아봐요.',
+              '알파벳 한두 글자로 된 원소 기호의 규칙을 알고, 자주 나오는 원소 20개를 익혀요.',
           },
-        ],
-      },
-      {
-        title: '2. 확인 문제',
-        lessons: [
           {
             kind: 'quiz',
             id: 'matter-m2-q1',
@@ -588,6 +637,28 @@ const combined: Combined[] = [
                 '구리는 청록색 불꽃을 내요.',
               ),
             ],
+          },
+        ],
+      },
+      {
+        id: 'matter-m2-s2',
+        title: '2. 원자와 분자',
+        lessons: [
+          {
+            kind: 'video',
+            id: 'matter-m2-v3',
+            title: '원자와 분자, 모형으로 이해하기',
+            seconds: 677,
+            summary:
+              '원자 모형과 분자 모형을 조립하며 물(H₂O)과 산소(O₂)의 차이를 알아봐요.',
+          },
+          {
+            kind: 'video',
+            id: 'matter-m2-v4',
+            title: '분자식으로 분자 수와 원자 수 세기',
+            seconds: 702,
+            summary:
+              '분자식 앞의 숫자와 아래 첨자를 구분해 분자 수와 원자 수를 세어 봐요.',
           },
           {
             kind: 'quiz',
@@ -676,7 +747,8 @@ const combined: Combined[] = [
     ],
     sections: [
       {
-        title: '1. 파이썬 첫걸음',
+        id: 'python-first-s1',
+        title: '1. 변수와 자료형',
         lessons: [
           {
             kind: 'video',
@@ -689,16 +761,11 @@ const combined: Combined[] = [
           {
             kind: 'video',
             id: 'python-first-v2',
-            title: '조건문과 반복문으로 숫자 맞히기 게임',
-            seconds: 1024,
+            title: '숫자와 문자열, 자료형 바꾸기',
+            seconds: 688,
             summary:
-              'if와 for를 이용해 컴퓨터가 고른 숫자를 맞히는 게임을 완성해요.',
+              'input으로 받은 값이 문자열인 이유를 알고, int와 str로 자료형을 바꿔 계산해요.',
           },
-        ],
-      },
-      {
-        title: '2. 확인 문제',
-        lessons: [
           {
             kind: 'quiz',
             id: 'python-first-q1',
@@ -740,6 +807,28 @@ const combined: Combined[] = [
                 '13에 1을 더한 14가 저장돼요.',
               ),
             ],
+          },
+        ],
+      },
+      {
+        id: 'python-first-s2',
+        title: '2. 조건문과 반복문',
+        lessons: [
+          {
+            kind: 'video',
+            id: 'python-first-v3',
+            title: '조건문과 반복문으로 숫자 맞히기 게임',
+            seconds: 1024,
+            summary:
+              'if와 for를 이용해 컴퓨터가 고른 숫자를 맞히는 게임을 완성해요.',
+          },
+          {
+            kind: 'video',
+            id: 'python-first-v4',
+            title: 'for와 range로 구구단 출력하기',
+            seconds: 760,
+            summary:
+              'range의 시작·끝·간격을 바꿔 가며 반복 횟수를 정하고 구구단을 출력해요.',
           },
           {
             kind: 'quiz',
@@ -845,6 +934,7 @@ const combined: Combined[] = [
     ],
     sections: [
       {
+        id: 'nonfiction-k-s1',
         title: '1. 구조로 읽기',
         lessons: [
           {
@@ -858,16 +948,11 @@ const combined: Combined[] = [
           {
             kind: 'video',
             id: 'nonfiction-k-v2',
-            title: '과학 지문의 정의와 인과 따라가기',
-            seconds: 1248,
+            title: '글 전체 구조도 그리기',
+            seconds: 968,
             summary:
-              '개념 정의와 원인·결과의 연결을 도식으로 정리하며 과학 지문을 읽어요.',
+              '문단 사이의 관계를 나열·대조·인과로 나눠 한 장짜리 구조도로 정리해요.',
           },
-        ],
-      },
-      {
-        title: '2. 확인 문제',
-        lessons: [
           {
             kind: 'quiz',
             id: 'nonfiction-k-q1',
@@ -915,6 +1000,28 @@ const combined: Combined[] = [
                 '모든 판단은 지문 근거에서 시작해요.',
               ),
             ],
+          },
+        ],
+      },
+      {
+        id: 'nonfiction-k-s2',
+        title: '2. 과학 지문 읽기',
+        lessons: [
+          {
+            kind: 'video',
+            id: 'nonfiction-k-v3',
+            title: '과학 지문의 정의와 인과 따라가기',
+            seconds: 1248,
+            summary:
+              '개념 정의와 원인·결과의 연결을 도식으로 정리하며 과학 지문을 읽어요.',
+          },
+          {
+            kind: 'video',
+            id: 'nonfiction-k-v4',
+            title: '과학 지문 속 그래프와 보기 해석하기',
+            seconds: 1056,
+            summary:
+              '지문의 원리를 보기 상황에 적용하고, 그래프 축이 뜻하는 값을 지문과 연결해요.',
           },
           {
             kind: 'quiz',
@@ -1001,244 +1108,6 @@ const combined: Combined[] = [
     ],
   },
 ];
-
-type QuizMeta = Pick<
-  Course,
-  | 'title'
-  | 'subtitle'
-  | 'rating'
-  | 'reviewCount'
-  | 'students'
-  | 'updatedAt'
-  | 'tags'
-  | 'description'
-  | 'goals'
-  | 'audience'
-  | 'reviews'
-> & { badge?: Course['badge'] };
-
-/** 퀴즈 강좌 정보. 문항은 원본 강좌의 "확인 문제" 영역을 그대로 쓴다. */
-const quizMeta: Record<string, QuizMeta> = {
-  'fraction-5': {
-    title: '초등 5학년 분수 덧셈·뺄셈 확인 문제',
-    subtitle: '통분과 약분, 대분수 계산을 10문항으로 점검해요',
-    rating: 4.8,
-    reviewCount: 412,
-    students: 9310,
-    updatedAt: '2026-11-28',
-    tags: ['분수', '확인 문제', '해설 포함'],
-    description: [
-      '통분 개념과 분수의 덧셈·뺄셈을 두 세트, 10문항으로 확인해요. 문항마다 해설이 붙어 있어 틀린 이유를 바로 알 수 있어요.',
-    ],
-    goals: [
-      '통분과 약분을 실수 없이 할 수 있어요',
-      '대분수 계산에서 받아내림을 할 수 있어요',
-    ],
-    audience: [
-      '분수 영상 강좌를 들은 초등 5학년',
-      '시험 전에 분수 단원을 점검하고 싶은 학생',
-    ],
-    reviews: [
-      {
-        author: '하**',
-        rating: 5,
-        date: '2026-12-02',
-        text: '해설이 짧고 정확해서 아이 혼자 채점해요.',
-      },
-      {
-        author: '윤**',
-        rating: 4,
-        date: '2026-11-21',
-        text: '마지막 세트가 조금 어려워요.',
-      },
-    ],
-  },
-  'integer-m1': {
-    title: '중학 수학 1-1 정수와 유리수 확인 문제',
-    subtitle: '절댓값부터 정수의 사칙계산까지 10문항',
-    rating: 4.7,
-    reviewCount: 286,
-    students: 6120,
-    updatedAt: '2026-12-03',
-    tags: ['정수', '유리수', '확인 문제'],
-    badge: '신규',
-    description: [
-      '정수와 절댓값, 부호가 섞인 사칙계산을 두 세트로 확인해요. 자주 틀리는 부호 실수를 해설에서 짚어 줘요.',
-    ],
-    goals: [
-      '수직선에서 정수의 크기를 비교할 수 있어요',
-      '부호 규칙에 맞게 곱셈·나눗셈을 할 수 있어요',
-    ],
-    audience: ['정수와 유리수 영상 강좌를 들은 중학 1학년'],
-    reviews: [
-      {
-        author: '민**',
-        rating: 5,
-        date: '2026-12-08',
-        text: '음수 곱셈에서 왜 틀렸는지 해설로 알았어요.',
-      },
-      {
-        author: '서**',
-        rating: 4,
-        date: '2026-11-30',
-        text: '두 번째 세트가 진짜 시험 같아요.',
-      },
-    ],
-  },
-  'tense-basic': {
-    title: '영어 시제 확인 문제',
-    subtitle: '기본 시제와 진행형을 10문항으로 점검해요',
-    rating: 4.8,
-    reviewCount: 733,
-    students: 12740,
-    updatedAt: '2026-11-25',
-    tags: ['영문법', '시제', '확인 문제'],
-    badge: '인기',
-    description: [
-      '현재·과거·미래와 진행형을 예문 문항으로 확인해요. 해설에 비슷한 예문을 함께 넣었어요.',
-    ],
-    goals: [
-      '문장에 맞는 시제를 고를 수 있어요',
-      '진행형으로 쓰지 않는 동사를 구별할 수 있어요',
-    ],
-    audience: ['시제 영상 강좌를 들은 중학생'],
-    reviews: [
-      {
-        author: '지**',
-        rating: 5,
-        date: '2026-12-05',
-        text: '짧아서 매일 풀기 좋아요.',
-      },
-      {
-        author: '은**',
-        rating: 4,
-        date: '2026-11-19',
-        text: '진행형 세트가 헷갈렸는데 해설 덕분에 정리됐어요.',
-      },
-    ],
-  },
-  'matter-m2': {
-    title: '중학 과학 원소와 원자 확인 문제',
-    subtitle: '원소 기호와 분자식을 10문항으로 확인해요',
-    rating: 4.7,
-    reviewCount: 198,
-    students: 4380,
-    updatedAt: '2026-11-22',
-    tags: ['원소', '분자', '확인 문제'],
-    description: ['원소 기호, 불꽃 반응 색, 분자식을 두 세트로 확인해요.'],
-    goals: [
-      '자주 나오는 원소 기호를 쓸 수 있어요',
-      '분자식에서 원자 수를 셀 수 있어요',
-    ],
-    audience: ['원소와 원자 영상 강좌를 들은 중학 2학년'],
-    reviews: [
-      {
-        author: '태**',
-        rating: 5,
-        date: '2026-12-01',
-        text: '불꽃 반응 색깔 문제가 시험에 그대로 나왔어요.',
-      },
-      {
-        author: '수**',
-        rating: 4,
-        date: '2026-11-17',
-        text: '분자식 문제를 더 늘려 주세요.',
-      },
-    ],
-  },
-  'python-first': {
-    title: '파이썬 첫 코딩 확인 문제',
-    subtitle: '변수·자료형·조건문·반복문을 10문항으로 점검해요',
-    rating: 4.8,
-    reviewCount: 521,
-    students: 10870,
-    updatedAt: '2026-12-06',
-    tags: ['파이썬', '코딩 기초', '확인 문제'],
-    badge: '추천',
-    description: [
-      '코드를 읽고 결과를 고르는 문항으로 변수와 반복문을 확인해요.',
-    ],
-    goals: [
-      '코드의 출력 결과를 예상할 수 있어요',
-      '반복문이 멈추는 조건을 설명할 수 있어요',
-    ],
-    audience: ['파이썬 첫 코딩 영상 강좌를 들은 학생'],
-    reviews: [
-      {
-        author: '도**',
-        rating: 5,
-        date: '2026-12-07',
-        text: 'while True 문제에서 크게 배웠어요.',
-      },
-      {
-        author: '하**',
-        rating: 4,
-        date: '2026-11-29',
-        text: '해설에 실행 화면이 있어서 좋아요.',
-      },
-    ],
-  },
-  'nonfiction-k': {
-    title: '수능 국어 비문학 독해 확인 문제',
-    subtitle: '문단 구조와 과학 지문 독해를 10문항으로 연습해요',
-    rating: 4.6,
-    reviewCount: 143,
-    students: 2950,
-    updatedAt: '2026-11-30',
-    tags: ['비문학', '독해', '확인 문제'],
-    description: [
-      '문단의 역할과 과학 지문의 정의·인과를 묻는 문항으로 독해 전략을 확인해요.',
-    ],
-    goals: [
-      '문단의 역할을 파악할 수 있어요',
-      '선지를 지문 근거와 대조할 수 있어요',
-    ],
-    audience: ['비문학 독해 전략 영상 강좌를 들은 고등학생'],
-    reviews: [
-      {
-        author: '규**',
-        rating: 5,
-        date: '2026-12-04',
-        text: '근거 찾기 연습으로 딱이에요.',
-      },
-      {
-        author: '예**',
-        rating: 4,
-        date: '2026-11-20',
-        text: '지문이 더 길었으면 좋겠어요.',
-      },
-    ],
-  },
-};
-
-const isQuizSection = (section: Combined['sections'][number]) =>
-  section.lessons.every((lesson) => lesson.kind === 'quiz');
-
-/** 원본 강좌 하나를 영상 강좌와 퀴즈 강좌로 나눈다 */
-function split(course: Combined): Course[] {
-  const quizId = `${course.id}-quiz`;
-  return [
-    {
-      ...course,
-      kind: 'video',
-      related: quizId,
-      sections: course.sections.filter((s) => !isQuizSection(s)),
-    },
-    {
-      ...course,
-      ...quizMeta[course.id],
-      badge: quizMeta[course.id].badge,
-      id: quizId,
-      kind: 'quiz',
-      related: course.id,
-      sections: course.sections
-        .filter(isQuizSection)
-        .map((s) => ({ ...s, title: '문제 세트' })),
-    },
-  ];
-}
-
-export const courses: Course[] = combined.flatMap(split);
 
 export const categories = [
   '전체',

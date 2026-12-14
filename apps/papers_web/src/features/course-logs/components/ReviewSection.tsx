@@ -123,7 +123,8 @@ export function ReviewSection({ course }: { course: CourseLog }) {
               </div>
             }
           />
-          <ul className="m-0 -mr-2 grid min-h-[320px] flex-1 basis-0 list-none content-start gap-2 overflow-y-auto p-0 pr-2">
+          {/* relative: 목록 안 sr-only(absolute)가 스크롤 영역 밖으로 빠져 페이지 전체 스크롤을 만들지 않게 한다 */}
+          <ul className="relative m-0 -mr-2 grid min-h-[320px] flex-1 basis-0 list-none content-start gap-2 overflow-y-auto p-0 pr-2">
             {list.map((review) => (
               <ReviewItem key={review.id} review={review} />
             ))}

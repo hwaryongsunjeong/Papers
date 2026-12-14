@@ -9,6 +9,21 @@ export function findLesson(course: Course, id: string) {
   return lessonsOf(course).find((lesson) => lesson.id === id);
 }
 
+/** 수업이 들어 있는 섹션 */
+export function sectionOf(course: Course, lessonId: string) {
+  return course.sections.find((section) =>
+    section.lessons.some((lesson) => lesson.id === lessonId),
+  );
+}
+
+export function videoCount(course: Course) {
+  return lessonsOf(course).filter((lesson) => lesson.kind === 'video').length;
+}
+
+export function quizCount(course: Course) {
+  return lessonsOf(course).filter((lesson) => lesson.kind === 'quiz').length;
+}
+
 export function neighbors(course: Course, id: string) {
   const lessons = lessonsOf(course);
   const index = lessons.findIndex((lesson) => lesson.id === id);

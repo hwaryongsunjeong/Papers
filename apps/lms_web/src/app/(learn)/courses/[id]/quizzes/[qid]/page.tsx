@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { courses, findCourse } from '@/data/courses';
 import { LessonNav } from '@/components/LessonNav';
 import { QuizRunner } from '@/components/QuizRunner';
-import { findLesson, lessonsOf } from '@/lib/course';
+import { findLesson, lessonsOf, sectionOf } from '@/lib/course';
 
 export function generateStaticParams() {
   return courses.flatMap((course) =>
@@ -35,7 +35,8 @@ export default async function QuizPage({ params }: { params: Params }) {
     <div className="mx-auto max-w-[760px]">
       <div className="mb-6">
         <p className="m-0 text-xs font-semibold text-brand">
-          퀴즈 · 객관식 {lesson.questions.length}문항
+          {sectionOf(course, lesson.id)?.title} · 섹션 퀴즈 · 객관식{' '}
+          {lesson.questions.length}문항
         </p>
         <h1 className="mt-1 mb-0 text-2xl font-extrabold tracking-tight">
           {lesson.title}

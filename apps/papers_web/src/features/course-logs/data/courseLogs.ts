@@ -11,7 +11,8 @@ import type {
 } from '../types';
 
 /**
- * 강좌 로그 더미 데이터. 미니 LMS(에듀페이퍼스, apps/lms_web)의 강좌 6개와 같은 이름·강사·퀴즈를 쓴다.
+ * 강좌 로그 더미 데이터. 미니 LMS(에듀페이퍼스, apps/lms_web)의 강좌 6개와 같은 이름·강사·섹션·퀴즈를 쓴다.
+ * 강좌마다 섹션 2개, 섹션마다 영상 2개 뒤 퀴즈 1개다.
  * 집계 기간은 최근 30일(2026.11.12 ~ 12.11)이다. 모든 수치와 후기는 가상이다.
  * DEFAULT: Document 사본 집계 API가 생기면 이 파일을 API 응답으로 바꾼다.
  */
@@ -87,16 +88,6 @@ function videoLessons(videos: VideoSpec[], seed: number) {
   return { lessons: list, videos: logs };
 }
 
-/** 미니 LMS의 퀴즈 강좌 이름 (영상 강좌 id → 퀴즈 강좌) */
-const quizCourseTitles: Record<string, string> = {
-  'fraction-5': '초등 5학년 분수 덧셈·뺄셈 확인 문제',
-  'integer-m1': '중학 수학 1-1 정수와 유리수 확인 문제',
-  'tense-basic': '영어 시제 확인 문제',
-  'matter-m2': '중학 과학 원소와 원자 확인 문제',
-  'python-first': '파이썬 첫 코딩 확인 문제',
-  'nonfiction-k': '수능 국어 비문학 독해 확인 문제',
-};
-
 /** 정답률을 맞추고 나머지 오답을 4:3:2:1로 나눈다 (오답 쏠림 50% 미만) */
 function spread(total: number, answer: number, correctPct: number, size = 5) {
   const correct = Math.round((total * correctPct) / 100);
@@ -162,46 +153,34 @@ const r = (
   mentions,
 });
 
-const quizzes = (
-  first: [string, number, number],
-  second: [string, number, number],
-): QuizSpec[] => [
-  {
-    id: 'q1',
-    short: '퀴즈 1',
-    title: first[0],
-    started: first[1],
-    finished: first[2],
-  },
-  {
-    id: 'q2',
-    short: '퀴즈 2',
-    title: second[0],
-    started: second[1],
-    finished: second[2],
-  },
-];
+/** 섹션: 영상 여러 개 뒤 마지막에 퀴즈 1개 (미니 LMS와 같은 구성) */
+type SectionSpec = { title: string; videos: VideoSpec[]; quiz: QuizSpec };
 
 function course(
-  base: Omit<
-    CourseLog,
-    'lessons' | 'videos' | 'quizCourse' | 'improvements'
-  > & {
+  base: Omit<CourseLog, 'lessons' | 'videos' | 'sections' | 'improvements'> & {
     improvements?: Improvement[];
   },
-  videos: VideoSpec[],
-  quizSpecs: QuizSpec[],
+  sections: SectionSpec[],
   seed: number,
 ): CourseLog {
+  const { lessons: videoList, videos } = videoLessons(
+    sections.flatMap((section) => section.videos),
+    seed,
+  );
+  const byId = new Map(videoList.map((lesson) => [lesson.id, lesson]));
   return {
     improvements: [],
     ...base,
-    ...videoLessons(videos, seed),
-    quizCourse: {
-      id: `${base.id}-quiz`,
-      title: quizCourseTitles[base.id],
-      quizzes: quizSpecs.map((q) => ({ ...q, kind: 'quiz' as const })),
-    },
+    lessons: sections.flatMap((section) => [
+      ...section.videos.map((video) => byId.get(video.id)!),
+      { ...section.quiz, kind: 'quiz' as const },
+    ]),
+    videos,
+    sections: sections.map((section, i) => ({
+      id: `s${i + 1}`,
+      title: section.title,
+      lessonIds: [...section.videos.map((video) => video.id), section.quiz.id],
+    })),
   };
 }
 
@@ -223,7 +202,7 @@ export const courseLogs: CourseLog[] = [
           '1/2 과 1/3 을 통분할 때 가장 작은 공통분모는?',
           ['5', '6', '8', '9', '12'],
           1,
-          spread(300, 1, 91),
+          spread(302, 1, 91),
           { lessonId: 'v1', at: 210, label: '최소공배수로 통분' },
         ),
         q(
@@ -233,7 +212,7 @@ export const courseLogs: CourseLog[] = [
           '2/4 를 기약분수로 나타내면?',
           ['1/2', '1/4', '2/3', '3/4', '4/8'],
           0,
-          spread(300, 0, 88),
+          spread(302, 0, 88),
           { lessonId: 'v2', at: 610, label: '약분' },
         ),
         q(
@@ -243,7 +222,7 @@ export const courseLogs: CourseLog[] = [
           '3/5 와 크기가 같은 분수는?',
           ['5/3', '6/10', '3/10', '6/5', '9/10'],
           1,
-          spread(300, 1, 84),
+          spread(302, 1, 84),
           { lessonId: 'v1', at: 420, label: '크기가 같은 분수' },
         ),
         q(
@@ -253,7 +232,7 @@ export const courseLogs: CourseLog[] = [
           '1/4 + 2/4 의 값은?',
           ['3/8', '3/4', '2/4', '1/2', '4/4'],
           1,
-          spread(300, 1, 93),
+          spread(302, 1, 93),
           { lessonId: 'v1', at: 90, label: '분모가 같은 덧셈' },
         ),
         q(
@@ -263,7 +242,7 @@ export const courseLogs: CourseLog[] = [
           '2/3 와 3/4 중 더 큰 분수는?',
           ['2/3', '3/4', '같다', '비교할 수 없다', '알 수 없다'],
           1,
-          spread(300, 1, 79),
+          spread(302, 1, 79),
           { lessonId: 'v1', at: 560, label: '통분해서 비교' },
         ),
         q(
@@ -274,7 +253,7 @@ export const courseLogs: CourseLog[] = [
           ['2/5', '5/6', '1/6', '2/6', '3/5'],
           1,
           spread(290, 1, 82),
-          { lessonId: 'v2', at: 150, label: '분모가 다른 덧셈' },
+          { lessonId: 'v3', at: 150, label: '분모가 다른 덧셈' },
         ),
         q(
           'q2',
@@ -284,7 +263,7 @@ export const courseLogs: CourseLog[] = [
           ['1/4', '2/4', '1/2', '2/2', '1/8'],
           0,
           spread(290, 0, 77),
-          { lessonId: 'v2', at: 330, label: '분모가 다른 뺄셈' },
+          { lessonId: 'v3', at: 330, label: '분모가 다른 뺄셈' },
         ),
         q(
           'q2',
@@ -294,7 +273,7 @@ export const courseLogs: CourseLog[] = [
           ['2/2', '3/2', '1/3', '4/2', '3/1'],
           1,
           spread(290, 1, 74),
-          { lessonId: 'v2', at: 700, label: '대분수와 가분수' },
+          { lessonId: 'v4', at: 200, label: '대분수와 가분수' },
         ),
         q(
           'q2',
@@ -304,7 +283,7 @@ export const courseLogs: CourseLog[] = [
           ['3/15', '1/2', '3/10', '5/10', '2/10'],
           1,
           [145, 104, 20, 12, 9],
-          { lessonId: 'v2', at: 520, label: '통분 후 약분' },
+          { lessonId: 'v3', at: 520, label: '통분 후 약분' },
         ),
         q(
           'q2',
@@ -314,7 +293,7 @@ export const courseLogs: CourseLog[] = [
           ['1/3', '2/3', '1', '1 1/3', '4/3'],
           1,
           spread(290, 1, 63),
-          { lessonId: 'v2', at: 760, label: '받아내림 있는 뺄셈' },
+          { lessonId: 'v4', at: 760, label: '받아내림 있는 뺄셈' },
         ),
       ],
       reviews: [
@@ -392,26 +371,62 @@ export const courseLogs: CourseLog[] = [
     },
     [
       {
-        id: 'v1',
-        short: '1강',
-        title: '분모가 다르면 왜 바로 더할 수 없을까?',
-        seconds: 742,
-        viewers: 401,
-        shape: { leave: 0.005 },
+        title: '1. 통분과 약분',
+        videos: [
+          {
+            id: 'v1',
+            short: '1강',
+            title: '분모가 다르면 왜 바로 더할 수 없을까?',
+            seconds: 742,
+            viewers: 401,
+            shape: { leave: 0.005 },
+          },
+          {
+            id: 'v2',
+            short: '2강',
+            title: '최소공배수로 통분하고 약분으로 마무리하기',
+            seconds: 865,
+            viewers: 354,
+            shape: { leave: 0.005 },
+          },
+        ],
+        quiz: {
+          id: 'q1',
+          short: '퀴즈 1',
+          title: '통분 개념 확인 퀴즈',
+          started: 308,
+          finished: 302,
+        },
       },
       {
-        id: 'v2',
-        short: '2강',
-        title: '최소공배수로 통분하고 약분으로 마무리하기',
-        seconds: 865,
-        viewers: 352,
-        shape: { leave: 0.005 },
+        title: '2. 분수의 덧셈과 뺄셈',
+        videos: [
+          {
+            id: 'v3',
+            short: '3강',
+            title: '분모가 다른 진분수의 덧셈과 뺄셈',
+            seconds: 780,
+            viewers: 299,
+            shape: { leave: 0.001 },
+          },
+          {
+            id: 'v4',
+            short: '4강',
+            title: '대분수의 덧셈과 뺄셈, 받아내림까지',
+            seconds: 905,
+            viewers: 296,
+            shape: { leave: 0.001 },
+          },
+        ],
+        quiz: {
+          id: 'q2',
+          short: '퀴즈 2',
+          title: '분수의 덧셈과 뺄셈 실력 퀴즈',
+          started: 296,
+          finished: 290,
+        },
       },
     ],
-    quizzes(
-      ['통분 개념 확인 퀴즈', 306, 300],
-      ['분수의 덧셈과 뺄셈 실력 퀴즈', 296, 290],
-    ),
     1,
   ),
   course(
@@ -431,7 +446,7 @@ export const courseLogs: CourseLog[] = [
           '-5 의 절댓값은?',
           ['-5', '5', '0', '1/5', '-1/5'],
           1,
-          spread(104, 1, 93),
+          spread(186, 1, 93),
           { lessonId: 'v1', at: 300, label: '절댓값' },
         ),
         q(
@@ -441,7 +456,7 @@ export const courseLogs: CourseLog[] = [
           '다음 중 가장 작은 수는?',
           ['-3', '-1', '0', '2', '-1/2'],
           0,
-          spread(104, 0, 85),
+          spread(186, 0, 85),
           { lessonId: 'v1', at: 160, label: '수직선과 대소' },
         ),
         q(
@@ -451,7 +466,7 @@ export const courseLogs: CourseLog[] = [
           '절댓값이 3인 수를 모두 고르면?',
           ['3', '-3', '3과 -3', '0', '없다'],
           2,
-          spread(104, 2, 71),
+          spread(186, 2, 71),
           { lessonId: 'v1', at: 360, label: '절댓값이 같은 두 수' },
         ),
         q(
@@ -461,7 +476,7 @@ export const courseLogs: CourseLog[] = [
           '다음 중 정수가 아닌 것은?',
           ['-2', '0', '7', '1/2', '-10'],
           3,
-          spread(104, 3, 82),
+          spread(186, 3, 82),
           { lessonId: 'v1', at: 60, label: '정수와 유리수' },
         ),
         q(
@@ -471,7 +486,7 @@ export const courseLogs: CourseLog[] = [
           '-2 와 -7 중 더 큰 수는?',
           ['-2', '-7', '같다', '알 수 없다', '둘 다 0'],
           0,
-          spread(104, 0, 80),
+          spread(186, 0, 80),
           { lessonId: 'v1', at: 480, label: '음수의 대소' },
         ),
         q(
@@ -481,8 +496,8 @@ export const courseLogs: CourseLog[] = [
           '(-3) + (+5) 의 값은?',
           ['-8', '-2', '2', '8', '15'],
           2,
-          spread(96, 2, 84),
-          { lessonId: 'v2', at: 120, label: '부호가 다른 수의 덧셈' },
+          spread(99, 2, 84),
+          { lessonId: 'v3', at: 120, label: '부호가 다른 수의 덧셈' },
         ),
         q(
           'q2',
@@ -491,8 +506,8 @@ export const courseLogs: CourseLog[] = [
           '(-4) - (-6) 의 값은?',
           ['-10', '-2', '2', '10', '24'],
           2,
-          spread(96, 2, 68),
-          { lessonId: 'v2', at: 260, label: '음수 빼기' },
+          spread(99, 2, 68),
+          { lessonId: 'v3', at: 260, label: '음수 빼기' },
         ),
         q(
           'q2',
@@ -501,8 +516,8 @@ export const courseLogs: CourseLog[] = [
           '(-2) × (-3) 의 값은?',
           ['-6', '6', '-5', '5', '1'],
           1,
-          [54, 29, 4, 5, 4],
-          { lessonId: 'v2', at: 400, label: '음수 × 음수 부호 규칙' },
+          [56, 30, 4, 5, 4],
+          { lessonId: 'v3', at: 400, label: '음수 × 음수 부호 규칙' },
         ),
         q(
           'q2',
@@ -511,8 +526,8 @@ export const courseLogs: CourseLog[] = [
           '(+12) ÷ (-4) 의 값은?',
           ['3', '-3', '8', '-8', '-16'],
           1,
-          spread(96, 1, 66),
-          { lessonId: 'v2', at: 500, label: '나눗셈의 부호' },
+          spread(99, 1, 66),
+          { lessonId: 'v3', at: 500, label: '나눗셈의 부호' },
         ),
         q(
           'q2',
@@ -521,8 +536,8 @@ export const courseLogs: CourseLog[] = [
           '(-1) × (-1) × (-1) 의 값은?',
           ['1', '-1', '0', '3', '-3'],
           1,
-          [49, 35, 5, 4, 3],
-          { lessonId: 'v2', at: 440, label: '음수를 여러 번 곱할 때' },
+          [51, 36, 5, 4, 3],
+          { lessonId: 'v3', at: 440, label: '음수를 여러 번 곱할 때' },
         ),
       ],
       reviews: [
@@ -530,15 +545,15 @@ export const courseLogs: CourseLog[] = [
           2,
           false,
           '12-10',
-          '2강 중간부터 설명이 너무 빨라요. 부호 바뀌는 부분에서 놓쳤어요.',
-          m('pace', 'negative', '너무 빨라요', 'v2'),
+          '3강 중간부터 설명이 너무 빨라요. 부호 바뀌는 부분에서 놓쳤어요.',
+          m('pace', 'negative', '너무 빨라요', 'v3'),
         ),
         r(
           3,
           false,
           '12-09',
           '음수끼리 곱하는 부분이 휙 지나가요. 예제는 좋았어요.',
-          m('pace', 'negative', '휙 지나가요', 'v2'),
+          m('pace', 'negative', '휙 지나가요', 'v3'),
           m('example', 'positive', '예제는 좋았어요'),
         ),
         r(
@@ -546,7 +561,7 @@ export const courseLogs: CourseLog[] = [
           false,
           '12-08',
           '설명이 빨라서 몇 번을 돌려 봤는지 몰라요.',
-          m('pace', 'negative', '설명이 빨라서', 'v2'),
+          m('pace', 'negative', '설명이 빨라서', 'v3'),
         ),
         r(
           4,
@@ -560,7 +575,7 @@ export const courseLogs: CourseLog[] = [
           true,
           '12-05',
           '부호 규칙 설명이 너무 빨라요. 천천히 한 번 더 해 주면 좋겠어요.',
-          m('pace', 'negative', '너무 빨라요', 'v2'),
+          m('pace', 'negative', '너무 빨라요', 'v3'),
         ),
         r(
           5,
@@ -574,8 +589,8 @@ export const courseLogs: CourseLog[] = [
           2,
           false,
           '12-02',
-          '2강은 따라가기 힘들어요. 퀴즈도 갑자기 어려워져요.',
-          m('pace', 'negative', '따라가기 힘들어요', 'v2'),
+          '3강은 따라가기 힘들어요. 퀴즈도 갑자기 어려워져요.',
+          m('pace', 'negative', '따라가기 힘들어요', 'v3'),
           m('quiz', 'negative', '갑자기 어려워져요', 'q2'),
         ),
         r(
@@ -590,7 +605,7 @@ export const courseLogs: CourseLog[] = [
           true,
           '11-28',
           '곱셈 부호 부분이 휙 지나가요.',
-          m('pace', 'negative', '휙 지나가요', 'v2'),
+          m('pace', 'negative', '휙 지나가요', 'v3'),
         ),
         r(
           5,
@@ -604,7 +619,7 @@ export const courseLogs: CourseLog[] = [
           false,
           '11-24',
           '설명이 빨라서 결국 그만뒀어요.',
-          m('pace', 'negative', '설명이 빨라서', 'v2'),
+          m('pace', 'negative', '설명이 빨라서', 'v3'),
         ),
         r(
           4,
@@ -659,25 +674,63 @@ export const courseLogs: CourseLog[] = [
     },
     [
       {
-        id: 'v1',
-        short: '1강',
-        title: '수직선으로 보는 정수와 절댓값',
-        seconds: 698,
-        viewers: 255,
+        title: '1. 정수와 절댓값',
+        videos: [
+          {
+            id: 'v1',
+            short: '1강',
+            title: '수직선으로 보는 정수와 절댓값',
+            seconds: 698,
+            viewers: 255,
+          },
+          {
+            id: 'v2',
+            short: '2강',
+            title: '유리수의 뜻과 수의 대소 비교',
+            seconds: 734,
+            viewers: 204,
+            shape: { leave: 0.003 },
+          },
+        ],
+        quiz: {
+          id: 'q1',
+          short: '퀴즈 1',
+          title: '정수와 절댓값 퀴즈',
+          started: 190,
+          finished: 186,
+        },
       },
       {
-        id: 'v2',
-        short: '2강',
-        title: '부호가 다른 수의 덧셈과 뺄셈',
-        seconds: 921,
-        viewers: 196,
-        shape: { spikes: [{ from: 390, to: 480, leave: 0.11, rewind: 0.27 }] },
+        title: '2. 정수의 사칙계산',
+        videos: [
+          {
+            id: 'v3',
+            short: '3강',
+            title: '부호가 다른 수의 덧셈과 뺄셈',
+            seconds: 921,
+            viewers: 184,
+            shape: {
+              spikes: [{ from: 390, to: 480, leave: 0.11, rewind: 0.27 }],
+            },
+          },
+          {
+            id: 'v4',
+            short: '4강',
+            title: '정수의 곱셈과 나눗셈, 부호 정하기',
+            seconds: 812,
+            viewers: 101,
+            shape: { leave: 0.003 },
+          },
+        ],
+        quiz: {
+          id: 'q2',
+          short: '퀴즈 2',
+          title: '정수의 사칙계산 퀴즈',
+          started: 101,
+          finished: 99,
+        },
       },
     ],
-    quizzes(
-      ['정수와 절댓값 퀴즈', 108, 104],
-      ['정수의 사칙계산 퀴즈', 100, 96],
-    ),
     2,
   ),
   course(
@@ -697,7 +750,7 @@ export const courseLogs: CourseLog[] = [
           'I ___ to school yesterday.',
           ['go', 'goes', 'went', 'will go', 'going'],
           2,
-          spread(398, 2, 92),
+          spread(448, 2, 92),
           { lessonId: 'v1', at: 180, label: '과거 시제' },
         ),
         q(
@@ -707,7 +760,7 @@ export const courseLogs: CourseLog[] = [
           'She ___ tennis every Sunday.',
           ['play', 'plays', 'played', 'is play', 'playing'],
           1,
-          spread(398, 1, 81),
+          spread(448, 1, 81),
           { lessonId: 'v1', at: 90, label: '3인칭 단수 현재' },
         ),
         q(
@@ -717,7 +770,7 @@ export const courseLogs: CourseLog[] = [
           'We ___ visit Jeju next month.',
           ['will', 'did', 'are', 'was', 'have'],
           0,
-          spread(398, 0, 89),
+          spread(448, 0, 89),
           { lessonId: 'v1', at: 420, label: '미래 시제' },
         ),
         q(
@@ -727,7 +780,7 @@ export const courseLogs: CourseLog[] = [
           '"eat"의 과거형은?',
           ['eated', 'ate', 'eaten', 'eats', 'eating'],
           1,
-          spread(398, 1, 76),
+          spread(448, 1, 76),
           { lessonId: 'v1', at: 260, label: '불규칙 과거형' },
         ),
         q(
@@ -737,7 +790,7 @@ export const courseLogs: CourseLog[] = [
           'They ___ happy last night.',
           ['are', 'is', 'were', 'was', 'be'],
           2,
-          spread(398, 2, 83),
+          spread(448, 2, 83),
           { lessonId: 'v1', at: 330, label: 'be동사 과거' },
         ),
         q(
@@ -747,8 +800,8 @@ export const courseLogs: CourseLog[] = [
           'Look! The baby ___ .',
           ['sleep', 'sleeps', 'is sleeping', 'slept', 'sleeping'],
           2,
-          spread(386, 2, 88),
-          { lessonId: 'v2', at: 60, label: '현재진행형' },
+          spread(389, 2, 88),
+          { lessonId: 'v3', at: 60, label: '현재진행형' },
         ),
         q(
           'q2',
@@ -757,8 +810,8 @@ export const courseLogs: CourseLog[] = [
           '"run"에 -ing를 붙이면?',
           ['runing', 'running', 'runeing', 'runs', 'ran'],
           1,
-          spread(386, 1, 79),
-          { lessonId: 'v2', at: 200, label: '-ing 철자 규칙' },
+          spread(389, 1, 79),
+          { lessonId: 'v3', at: 200, label: '-ing 철자 규칙' },
         ),
         q(
           'q2',
@@ -767,8 +820,8 @@ export const courseLogs: CourseLog[] = [
           'I ___ dinner when you called.',
           ['am having', 'was having', 'have', 'will have', 'had having'],
           1,
-          spread(386, 1, 72),
-          { lessonId: 'v2', at: 330, label: '과거진행형' },
+          spread(389, 1, 72),
+          { lessonId: 'v3', at: 330, label: '과거진행형' },
         ),
         q(
           'q2',
@@ -777,8 +830,8 @@ export const courseLogs: CourseLog[] = [
           '진행형으로 잘 쓰지 않는 동사는?',
           ['play', 'know', 'read', 'swim', 'cook'],
           1,
-          spread(386, 1, 64),
-          { lessonId: 'v2', at: 450, label: '상태 동사' },
+          spread(389, 1, 64),
+          { lessonId: 'v3', at: 450, label: '상태 동사' },
         ),
         q(
           'q2',
@@ -787,8 +840,8 @@ export const courseLogs: CourseLog[] = [
           'What ___ you doing now?',
           ['is', 'are', 'do', 'did', 'were'],
           1,
-          spread(386, 1, 86),
-          { lessonId: 'v2', at: 120, label: '진행형 의문문' },
+          spread(389, 1, 86),
+          { lessonId: 'v3', at: 120, label: '진행형 의문문' },
         ),
       ],
       reviews: [
@@ -859,23 +912,62 @@ export const courseLogs: CourseLog[] = [
     },
     [
       {
-        id: 'v1',
-        short: '1강',
-        title: '타임라인으로 보는 현재·과거·미래',
-        seconds: 612,
-        viewers: 516,
-        shape: { leave: 0.006 },
+        title: '1. 시제의 기본',
+        videos: [
+          {
+            id: 'v1',
+            short: '1강',
+            title: '타임라인으로 보는 현재·과거·미래',
+            seconds: 612,
+            viewers: 516,
+            shape: { leave: 0.006 },
+          },
+          {
+            id: 'v2',
+            short: '2강',
+            title: '불규칙 동사의 과거형 묶어 외우기',
+            seconds: 575,
+            viewers: 460,
+            shape: { leave: 0.001 },
+          },
+        ],
+        quiz: {
+          id: 'q1',
+          short: '퀴즈 1',
+          title: '기본 시제 퀴즈',
+          started: 457,
+          finished: 448,
+        },
       },
       {
-        id: 'v2',
-        short: '2강',
-        title: '지금 하고 있는 일: 진행형',
-        seconds: 548,
-        viewers: 452,
-        shape: { leave: 0.006 },
+        title: '2. 진행형',
+        videos: [
+          {
+            id: 'v3',
+            short: '3강',
+            title: '지금 하고 있는 일: 진행형',
+            seconds: 548,
+            viewers: 444,
+            shape: { leave: 0.006 },
+          },
+          {
+            id: 'v4',
+            short: '4강',
+            title: '과거진행형으로 그때 하던 일 말하기',
+            seconds: 590,
+            viewers: 397,
+            shape: { leave: 0.001 },
+          },
+        ],
+        quiz: {
+          id: 'q2',
+          short: '퀴즈 2',
+          title: '진행형 퀴즈',
+          started: 397,
+          finished: 389,
+        },
       },
     ],
-    quizzes(['기본 시제 퀴즈', 404, 398], ['진행형 퀴즈', 392, 386]),
     3,
   ),
   course(
@@ -895,7 +987,7 @@ export const courseLogs: CourseLog[] = [
           '산소의 원소 기호는?',
           ['S', 'O', 'Os', 'Ox', 'C'],
           1,
-          spread(95, 1, 94),
+          spread(116, 1, 94),
           { lessonId: 'v1', at: 480, label: '원소 기호' },
         ),
         q(
@@ -905,7 +997,7 @@ export const courseLogs: CourseLog[] = [
           '불꽃 반응에서 노란색을 내는 원소는?',
           ['구리', '칼륨', '나트륨', '리튬', '칼슘'],
           2,
-          spread(95, 2, 62),
+          spread(116, 2, 62),
           { lessonId: 'v1', at: 150, label: '불꽃 반응 색' },
         ),
         q(
@@ -915,7 +1007,7 @@ export const courseLogs: CourseLog[] = [
           'Fe 는 어떤 원소일까요?',
           ['불소', '철', '금', '은', '납'],
           1,
-          spread(95, 1, 81),
+          spread(116, 1, 81),
           { lessonId: 'v1', at: 540, label: '원소 기호' },
         ),
         q(
@@ -925,7 +1017,7 @@ export const courseLogs: CourseLog[] = [
           '더 이상 다른 물질로 분해되지 않는 기본 성분은?',
           ['분자', '원소', '혼합물', '화합물', '용액'],
           1,
-          spread(95, 1, 77),
+          spread(116, 1, 77),
           { lessonId: 'v1', at: 30, label: '원소의 뜻' },
         ),
         q(
@@ -935,7 +1027,7 @@ export const courseLogs: CourseLog[] = [
           '청록색 불꽃을 내는 원소는?',
           ['구리', '나트륨', '칼륨', '스트론튬', '리튬'],
           0,
-          spread(95, 0, 58),
+          spread(116, 0, 58),
           { lessonId: 'v1', at: 180, label: '불꽃 반응 색' },
         ),
         q(
@@ -945,8 +1037,8 @@ export const courseLogs: CourseLog[] = [
           '물 분자(H₂O)를 이루는 수소 원자의 개수는?',
           ['1개', '2개', '3개', '4개', '0개'],
           1,
-          spread(90, 1, 90),
-          { lessonId: 'v2', at: 300, label: '분자식 읽기' },
+          spread(92, 1, 90),
+          { lessonId: 'v3', at: 300, label: '분자식 읽기' },
         ),
         q(
           'q2',
@@ -955,8 +1047,8 @@ export const courseLogs: CourseLog[] = [
           '물질의 성질을 가지는 가장 작은 입자는?',
           ['원자', '분자', '전자', '원소', '이온'],
           1,
-          spread(90, 1, 67),
-          { lessonId: 'v2', at: 200, label: '원자와 분자의 차이' },
+          spread(92, 1, 67),
+          { lessonId: 'v3', at: 200, label: '원자와 분자의 차이' },
         ),
         q(
           'q2',
@@ -965,8 +1057,8 @@ export const courseLogs: CourseLog[] = [
           '산소 분자(O₂)는 산소 원자 몇 개로 이루어져 있나요?',
           ['1개', '2개', '3개', '4개', '6개'],
           1,
-          spread(90, 1, 86),
-          { lessonId: 'v2', at: 330, label: '분자식 읽기' },
+          spread(92, 1, 86),
+          { lessonId: 'v3', at: 330, label: '분자식 읽기' },
         ),
         q(
           'q2',
@@ -975,8 +1067,8 @@ export const courseLogs: CourseLog[] = [
           '이산화 탄소의 분자식은?',
           ['CO', 'CO₂', 'C₂O', 'O₂', 'CH₄'],
           1,
-          spread(90, 1, 79),
-          { lessonId: 'v2', at: 420, label: '분자식 쓰기' },
+          spread(92, 1, 79),
+          { lessonId: 'v3', at: 420, label: '분자식 쓰기' },
         ),
         q(
           'q2',
@@ -985,8 +1077,8 @@ export const courseLogs: CourseLog[] = [
           '원자를 처음 원자설로 정리한 과학자는?',
           ['돌턴', '뉴턴', '갈릴레이', '다윈', '퀴리'],
           0,
-          spread(90, 0, 83),
-          { lessonId: 'v2', at: 60, label: '돌턴의 원자설' },
+          spread(92, 0, 83),
+          { lessonId: 'v3', at: 60, label: '돌턴의 원자설' },
         ),
       ],
       reviews: [
@@ -1017,7 +1109,7 @@ export const courseLogs: CourseLog[] = [
           true,
           '12-01',
           '원자 모형으로 보여 줘서 이해가 쉬웠어요.',
-          m('example', 'positive', '모형으로 보여 줘서', 'v2'),
+          m('example', 'positive', '모형으로 보여 줘서', 'v3'),
         ),
         r(
           3,
@@ -1038,7 +1130,7 @@ export const courseLogs: CourseLog[] = [
           true,
           '11-21',
           '모형으로 보여 줘서 분자가 바로 이해됐어요.',
-          m('example', 'positive', '모형으로 보여 줘서', 'v2'),
+          m('example', 'positive', '모형으로 보여 줘서', 'v3'),
         ),
         r(
           3,
@@ -1065,23 +1157,62 @@ export const courseLogs: CourseLog[] = [
     },
     [
       {
-        id: 'v1',
-        short: '1강',
-        title: '불꽃 반응 실험으로 만나는 원소',
-        seconds: 803,
-        viewers: 178,
-        shape: { spikes: [{ from: 120, to: 210, leave: 0.06 }] },
+        title: '1. 원소와 원소 기호',
+        videos: [
+          {
+            id: 'v1',
+            short: '1강',
+            title: '불꽃 반응 실험으로 만나는 원소',
+            seconds: 803,
+            viewers: 178,
+            shape: { spikes: [{ from: 120, to: 210, leave: 0.06 }] },
+          },
+          {
+            id: 'v2',
+            short: '2강',
+            title: '원소 기호 읽고 쓰기',
+            seconds: 640,
+            viewers: 121,
+            shape: { leave: 0.0035 },
+          },
+        ],
+        quiz: {
+          id: 'q1',
+          short: '퀴즈 1',
+          title: '원소와 원소 기호 퀴즈',
+          started: 118,
+          finished: 116,
+        },
       },
       {
-        id: 'v2',
-        short: '2강',
-        title: '원자와 분자, 모형으로 이해하기',
-        seconds: 677,
-        viewers: 116,
-        shape: { leave: 0.006 },
+        title: '2. 원자와 분자',
+        videos: [
+          {
+            id: 'v3',
+            short: '3강',
+            title: '원자와 분자, 모형으로 이해하기',
+            seconds: 677,
+            viewers: 115,
+            shape: { leave: 0.006 },
+          },
+          {
+            id: 'v4',
+            short: '4강',
+            title: '분자식으로 분자 수와 원자 수 세기',
+            seconds: 702,
+            viewers: 94,
+            shape: { leave: 0.0035 },
+          },
+        ],
+        quiz: {
+          id: 'q2',
+          short: '퀴즈 2',
+          title: '원자와 분자 퀴즈',
+          started: 94,
+          finished: 92,
+        },
       },
     ],
-    quizzes(['원소와 원소 기호 퀴즈', 97, 95], ['원자와 분자 퀴즈', 93, 90]),
     4,
   ),
   course(
@@ -1101,7 +1232,7 @@ export const courseLogs: CourseLog[] = [
           'name = "하늘" 에서 name 은 무엇일까요?',
           ['함수', '변수', '반복문', '조건문', '모듈'],
           1,
-          spread(420, 1, 95),
+          spread(498, 1, 95),
           { lessonId: 'v1', at: 120, label: '변수' },
         ),
         q(
@@ -1111,7 +1242,7 @@ export const courseLogs: CourseLog[] = [
           'print(3 + 4) 의 출력 결과는?',
           ['34', '7', '3 + 4', '12', '오류'],
           1,
-          spread(420, 1, 90),
+          spread(498, 1, 90),
           { lessonId: 'v1', at: 300, label: 'print와 계산' },
         ),
         q(
@@ -1121,7 +1252,7 @@ export const courseLogs: CourseLog[] = [
           'print("3" + "4") 의 출력 결과는?',
           ['7', '34', '3 4', '12', '오류'],
           1,
-          spread(420, 1, 71),
+          spread(498, 1, 71),
           { lessonId: 'v1', at: 420, label: '문자열 더하기' },
         ),
         q(
@@ -1131,7 +1262,7 @@ export const courseLogs: CourseLog[] = [
           '정수(int) 자료형의 예는?',
           ['"10"', '10', '10.5', 'True', '[10]'],
           1,
-          spread(420, 1, 84),
+          spread(498, 1, 84),
           { lessonId: 'v1', at: 480, label: '자료형' },
         ),
         q(
@@ -1141,7 +1272,7 @@ export const courseLogs: CourseLog[] = [
           'age = 13 다음 age = age + 1 을 실행하면 age 는?',
           ['13', '14', '1', '131', '오류'],
           1,
-          spread(420, 1, 87),
+          spread(498, 1, 87),
           { lessonId: 'v1', at: 560, label: '변수 값 바꾸기' },
         ),
         q(
@@ -1151,8 +1282,8 @@ export const courseLogs: CourseLog[] = [
           'for i in range(3): 은 몇 번 반복할까요?',
           ['2번', '3번', '4번', '1번', '무한'],
           1,
-          spread(405, 1, 78),
-          { lessonId: 'v2', at: 450, label: 'for와 range' },
+          spread(396, 1, 78),
+          { lessonId: 'v3', at: 450, label: 'for와 range' },
         ),
         q(
           'q2',
@@ -1167,8 +1298,8 @@ export const courseLogs: CourseLog[] = [
             '알 수 없다',
           ],
           0,
-          spread(405, 0, 88),
-          { lessonId: 'v2', at: 150, label: '비교 연산자' },
+          spread(396, 0, 88),
+          { lessonId: 'v3', at: 150, label: '비교 연산자' },
         ),
         q(
           'q2',
@@ -1177,8 +1308,8 @@ export const courseLogs: CourseLog[] = [
           '조건이 거짓일 때 실행할 코드를 쓰는 키워드는?',
           ['then', 'else', 'elif', 'for', 'while'],
           1,
-          spread(405, 1, 85),
-          { lessonId: 'v2', at: 260, label: 'if와 else' },
+          spread(396, 1, 85),
+          { lessonId: 'v3', at: 260, label: 'if와 else' },
         ),
         q(
           'q2',
@@ -1187,8 +1318,8 @@ export const courseLogs: CourseLog[] = [
           'while True: 만 쓰고 멈추는 코드가 없으면?',
           ['한 번만 실행', '무한 반복', '오류', '실행 안 됨', '두 번 실행'],
           1,
-          [150, 183, 46, 16, 10],
-          { lessonId: 'v2', at: 640, label: 'while True와 break' },
+          [147, 179, 45, 15, 10],
+          { lessonId: 'v3', at: 640, label: 'while True와 break' },
         ),
         q(
           'q2',
@@ -1197,8 +1328,8 @@ export const courseLogs: CourseLog[] = [
           '반복문을 즉시 빠져나오는 키워드는?',
           ['stop', 'exit', 'break', 'end', 'pass'],
           2,
-          spread(405, 2, 74),
-          { lessonId: 'v2', at: 700, label: 'break' },
+          spread(396, 2, 74),
+          { lessonId: 'v3', at: 700, label: 'break' },
         ),
       ],
       reviews: [
@@ -1207,14 +1338,14 @@ export const courseLogs: CourseLog[] = [
           true,
           '12-10',
           '숫자 맞히기 게임 만드는 게 너무 재밌어요.',
-          m('example', 'positive', '게임 만드는 게', 'v2'),
+          m('example', 'positive', '게임 만드는 게', 'v3'),
         ),
         r(
           4,
           true,
           '12-08',
           'while 부분은 몇 번 돌려 봤어요.',
-          m('pace', 'negative', '몇 번 돌려 봤어요', 'v2'),
+          m('pace', 'negative', '몇 번 돌려 봤어요', 'v3'),
         ),
         r(
           5,
@@ -1228,7 +1359,7 @@ export const courseLogs: CourseLog[] = [
           false,
           '12-04',
           '반복문부터 어려워요.',
-          m('pace', 'negative', '반복문부터 어려워요', 'v2'),
+          m('pace', 'negative', '반복문부터 어려워요', 'v3'),
         ),
         r(
           5,
@@ -1241,9 +1372,9 @@ export const courseLogs: CourseLog[] = [
           4,
           true,
           '11-30',
-          '게임 만드는 게 재밌어요. 2강은 조금 길어요.',
-          m('example', 'positive', '게임 만드는 게', 'v2'),
-          m('length', 'negative', '조금 길어요', 'v2'),
+          '게임 만드는 게 재밌어요. 3강은 조금 길어요.',
+          m('example', 'positive', '게임 만드는 게', 'v3'),
+          m('length', 'negative', '조금 길어요', 'v3'),
         ),
         r(
           5,
@@ -1264,7 +1395,7 @@ export const courseLogs: CourseLog[] = [
           false,
           '11-21',
           '무한 반복이 왜 생기는지 헷갈려요.',
-          m('pace', 'negative', '헷갈려요', 'v2'),
+          m('pace', 'negative', '헷갈려요', 'v3'),
         ),
         r(
           5,
@@ -1304,26 +1435,65 @@ export const courseLogs: CourseLog[] = [
     },
     [
       {
-        id: 'v1',
-        short: '1강',
-        title: '변수와 print로 첫 프로그램 만들기',
-        seconds: 655,
-        viewers: 590,
-        shape: { leave: 0.006 },
+        title: '1. 변수와 자료형',
+        videos: [
+          {
+            id: 'v1',
+            short: '1강',
+            title: '변수와 print로 첫 프로그램 만들기',
+            seconds: 655,
+            viewers: 590,
+            shape: { leave: 0.006 },
+          },
+          {
+            id: 'v2',
+            short: '2강',
+            title: '숫자와 문자열, 자료형 바꾸기',
+            seconds: 688,
+            viewers: 521,
+            shape: { leave: 0.001 },
+          },
+        ],
+        quiz: {
+          id: 'q1',
+          short: '퀴즈 1',
+          title: '변수와 자료형 퀴즈',
+          started: 508,
+          finished: 498,
+        },
       },
       {
-        id: 'v2',
-        short: '2강',
-        title: '조건문과 반복문으로 숫자 맞히기 게임',
-        seconds: 1024,
-        viewers: 520,
-        shape: { leave: 0.006, spikes: [{ from: 600, to: 720, rewind: 0.21 }] },
+        title: '2. 조건문과 반복문',
+        videos: [
+          {
+            id: 'v3',
+            short: '3강',
+            title: '조건문과 반복문으로 숫자 맞히기 게임',
+            seconds: 1024,
+            viewers: 493,
+            shape: {
+              leave: 0.006,
+              spikes: [{ from: 600, to: 720, rewind: 0.21 }],
+            },
+          },
+          {
+            id: 'v4',
+            short: '4강',
+            title: 'for와 range로 구구단 출력하기',
+            seconds: 760,
+            viewers: 407,
+            shape: { leave: 0.001 },
+          },
+        ],
+        quiz: {
+          id: 'q2',
+          short: '퀴즈 2',
+          title: '조건문과 반복문 퀴즈',
+          started: 404,
+          finished: 396,
+        },
       },
     ],
-    quizzes(
-      ['변수와 자료형 퀴즈', 428, 420],
-      ['조건문과 반복문 퀴즈', 414, 405],
-    ),
     5,
   ),
   course(
@@ -1343,7 +1513,7 @@ export const courseLogs: CourseLog[] = [
           '글쓴이가 말하고자 하는 바가 가장 잘 드러난 문장은?',
           ['예시 문장', '중심 문장', '인용 문장', '질문 문장', '마지막 문장'],
           1,
-          spread(50, 1, 90),
+          spread(82, 1, 90),
           { lessonId: 'v1', at: 240, label: '중심 문장' },
         ),
         q(
@@ -1353,7 +1523,7 @@ export const courseLogs: CourseLog[] = [
           '"그러나"로 시작하는 문단의 주된 역할은?',
           ['예시', '전환', '정의', '요약', '나열'],
           1,
-          spread(50, 1, 79),
+          spread(82, 1, 79),
           { lessonId: 'v1', at: 520, label: '문단의 역할' },
         ),
         q(
@@ -1363,7 +1533,7 @@ export const courseLogs: CourseLog[] = [
           '"A란 ~을 말한다" 와 같은 전개 방식은?',
           ['대조', '정의', '인과', '분류', '서사'],
           1,
-          spread(50, 1, 83),
+          spread(82, 1, 83),
           { lessonId: 'v1', at: 700, label: '전개 방식' },
         ),
         q(
@@ -1373,7 +1543,7 @@ export const courseLogs: CourseLog[] = [
           '두 대상의 차이점을 중심으로 설명하는 방식은?',
           ['비교', '대조', '예시', '분석', '묘사'],
           1,
-          spread(50, 1, 64),
+          spread(82, 1, 64),
           { lessonId: 'v1', at: 780, label: '비교와 대조' },
         ),
         q(
@@ -1383,7 +1553,7 @@ export const courseLogs: CourseLog[] = [
           '선지를 판단할 때 가장 먼저 확인할 것은?',
           ['배경지식', '지문의 근거', '선지 길이', '정답 위치', '느낌'],
           1,
-          spread(50, 1, 88),
+          spread(82, 1, 88),
           { lessonId: 'v1', at: 980, label: '근거 찾기' },
         ),
         q(
@@ -1393,8 +1563,8 @@ export const courseLogs: CourseLog[] = [
           '"~ 때문에 ~하게 된다"는 어떤 관계일까요?',
           ['대조', '인과', '정의', '예시', '나열'],
           1,
-          spread(44, 1, 86),
-          { lessonId: 'v2', at: 200, label: '인과 관계' },
+          spread(49, 1, 86),
+          { lessonId: 'v3', at: 200, label: '인과 관계' },
         ),
         q(
           'q2',
@@ -1409,8 +1579,8 @@ export const courseLogs: CourseLog[] = [
             '처음부터 다시 읽는다',
           ],
           1,
-          spread(44, 1, 71),
-          { lessonId: 'v2', at: 380, label: '정의 문장 찾기' },
+          spread(49, 1, 71),
+          { lessonId: 'v3', at: 380, label: '정의 문장 찾기' },
         ),
         q(
           'q2',
@@ -1419,8 +1589,8 @@ export const courseLogs: CourseLog[] = [
           '실험 과정을 설명한 문단에서 중요하게 볼 것은?',
           ['문장 길이', '변인과 결과', '글쓴이 이름', '문단 수', '맞춤법'],
           1,
-          spread(44, 1, 69),
-          { lessonId: 'v2', at: 820, label: '변인과 결과' },
+          spread(49, 1, 69),
+          { lessonId: 'v3', at: 820, label: '변인과 결과' },
         ),
         q(
           'q2',
@@ -1429,8 +1599,8 @@ export const courseLogs: CourseLog[] = [
           '"반면" 뒤에 오는 내용은 대개?',
           ['앞과 같은 내용', '앞과 반대되는 내용', '예시', '결론', '질문'],
           1,
-          spread(44, 1, 90),
-          { lessonId: 'v2', at: 540, label: '접속어' },
+          spread(49, 1, 90),
+          { lessonId: 'v3', at: 540, label: '접속어' },
         ),
         q(
           'q2',
@@ -1445,8 +1615,8 @@ export const courseLogs: CourseLog[] = [
             '배경지식으로 판단한다',
           ],
           1,
-          spread(44, 1, 80),
-          { lessonId: 'v2', at: 1100, label: '선지 대조' },
+          spread(49, 1, 80),
+          { lessonId: 'v3', at: 1100, label: '선지 대조' },
         ),
       ],
       reviews: [
@@ -1454,15 +1624,15 @@ export const courseLogs: CourseLog[] = [
           2,
           false,
           '12-09',
-          '2강 영상이 20분이 넘어서 너무 길어요.',
-          m('length', 'negative', '너무 길어요', 'v2'),
+          '3강 영상이 20분이 넘어서 너무 길어요.',
+          m('length', 'negative', '너무 길어요', 'v3'),
         ),
         r(
           3,
           false,
           '12-07',
           '한 번에 보기엔 길어요. 중간에 끊겼어요.',
-          m('length', 'negative', '보기엔 길어요', 'v2'),
+          m('length', 'negative', '보기엔 길어요', 'v3'),
         ),
         r(
           5,
@@ -1476,7 +1646,7 @@ export const courseLogs: CourseLog[] = [
           false,
           '12-03',
           '과학 지문 영상이 너무 길어요.',
-          m('length', 'negative', '너무 길어요', 'v2'),
+          m('length', 'negative', '너무 길어요', 'v3'),
         ),
         r(
           4,
@@ -1484,14 +1654,14 @@ export const courseLogs: CourseLog[] = [
           '12-01',
           '설명은 명쾌한데 영상이 길어요.',
           m('delivery', 'positive', '명쾌한데'),
-          m('length', 'negative', '영상이 길어요', 'v2'),
+          m('length', 'negative', '영상이 길어요', 'v3'),
         ),
         r(
           3,
           false,
           '11-28',
           '중간에 지루해져서 멈췄어요.',
-          m('length', 'negative', '지루해져서', 'v2'),
+          m('length', 'negative', '지루해져서', 'v3'),
         ),
         r(
           5,
@@ -1512,7 +1682,7 @@ export const courseLogs: CourseLog[] = [
           false,
           '11-19',
           '너무 길어요. 나눠서 올려 주세요.',
-          m('length', 'negative', '너무 길어요', 'v2'),
+          m('length', 'negative', '너무 길어요', 'v3'),
         ),
         r(
           3,
@@ -1540,8 +1710,8 @@ export const courseLogs: CourseLog[] = [
         {
           id: 'imp-nonfiction-1',
           date: '2026-12-05',
-          lessonId: 'v2',
-          action: '2강 과학 지문 영상을 두 편으로 나누는 방안 강사와 협의',
+          lessonId: 'v3',
+          action: '3강 과학 지문 영상을 두 편으로 나누는 방안 강사와 협의',
           author: '이서준',
           status: '예정',
         },
@@ -1549,23 +1719,65 @@ export const courseLogs: CourseLog[] = [
     },
     [
       {
-        id: 'v1',
-        short: '1강',
-        title: '문단의 역할을 표시하며 읽기',
-        seconds: 1132,
-        viewers: 133,
-        shape: { leave: 0.005 },
+        title: '1. 구조로 읽기',
+        videos: [
+          {
+            id: 'v1',
+            short: '1강',
+            title: '문단의 역할을 표시하며 읽기',
+            seconds: 1132,
+            viewers: 133,
+            shape: { leave: 0.005 },
+          },
+          {
+            id: 'v2',
+            short: '2강',
+            title: '글 전체 구조도 그리기',
+            seconds: 968,
+            viewers: 104,
+            shape: { leave: 0.006 },
+          },
+        ],
+        quiz: {
+          id: 'q1',
+          short: '퀴즈 1',
+          title: '문단 구조 퀴즈',
+          started: 84,
+          finished: 82,
+        },
       },
       {
-        id: 'v2',
-        short: '2강',
-        title: '과학 지문의 정의와 인과 따라가기',
-        seconds: 1248,
-        viewers: 92,
-        shape: { leave: 0.008, spikes: [{ from: 600, to: 690, leave: 0.08 }] },
+        title: '2. 과학 지문 읽기',
+        videos: [
+          {
+            id: 'v3',
+            short: '3강',
+            title: '과학 지문의 정의와 인과 따라가기',
+            seconds: 1248,
+            viewers: 81,
+            shape: {
+              leave: 0.008,
+              spikes: [{ from: 600, to: 690, leave: 0.08 }],
+            },
+          },
+          {
+            id: 'v4',
+            short: '4강',
+            title: '과학 지문 속 그래프와 보기 해석하기',
+            seconds: 1056,
+            viewers: 50,
+            shape: { leave: 0.006 },
+          },
+        ],
+        quiz: {
+          id: 'q2',
+          short: '퀴즈 2',
+          title: '과학 지문 독해 퀴즈',
+          started: 50,
+          finished: 49,
+        },
       },
     ],
-    quizzes(['문단 구조 퀴즈', 52, 50], ['과학 지문 독해 퀴즈', 47, 44]),
     6,
   ),
 ];
