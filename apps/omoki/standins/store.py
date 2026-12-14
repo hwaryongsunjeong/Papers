@@ -132,6 +132,11 @@ DOCUMENT_TABLES = [
 # 이전 대역 DB에 없는 컬럼을 더한다. 옛 outbox 테이블은 더 쓰지 않는다.
 DOCUMENT_UPGRADES = [("documents", "deleted_at", "ALTER TABLE documents ADD COLUMN deleted_at VARCHAR(40) NULL")]
 
+# 계약 값으로 바꾸기 전의 로컬 대역 상태 값. 남아 있으면 행을 읽을 때 검증에 걸리므로 시드 전에 바꾼다.
+# 반려(rejected)는 예전 값에 없었다. 픽스처의 반려 문서는 시드가 새 버전으로 맞춘다.
+LEGACY_STATUS = {"writing": "draft", "written": "draft", "review_waiting": "review",
+                 "reviewing": "review", "approved": "confirmed"}
+
 
 def create_tables(database: DatabaseSettings) -> None:
     for schema, statements in (("identity", IDENTITY_TABLES), ("document", DOCUMENT_TABLES)):
@@ -144,6 +149,8 @@ def create_tables(database: DatabaseSettings) -> None:
                                    "AND table_name=%s AND column_name=%s", (table, column))
                     if cursor.fetchone() is None:
                         cursor.execute(statement)
+                for old, new in LEGACY_STATUS.items():
+                    cursor.execute("UPDATE documents SET status=%s WHERE status=%s", (new, old))
             connection.commit()
 
 
