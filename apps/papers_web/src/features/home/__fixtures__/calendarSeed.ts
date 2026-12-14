@@ -6,7 +6,8 @@ export const calendarSeed: CalendarEvent[] = [
     time: '10:00',
     title: '블록 이벤트 개선안 검토',
     kind: 'review',
-    space: '블록퍼즐 모바일',
+    space: '팀 일정',
+    calendarId: 'team',
   },
   ...[4, 11, 18, 25].map((day) => ({
     id: 'report' + day,
@@ -14,7 +15,8 @@ export const calendarSeed: CalendarEvent[] = [
     time: '18:00',
     title: '유저 반응 보고서 도착',
     kind: 'report' as const,
-    space: '테트리스RPG',
+    space: '팀 일정',
+    calendarId: 'team',
   })),
   {
     id: 'review10',
@@ -22,7 +24,8 @@ export const calendarSeed: CalendarEvent[] = [
     time: '10:00',
     title: '겨울 업데이트 보고 검토',
     kind: 'review',
-    space: '테트리스RPG',
+    space: '팀 일정',
+    calendarId: 'team',
   },
   {
     id: 'team10',
@@ -30,7 +33,8 @@ export const calendarSeed: CalendarEvent[] = [
     time: '14:00',
     title: '스프린트 회의',
     kind: 'team',
-    space: '블록퍼즐 모바일',
+    space: '팀 일정',
+    calendarId: 'team',
   },
   {
     id: 'team17',
@@ -38,7 +42,8 @@ export const calendarSeed: CalendarEvent[] = [
     time: '14:00',
     title: '밸런스 워크숍',
     kind: 'team',
-    space: '테트리스RPG',
+    space: '팀 일정',
+    calendarId: 'team',
   },
   {
     id: 'review24',
@@ -46,7 +51,8 @@ export const calendarSeed: CalendarEvent[] = [
     time: '10:00',
     title: '성과 보고 확정',
     kind: 'review',
-    space: '테트리스RPG',
+    space: '팀 일정',
+    calendarId: 'team',
   },
   {
     id: 'team24',
@@ -54,7 +60,8 @@ export const calendarSeed: CalendarEvent[] = [
     time: '15:00',
     title: '연말 회고',
     kind: 'team',
-    space: '전체',
+    space: '팀 일정',
+    calendarId: 'team',
   },
   ...['연간 결산', '일간 보고 검토', '다음 분기 계획'].map((title, i) => ({
     id: 'end' + i,
@@ -62,6 +69,16 @@ export const calendarSeed: CalendarEvent[] = [
     time: `${10 + i}:00`,
     title,
     kind: (i === 1 ? 'review' : 'team') as 'review' | 'team',
-    space: '전체',
+    space: '팀 일정',
+    calendarId: 'team',
   })),
+  {
+    id: 'personal9',
+    date: '2026-12-09',
+    time: '12:30',
+    title: '건강검진',
+    kind: 'team',
+    space: '개인 일정',
+    calendarId: 'personal',
+  },
 ];

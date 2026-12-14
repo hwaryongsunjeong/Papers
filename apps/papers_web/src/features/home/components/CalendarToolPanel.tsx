@@ -3,8 +3,7 @@ import Link from 'next/link';
 import { CalendarDays, Plus, ArrowUpRight, Clock3 } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { useCalendar } from '../hooks/useCalendar';
-import { useStored } from '@/features/workspace/hooks/useStored';
-import { initialCalendars, type LocalCalendar } from '../utils/localCalendars';
+import { useLocalCalendars } from '../hooks/useLocalCalendars';
 import { eventKinds } from '../utils/calendarData';
 import { MiniMonthCalendar } from './MiniMonthCalendar';
 import { CalendarEventDialog } from './CalendarEventDialog';
@@ -19,10 +18,7 @@ export function CalendarToolPanel({
   onClose: () => void;
 }) {
   const model = useCalendar({ sample });
-  const [calendars] = useStored<LocalCalendar[]>(
-    'v8-local-calendars',
-    initialCalendars,
-  );
+  const [calendars] = useLocalCalendars();
   return (
     <>
       <ToolPanelHeader

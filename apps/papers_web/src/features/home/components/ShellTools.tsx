@@ -1,18 +1,11 @@
 'use client';
-import { gsap } from 'gsap';
 import { homeClassNames } from '@/features/home/components/homeStyles';
 
 import { ActionTooltip as ShellTooltip } from '@/components/common/ActionTooltip';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import {
-  ArrowUpToLine,
-  Bell,
-  CalendarDays,
-  CircleHelp,
-  Moon,
-} from 'lucide-react';
+import { ArrowUpToLine, Bell, CalendarDays, CircleHelp } from 'lucide-react';
 import { OmokChat } from '@/features/assistant/components/OmokChat';
 import { CalendarToolPanel } from './CalendarToolPanel';
 import { Rail } from '@/components/common/AppLayout';
@@ -37,50 +30,6 @@ export function ShellTools({
   const panel = useToolPanel()!;
   const unread = useUnreadCount(sample);
   const startGuide = usePageGuide();
-  const [toast, setToast] = useState(false);
-  const toastRef = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    if (!toast || !toastRef.current) return;
-    const element = toastRef.current;
-    gsap.fromTo(
-      element,
-      { opacity: 0, y: 8 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? 0
-          : 0.18,
-      },
-    );
-    return () => gsap.killTweensOf(element);
-  }, [toast]);
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-  function showComingSoon() {
-    setToast(true);
-    if (toastRef.current) {
-      gsap.killTweensOf(toastRef.current);
-      gsap.set(toastRef.current, { opacity: 1, y: 0 });
-    }
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      if (!toastRef.current) return;
-      gsap.to(toastRef.current, {
-        y: 8,
-        opacity: 0,
-        duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? 0
-          : 0.2,
-        onComplete: () => setToast(false),
-      });
-    }, 2500);
-  }
   return (
     <>
       <Rail aria-label="도구">
@@ -111,16 +60,6 @@ export function ShellTools({
               <CircleHelp size={18} />
             </button>
           </ShellTooltip>
-          <ShellTooltip label="테마 변경">
-            <button
-              className={homeClassNames('tool')}
-              type="button"
-              aria-label="테마 변경"
-              onClick={showComingSoon}
-            >
-              <Moon size={18} />
-            </button>
-          </ShellTooltip>
           <button
             className={homeClassNames('toTop')}
             type="button"
@@ -147,16 +86,6 @@ export function ShellTools({
           <OmokChat key={base} space={base} onClose={panel.close} />
         )}
       </ToolPanel>
-      {toast && (
-        <div
-          ref={toastRef}
-          style={{ animation: 'none' }}
-          className={homeClassNames('shellToast')}
-          role="status"
-        >
-          준비 중이에요
-        </div>
-      )}
     </>
   );
 }

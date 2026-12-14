@@ -20,7 +20,12 @@ import {
 } from '../utils/calendarLayout';
 import type { CalendarState } from '../hooks/useCalendar';
 import { CalendarDateField } from './CalendarDateField';
-import { initialCalendars, type LocalCalendar } from '../utils/localCalendars';
+import {
+  eventScope,
+  initialCalendars,
+  scopeText,
+  type LocalCalendar,
+} from '../utils/localCalendars';
 export function CalendarEventDialog(
   model: CalendarState & { calendars?: LocalCalendar[] },
 ) {
@@ -182,11 +187,6 @@ export function CalendarEventDialog(
                             space:
                               calendars.find((c) => c.id === calendarId)
                                 ?.name ?? '',
-                            visibility: calendars.find(
-                              (c) => c.id === calendarId,
-                            )?.shared
-                              ? 'shared'
-                              : 'private',
                           })
                         }
                       >
@@ -197,8 +197,14 @@ export function CalendarEventDialog(
                         ))}
                       </FormSelect>
                     )}
+                    <span className="font-normal text-muted-foreground">
+                      {product
+                        ? scopeText.team.hint
+                        : scopeText[eventScope(draft.calendarId, calendars)]
+                            .hint}
+                    </span>
                   </label>
-                  <label className="grid gap-2 text-xs font-medium">
+                  <label className="grid content-start gap-2 text-xs font-medium">
                     유형
                     <FormSelect
                       aria-label="유형"
@@ -275,21 +281,6 @@ export function CalendarEventDialog(
                       />
                     </label>
                     <div className="grid grid-cols-2 gap-4">
-                      <label className="grid gap-2 text-xs font-medium">
-                        공개 범위
-                        <FormSelect
-                          aria-label="공개 범위"
-                          value={draft.visibility ?? 'private'}
-                          onValueChange={(visibility) =>
-                            patch({
-                              visibility: visibility as 'private' | 'shared',
-                            })
-                          }
-                        >
-                          <option value="private">나만 보기</option>
-                          <option value="shared">캘린더 구성원</option>
-                        </FormSelect>
-                      </label>
                       {!events.some((e) => e.id === draft.id) && (
                         <label className="grid gap-2 text-xs font-medium">
                           반복
