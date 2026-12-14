@@ -4,6 +4,8 @@
 
 ## 현재 상태 (2026-12-14)
 
+- OpenAI 임베딩·DeepSeek로 로컬 실제 실행을 마쳤다([기록](test-records/2026-12-14-omoki-local-openai-run.md)). 문서 목록 기준 재색인 16개, 실패 3회 → dead → 복구 후 redrive, 질문 8건(같은 부서·다른 부서·대표·메타데이터·공격·비활성·인사)이 모두 기대대로 나왔다. 대표의 미승인 문서 질문이 `insufficient_evidence`로 나오는 점은 권한 평가에서 더 본다.
+
 - 오목이 vLLM 연결 준비: 가드·Planner와 답변의 LLM 엔드포인트를 나눴다(브랜치 `feat/security/omoki-llm-endpoints`, #94 위).
   - `OMOKI_GUARD_BASE_URL`·`OMOKI_GUARD_API_KEY`·`OMOKI_GUARD_TIMEOUT`: 가드·Planner 전용(운영: LiteLLM 게이트웨이 `omoki-guardrail`·`omoki-planner` → vLLM 4B). 비우면 기존 `OMOKI_LLM_*`를 쓰므로 로컬 DeepSeek 동작은 그대로다.
   - Planner `json_schema` 모드 추가: `response_format`에 Planner 스키마를 넣어 vLLM 구조화 출력으로 형식을 강제한다. 서버 스키마 검증은 그대로 둔다.
