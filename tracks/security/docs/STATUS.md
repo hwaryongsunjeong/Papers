@@ -4,6 +4,13 @@
 
 ## 현재 상태 (2026-12-14)
 
+- 로컬 Docker(MySQL·Qdrant)와 대역 서버로 인덱서를 실제로 돌려 확인했다(브랜치 `feat/infra/omoki-indexer-payload-update`).
+  - 확인한 것: 계정 3개 연결, 계약 GET API(`index-content`, 문서 목록, 없는 문서 404), `--migrate`(옛 테이블 3개 삭제 후 스키마 v8 테이블 생성), `--rebuild`(16개 색인), `doc_status` 한글 저장, 상태 변경 → 페이로드만 갱신(point ID 그대로), 본문 수정 → 다시 색인, 삭제 → 청크 삭제·`removed`, 같은 이벤트 재전달 → 모두 건너뜀, `rag_inbox` 6건 completed.
+  - 확인 중 찾은 문제 2개를 고쳤다(테스트 먼저 작성, `/check`에서 단위 테스트 194개·평가 세트 형식·문법 검사 통과).
+    - 예전 로컬 DB에 옛 상태 값(`reviewing` 등)이 남아 있으면 시드가 실패했다. 대역 테이블 업그레이드에서 계약 값으로 바꾼다(`LEGACY_STATUS`).
+    - `--rebuild`가 outbox를 처음부터 다시 읽어서, outbox에 없는 문서는 색인되지 않았다. Document 문서 목록(`GET /internal/v2/documents`) 기준으로 전체를 다시 색인하게 바꿨다(`Indexer.reindex`). 운영 재색인도 같은 방식이다.
+  - 확인하지 못한 것: MySQL에서의 실패 횟수·실패 목록(`inbox_fail`, `dead_letters`, `--redrive`), 채팅(DeepSeek 호출).
+
 - [오목이 6단계 로드맵](plans/2026-12-14-omoki-roadmap.md)을 만들었다. 2단계(인덱서 마무리) 중 인덱서 v8 계획 5단계 나머지를 했다(브랜치 `feat/infra/omoki-indexer-payload-update`, #93 위).
   - 청크 ID를 `문서ID:번호`로 바꿔 point ID에서 version을 뺐다. 기존 로컬 Qdrant는 `python -m indexer.run --rebuild`가 필요하다.
   - 본문 해시와 제목이 지금 색인과 같으면 다시 임베딩하지 않고 버전·상태·승인 여부 페이로드만 고친다(인프라 답 7). 결과에 `relabeled`를 더했다.
