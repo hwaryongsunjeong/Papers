@@ -137,17 +137,20 @@ export function treemapLayout(
   return out;
 }
 
-/** 버건디 농도 칸 배경: h(0~1) 비율로 브랜드색을 섞는다 */
+/**
+ * 버건디 농도 칸 배경: h(0~1) 비율로 브랜드색을 섞는다.
+ * 바탕 #faf7f7(아주 옅은 버건디)은 맞는 토큰이 없어 값으로 둔다. 흰 카드 위에서 빈 칸이 보이게 하려는 색이다.
+ */
 export const heatColor = (h: number, scale = 88, base = 0) =>
   `color-mix(in oklab, var(--pb-brand) ${(base + h * scale).toFixed(1)}%, #faf7f7)`;
 
-/** SVG 차트 색(디자인 토큰). zinc-300은 토큰이 없어 값으로 둔다. */
+/** SVG 차트 색(디자인 토큰) */
 export const chartColors = {
   brand: 'var(--pb-brand)',
   brandSoft: 'var(--pb-brand-soft)',
   line: 'var(--pb-border)',
   soft: 'var(--pb-surface-muted)',
-  quiet: '#d4d4d8',
+  quiet: 'var(--pb-neutral)',
   muted: 'var(--pb-text-muted)',
   ink: 'var(--pb-text-primary)',
   ink2: 'var(--pb-text-secondary)',
