@@ -105,3 +105,10 @@ describe('강좌 로그 더미 데이터', () => {
     expect(top('tense-basic')).toBeUndefined();
   });
 });
+
+describe('강좌 난이도 표기', () => {
+  it('미니 LMS와 같이 초급·중급·고급 세 단계만 쓴다', () => {
+    for (const log of courseLogs)
+      expect(['초급', '중급', '고급']).toContain(log.level);
+  });
+});

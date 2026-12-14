@@ -60,3 +60,15 @@ describe('더미 강좌 데이터', () => {
     }
   });
 });
+
+describe('난이도 표기', () => {
+  it('초급·중급·고급 세 단계만 쓴다', () => {
+    for (const c of courses)
+      expect(['초급', '중급', '고급']).toContain(c.level);
+  });
+
+  it('Papers 강좌 로그와 같은 강좌는 같은 난이도다', () => {
+    const level = Object.fromEntries(courses.map((c) => [c.id, c.level]));
+    expect(level['integer-m1']).toBe('중급');
+  });
+});

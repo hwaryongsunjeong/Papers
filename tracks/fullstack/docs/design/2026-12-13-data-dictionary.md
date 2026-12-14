@@ -121,7 +121,7 @@
 |---|---|---|
 | role | `STAFF` `LEAD` `CEO` | 직원 · 팀장 · 대표 |
 | department | `service` `lab` | 서비스팀 · LAB팀 |
-| difficulty | `basic` `intermediate` `advanced` | 입문 · 초급 · 중급 (화면 표기 바꿀 예정) |
+| difficulty | `basic` `intermediate` `advanced` | 초급 · 중급 · 고급 |
 | content type | `track` `video` `quiz` | `track`은 강좌 자체(`course_start`용) |
 | event name | `course_start` · `video_start` `video_pause` `video_resume` `video_seek` `video_rate_change` `video_heartbeat` `video_complete` `video_replay` `progress_update` · `quiz_start` `quiz_submit` `quiz_retry` | 13개. `video_complete`는 90% 시청, `video_heartbeat`는 30초마다 |
 | device os | `Windows` `macOS` `Linux` `Android` `iOS` `Other` | 기획서 값 그대로 |
