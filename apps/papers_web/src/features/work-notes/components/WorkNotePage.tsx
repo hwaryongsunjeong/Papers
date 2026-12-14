@@ -25,9 +25,9 @@ export function WorkNotePage({ note }: { note: WorkNote }) {
         홈으로
       </Link>
       <header className="relative flex flex-col items-start gap-4 overflow-hidden rounded-2xl bg-[#fbf1e6] p-6 @min-[700px]/note:p-9">
-        <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-primary">
+        <div className="flex items-center gap-2 text-xs font-semibold text-primary">
           <BookOpen size={15} aria-hidden />
-          PAPERS 업무 노트
+          업무 노트
         </div>
         <h1 className="m-0 max-w-3xl text-3xl font-bold leading-snug tracking-tight break-keep @min-[700px]/note:text-4xl">
           {note.title}

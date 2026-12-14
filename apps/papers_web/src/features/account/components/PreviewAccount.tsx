@@ -37,9 +37,7 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
       className="w-full max-w-[1080px] self-center space-y-6 py-2"
     >
       <header>
-        <p className="text-xs tracking-[.15em] text-muted-foreground">
-          MY WORKSPACE
-        </p>
+        <p className="text-xs text-muted-foreground">내 정보</p>
         <PageTitle className="m-0 pt-1 text-3xl font-semibold tracking-tight">
           {settings ? '계정 설정' : '내 프로필'}
         </PageTitle>
@@ -119,8 +117,7 @@ export function PreviewAccount({ settings }: { settings: boolean }) {
                 >
                   <h2 className="m-0 text-base font-semibold">비밀번호 변경</h2>
                   <p className="pt-2 text-xs leading-5 text-muted-foreground">
-                    화면 프리뷰입니다. 실제 로그인 계정은 서버 연결 후 변경할 수
-                    있어요.
+                    화면 미리보기라 실제 비밀번호는 바뀌지 않아요.
                   </p>
                   <div className="mt-5 space-y-4">
                     {[

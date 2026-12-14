@@ -93,7 +93,7 @@ export function LibraryCollection(model: LibraryState) {
             if (!(await saveItem(item))) return false;
             setSearch('');
             setQ('');
-            setTab(template ? 'All' : '전체');
+            setTab('전체');
             if (!product) select(item.id);
             return true;
           }}
@@ -178,7 +178,7 @@ export function LibraryCollection(model: LibraryState) {
           ))}
           {template &&
             !q &&
-            tab === 'All' &&
+            tab === '전체' &&
             visibleCount >= filtered.length && (
               <WorkspaceNewTemplate>
                 <Button
@@ -201,7 +201,7 @@ export function LibraryCollection(model: LibraryState) {
                 onClick={() => {
                   setSearch('');
                   setQ('');
-                  setTab(template ? 'All' : '전체');
+                  setTab('전체');
                 }}
               >
                 전체 {template ? '템플릿' : '블록'} 보기

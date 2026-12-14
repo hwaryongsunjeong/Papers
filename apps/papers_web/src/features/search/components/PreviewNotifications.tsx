@@ -1,4 +1,5 @@
 'use client';
+import { formatDay } from '@/lib/utils';
 import { searchClassNames } from '@/features/search/components/searchStyles';
 
 import { useProduct } from '@/providers/ProductProvider';
@@ -34,7 +35,7 @@ export function PreviewNotifications() {
       filter: d.status === '검토' ? '검토 요청' : '확정 · 반려',
       title: `${d.title} · ${d.status === '검토' ? '검토를 기다리고 있어요' : d.status === '반려' ? '보완이 필요해요' : '확정됐어요'}`,
       description: `${departmentName[d.department]} · ${d.author}`,
-      time: new Date(d.updatedAt).toLocaleDateString('ko-KR'),
+      time: formatDay(d.updatedAt),
       href: `/documents/${d.id}`,
       action: '문서 보기',
       tone:

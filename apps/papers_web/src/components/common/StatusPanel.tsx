@@ -41,7 +41,7 @@ export function StatusPanel({
         />
         <span
           aria-hidden
-          className="relative size-28 rounded-full shadow-[0_10px_30px_#7a1f2e1f] ring-8 ring-white [background:#faf6f0_url('/images/omok-profile.webp')_center_/_cover]"
+          className="relative size-28 rounded-full shadow-[0_8px_24px_#18181b14] ring-8 ring-white [background:#faf6f0_url('/images/omok-profile.webp')_center_/_cover]"
         />
         <span className="absolute right-4 bottom-4 grid size-11 place-items-center rounded-full bg-primary text-white ring-4 ring-white">
           {restricted ? <LockKeyhole size={18} /> : <Sparkles size={18} />}

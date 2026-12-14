@@ -78,7 +78,7 @@ export function RecentDocuments(model: DashboardState) {
                 ? '회사에 참여하면 시작할 수 있어요'
                 : awaitingSpace
                   ? '참여할 부서를 기다리고 있어요'
-                  : '문서를 작성해 보러 가요!'}
+                  : '첫 문서를 작성해 보세요'}
           </h3>
           <p>
             {managementOnly ? (

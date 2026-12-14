@@ -111,7 +111,7 @@ export function useLibraryState({
     const timer = window.setTimeout(() => setQ(search), 200);
     return () => window.clearTimeout(timer);
   }, [search]);
-  const [tab, setTab] = useState(template ? 'All' : '전체');
+  const [tab, setTab] = useState('전체');
   const [chosen, select] = useState(
     template ? (findTemplate(initialQuery)?.id ?? '') : '',
   );
@@ -179,7 +179,7 @@ export function useLibraryState({
     .toLocaleLowerCase();
   const inTab = (id: string, selected: string) => {
     if (selected === '즐겨찾기') return starIds.includes(id);
-    if (selected === 'My Templates')
+    if (selected === '내 템플릿')
       return (
         template &&
         (product
@@ -189,7 +189,7 @@ export function useLibraryState({
             (space === 'demo' && findTemplate(id)?.author === '이승열'))
       );
 
-    if (template && !['All', 'My Templates', '즐겨찾기'].includes(selected))
+    if (template && !['전체', '내 템플릿', '즐겨찾기'].includes(selected))
       return (
         (remoteItems.find((item) => item.id === id)?.category ??
           findTemplate(id)?.label ??
@@ -292,7 +292,7 @@ export function useLibraryState({
     });
   }
   const tabs = template
-    ? ['All', 'My Templates', '즐겨찾기', '공통', '서비스팀', 'LAB팀']
+    ? ['전체', '내 템플릿', '즐겨찾기', '공통', '서비스팀', 'LAB팀']
     : ['전체', ...new Set(blockGroups), '즐겨찾기'];
 
   const libraryOnUse = () => {

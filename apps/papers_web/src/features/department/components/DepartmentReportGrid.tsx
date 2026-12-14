@@ -19,8 +19,8 @@ function ReportCard({ doc }: { doc: DepartmentDocument }) {
     >
       <div className="relative flex min-h-[210px] flex-col gap-5 border-b border-[#e9e1d6] bg-[#f7f3ec] p-6">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-semibold tracking-[0.18em] text-[#8a7764]">
-            PAPERS · REPORT
+          <span className="text-xs font-semibold text-[#8a7764]">
+            Papers 보고서
           </span>
           <span className="inline-flex items-center gap-1 rounded-full border border-[#7a1f2e25] px-2 py-1 text-xs font-semibold text-primary">
             <Check size={11} />

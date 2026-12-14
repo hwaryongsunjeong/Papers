@@ -62,7 +62,7 @@ export function EditorLibraryBrowser(model: EditorSidebarState) {
               role="group"
               aria-label="템플릿 필터"
             >
-              {['My Templates', '즐겨찾기'].map((value) => (
+              {['내 템플릿', '즐겨찾기'].map((value) => (
                 <button
                   type="button"
                   key={value}

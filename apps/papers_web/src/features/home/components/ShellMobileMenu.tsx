@@ -28,7 +28,8 @@ export function ShellMobileMenu(model: AppFrameState) {
             catalogClassNames(homeClassNames('menuToggle')),
           )}
         >
-          <MenuIcon size={17} /> 메뉴
+          <MenuIcon size={16} />
+          메뉴
         </button>
       </DialogTrigger>
       <DialogContent

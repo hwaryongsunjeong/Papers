@@ -17,6 +17,7 @@ import { HomeTeamDesk } from './HomeTeamDesk';
 import { HomeWorkNotes } from '@/features/work-notes/components/HomeWorkNotes';
 import { useDepartmentDocuments } from '@/features/department/hooks/useDepartmentDocuments';
 import { useStored } from '@/features/workspace/hooks/useStored';
+import { departmentName } from '@/features/department/utils/identity';
 import { useEnter } from '@/lib/motion/use-enter';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui';
 
@@ -82,8 +83,8 @@ export function EmployeeHome() {
         <span className="text-sm font-medium text-muted-foreground">
           {todayLabel}
         </span>
-        <h1 className="m-0 text-4xl leading-[1.15] font-bold tracking-tight sm:text-5xl">
-          {name}님, 오늘도 반가워요!
+        <h1 className="m-0 text-4xl leading-[1.15] font-bold tracking-tight text-balance break-keep sm:text-5xl">
+          {departmentName[department]} 오늘의 업무
         </h1>
       </div>
       {/* 1행: 오목이 배너 · 바로가기(같은 높이), 2행: 업무 데스크 · 부서 업무 현황 */}

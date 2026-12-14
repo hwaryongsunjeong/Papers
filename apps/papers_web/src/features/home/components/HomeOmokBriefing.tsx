@@ -32,22 +32,14 @@ export function HomeOmokBriefing({ name }: { name: string }) {
       aria-label="오목이의 오늘 일정 브리핑"
       className="relative isolate flex items-center gap-4 overflow-hidden rounded-2xl bg-[#fbf3ea] p-5 @min-[600px]/desks:gap-5 @min-[600px]/desks:p-6 @min-[1000px]/home:h-60"
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -top-16 -right-10 -z-10 size-56 rounded-full bg-[#f6e3dc]"
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -bottom-20 right-32 -z-10 size-40 rounded-full bg-[#f8ebe2]"
-      />
       <div className="flex shrink-0 flex-col items-center gap-1.5">
         <span
           aria-hidden
-          className="block size-14 rounded-full shadow-[0_6px_18px_#7a1f2e1f] ring-4 ring-white [background:#faf6f0_url('/images/omok-profile.webp')_center_/_cover] @min-[600px]/desks:size-18"
+          className="block size-14 rounded-full shadow-[0_4px_12px_#18181b14] ring-4 ring-white [background:#faf6f0_url('/images/omok-profile.webp')_center_/_cover] @min-[600px]/desks:size-18"
         />
         <span className="text-[11px] font-semibold text-[#9a6b5f]">오목이</span>
       </div>
-      <div className="relative min-w-0 flex-1 rounded-2xl rounded-tl-md bg-white p-4 shadow-[0_8px_24px_#7a1f2e0d] @min-[600px]/desks:p-5">
+      <div className="relative min-w-0 flex-1 rounded-2xl rounded-tl-md bg-white p-4 shadow-[0_4px_16px_#18181b0d] @min-[600px]/desks:p-5">
         <span
           aria-hidden
           className="absolute top-4 -left-1.5 size-3 rotate-45 rounded-[2px] bg-white"
@@ -56,7 +48,7 @@ export function HomeOmokBriefing({ name }: { name: string }) {
           {name}님, 오목이가 오늘 일정을 챙겨 왔어요
         </p>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <h2 className="m-0 text-lg font-bold tracking-tight @min-[600px]/desks:text-xl">
+          <h2 className="m-0 text-lg font-bold tracking-tight break-keep @min-[600px]/desks:text-xl">
             {omokScheduleLine(todayEvents.length)}
           </h2>
           <button
