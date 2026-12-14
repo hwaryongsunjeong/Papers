@@ -46,6 +46,8 @@ export function downloadLearningCsv(
     endDate: cal.weeks[filter.to].end,
     device: filter.device,
     learner: filter.learner,
+    track: filter.track,
+    level: filter.level,
   });
   const blob = new Blob([buildCsv(rows)], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);

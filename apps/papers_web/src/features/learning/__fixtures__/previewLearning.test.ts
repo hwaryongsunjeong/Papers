@@ -60,6 +60,8 @@ describe('학습 로그 프리뷰 데이터', () => {
       endDate: '2025-01-14',
       device: 'iOS',
       learner: null,
+      track: null,
+      level: null,
     });
     expect(rows.length).toBeGreaterThan(0);
     expect(
@@ -70,5 +72,35 @@ describe('학습 로그 프리뷰 데이터', () => {
           r.event_time < '2025-01-15',
       ),
     ).toBe(true);
+  });
+
+  it('CSV 행은 강의·난이도 필터를 따른다', () => {
+    const { raw } = previewLearning();
+    const target = raw.contents[0];
+    const range = {
+      startDate: '2025-01-01',
+      endDate: '2025-02-28',
+      device: null,
+      learner: null,
+    };
+    const all = previewLogRows({ ...range, track: null, level: null });
+    const rows = previewLogRows({
+      ...range,
+      track: target.track_name,
+      level: target.difficulty,
+    });
+    const matches = new Set(
+      raw.contents
+        .filter(
+          (c) =>
+            c.track_name === target.track_name &&
+            c.difficulty === target.difficulty,
+        )
+        .map((c) => c.content_id),
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.length).toBeLessThan(all.length);
+    expect(rows.every((r) => matches.has(r.content_id))).toBe(true);
+    expect(rows).toEqual(all.filter((r) => matches.has(r.content_id)));
   });
 });
