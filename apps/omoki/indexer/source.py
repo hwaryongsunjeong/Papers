@@ -4,20 +4,18 @@
 - 이벤트: document.document.changed 봉투. 로컬은 Document 대역의 /internal/outbox/events를 폴링한다.
 - 본문: GET /internal/v2/documents/{id}/index-content
 
-본문은 아직 IndexSource로 바꿔 쓴다(인덱서 v8 계획 5단계에서 없앤다).
 로컬 대역 큐의 위치(position)는 대역 outbox 순번이다. 운영 SQS(6단계)에는 순번이 없다.
 """
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 from urllib.parse import quote
 
 import httpx
 from pydantic import ValidationError
 
-from common.contracts import DocumentChangedEvent, IndexContent, IndexSource
+from common.contracts import DocumentChangedEvent, IndexContent
 
 
 class SourceUnavailable(Exception):
@@ -29,16 +27,6 @@ class QueueMessage:
     """큐에서 받은 메시지 한 건. position은 로컬 대역 큐의 읽기 위치다."""
     position: int
     event: DocumentChangedEvent
-
-
-def to_index_source(content: IndexContent) -> IndexSource:
-    if content.deleted_at is not None:
-        return IndexSource(document_id=content.id, version=content.version, deleted=True)
-    return IndexSource(document_id=content.id, version=content.version, deleted=False,
-                       department=content.department_key, status=content.status, kind=content.kind,
-                       title=content.title, content=content.text,
-                       # 계약 응답에는 해시가 없어 오목이가 받은 본문으로 계산한다.
-                       content_hash=hashlib.sha256(content.text.encode("utf-8")).hexdigest())
 
 
 class HttpDocumentSource:
@@ -66,16 +54,15 @@ class HttpDocumentSource:
             raise SourceUnavailable("events out of order")
         return [QueueMessage(seq, event) for seq, event in rows]
 
-    def index_source(self, document_id: str) -> IndexSource | None:
+    def index_content(self, document_id: str) -> IndexContent | None:
         path = f"/internal/v2/documents/{quote(document_id, safe='')}/index-content"
         response = self._send("GET", path, ok=(200, 404))
         if response.status_code == 404:
             return None
         try:
             content = IndexContent.model_validate(response.json())
-            source = to_index_source(content)
         except (ValueError, ValidationError) as error:
             raise SourceUnavailable("malformed source") from error
-        if source.document_id != document_id:
+        if content.id != document_id:
             raise SourceUnavailable("wrong document")
-        return source
+        return content

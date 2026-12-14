@@ -28,7 +28,7 @@ POLL_SECONDS = 2.0
 
 
 def _line(result: BatchResult) -> str:
-    text = (f"indexed={result.indexed} deleted={result.deleted} skipped={result.skipped} "
+    text = (f"indexed={result.indexed} relabeled={result.relabeled} deleted={result.deleted} skipped={result.skipped} "
             f"retrying={result.failed} dead={result.dead}")
     return text + (" (stopped: a service is unavailable or an event failed; will retry)" if result.stopped else "")
 
@@ -73,7 +73,7 @@ def main() -> int:
     try:
         while True:
             result = indexer.drain()
-            if result.indexed or result.deleted or result.failed or result.dead or result.stopped:
+            if result.indexed or result.relabeled or result.deleted or result.failed or result.dead or result.stopped:
                 print(f"{_line(result)} position={indexer.position}", flush=True)
             time.sleep(POLL_SECONDS)
     except KeyboardInterrupt:
