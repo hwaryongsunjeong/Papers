@@ -1,5 +1,12 @@
 # 인프라 STATUS 및 인수인계
 
+## 2026-12-14 오목이 4B Deployment 준비
+
+- 사용자 요청으로 `omoki/vllm-guard` Deployment·Service와 Gateway 가드·Planner 라우팅을 준비했다. Qwen3-4B-Instruct-2507-FP8 모델 revision·vLLM v0.35.0 이미지 digest 고정, 초기 replicas는 0이다.
+- 가드·Planner만 자체 vLLM을 사용하며 답변 DeepSeek·임베딩 OpenAI는 유지한다. ABSA 8B·AI LAB 약 12B 배치와 GPU 공유는 별도 작업이다.
+- [ADR 초안](adr/ADR-20261214-omoki-guard-4b.md), [기동·인계 안내](../../../infra/docs/omoki-guard-4b.md). EKS Stop의 신규 Deployment 종료는 별도 harness PR이 필요하며 기동 선행 조건으로 기록했다.
+- 코드 검사·컨테이너 실행·AWS 적용·모델 다운로드·추론은 하지 않았다. 팀장 확인과 사람이 요청하는 검사를 거쳐야 한다.
+
 **2026-12-10 KST 기준.** 제품 요구는 [기획서 v8](../../../docs/product/Papers_기획서_v8.md), 서비스·데이터 경계는 [SPEC](../../../docs/SPEC.md), 기존 구현의 차이는 [v8 전환 현황](../../../docs/product/v8-transition.md)을 따른다. 인프라 설계는 [v8 아키텍처](architecture-v8.md), 실행 순서는 이 문서와 [AWS 실행 기반 안내](../../../infra/docs/bootstrap-guide.md), 복구 수용 기준은 [기존 코드와 v8 복구 비교](eks-recovery-v8-gap.md)를 먼저 읽는다. 아래 상태는 원격 `main`의 `c4450c8`([PR #42](https://github.com/hwaryongsunjeong/Papers/pull/42)) 및 **5단계 진입 경로·Istio Ambient mTLS 실증 완료 결과**를 기준으로 한다. 설계 문서에 남은 수동 bootstrap·`develop` 설명보다 아래의 후속 결정을 따른다.
 
 ## 지금 재개할 곳

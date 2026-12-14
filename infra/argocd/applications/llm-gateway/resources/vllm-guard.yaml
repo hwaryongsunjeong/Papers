@@ -1,0 +1,130 @@
+# 오목이 가드·Planner 전용. 초기 반영은 꺼진 상태이며 기동은 승인된 Git 변경으로 한다.
+# 현재 GPU 독점 배치. ABSA 8B와의 GPU 공유 설정은 별도 작업이다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-guard
+  namespace: omoki
+  labels:
+    app.kubernetes.io/name: vllm-guard
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vllm-guard
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vllm-guard
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        papers.io/workload: gpu
+        kubernetes.io/arch: amd64
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: vllm
+          # v0.35.0 공식 멀티 아키텍처 이미지 digest (2026-12-14 조회).
+          image: vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
+          imagePullPolicy: IfNotPresent
+          args:
+            - --model
+            - Qwen/Qwen3-4B-Instruct-2507-FP8
+            - --revision
+            - 8591804019c8b22094c3b5b4454e0edc05dffc98
+            - --tokenizer-revision
+            - 8591804019c8b22094c3b5b4454e0edc05dffc98
+            - --served-model-name
+            - qwen3-4b-instruct-2507-fp8
+            - --host
+            - 0.0.0.0
+            - --port
+            - '8000'
+            # DEFAULT: 가드·Planner의 초기 단독 가동값. 실측 후 조정한다.
+            - --max-model-len
+            - '4096'
+            - --max-num-seqs
+            - '8'
+            - --gpu-memory-utilization
+            - '0.40'
+            - --enable-prefix-caching
+            - --enable-chunked-prefill
+            # 요청 로그는 v0.35.0 기본값(--enable-log-requests 끔)으로 남기지 않는다.
+            # --disable-log-requests는 v0.35.0에 없는 인자라 넣으면 기동이 실패한다.
+          env:
+            - name: HF_HOME
+              value: /model-cache/huggingface
+            - name: HF_HUB_DISABLE_TELEMETRY
+              value: '1'
+          ports:
+            - name: http
+              containerPort: 8000
+          # 다운로드·모델 로딩 중 liveness가 반복 재시작하지 않도록 최대 30분 대기.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 180
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: '2'
+              memory: 8Gi
+              ephemeral-storage: 10Gi
+              nvidia.com/gpu: '1'
+            limits:
+              memory: 10Gi
+              ephemeral-storage: 20Gi
+              nvidia.com/gpu: '1'
+          volumeMounts:
+            - name: shm
+              mountPath: /dev/shm
+            - name: model-cache
+              mountPath: /model-cache
+      volumes:
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+        - name: model-cache
+          emptyDir:
+            sizeLimit: 16Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm-guard
+  namespace: omoki
+  labels:
+    app.kubernetes.io/name: vllm-guard
+    app.kubernetes.io/part-of: papers
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: vllm-guard
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
