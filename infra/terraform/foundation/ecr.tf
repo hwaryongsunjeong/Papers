@@ -27,3 +27,18 @@ resource "aws_ecr_repository" "lms_web" {
     scan_on_push = false
   }
 }
+
+# vLLM 추론 엔진 이미지 미러링 저장소 (NAT Gateway 대신 S3 Gateway Endpoint로 고속 풀).
+resource "aws_ecr_repository" "vllm_openai" {
+  name                 = "papers/vllm-openai"
+  image_tag_mutability = "IMMUTABLE"
+  force_delete         = false
+
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+
+  image_scanning_configuration {
+    scan_on_push = false
+  }
+}
