@@ -6,7 +6,6 @@ import { courses, findCourse } from '@/data/courses';
 import { CourseThumb } from '@/components/CourseThumb';
 import { Curriculum } from '@/components/Curriculum';
 import { EnrollCard } from '@/components/EnrollCard';
-import { RelatedCourse } from '@/components/RelatedCourse';
 import { Stars } from '@/components/Stars';
 
 export function generateStaticParams() {
@@ -25,9 +24,7 @@ export async function generateMetadata({
 const anchor =
   'border-b-2 border-transparent py-4 text-sm font-semibold text-sub no-underline hover:text-ink';
 
-const kindName = { video: '영상 강좌', quiz: '퀴즈 강좌' } as const;
-
-/** 강좌 상세: 소개 · 커리큘럼(영상 강좌) 또는 문제 세트(퀴즈 강좌) · 수강평 */
+/** 강좌 상세: 소개 · 커리큘럼(섹션마다 영상과 퀴즈) · 수강평 */
 export default async function CoursePage({
   params,
 }: {
@@ -35,7 +32,6 @@ export default async function CoursePage({
 }) {
   const course = findCourse((await params).id);
   if (!course) notFound();
-  const related = findCourse(course.related);
   const average =
     course.reviews.reduce((sum, r) => sum + r.rating, 0) /
     Math.max(course.reviews.length, 1);
@@ -56,13 +52,6 @@ export default async function CoursePage({
               </Link>
               <ChevronRight size={13} />
               <Link
-                href={`/courses?type=${course.kind}`}
-                className="text-white/60 no-underline hover:text-white"
-              >
-                {kindName[course.kind]}
-              </Link>
-              <ChevronRight size={13} />
-              <Link
                 href={`/courses?category=${course.category}`}
                 className="text-white/60 no-underline hover:text-white"
               >
@@ -73,9 +62,6 @@ export default async function CoursePage({
             </nav>
             <div className="mt-4 flex flex-wrap gap-1.5">
               <span className="rounded-md bg-white px-2 py-0.5 text-xs font-bold text-ink">
-                {kindName[course.kind]}
-              </span>
-              <span className="rounded-md bg-white/15 px-2 py-0.5 text-xs font-semibold">
                 {course.level}
               </span>
               {course.badge && (
@@ -130,7 +116,7 @@ export default async function CoursePage({
             강좌 소개
           </a>
           <a href="#curriculum" className={anchor}>
-            {course.kind === 'video' ? '커리큘럼' : '문제 세트'}
+            커리큘럼
           </a>
           <a href="#reviews" className={anchor}>
             수강평 {course.reviews.length}
@@ -234,7 +220,6 @@ export default async function CoursePage({
         </div>
         <aside className="space-y-4 lg:sticky lg:top-36 lg:self-start">
           <EnrollCard course={course} />
-          {related && <RelatedCourse course={related} from={course.kind} />}
         </aside>
       </div>
     </>

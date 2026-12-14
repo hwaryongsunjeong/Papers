@@ -70,11 +70,8 @@ export type Improvement = {
   effect?: { label: string; before: number; after: number; unit: string }[];
 };
 
-/**
- * 영상 강좌와 짝을 이루는 퀴즈 강좌. 천재교육 데이터셋처럼 영상·퀴즈 강좌가 따로 있다.
- * DEFAULT: 데이터셋에 둘을 잇는 공통 필드가 없어 짝과 문항↔영상 구간 연결은 운영자가 정한 값(더미)이다.
- */
-export type QuizCourse = { id: string; title: string; quizzes: Lesson[] };
+/** 섹션: 영상 여러 개 뒤 마지막에 퀴즈 1개. lessonIds는 학습 순서다. */
+export type CourseSection = { id: string; title: string; lessonIds: string[] };
 
 export type CourseLog = {
   id: string;
@@ -85,10 +82,10 @@ export type CourseLog = {
   /** 기간 안에 수강을 시작한 학생 수 */
   started: number;
   completed: number;
-  /** 영상 수업 */
+  /** 학습 순서의 영상·퀴즈 수업 */
   lessons: Lesson[];
+  sections: CourseSection[];
   videos: VideoLog[];
-  quizCourse: QuizCourse;
   quiz: QuizItem[];
   reviews: Review[];
   improvements: Improvement[];

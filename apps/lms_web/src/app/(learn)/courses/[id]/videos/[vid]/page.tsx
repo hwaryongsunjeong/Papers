@@ -5,7 +5,7 @@ import { courses, findCourse } from '@/data/courses';
 import { LessonNav } from '@/components/LessonNav';
 import { VideoPlayer } from '@/components/VideoPlayer';
 import { themes } from '@/components/CourseThumb';
-import { findLesson, lessonsOf } from '@/lib/course';
+import { findLesson, lessonsOf, sectionOf } from '@/lib/course';
 
 export function generateStaticParams() {
   return courses.flatMap((course) =>
@@ -41,7 +41,9 @@ export default async function VideoPage({ params }: { params: Params }) {
         tone={themes[course.theme]}
       />
       <div className="mt-6">
-        <p className="m-0 text-xs font-semibold text-brand">수업 영상</p>
+        <p className="m-0 text-xs font-semibold text-brand">
+          {sectionOf(course, lesson.id)?.title} · 수업 영상
+        </p>
         <h1 className="mt-1 mb-0 text-2xl font-extrabold tracking-tight">
           {lesson.title}
         </h1>
