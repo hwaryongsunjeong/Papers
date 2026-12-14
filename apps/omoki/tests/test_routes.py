@@ -127,14 +127,16 @@ class MetadataRouteTest(RouteBase):
     def test_count_and_list_text(self):
         count = self.route("ceo", plan(classification="metadata", metadata={"operation": "count"}))
         self.assertEqual((count.status, count.text), ("metadata", "조건에 맞는 문서는 8개예요."))
-        listed = self.route("svc-staff1", plan(classification="metadata", metadata={"operation": "list", "status": "reviewing"}))
-        self.assertEqual(listed.text.splitlines()[0], "조건에 맞는 문서는 1개예요.")
+        listed = self.route("svc-staff1", plan(classification="metadata", metadata={"operation": "list", "status": "review"}))
+        self.assertEqual(listed.text.splitlines()[0], "조건에 맞는 문서는 2개예요.")
         self.assertIn("영상 재생 장애", listed.text)
-        self.assertIn("검토중", listed.text)
+        # 상태는 계약 값으로 받고, 답변에는 화면과 같은 한글 이름으로 보인다.
+        self.assertTrue(all(line.endswith(" · 검토") for line in listed.text.splitlines()[1:]))
+        self.assertNotIn("review", listed.text)
         self.assertEqual(self.generator.calls, [])
 
     def test_empty_and_clarify(self):
-        none = self.route("ceo", plan(classification="metadata", metadata={"operation": "list", "status": "reviewing"}))
+        none = self.route("ceo", plan(classification="metadata", metadata={"operation": "list", "status": "review"}))
         self.assertEqual(none.text, text_for("metadata_none"))
         extra = self.fixtures.documents[0].model_copy(update={"document_id": "lab-x", "department": "lab", "kind": "general",
                                                               "status": "confirmed", "author_id": "lab-staff2"})

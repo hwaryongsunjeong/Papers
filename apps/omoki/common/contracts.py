@@ -7,10 +7,11 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+from pydantic.alias_generators import to_camel
 
 
 class Contract(BaseModel):
@@ -20,11 +21,13 @@ class Contract(BaseModel):
 # papers_web(features/department/model/identity.ts)과 같은 키.
 Role = Literal["STAFF", "LEAD", "CEO"]
 Department = Literal["service", "lab"]
-# DEFAULT: v8에 칸반 5단계(작성중 → 작성완료 → 검토대기 → 검토중 → 확정)의 영문 키가 아직 없다.
-# Document 계약이 정해지면 바꾼다.
-DocumentStatus = Literal["writing", "written", "review_waiting", "reviewing", "confirmed"]
+# contracts/specs/document.md의 DocumentStatus. 화면 표시는 작성·검토·확정·반려다.
+# DB(document.status, rag.index_state.doc_status)는 한글로 저장하므로 DB에 쓸 때만 바꾼다.
+DocumentStatus = Literal["draft", "review", "confirmed", "rejected"]
 APPROVED_STATUS: DocumentStatus = "confirmed"
-DocumentKind = Literal["general", "lms_summary", "lms_parent", "lab_report"]
+STATUS_LABELS: dict[str, str] = {"draft": "작성", "review": "검토", "confirmed": "확정", "rejected": "반려"}
+# 계약의 DocumentKind. general 외 종류는 정형 문서로, 생성 즉시 confirmed다.
+DocumentKind = Literal["general", "lms_summary", "lms_parent", "lms_course", "lab_report"]
 
 Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9._:-]{1,80}$")]
 Name = Annotated[str, StringConstraints(min_length=1, max_length=80)]
@@ -335,7 +338,105 @@ class IndexSource(Contract):
 
 
 class OutboxEvent(Contract):
+    """로컬 대역 큐의 한 건. event_id는 대역 outbox의 순번이다.
+
+    인덱서가 SQS·rag_inbox로 바뀌면(인덱서 v8 계획 4~7단계) 없어진다.
+    서비스 사이의 실제 이벤트 모양은 아래 DocumentChangedEvent다.
+    """
     event_id: int = Field(ge=1)
     document_id: Id
     version: int = Field(ge=1)
     event_type: Literal["upserted", "deleted"]
+
+
+# ---- 서비스 사이 계약 (contracts/specs/events.md, contracts/specs/document.md) ----
+
+class WireContract(BaseModel):
+    """다른 서비스와 주고받는 JSON. 필드 이름은 camelCase다.
+
+    계약 공통 규칙에 따라 모르는 필드는 무시하고, 아는 필드의 값은 엄격하게 검사한다.
+    """
+    model_config = ConfigDict(extra="ignore", frozen=True, strict=True,
+                              alias_generator=to_camel, populate_by_name=True)
+
+
+def _utc(value: str) -> str:
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError as error:
+        raise ValueError("ISO 8601 timestamp required") from error
+    if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0):
+        raise ValueError("UTC timestamp required")
+    return value
+
+
+Uuid = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")]
+UtcTimestamp = Annotated[str, AfterValidator(_utc)]
+DocumentChange = Literal["created", "updated", "status_changed", "deleted"]
+DOCUMENT_CHANGED = "document.document.changed"
+# DEFAULT: 계약이 Document의 producer 이름을 적지 않아 서비스 이름 document를 쓴다.
+DOCUMENT_PRODUCER = "document"
+
+
+class DocumentChanged(WireContract):
+    """document.document.changed (v1) payload. 본문은 싣지 않는다."""
+    document_id: Id
+    version: int = Field(ge=1)
+    change: DocumentChange
+    department_key: Department
+    kind: DocumentKind
+    status: DocumentStatus
+    deleted: bool
+
+    @model_validator(mode="after")
+    def deleted_matches_change(self):
+        if self.deleted != (self.change == "deleted"):
+            raise ValueError("deleted must match change")
+        return self
+
+
+class DocumentChangedEvent(WireContract):
+    """공통 봉투 + document.document.changed. 모르는 type·version은 받지 않는다(DLQ로 간다)."""
+    event_id: Uuid
+    type: Literal["document.document.changed"]
+    version: Literal[1]
+    occurred_at: UtcTimestamp
+    producer: Literal["document"]
+    traceparent: str | None = None
+    payload: DocumentChanged
+
+
+class IndexContent(WireContract):
+    """Document GET /internal/v2/documents/{id}/index-content 응답. 권한으로 걸러지지 않은 원문이다."""
+    id: Id
+    version: int = Field(ge=1)
+    department_key: Department
+    kind: DocumentKind
+    status: DocumentStatus
+    approved: bool
+    title: Title
+    text: str
+    updated_at: UtcTimestamp
+    deleted_at: UtcTimestamp | None = None
+
+    @model_validator(mode="after")
+    def approved_matches_status(self):
+        if self.approved != (self.status == APPROVED_STATUS):
+            raise ValueError("approved must match status")
+        return self
+
+
+class DocumentListItem(WireContract):
+    """Document GET /internal/v2/documents 항목. 재색인 때 인덱스와 버전을 비교하는 데 쓴다."""
+    id: Id
+    version: int = Field(ge=1)
+    department_key: Department
+    status: DocumentStatus
+    approved: bool
+    updated_at: UtcTimestamp
+    deleted_at: UtcTimestamp | None = None
+
+
+class DocumentListPage(WireContract):
+    items: list[DocumentListItem] = Field(max_length=500)
+    next_cursor: str | None = None

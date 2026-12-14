@@ -14,20 +14,22 @@ Planner는 질문과 오늘 날짜만 본다. 사용자·부서·문서는 보�
 from __future__ import annotations
 
 import json
+import typing
 from collections.abc import Callable
 from datetime import date, datetime, timedelta, timezone
 
 from pydantic import ValidationError
 
 from common.config import PLANNER_MODES
-from common.contracts import Plan
+from common.contracts import DocumentKind, DocumentStatus, Plan
 from common.llm import LlmClient, LlmError, loads_strict
 from search.guard import rule_check
 
 KST = timezone(timedelta(hours=9))
 TOOL_NAME = "submit_plan"
-STATUSES = ["writing", "written", "review_waiting", "reviewing", "confirmed"]
-KINDS = ["general", "lms_summary", "lms_parent", "lab_report"]
+# 계약 타입과 같은 값을 쓴다(스키마 v8).
+STATUSES = list(typing.get_args(DocumentStatus))
+KINDS = list(typing.get_args(DocumentKind))
 PERIODS = ["today", "yesterday", "this_week", "last_week", "this_month"]
 
 FLAT_KEYS = {"classification", "task", "titles", "query", "small_talk_kind", "metadata"}
@@ -97,8 +99,8 @@ classification (하나만):
 metadata 조건 (쓰지 않는 조건은 비운다):
 - operation: list 또는 count
 - title: 제목 일부, author: 사람 이름 그대로 또는 본인이면 "me"
-- status: 작성중=writing, 작성완료=written, 검토대기=review_waiting, 검토중=reviewing, 확정·승인됨=confirmed
-- kind: 학습 로그 통합본=lms_summary, 학부모용 문서=lms_parent, AI LAB 결과 보고서=lab_report. 일반 문서를 굳이 지정하지 않는다
+- status: 작성중·작성완료=draft, 검토대기·검토중=review, 확정·승인됨=confirmed, 반려됨=rejected
+- kind: 학습 로그 통합본=lms_summary, 학부모용 문서=lms_parent, 강의별 분석 보고서=lms_course, AI LAB 결과 보고서=lab_report. 일반 문서를 굳이 지정하지 않는다
 - 작성일 기간: relative_period(today/yesterday/this_week/last_week/this_month) 또는 date_from·date_to
   (YYYY-MM-DD, 시작 포함·끝 제외). 연도 없는 날짜는 오늘 이전의 가장 가까운 날짜로 본다
 
@@ -111,7 +113,7 @@ metadata 분류가 아니면 metadata는 반드시 이 빈 값이다. answer가 
 - "중등 수학 강좌 성과랑 고등 영어 강좌 성과 비교" → answer, compare, titles=["중등 수학 강좌 성과","고등 영어 강좌 성과"]
 - "지난달 결제 오류 원인이 뭐였어?" → answer, task=answer, titles=[], query="지난달 결제 오류 원인"
 - "내가 쓴 문서 몇 개야?" → metadata, operation=count, author="me"
-- "검토중인 문서 목록" → metadata, operation=list, status=reviewing
+- "검토중인 문서 목록" → metadata, operation=list, status=review
 - "이 문서 승인해줘" → unsupported
 - "고마워 다음에 봐" → small_talk, thanks"""
 

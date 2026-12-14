@@ -5,9 +5,10 @@ from datetime import datetime
 from common.chunking import CHUNK_SIZE, chunk_text
 from indexer.consumer import MAX_ATTEMPTS, Indexer, chunk_id
 from indexer.qdrant_index import IndexUnavailable, Point
-from indexer.source import SourceUnavailable
+from indexer.source import SourceUnavailable, to_index_source, to_outbox_event
 from indexer.state import MemoryState
 from standins.document_service import KST, DocumentService
+from standins.events import OutboxRow
 from standins.records import load_fixtures
 from standins.store import MemoryDocumentRepo, MemoryUserRepo
 
@@ -50,7 +51,7 @@ class MemoryIndex:
 
 
 class RepoSource:
-    """Document 대역 서비스를 HTTP 대신 직접 호출한다."""
+    """Document 대역 서비스를 HTTP 대신 직접 호출한다. 응답은 HttpDocumentSource와 같은 변환을 거친다."""
 
     def __init__(self, repo, users):
         self.service = DocumentService(repo, users, clock=lambda: NOW)
@@ -60,14 +61,15 @@ class RepoSource:
     def events(self, after_event_id, limit=100):
         if self.down:
             raise SourceUnavailable("down")
-        return self.service.events(after_event_id, limit)
+        return [to_outbox_event(row.seq, row.event) for row in self.service.events(after_event_id, limit)]
 
     def index_source(self, document_id):
         if self.down:
             raise SourceUnavailable("down")
         if document_id in self.broken:
             raise ValueError("bad data")
-        return self.service.index_source(document_id)
+        content = self.service.index_content(document_id)
+        return to_index_source(content) if content else None
 
 
 class IndexerBase(unittest.TestCase):
@@ -130,7 +132,7 @@ class InitialIndexTest(IndexerBase):
     def test_unapproved_documents_are_indexed_too(self):
         self.indexer.drain()
         statuses = {p.payload["status"] for p in self.index.points.values()}
-        self.assertEqual(statuses, {"writing", "written", "review_waiting", "reviewing", "confirmed"})
+        self.assertEqual(statuses, {"draft", "review", "confirmed", "rejected"})
 
     def test_chunk_ids_fit_the_contract_and_are_stable(self):
         self.indexer.drain()
@@ -172,24 +174,46 @@ class FollowChangesTest(IndexerBase):
         self.assertEqual(self.embedder.calls, calls)
 
 
+class SourceAdapterTest(IndexerBase):
+    """계약 모양(봉투·index-content)을 지금 인덱서가 쓰는 형태로 바꾸는 변환."""
+
+    def test_event_maps_to_queue_item(self):
+        row = self.repo.outbox[0]
+        event = to_outbox_event(row.seq, row.event)
+        self.assertEqual((event.event_id, event.document_id, event.version, event.event_type),
+                         (row.seq, row.event.payload.document_id, row.event.payload.version, "upserted"))
+        version = self.repo.delete("lab-meeting-1202")
+        deleted = to_outbox_event(self.repo.outbox[-1].seq, self.repo.outbox[-1].event)
+        self.assertEqual((deleted.event_type, deleted.version), ("deleted", version))
+
+    def test_index_content_maps_with_computed_hash(self):
+        doc = self.docs["lab-eval-plan"]
+        source = to_index_source(self.source.service.index_content("lab-eval-plan"))
+        self.assertEqual((source.department, source.status, source.content, source.deleted),
+                         ("lab", doc.status, doc.content, False))
+        self.assertEqual(source.content_hash, hashlib.sha256(doc.content.encode()).hexdigest())
+        version = self.repo.delete("lab-eval-plan")
+        gone = to_index_source(self.source.service.index_content("lab-eval-plan"))
+        self.assertEqual((gone.deleted, gone.version, gone.content), (True, version, ""))
+
+
 class OrderingTest(IndexerBase):
     def test_late_old_event_cannot_roll_back(self):
         self.indexer.drain()
-        first = self.bump("svc-cs-1206", status="review_waiting")
-        second = self.bump("svc-cs-1206", status="reviewing")
+        first = self.bump("svc-cs-1206", status="draft")
+        second = self.bump("svc-cs-1206", status="review")
         events = self.repo.outbox[-2:]
         # 새 이벤트를 먼저, 옛 이벤트를 나중에 전달한다.
-        self.repo.outbox[-2:] = [events[1].model_copy(update={"event_id": events[0].event_id}),
-                                 events[0].model_copy(update={"event_id": events[1].event_id})]
+        self.repo.outbox[-2:] = [OutboxRow(events[0].seq, events[1].event), OutboxRow(events[1].seq, events[0].event)]
         result = self.indexer.drain()
         self.assertEqual((result.indexed, result.skipped), (1, 1))
         self.assertEqual({(p.payload["version"], p.payload["status"]) for p in self.index.of("svc-cs-1206")},
-                         {(second.version, "reviewing")})
+                         {(second.version, "review")})
         self.assertGreater(second.version, first.version)
 
     def test_old_upsert_after_delete_does_not_resurrect(self):
         self.indexer.drain()
-        self.bump("lab-analysis-quiz", status="reviewing")
+        self.bump("lab-analysis-quiz", status="draft")
         self.repo.delete("lab-analysis-quiz")
         # 인덱서가 뒤처진 상황: 옛 upsert를 먼저 보지만 원본은 이미 삭제됐다.
         result = self.indexer.drain()

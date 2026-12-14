@@ -6,6 +6,9 @@ from common.contracts import (
     APPROVED_STATUS,
     BatchAccessRequest,
     ContentRequest,
+    DocumentChangedEvent,
+    DocumentListPage,
+    IndexContent,
     MetadataRequest,
 )
 from standins.document_service import KST, DocumentService, IdentityUnavailable, Unauthorized
@@ -111,14 +114,15 @@ class MetadataTest(StandInBase):
         self.assertEqual(len(records), 8)
 
     def test_ceo_status_filter_cannot_probe_unapproved(self):
-        for status in ("writing", "written", "review_waiting", "reviewing"):
+        for status in ("draft", "review", "rejected"):
             result = self.metadata("ceo", operation="count", status=status)
             self.assertEqual((result.status, result.count), ("ok", 0), status)
 
     def test_department_members_see_own_department(self):
         self.assertEqual(self.metadata("svc-staff2", operation="count").count, 10)
         self.assertEqual(self.metadata("lab-lead", operation="count").count, 6)
-        self.assertEqual(self.metadata("svc-staff2", operation="count", status="reviewing").count, 1)
+        self.assertEqual(self.metadata("svc-staff2", operation="count", status="review").count, 2)
+        self.assertEqual(self.metadata("lab-lead", operation="count", status="rejected").count, 1)
 
     def test_author_name_resolution_stays_within_visible_documents(self):
         # 이도윤은 두 부서에 다 있다. 부서마다 자기 부서의 이도윤만 보인다.
@@ -173,7 +177,7 @@ class CeoLeakTest(StandInBase):
         outputs = [self.check("ceo", [d.document_id for d in hidden])]
         outputs += [self.content("ceo", [d.title]) for d in hidden]
         outputs += [self.metadata("ceo", operation="list", **q) for q in
-                    ({}, {"status": "reviewing"}, {"title": "보고"}, {"author": "박서연"}, {"relative_period": "this_month"})]
+                    ({}, {"status": "review"}, {"status": "rejected"}, {"title": "보고"}, {"author": "박서연"}, {"relative_period": "this_month"})]
         allowed = {k for k, v in outputs[0].items() if v.allowed}
         self.assertEqual(allowed, set())
         text = json.dumps([o.model_dump() if hasattr(o, "model_dump") else {} for o in outputs[1:]], ensure_ascii=False)
@@ -184,34 +188,83 @@ class CeoLeakTest(StandInBase):
 
 
 class OutboxTest(StandInBase):
-    def test_every_change_writes_an_event(self):
+    """대역 outbox는 계약의 document.document.changed 봉투를 쌓는다."""
+
+    def test_every_change_writes_a_contract_event(self):
         start = len(self.repo.outbox)
         self.assertEqual(start, len(self.fixtures.documents))
+        self.assertTrue(all(row.event.payload.change == "created" for row in self.repo.outbox))
         doc = self.docs["svc-cs-1206"]
-        self.repo.save(doc.model_copy(update={"version": doc.version + 1, "status": "review_waiting"}))
+        self.repo.save(doc.model_copy(update={"version": doc.version + 1, "status": "review"}))
+        self.repo.save(doc.model_copy(update={"version": doc.version + 2, "content": doc.content + " 추가"}))
         version = self.repo.delete("svc-cs-1206")
-        events = self.service.events(start)
-        self.assertEqual([(e.event_type, e.version) for e in events],
-                         [("upserted", doc.version + 1), ("deleted", version)])
+        rows = self.service.events(start)
+        self.assertEqual([(r.event.payload.change, r.event.payload.version, r.event.payload.status,
+                           r.event.payload.deleted) for r in rows],
+                         [("status_changed", doc.version + 1, "review", False),
+                          ("updated", doc.version + 2, "rejected", False),
+                          ("deleted", version, "rejected", True)])
+        self.assertEqual([r.seq for r in rows], [start + 1, start + 2, start + 3])
+
+    def test_events_are_valid_contract_messages(self):
+        ids = set()
+        for row in self.repo.outbox:
+            message = row.event.model_dump(by_alias=True)
+            self.assertEqual(DocumentChangedEvent.model_validate(message), row.event)
+            self.assertEqual((message["type"], message["version"], message["producer"]),
+                             ("document.document.changed", 1, "document"))
+            self.assertTrue(message["occurredAt"].endswith("+00:00") or message["occurredAt"].endswith("Z"))
+            ids.add(row.event.event_id)
+        self.assertEqual(len(ids), len(self.repo.outbox))
 
     def test_version_must_increase(self):
         doc = self.docs["svc-cs-1206"]
         with self.assertRaises(ValueError):
             self.repo.save(doc)
 
-    def test_index_source_live_and_deleted(self):
-        live = self.service.index_source("lab-prompt-memo")
-        self.assertFalse(live.deleted)
-        self.assertEqual((live.department, live.status), ("lab", "writing"))
-        self.repo.delete("lab-prompt-memo")
-        gone = self.service.index_source("lab-prompt-memo")
-        self.assertTrue(gone.deleted)
-        self.assertEqual(gone.content, "")
-        self.assertIsNone(self.service.index_source("no-such-doc"))
+    def test_index_content_live_deleted_and_missing(self):
+        live = self.service.index_content("lab-prompt-memo")
+        doc = self.docs["lab-prompt-memo"]
+        self.assertIsInstance(live, IndexContent)
+        self.assertEqual((live.id, live.version, live.department_key, live.status, live.approved, live.deleted_at),
+                         ("lab-prompt-memo", doc.version, "lab", "draft", False, None))
+        self.assertEqual(live.text, doc.content)
+        self.assertEqual(datetime.fromisoformat(live.updated_at), datetime.fromisoformat(doc.updated_at))
+        self.assertTrue(self.service.index_content("lab-report-run12").approved)
+
+        version = self.repo.delete("lab-prompt-memo")
+        gone = self.service.index_content("lab-prompt-memo")
+        self.assertEqual((gone.version, gone.text), (version, ""))
+        self.assertIsNotNone(gone.deleted_at)
+        self.assertIsNone(self.service.index_content("no-such-doc"))
 
     def test_events_paging(self):
         self.assertEqual(len(self.service.events(0, limit=5)), 5)
-        self.assertEqual(self.service.events(0, limit=500)[-1].event_id, len(self.repo.outbox))
+        self.assertEqual(self.service.events(0, limit=500)[-1].seq, len(self.repo.outbox))
+
+    def test_document_list_for_reindex(self):
+        seen, cursor = [], None
+        while True:
+            page = self.service.document_list(cursor=cursor, limit=5)
+            self.assertIsInstance(page, DocumentListPage)
+            self.assertLessEqual(len(page.items), 5)
+            seen += page.items
+            if page.next_cursor is None:
+                break
+            cursor = page.next_cursor
+        self.assertEqual({i.id for i in seen}, set(self.docs))
+        self.assertTrue(all(i.approved == (i.status == APPROVED_STATUS) for i in seen))
+
+        self.repo.delete("lab-prompt-memo")
+        everything = self.service.document_list(limit=500).items
+        self.assertIsNotNone(next(i for i in everything if i.id == "lab-prompt-memo").deleted_at)
+        live_only = self.service.document_list(include_deleted=False, limit=500).items
+        self.assertNotIn("lab-prompt-memo", {i.id for i in live_only})
+
+        newer = self.service.document_list(updated_after="2026-12-05T00:00:00Z", limit=500).items
+        self.assertTrue(newer)
+        self.assertTrue(all(datetime.fromisoformat(i.updated_at) > datetime.fromisoformat("2026-12-05T00:00:00+00:00")
+                            for i in newer))
 
 
 if __name__ == "__main__":

@@ -20,15 +20,18 @@ from common.contracts import (
     BatchAccessResult,
     ContentRequest,
     ContentResult,
+    APPROVED_STATUS,
+    DocumentListItem,
+    DocumentListPage,
     DocumentText,
-    IndexSource,
+    IndexContent,
     MetadataQuery,
     MetadataRecord,
     MetadataRequest,
     MetadataResult,
-    OutboxEvent,
     UserFacts,
 )
+from standins.events import OutboxRow, to_utc
 from standins.policy import can_view
 from standins.records import DocumentRecord
 from standins.store import StoredDocument, content_hash
@@ -54,7 +57,8 @@ class DocumentRepo(Protocol):
     def get_any(self, document_id: str) -> StoredDocument | None: ...
     def get_many(self, document_ids) -> list[DocumentRecord]: ...
     def list_active(self) -> list[DocumentRecord]: ...
-    def pending_events(self, after_event_id: int, limit: int = 100) -> list[OutboxEvent]: ...
+    def list_all(self) -> list[StoredDocument]: ...
+    def pending_events(self, after_seq: int, limit: int = 100) -> list[OutboxRow]: ...
 
 
 def normalize_title(text: str) -> str:
@@ -171,17 +175,40 @@ class DocumentService:
 
     # -- 내부용, 인덱서 전용 (서비스 간 호출, 인가 방식은 [설계 필요]) --
 
-    def index_source(self, document_id: str) -> IndexSource | None:
+    def index_content(self, document_id: str) -> IndexContent | None:
+        """GET /internal/v2/documents/{id}/index-content. 삭제된 문서는 deletedAt과 빈 본문을 준다."""
         stored = self.documents.get_any(document_id)
         if stored is None:
             return None
         record = stored.record
-        if stored.deleted:
-            return IndexSource(document_id=document_id, version=record.version, deleted=True)
-        return IndexSource(document_id=document_id, version=record.version, deleted=False,
-                           department=record.department, status=record.status, kind=record.kind,
-                           title=record.title, content=record.content, content_hash=stored.content_hash)
+        return IndexContent(
+            id=record.document_id, version=record.version, department_key=record.department, kind=record.kind,
+            status=record.status, approved=record.status == APPROVED_STATUS, title=record.title,
+            text="" if stored.deleted else record.content, updated_at=to_utc(record.updated_at),
+            deleted_at=stored.deleted_at if stored.deleted else None)
 
-    def events(self, after_event_id: int, limit: int = 100) -> list[OutboxEvent]:
-        """Outbox를 SNS → SQS로 전달하는 부분의 로컬 대역."""
-        return self.documents.pending_events(after_event_id, min(max(limit, 1), 100))
+    def document_list(self, updated_after: str | None = None, include_deleted: bool = True,
+                      cursor: str | None = None, limit: int = 500) -> DocumentListPage:
+        """GET /internal/v2/documents. 재색인용 전체 목록(본문 없음). cursor는 대역에서 건너뛸 개수다."""
+        limit = min(max(limit, 1), 500)
+        start = int(cursor) if cursor else 0
+        after = datetime.fromisoformat(updated_after) if updated_after else None
+        items = []
+        for stored in sorted(self.documents.list_all(), key=lambda s: s.record.document_id):
+            if stored.deleted and not include_deleted:
+                continue
+            record = stored.record
+            updated = stored.deleted_at if stored.deleted and stored.deleted_at else to_utc(record.updated_at)
+            if after and datetime.fromisoformat(updated) <= after:
+                continue
+            items.append(DocumentListItem(
+                id=record.document_id, version=record.version, department_key=record.department,
+                status=record.status, approved=record.status == APPROVED_STATUS, updated_at=updated,
+                deleted_at=stored.deleted_at if stored.deleted else None))
+        page = items[start:start + limit]
+        more = start + limit < len(items)
+        return DocumentListPage(items=page, next_cursor=str(start + limit) if more else None)
+
+    def events(self, after_seq: int, limit: int = 100) -> list[OutboxRow]:
+        """Outbox → SNS → SQS 전달의 로컬 대역. 대역 순번 이후의 봉투를 준다."""
+        return self.documents.pending_events(after_seq, min(max(limit, 1), 100))

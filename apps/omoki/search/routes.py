@@ -14,15 +14,13 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from common.contracts import AuditEvent, AuthContext, MetadataResult, Plan, ResponseStatus, UserFacts
+from common.contracts import STATUS_LABELS, AuditEvent, AuthContext, MetadataResult, Plan, ResponseStatus, UserFacts
 from search.generation import Draft, GenerationFailure
 from search.responses import text_for
 from search.retrieval import StaleIndex, find_named, find_topic
 from search.services import ServiceUnavailable, Unauthorized
 
 KST = timezone(timedelta(hours=9))
-STATUS_LABELS = {"writing": "작성중", "written": "작성완료", "review_waiting": "검토대기",
-                 "reviewing": "검토중", "confirmed": "확정"}
 OutcomeStatus = ResponseStatus | Literal["draft"]
 
 
