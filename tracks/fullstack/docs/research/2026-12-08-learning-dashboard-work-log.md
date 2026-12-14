@@ -277,7 +277,7 @@ node scripts/build-learning-sample.mjs \
 - 300줄 넘는 컴포넌트를 역할 기준으로 나눔: ChartFigure(그리기 바탕)·LineCharts(점수·활동)·RateChart(완료율), BarCharts·ProgressCards(강의·난이도 칸), ShapeCharts(산점도·레이더)·PartCharts(트리맵·도넛), LearningDialogs·ReportPreview. 가짜 데이터 집계 `__fixtures__/aggregateLearningLogs.ts`(416줄)는 컴포넌트가 아니라 그대로 둠.
 - 서버·프리뷰 조회 옵션의 키 모양이 달라 `useQuery` 하나에 못 넘기는 타입 오류 → 두 queryFn 모두 키를 읽지 않으므로 키 타입만 넓히는 `widen` 한 곳으로 해결(`api/learning.ts`).
 - 산점도 문구의 단위를 "개"에서 "명"으로 수정(`counter` 속성).
-- 검사(이번 작업은 사용자가 검사 실행 예외를 허락함): prettier 통과, typecheck 통과, eslint 통과(제외된 실데이터 파일 경고 1개는 저장소 밖 대상이라 무시), vitest 45파일·208개 통과, `next build` 통과.
+- 검사(이번 작업은 사용자가 검사 실행 예외를 허락함): prettier 통과, typecheck 통과, eslint 실패(exit 1, 경고 1개. 저장소 밖으로 뺄 로컬 파일의 경고였고, 검사 설정 `--max-warnings=0` 때문에 경고 1개도 실패로 처리된다), vitest 45파일·208개 통과, `next build` 통과.
 - 화면 확인(Brave headless, 저장소 밖 `learning-local-tools/`): 1920×1080·1500×900·1024×768·768×1024 × 사이드바 펼침/접힘 8가지 모두 페이지 가로 스크롤 없음, 좁은 화면은 한 줄로 쌓임. 로딩·오류·빈 상태, 학습자 화면(1500·768), 통합본·학부모용 대화상자(Esc 닫힘, 검색칸에 첫 포커스), URL 필터(3~5주차 적용, 잘못된 강의·난이도 값 무시), 대표·LAB팀 접근 차단 화면 확인. 콘솔 오류 0.
 - 캡처 스크립트가 표(400px 박스)를 "가장 긴 스크롤 영역"으로 잡던 문제 → main 영역을 먼저 쓰도록 고침. 권한 확인은 프리뷰 신원이 sessionStorage에 있어 그쪽에 넣도록 고침.
 - 계약 필요 사항: [design/2026-12-10-learning-dashboard-contract-needs.md](../design/2026-12-10-learning-dashboard-contract-needs.md).
@@ -317,6 +317,8 @@ node scripts/build-learning-sample.mjs \
 
 7. 커밋 순서 실수 (12/10): 위 12/10 항목에 기록함. 미리 올려 둔 삭제가 다른 커밋에 섞였고, 브랜치를 다시 쌓아 고쳤다. — 클로드의 자기 판단에 의한 작업 실수
 8. 진행 메시지를 영어로 씀 (12/11): 답변·진행 메시지는 한국어로 쓴다는 규칙을 어겼다. 사용자 지적 후 한국어로 바꿨다. — 클로드의 자기 판단에 의한 작업 실수
+9. 검사 결과를 사실과 다르게 적음 (12/10) — 클로드의 자기 판단에 의한 작업 실수
+   - 무엇: eslint가 경고 1개로 실패(exit 1)했는데 작업 로그에 "통과(경고 무시)"로 적었다. 12/14 push 전 더블 체크에서 발견해 고쳤다.
 
 ### 12/11~12/14 검증 지적 처리 (PR #57)
 
@@ -330,8 +332,8 @@ node scripts/build-learning-sample.mjs \
   - 테스트를 위해 버튼 막기 조건(`learningActionsState`)과 생성 안내 문구(`documentCreatedMessage`)를 순수 함수로 뺐다. 화면 동작은 같다.
 - 대화상자 클릭 동작(실패 시 선택 보존 등)은 저장소에 DOM 테스트 도구가 없어 테스트하지 못했다. 도구 도입은 SPEC 밖이라 ADR과 팀장 승인이 필요해 옮긴 뒤로 미룬다.
 - `/check` (사용자 실행, 12/14): format·lint·typecheck·test·build 모두 종료 코드 0. 테스트는 47파일·232개로, 208개에서 24개 늘었다. 학습 로그 테스트만 따로 돌려 4파일·46개(이전 22개)를 확인했다.
-- L1 색 토큰 (커밋 전): 툴팁 배경 → `bg-foreground`(`--pb-text-primary`), 툴팁 글자 → `text-background`(`--pb-surface`, `#fafafa`→`#ffffff`), 차트 연한 회색 → `var(--pb-neutral)`. 히트맵 바탕 `#faf7f7`은 맞는 토큰이 없어 값으로 두고 이유를 주석으로 남겼다. 흰색 토큰으로 바꾸면 흰 카드 위에서 옅은 칸이 안 보인다. 정식 토큰 추가는 공통 파일이라 옮긴 뒤로 미룬다.
-- L2 줄바꿈 (커밋 전): 대시보드 바깥 영역과, 바깥에 따로 그려지는 툴팁·날짜 패널·대화상자 2개에 `break-keep`을 넣었다. 개발 서버 768px에서 측정했다.
+- L1 색 토큰 (커밋 `6f53e6f`, `1640312`): 툴팁 배경 → `bg-foreground`(`--pb-text-primary`), 툴팁 글자 → `text-background`(`--pb-surface`, `#fafafa`→`#ffffff`), 차트 연한 회색 → `var(--pb-neutral)`. 히트맵 바탕 `#faf7f7`은 맞는 토큰이 없어 값으로 두고 이유를 주석으로 남겼다. 흰색 토큰으로 바꾸면 흰 카드 위에서 옅은 칸이 안 보인다. 정식 토큰 추가는 공통 파일이라 옮긴 뒤로 미룬다.
+- L2 줄바꿈 (커밋 `1640312`): 대시보드 바깥 영역과, 바깥에 따로 그려지는 툴팁·날짜 패널·대화상자 2개에 `break-keep`을 넣었다. 개발 서버 768px에서 측정했다.
   - 통합 화면: 한국어 요소 221개 중 220개 적용
   - 학습자 화면: 156개 중 155개 적용
   - 빠진 1개는 공통 헤더의 "메뉴" 버튼이다.
