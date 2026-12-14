@@ -166,3 +166,6 @@ vite.config.ts.timestamp-*
 
 # omx
 .omx/*
+
+# Kiro local specs/settings
+.kiro/
