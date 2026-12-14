@@ -4,6 +4,13 @@
 
 ## 현재 상태 (2026-12-14)
 
+- 오목이 vLLM 연결 준비: 가드·Planner와 답변의 LLM 엔드포인트를 나눴다(브랜치 `feat/security/omoki-llm-endpoints`, #94 위).
+  - `OMOKI_GUARD_BASE_URL`·`OMOKI_GUARD_API_KEY`·`OMOKI_GUARD_TIMEOUT`: 가드·Planner 전용(운영: LiteLLM 게이트웨이 `omoki-guardrail`·`omoki-planner` → vLLM 4B). 비우면 기존 `OMOKI_LLM_*`를 쓰므로 로컬 DeepSeek 동작은 그대로다.
+  - Planner `json_schema` 모드 추가: `response_format`에 Planner 스키마를 넣어 vLLM 구조화 출력으로 형식을 강제한다. 서버 스키마 검증은 그대로 둔다.
+  - 가드 키도 출력 검사기의 비밀값 목록에 넣었다. 평가(`eval.run_eval`)와 `check_env.py --api`도 가드 엔드포인트를 쓴다.
+  - 테스트를 먼저 작성했다. `/check`에서 단위 테스트 201개·평가 세트 형식·문법 검사 통과. 실제 vLLM 4B 호출은 하지 않았다(인프라의 `vllm-guard`·게이트웨이 라우팅 대기).
+  - 담당 확인 필요: `common/`(D2 대기), `check_env.py`·`.env.example`·`DESIGN.md`(오목이 루트) 수정 포함.
+
 - 로컬 Docker(MySQL·Qdrant)와 대역 서버로 인덱서를 실제로 돌려 확인했다(브랜치 `feat/infra/omoki-indexer-payload-update`).
   - 확인한 것: 계정 3개 연결, 계약 GET API(`index-content`, 문서 목록, 없는 문서 404), `--migrate`(옛 테이블 3개 삭제 후 스키마 v8 테이블 생성), `--rebuild`(16개 색인), `doc_status` 한글 저장, 상태 변경 → 페이로드만 갱신(point ID 그대로), 본문 수정 → 다시 색인, 삭제 → 청크 삭제·`removed`, 같은 이벤트 재전달 → 모두 건너뜀, `rag_inbox` 6건 completed.
   - 확인 중 찾은 문제 2개를 고쳤다(테스트 먼저 작성, `/check`에서 단위 테스트 194개·평가 세트 형식·문법 검사 통과).
