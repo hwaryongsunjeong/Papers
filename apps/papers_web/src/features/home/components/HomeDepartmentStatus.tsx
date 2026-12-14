@@ -9,11 +9,11 @@ import {
 import type { DepartmentDocument } from '@/features/department/schemas/board';
 import { departmentStatus } from '../utils/departmentStatus';
 
-const shortDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('ko-KR', {
-    month: 'numeric',
-    day: 'numeric',
-  });
+// 홈의 다른 문서 목록과 같은 MM.DD 형식
+const shortDate = (iso: string) => {
+  const d = new Date(iso);
+  return `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+};
 
 function Tile({
   label,
@@ -102,7 +102,7 @@ export function HomeDepartmentStatus({
           )}
           <p className="m-0 mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
             <Mail size={12} className="mt-0.5 shrink-0" />
-            학부모 메일 발송 현황은 Document 서비스 연결 후 표시돼요.
+            학부모 메일 발송 현황은 아직 볼 수 없어요.
           </p>
           <Link
             href="/departments/service/learning-logs/students"

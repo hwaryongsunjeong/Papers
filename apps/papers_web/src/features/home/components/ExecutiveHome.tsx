@@ -110,8 +110,8 @@ export function ExecutiveHome() {
           <span className="text-sm font-medium text-muted-foreground">
             {todayLabel}
           </span>
-          <h1 className="m-0 text-4xl leading-[1.15] font-bold tracking-tight sm:text-5xl">
-            {name}님, 오늘도 반가워요!
+          <h1 className="m-0 text-4xl leading-[1.15] font-bold tracking-tight text-balance break-keep sm:text-5xl">
+            오늘의 보고
           </h1>
         </div>
         <Link
