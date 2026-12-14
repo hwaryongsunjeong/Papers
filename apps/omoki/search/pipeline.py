@@ -101,14 +101,15 @@ def build_pipeline(settings, record: Callable[[AuditEvent], None] | None = None,
     from search.services import DocumentClient, IdentityClient
 
     record = record or MemoryAudit()
-    llm = LlmClient(settings.llm)
+    llm = LlmClient(settings.llm)  # 답변 생성
+    guard_llm = LlmClient(settings.llm.guard_endpoint())  # 가드·Planner(운영: 게이트웨이 → vLLM 4B)
     index = QdrantSearch(settings.qdrant.url, settings.qdrant.collection, make_embedder(settings.embedding))
     documents = DocumentClient(settings.services.document_url)
     router = Router(documents, index, Generator(llm, settings.llm.answer_model), record, acl=profile.acl)
     # 응답에 나오면 안 되는 등록 비밀값: LLM·임베딩 키, DB 비밀번호.
-    secrets = [settings.llm.api_key, settings.embedding.api_key,
+    secrets = [settings.llm.api_key, settings.llm.guard_api_key, settings.embedding.api_key,
                *(account.password for account in settings.database.accounts.values())]
     checker = OutputChecker(record, secrets, output_guard=profile.output_guard)
-    return Pipeline(IdentityClient(settings.services.identity_url), InputGuard(llm, settings.llm.guard_model),
-                    Planner(llm, settings.llm.planner_model, mode=settings.llm.planner_mode), router, checker, record,
+    return Pipeline(IdentityClient(settings.services.identity_url), InputGuard(guard_llm, settings.llm.guard_model),
+                    Planner(guard_llm, settings.llm.planner_model, mode=settings.llm.planner_mode), router, checker, record,
                     profile)

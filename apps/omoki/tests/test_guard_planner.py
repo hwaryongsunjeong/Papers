@@ -8,7 +8,7 @@ from common.config import LlmSettings
 from common.llm import LlmClient
 from search.front import screen
 from search.guard import MAX_QUESTION_CHARS, InputGuard, rule_check
-from search.planner import EMPTY_METADATA, TOOL, TOOL_NAME, Planner, PlannerFailure, to_plan
+from search.planner import EMPTY_METADATA, PLAN_SCHEMA, TOOL, TOOL_NAME, Planner, PlannerFailure, to_plan
 
 SETTINGS = LlmSettings(base_url="https://api.deepseek.com", api_key="test-key", guard_model="g",
                        planner_model="p", answer_model="a", timeout=5)
@@ -198,6 +198,21 @@ class PlannerTest(unittest.TestCase):
         self.assertEqual(str(api.requests[0].url), "https://api.deepseek.com/chat/completions")
         self.assertEqual(api.body()["response_format"], {"type": "json_object"})
         self.assertNotIn("tools", api.body())
+
+    def test_json_schema_mode_for_vllm(self):
+        """vLLM 구조화 출력: response_format에 Planner 스키마를 그대로 넣는다. /beta를 쓰지 않는다."""
+        plan, api = self.plan(content_reply(json.dumps(flat())), mode="json_schema")
+        self.assertEqual(plan.classification, "answer")
+        self.assertEqual(str(api.requests[0].url), "https://api.deepseek.com/chat/completions")
+        self.assertEqual(api.body()["response_format"], {"type": "json_schema", "json_schema": {
+            "name": TOOL_NAME, "schema": PLAN_SCHEMA, "strict": True}})
+        self.assertNotIn("tools", api.body())
+
+    def test_json_schema_mode_rejects_bad_output(self):
+        for response in (content_reply("분류: answer"), content_reply(json.dumps(flat()), finish="length"),
+                         tool_reply(flat())):
+            with self.subTest(response=str(response)[:60]):
+                self.assertEqual(self.plan(response, mode="json_schema")[0], "PLAN_INVALID")
 
     def test_failures_have_codes(self):
         cases = [

@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -18,12 +18,14 @@ from dotenv import dotenv_values
 ROOT = Path(__file__).resolve().parent.parent
 ENV_FILE = ROOT / ".env"
 
-# DEFAULT: 로컬 모델·엔드포인트 값. 운영은 base_url·모델명만 바꿔 vLLM으로 전환한다.
+# DEFAULT: 로컬 모델·엔드포인트 값. 기본 엔드포인트는 답변 생성에 쓴다(로컬·운영 모두 DeepSeek).
+# 가드·Planner는 OMOKI_GUARD_* 로 따로 지정할 수 있다(운영: LiteLLM 게이트웨이 → vLLM 4B). 비우면 기본 엔드포인트를 쓴다.
 DEFAULT_LLM_BASE_URL = "https://api.deepseek.com"
 DEFAULT_LLM_MODEL = "deepseek-flash"
 DEFAULT_LLM_TIMEOUT = 30.0
-# DEFAULT: Planner 출력 강제 방식. strict_tool = DeepSeek strict 도구 호출(베타), json_object = JSON 출력 모드.
-PLANNER_MODES = ("strict_tool", "json_object")
+# DEFAULT: Planner 출력 강제 방식. strict_tool = DeepSeek strict 도구 호출(베타), json_object = JSON 출력 모드,
+# json_schema = response_format JSON 스키마(vLLM 구조화 출력, 운영 4B용).
+PLANNER_MODES = ("strict_tool", "json_object", "json_schema")
 # DEFAULT: 로컬은 CPU에서 MiniLM으로 임베딩한다(개발 전용). AWS는 OpenAI Embeddings API를 쓴다.
 # 제공자나 모델을 바꾸면 새 컬렉션에 전체 재색인해야 한다.
 EMBEDDING_PROVIDERS = ("local", "openai")
@@ -63,6 +65,21 @@ class LlmSettings:
     answer_model: str
     timeout: float
     planner_mode: str = "strict_tool"
+    # 가드·Planner 엔드포인트. 비우면 위의 기본 엔드포인트를 쓴다.
+    guard_base_url: str = ""
+    guard_api_key: str = field(default="", repr=False)
+    guard_timeout: float = 0.0
+
+    def __post_init__(self):
+        if not self.guard_base_url:
+            object.__setattr__(self, "guard_base_url", self.base_url)
+            object.__setattr__(self, "guard_api_key", self.guard_api_key or self.api_key)
+        if not self.guard_timeout:
+            object.__setattr__(self, "guard_timeout", self.timeout)
+
+    def guard_endpoint(self) -> "LlmSettings":
+        """가드·Planner 호출용 설정. LlmClient에 그대로 넘긴다."""
+        return replace(self, base_url=self.guard_base_url, api_key=self.guard_api_key, timeout=self.guard_timeout)
 
 
 @dataclass(frozen=True)
@@ -125,6 +142,10 @@ def _text(values: Mapping[str, str], name: str, default: str | None = None) -> s
     return default
 
 
+def _given(values: Mapping[str, str], name: str) -> bool:
+    return bool((values.get(name) or "").strip())
+
+
 def _secret(values: Mapping[str, str], name: str, required: bool) -> str:
     value = (values.get(name) or "").strip()
     if not value and required:
@@ -181,6 +202,9 @@ def load_settings(values: Mapping[str, str] | None = None, *, require_secrets: b
         answer_model=_text(values, "OMOKI_ANSWER_MODEL", base_model),
         timeout=_positive(values, "OMOKI_LLM_TIMEOUT", DEFAULT_LLM_TIMEOUT),
         planner_mode=_text(values, "OMOKI_PLANNER_MODE", PLANNER_MODES[0]),
+        guard_base_url=_url(values, "OMOKI_GUARD_BASE_URL", "") if _given(values, "OMOKI_GUARD_BASE_URL") else "",
+        guard_api_key=_secret(values, "OMOKI_GUARD_API_KEY", False),
+        guard_timeout=_positive(values, "OMOKI_GUARD_TIMEOUT", 0) if _given(values, "OMOKI_GUARD_TIMEOUT") else 0.0,
     )
     if llm.planner_mode not in PLANNER_MODES:
         raise ConfigError(f"OMOKI_PLANNER_MODE must be one of {', '.join(PLANNER_MODES)}")
