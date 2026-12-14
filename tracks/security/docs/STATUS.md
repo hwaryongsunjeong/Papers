@@ -4,6 +4,25 @@
 
 ## 현재 상태 (2026-12-14)
 
+- 인덱서 v8 계획([plans/2026-12-14-omoki-indexer-v8-plan.md](plans/2026-12-14-omoki-indexer-v8-plan.md)) 2·3단계를 했다.
+  - 계약 타입: `DocumentChangedEvent`(공통 봉투 + `document.document.changed` v1), `IndexContent`, `DocumentListItem`·`DocumentListPage`를 `common/contracts.py`에 더했다. 필드는 camelCase로 주고받고, 모르는 필드는 무시하며, 모르는 `type`·`version`은 거부한다.
+  - Document 대역: outbox가 계약 봉투를 쌓는다(`document_outbox`, 이벤트 ID UUID, `change` 4종). `GET /internal/v2/documents/{id}/index-content`·`GET /internal/v2/documents`를 제공한다. 삭제는 `deleted_at`을 남긴다. 옛 `/internal/documents/index-source`는 없앴다.
+  - 인덱서는 아직 정수 순번·`IndexSource`로 돈다. `indexer/source.py`의 변환 함수가 계약 모양을 바꿔 준다(4~7단계에서 없앤다). 본문 해시는 오목이가 계산한다.
+  - 로컬 DB: 대역 outbox 테이블이 새로 생겨 순번이 1부터 다시 시작한다. 기존 로컬 환경은 `python -m standins.seed` 후 `python -m indexer.run --rebuild`가 필요하다.
+  - 테스트를 먼저 고친 뒤 코드를 바꿨다. 단위 테스트 181개·평가 세트 형식·문법 검사 통과. HTTP 경로·MySQL 대역 저장소는 단위 테스트 범위 밖이라 실제로 띄워 확인하지 않았다.
+
+- 오목이 계약 타입을 main의 계약(`contracts/specs/document.md`)에 맞췄다([스키마 분석](plans/2026-12-14-omoki-schema-v8-analysis.md) §3 첫 단계).
+  - 문서 상태는 `draft`/`review`/`confirmed`/`rejected`, 승인 = `confirmed`. 종류에 `lms_course`(서비스팀 정형 문서)를 더했다.
+  - DB 스키마는 같은 상태를 한글(`작성`/`검토`/`확정`/`반려`)로 저장한다. `rag.index_state.doc_status`에 쓸 때만 바꾼다(인덱서 단계).
+  - Planner 값 목록은 계약 타입에서 가져온다. 메타데이터 답변은 `STATUS_LABELS`로 한글 이름을 보인다.
+  - 대역 픽스처: 작성중·작성완료→`draft`, 검토대기·검토중→`review`. 부서마다 반려 문서가 있도록 작성완료 2건(`svc-cs-1206`, `lab-meeting-1202`)은 `rejected`로 바꿨다.
+  - Planner 평가 사례 2건(meta-04, meta-08)을 반려·`lms_course` 사례로 바꿨다. 이전 평가 결과와 그대로 비교할 수 없다.
+  - 로컬 MySQL 대역과 Qdrant에 남은 옛 상태 값은 시드 재적용·재색인이 필요하다.
+  - 이벤트 ID UUID 전환(`OutboxEvent`)은 `rag_inbox`와 함께 인덱서 단계에서 한다. 인덱서 변경은 [인프라 확인 요청](plans/2026-12-14-omoki-indexer-infra-questions.md)의 답을 받은 뒤 한다.
+  - 테스트를 먼저 고친 뒤 코드를 바꿨다. 단위 테스트는 위 항목과 함께 통과했다.
+
+- [오목이 운영 연동 계획](plans/2026-12-14-omoki-production-integration.md)을 작성했다. 최신 main 스키마 기준 계약 합의 → 실제 검색·ACL 연결 → 색인·저장 전환 → HTTP API·웹 연결 → 인프라 인계 순서다. 구현·배포·검사는 아직 진행하지 않았다.
+
 - 오목이 출력 직전 최종 권한 재확인을 뺐다(MVP 범위 결정). 권한 확인은 인증, Qdrant 부서 필터, B0에서만 한다.
   - 이유: B0와 출력 사이 수 초 동안 일어난 권한 회수·문서 수정만 막는 장치라 효과가 작고, 답변마다 Document 호출이 하나 늘어난다(로컬 실측 0.5~0.7초).
   - 남는 위험: 그 사이에 권한이 회수되거나 문서가 수정되면 B0 시점 내용으로 답한다. [DESIGN.md](../../../apps/omoki/DESIGN.md) §5에 적었다.
