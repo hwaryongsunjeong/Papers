@@ -1,28 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { lessonsOf } from '@/lib/course';
-import { courses, findCourse } from './courses';
+import { courses } from './courses';
 import { enrollments } from './learner';
 
-const videoCourses = courses.filter((c) => c.kind === 'video');
-const quizCourses = courses.filter((c) => c.kind === 'quiz');
-
 describe('더미 강좌 데이터', () => {
-  it('영상 강좌 6개와 퀴즈 강좌 6개로 나뉜다', () => {
-    expect(videoCourses).toHaveLength(6);
-    expect(quizCourses).toHaveLength(6);
+  it('강좌는 6개이고 영상·퀴즈 강좌로 나뉘지 않는다', () => {
+    expect(courses).toHaveLength(6);
+    expect(courses.some((c) => c.id.endsWith('-quiz'))).toBe(false);
   });
 
-  it('영상 강좌는 영상 2개만, 퀴즈 강좌는 퀴즈 2개(객관식 5문항씩)만 가진다', () => {
-    for (const course of videoCourses) {
-      const lessons = lessonsOf(course);
-      expect(lessons).toHaveLength(2);
-      expect(lessons.every((l) => l.kind === 'video')).toBe(true);
+  it('강좌마다 섹션 2개, 섹션마다 영상 2개 뒤 마지막에 퀴즈 1개가 있다', () => {
+    for (const course of courses) {
+      expect(course.sections).toHaveLength(2);
+      for (const section of course.sections) {
+        const kinds = section.lessons.map((l) => l.kind);
+        expect(kinds).toEqual(['video', 'video', 'quiz']);
+      }
     }
-    for (const course of quizCourses) {
-      const lessons = lessonsOf(course);
-      expect(lessons).toHaveLength(2);
-      for (const quiz of lessons) {
-        if (quiz.kind !== 'quiz') throw new Error(`${quiz.id}는 퀴즈가 아니다`);
+  });
+
+  it('퀴즈는 객관식 5문항(보기 5개)이고 정답 번호는 보기 안에 있다', () => {
+    for (const course of courses)
+      for (const quiz of lessonsOf(course)) {
+        if (quiz.kind !== 'quiz') continue;
         expect(quiz.questions).toHaveLength(5);
         for (const question of quiz.questions) {
           expect(question.choices).toHaveLength(5);
@@ -30,21 +30,22 @@ describe('더미 강좌 데이터', () => {
           expect(question.answer).toBeLessThan(question.choices.length);
         }
       }
-    }
   });
 
-  it('영상 강좌와 퀴즈 강좌는 서로를 짝으로 가리킨다', () => {
-    for (const course of courses) {
-      const pair = findCourse(course.related);
-      expect(pair).toBeDefined();
-      expect(pair!.kind).not.toBe(course.kind);
-      expect(pair!.related).toBe(course.id);
-    }
+  it('영상은 길이와 요약이 있다', () => {
+    for (const course of courses)
+      for (const video of lessonsOf(course)) {
+        if (video.kind !== 'video') continue;
+        expect(video.seconds).toBeGreaterThan(0);
+        expect(video.summary.length).toBeGreaterThan(0);
+      }
   });
 
-  it('강좌 id와 수업 id는 겹치지 않는다', () => {
+  it('강좌·섹션·수업 id는 겹치지 않는다', () => {
     const ids = courses.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
+    const sectionIds = courses.flatMap((c) => c.sections.map((s) => s.id));
+    expect(new Set(sectionIds).size).toBe(sectionIds.length);
     const lessonIds = courses.flatMap((c) => lessonsOf(c).map((l) => l.id));
     expect(new Set(lessonIds).size).toBe(lessonIds.length);
   });

@@ -4,7 +4,6 @@ import {
   FlaskConical,
   Landmark,
   Languages,
-  ListChecks,
   Sigma,
 } from 'lucide-react';
 import type { Course } from '@/data/types';
@@ -40,8 +39,7 @@ export function CourseThumb({
   /** 작은 썸네일: 글자 없이 그라데이션과 아이콘만 */
   compact?: boolean;
 }) {
-  const Icon =
-    course.kind === 'quiz' ? ListChecks : categoryIcon[course.category];
+  const Icon = categoryIcon[course.category];
   return (
     <div
       className={cn(
@@ -53,9 +51,6 @@ export function CourseThumb({
     >
       <span className="absolute -top-8 -right-8 -z-10 size-32 rounded-full bg-white/15" />
       <span className="absolute -bottom-10 left-6 -z-10 size-24 rounded-full bg-black/10" />
-      {course.kind === 'quiz' && (
-        <span className="absolute inset-0 -z-10 bg-[radial-gradient(circle,#ffffff2e_1.2px,transparent_1.3px)] bg-[length:14px_14px]" />
-      )}
       <Icon
         className={cn(
           'absolute opacity-90',
@@ -76,9 +71,6 @@ export function CourseThumb({
         >
           <span className="inline-flex flex-wrap gap-1">
             <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-ink">
-              {course.kind === 'quiz' ? '퀴즈' : '영상'}
-            </span>
-            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-semibold">
               {course.grade}
             </span>
           </span>

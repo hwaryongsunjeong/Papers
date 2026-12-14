@@ -3,15 +3,53 @@ import { buildInsights, funnel, quizStats } from '../utils/analysis';
 import { courseLogs } from './courseLogs';
 
 describe('강좌 로그 더미 데이터', () => {
-  it('영상 강좌마다 짝을 이루는 퀴즈 강좌가 있다', () => {
-    for (const course of courseLogs) {
-      expect(course.lessons.every((l) => l.kind === 'video')).toBe(true);
-      expect(course.quizCourse.id).toBe(`${course.id}-quiz`);
-      expect(course.quizCourse.quizzes).toHaveLength(2);
-    }
+  it.each(courseLogs)(
+    '$id: 섹션 2개, 섹션마다 영상 2개 뒤 마지막에 퀴즈 1개가 있다',
+    (course) => {
+      expect(course.sections).toHaveLength(2);
+      const kind = (id: string) =>
+        course.lessons.find((l) => l.id === id)?.kind;
+      for (const section of course.sections)
+        expect(section.lessonIds.map(kind)).toEqual(['video', 'video', 'quiz']);
+      expect(course.lessons.map((l) => l.id)).toEqual(
+        course.sections.flatMap((s) => s.lessonIds),
+      );
+    },
+  );
+
+  it.each(courseLogs)(
+    '$id: 퀴즈 문항의 개념 구간은 같은 섹션의 영상이다',
+    (course) => {
+      for (const item of course.quiz) {
+        const section = course.sections.find((s) =>
+          s.lessonIds.includes(item.quizId),
+        );
+        expect(section).toBeDefined();
+        expect(section!.lessonIds).toContain(item.concept.lessonId);
+        const video = course.lessons.find(
+          (l) => l.id === item.concept.lessonId,
+        );
+        expect(video?.kind).toBe('video');
+        expect(item.concept.at).toBeLessThan(video!.seconds!);
+      }
+    },
+  );
+
+  it.each(courseLogs)('$id: 영상마다 시청 기록이 있다', (course) => {
+    const videos = course.lessons.filter((l) => l.kind === 'video');
+    expect(course.videos.map((v) => v.lessonId)).toEqual(
+      videos.map((v) => v.id),
+    );
   });
 
-  it('미니 LMS와 같은 영상 강좌 6개를 쓴다', () => {
+  it.each(courseLogs)('$id: 후기가 가리키는 수업은 강좌에 있다', (course) => {
+    const ids = course.lessons.map((l) => l.id);
+    for (const review of course.reviews)
+      for (const m of review.mentions)
+        if (m.lessonId) expect(ids).toContain(m.lessonId);
+  });
+
+  it('미니 LMS와 같은 강좌 6개를 쓴다', () => {
     expect(courseLogs.map((c) => c.id)).toEqual([
       'fraction-5',
       'integer-m1',
@@ -36,9 +74,7 @@ describe('강좌 로그 더미 데이터', () => {
     '$id: 퀴즈 문항 응답 수는 그 퀴즈 제출 수와 같다',
     (course) => {
       for (const item of quizStats(course.quiz)) {
-        const quiz = course.quizCourse.quizzes.find(
-          (l) => l.id === item.quizId,
-        )!;
+        const quiz = course.lessons.find((l) => l.id === item.quizId)!;
         expect(item.total).toBe(quiz.finished);
       }
     },
@@ -56,10 +92,10 @@ describe('강좌 로그 더미 데이터', () => {
         courseLogs,
       )[0];
     expect(top('integer-m1').title).toBe(
-      '2강 6:30~8:00 구간 설명을 따라가기 어려워해요',
+      '3강 6:30~8:00 구간 설명을 따라가기 어려워해요',
     );
     expect(top('nonfiction-k').title).toBe(
-      '2강 10:00~11:30 구간 영상이 길어 중간에 멈춰요',
+      '3강 10:00~11:30 구간 영상이 길어 중간에 멈춰요',
     );
     expect(top('matter-m2').title).toBe(
       '1강 2:00~3:30 구간 화질·음질이 불편해요',

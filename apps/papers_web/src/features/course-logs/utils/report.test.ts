@@ -38,7 +38,7 @@ describe('createCourseSnapshot', () => {
   });
 
   it('첫 개선 포인트가 가리키는 영상의 시청 곡선과 구간을 담는다', () => {
-    expect(snapshot.video?.short).toBe('2강');
+    expect(snapshot.video?.short).toBe('3강');
     expect(snapshot.video?.leaves[0]).toMatchObject({ from: 390, to: 480 });
     expect(snapshot.video?.rewinds.length).toBeGreaterThan(0);
   });
@@ -54,6 +54,25 @@ describe('createCourseSnapshot', () => {
     expect(courseReportSchema.safeParse(snapshot).success).toBe(true);
   });
 
+  it('강좌 구성(섹션·영상·퀴즈 수)을 담는다', () => {
+    expect(snapshot.course.outline).toEqual({
+      sections: 2,
+      videos: 4,
+      quizzes: 2,
+    });
+  });
+
+  it('섹션 구조 전에 만든 문서(퀴즈 강좌 이름만 있음)도 읽는다', () => {
+    const { outline: _outline, ...course } = snapshot.course;
+    const old = {
+      ...snapshot,
+      course: { ...course, quizCourseTitle: '정수와 유리수 확인 문제' },
+    };
+    expect(readCourseSnapshot({ courseReport: old })?.course.outline).toBe(
+      undefined,
+    );
+  });
+
   it('신호가 없는 과목도 첫 영상으로 문서를 만든다', () => {
     const calm = createCourseSnapshot(tense, courseLogs, [], at);
     expect(calm.insights).toEqual([]);
@@ -65,7 +84,7 @@ describe('courseReportSummary / courseReportTitle', () => {
   it('목록·검색에 쓸 한 줄 요약과 제목을 만든다', () => {
     const snapshot = createCourseSnapshot(integer, courseLogs, [], at);
     expect(courseReportSummary(snapshot)).toBe(
-      '완강률 34%(수학 평균 52%) · 별점 3.4 · 개선 포인트 1개: 2강 6:30~8:00 구간 설명을 따라가기 어려워해요',
+      '완강률 34%(수학 평균 52%) · 별점 3.4 · 개선 포인트 1개: 3강 6:30~8:00 구간 설명을 따라가기 어려워해요',
     );
     expect(courseReportTitle(snapshot)).toBe(
       '과목 분석 리포트 — 중학 수학 1-1 정수와 유리수 개념 완성 (2026.12.12)',
