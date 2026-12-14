@@ -10,6 +10,20 @@ export const requestRate = {
   initial: 10,
 } as const;
 
+const tickStep = 10;
+/** 슬라이더 눈금: 최소값과 10회 단위. percent는 막대 왼쪽에서의 위치(0~100) */
+export const requestRateTicks = [
+  requestRate.min,
+  ...Array.from(
+    { length: requestRate.max / tickStep },
+    (_, i) => (i + 1) * tickStep,
+  ),
+].map((value) => ({
+  value,
+  percent:
+    ((value - requestRate.min) / (requestRate.max - requestRate.min)) * 100,
+}));
+
 /** 슬라이더·입력 값을 1~100 사이 정수로 맞춘다 */
 export function toRequestRate(value: number) {
   if (!Number.isFinite(value)) return requestRate.initial;

@@ -34,3 +34,26 @@ it('가드레일 아래에 초당 전송 횟수 슬라이더(1~100, 1단위)를 
   const right = ((100 - 25) / (100 - 1)) * 100;
   expect(html).toContain(`left:0%;right:${right}%`);
 });
+
+it('전송 횟수 슬라이더 아래에 10회 단위 눈금을 그린다', () => {
+  const html = renderToStaticMarkup(
+    <LabRunControls lab={lab} onReport={vi.fn()} onReset={vi.fn()} />,
+  );
+  const scale = html.match(/data-rate-ticks[^]*?<\/ol>/)?.[0] ?? '';
+  const labels = [...scale.matchAll(/<span[^>]*>(\d+)<\/span>/g)].map(
+    (m) => m[1],
+  );
+  expect(labels).toEqual([
+    '1',
+    '10',
+    '20',
+    '30',
+    '40',
+    '50',
+    '60',
+    '70',
+    '80',
+    '90',
+    '100',
+  ]);
+});

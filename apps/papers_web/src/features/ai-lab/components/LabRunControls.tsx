@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { Button, Switch, FormSelect, Slider } from '@/components/ui';
 import { demoModels } from '../utils/models';
-import { requestRate } from '../utils/requestRate';
+import { requestRate, requestRateTicks } from '../utils/requestRate';
 import type { useLabExperiment } from '../hooks/useLabExperiment';
 export function LabRunControls({
   lab,
@@ -191,13 +191,23 @@ export function LabRunControls({
             onValueChange={([value]) => lab.setRequestRate(value)}
             className="mt-3"
           />
-          <div
-            className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tabular-nums"
+          {/* 손잡이(16px)는 막대 끝에서 반만큼 안쪽에 멈춘다. 눈금도 양쪽 8px 안쪽에서 같은 비율로 놓는다. */}
+          <ol
+            data-rate-ticks
             aria-hidden
+            className="relative mx-2 mt-1.5 mb-0 h-6 list-none p-0 text-[11px] text-muted-foreground tabular-nums"
           >
-            <span>{requestRate.min}</span>
-            <span>{requestRate.max}</span>
-          </div>
+            {requestRateTicks.map((tick) => (
+              <li
+                key={tick.value}
+                className="absolute top-0 flex -translate-x-1/2 flex-col items-center gap-0.5"
+                style={{ left: `${tick.percent}%` }}
+              >
+                <i className="block h-1.5 w-px bg-border" />
+                <span>{tick.value}</span>
+              </li>
+            ))}
+          </ol>
         </div>
         {lab.error && (
           <p role="alert" className="mb-3 text-xs text-destructive">

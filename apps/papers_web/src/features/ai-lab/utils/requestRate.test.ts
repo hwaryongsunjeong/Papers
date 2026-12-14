@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { requestRate, toRequestRate } from './requestRate';
+import { requestRate, requestRateTicks, toRequestRate } from './requestRate';
 
 describe('초당 전송 횟수', () => {
   it('1회부터 100회까지 1회 단위다', () => {
@@ -13,5 +13,14 @@ describe('초당 전송 횟수', () => {
     expect(toRequestRate(250)).toBe(100);
     expect(toRequestRate(12.6)).toBe(13);
     expect(toRequestRate(Number.NaN)).toBe(requestRate.initial);
+  });
+
+  it('눈금은 최소값 1과 10회 단위(10~100)에 둔다', () => {
+    expect(requestRateTicks.map((t) => t.value)).toEqual([
+      1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100,
+    ]);
+    expect(requestRateTicks[0].percent).toBe(0);
+    expect(requestRateTicks.at(-1)?.percent).toBe(100);
+    expect(requestRateTicks[1].percent).toBeCloseTo((9 / 99) * 100);
   });
 });
