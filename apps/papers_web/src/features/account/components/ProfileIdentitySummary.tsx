@@ -14,7 +14,7 @@ export function ProfileIdentitySummary({
   return (
     <aside className="overflow-hidden rounded-xl bg-[#e6ebf0]">
       <div className="flex h-24 items-start justify-between bg-[#344a5c] px-6 pt-5 text-white/85">
-        <span className="text-xs tracking-[.2em]">PAPERS / PEOPLE</span>
+        <span className="text-xs">Papers 구성원</span>
         <Building2 size={18} strokeWidth={1.4} />
       </div>
       <div className="px-6 pb-6">

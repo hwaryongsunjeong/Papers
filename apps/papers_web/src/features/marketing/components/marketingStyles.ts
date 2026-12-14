@@ -15,7 +15,7 @@ const styles: Record<string, string> = {
   small:
     '[.marketingSite_.marketButton&]:min-h-10.5 [.marketingSite_.marketButton&]:pt-2.5 [.marketingSite_.marketButton&]:pr-4 [.marketingSite_.marketButton&]:pb-2.5 [.marketingSite_.marketButton&]:pl-4 [.marketingSite_.marketButton&]:gap-3',
   marketEyebrow:
-    '[&]:text-xs [&]:font-bold [&]:[letter-spacing:2px] [&]:text-[var(--wine)] [&]:flex [&]:items-center [&]:gap-[9px] max-[761px]:[&]:text-xs max-[761px]:[&]:[letter-spacing:1.6px] [&_>_i]:w-1.5 [&_>_i]:h-1.5 [&_>_i]:rounded-[50%] [&_>_i]:[background:var(--wine)]',
+    '[&]:text-xs [&]:font-semibold [&]:[letter-spacing:0] [&]:text-[var(--wine)] [&]:flex [&]:items-center [&]:gap-[9px] max-[761px]:[&]:text-xs [&_>_i]:w-1.5 [&_>_i]:h-1.5 [&_>_i]:rounded-[50%] [&_>_i]:[background:var(--wine)]',
   marketingFooter:
     '[&]:grid [&]:[grid-template-columns:2fr_repeat(3,_1fr)] [&]:gap-10 [&]:max-w-360 [&]:mt-auto [&]:mr-auto [&]:mb-auto [&]:ml-auto [&]:pt-0 [&]:pr-14 [&]:pb-12.5 [&]:pl-14 [&]:text-sm max-[761px]:[&]:[grid-template-columns:repeat(3,_1fr)] max-[761px]:[&]:gap-[32px_16px] max-[761px]:[&]:pr-6 max-[761px]:[&]:pb-[85px] max-[761px]:[&]:pl-6 max-[761px]:[&]:text-xs max-[761px]:[&]:[padding-inline:32px] min-[761px]:max-[1101px]:[&]:[padding-inline:32px] [&_>_div]:flex [&_>_div]:flex-col [&_>_div]:gap-[15px] [&_p]:text-[#857579] [&_p]:mt-0 [&_p]:mr-0 [&_p]:mb-0 [&_p]:ml-0 [&_small]:text-xs [&_small]:text-[#a49396] [&_b]:text-xs [&_b]:text-[#958588] [&_b]:mb-2 [&_button]:[border:0] [&_button]:p-0 [&_button]:[background:none] [&_button]:text-left max-[761px]:[&_>_div:first-child]:[grid-column:1/-1]',
   publicGuideButton:

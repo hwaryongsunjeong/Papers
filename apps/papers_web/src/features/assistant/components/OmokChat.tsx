@@ -150,7 +150,7 @@ function PreviewOmokChat({
           <div className={assistantClassNames('floatingOmokComposer')}>
             <textarea
               aria-label="오목이에게 메시지"
-              placeholder="궁금한 문서를 물어보세요!"
+              placeholder="궁금한 문서를 물어보세요"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {

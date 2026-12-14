@@ -194,8 +194,7 @@ export function SettingsFormPanel(model: ServerSettingsState) {
                       </SettingsField>
                     </div>
                     <p className="mt-4 text-xs text-muted-foreground">
-                      수신 설정을 저장합니다. 보고서 자동 생성은 분석 서비스
-                      연결 후 제공됩니다.
+                      알림을 받을 항목을 저장해요.
                     </p>
                   </>
                 )}

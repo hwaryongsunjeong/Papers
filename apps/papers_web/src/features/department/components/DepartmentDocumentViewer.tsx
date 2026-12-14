@@ -1,4 +1,5 @@
 'use client';
+import { formatDay } from '@/lib/utils';
 import { LabReportDocument } from '@/features/ai-lab/components/LabReportDocument';
 import { CourseReportView } from '@/features/course-logs/components/CourseReportView';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
@@ -80,7 +81,7 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
         </DocumentBreadcrumb>
         <DocumentStatus data-status={doc.status}>{doc.status}</DocumentStatus>
         <DocumentMetadata>
-          {doc.author} · {new Date(doc.updatedAt).toLocaleDateString('ko-KR')}
+          {doc.author} · {formatDay(doc.updatedAt)}
         </DocumentMetadata>
         <DocumentHeaderActions>
           {model.editing ? (

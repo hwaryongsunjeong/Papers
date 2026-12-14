@@ -26,7 +26,7 @@ export function OmokSpaceDialog({
       onOpenChange={(v) => {
         if (!v) close();
       }}
-      title={spaces.length ? '어떤 부서에서 작업할까요?' : '부서가 없어요!'}
+      title={spaces.length ? '어떤 부서에서 작업할까요?' : '부서가 없어요'}
       className={homeClassNames(
         spaces.length
           ? 'omokSpacePicker sm:max-w-[540px]'
@@ -74,7 +74,7 @@ export function OmokSpaceDialog({
       ) : (
         <>
           <span className={assistantClassNames(homeClassNames('omokAvatar'))} />
-          <h3>부서를 먼저 생성해봐요!</h3>
+          <h3>부서를 먼저 만들어 주세요</h3>
           <p>부서를 만들면 오목이와 함께 문서를 쓸 수 있어요.</p>
           <footer>
             <Button variant="outline" onClick={close}>

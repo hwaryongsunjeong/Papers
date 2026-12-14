@@ -95,7 +95,7 @@ export function useEditorSidebarState({
     })),
   ];
   const matchesFilter = (item: (typeof items)[number], value: string) =>
-    value === 'My Templates'
+    value === '내 템플릿'
       ? item.custom || (space === 'demo' && item.author === '이승열')
       : value === 'Popular'
         ? item.uses >= 20

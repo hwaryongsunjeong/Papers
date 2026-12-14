@@ -29,8 +29,8 @@ export function CourseReportDocument({ report }: { report: CourseReport }) {
     <div className="@container/report grid gap-8" data-course-report>
       <header className="rounded-2xl bg-[#f6f2ee] p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold tracking-[0.2em] text-primary">
-            SERVICE TEAM / COURSE REPORT
+          <span className="text-xs font-semibold text-primary">
+            서비스팀 · 과목 분석 리포트
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] text-muted-foreground">
             <Lock size={11} /> 정형 문서 · 수정 불가

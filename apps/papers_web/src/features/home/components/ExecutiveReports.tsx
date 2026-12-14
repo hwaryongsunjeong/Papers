@@ -1,4 +1,5 @@
 'use client';
+import { formatDay } from '@/lib/utils';
 import { CourseReportView } from '@/features/course-logs/components/CourseReportView';
 import { useState } from 'react';
 import { Search, ArrowUpRight, ArrowLeft, FileText } from 'lucide-react';
@@ -49,7 +50,7 @@ export function ReportCard({
       </span>
       <span className="mt-auto flex w-full items-center justify-between gap-2 border-t border-border/60 pt-4 text-xs text-muted-foreground">
         <span>{doc.author}</span>
-        <time>{new Date(doc.updatedAt).toLocaleDateString('ko-KR')}</time>
+        <time>{formatDay(doc.updatedAt)}</time>
       </span>
     </button>
   );
@@ -98,7 +99,7 @@ export function ExecutiveReports() {
           <article className="w-full rounded-2xl bg-[#fafafa] p-5 sm:p-10">
             <PageTitle>{chosen.title}</PageTitle>
             <p className="mb-8 mt-3 text-xs text-muted-foreground">
-              {new Date(chosen.updatedAt).toLocaleDateString('ko-KR')} 확정
+              {formatDay(chosen.updatedAt)} 확정
             </p>
             <div className="rounded-xl bg-white p-4 sm:p-8">
               {chosen.kind === 'lab_report' ? (

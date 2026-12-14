@@ -1,4 +1,5 @@
 'use client';
+import { formatDay } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import {
   CalendarDays,
@@ -65,10 +66,8 @@ export function LabReportDocument({
     <div className="@container/report grid gap-9" data-lab-report>
       <header className="rounded-2xl bg-[#f2f0f6] p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold tracking-[0.2em] text-primary">
-            {single
-              ? 'LAB TEAM / MODEL REPORT'
-              : 'LAB TEAM / COMPARISON REPORT'}
+          <span className="text-xs font-semibold text-primary">
+            {single ? 'LAB팀 · 모델 평가 보고서' : 'LAB팀 · 모델 비교 보고서'}
           </span>
           <span className="flex flex-wrap gap-1.5">
             <span className="inline-flex items-center gap-1 rounded-full bg-[#fbefd9] px-2.5 py-1 text-[11px] font-medium text-[#8a5a12]">
@@ -107,8 +106,7 @@ export function LabReportDocument({
           </span>
           <span className="flex items-center gap-1.5">
             <CalendarDays size={13} />
-            {new Date(report.createdAt).toLocaleDateString('ko-KR')} ·{' '}
-            {doc.author}
+            {formatDay(report.createdAt)} · {doc.author}
           </span>
         </div>
       </header>
@@ -348,8 +346,8 @@ function ArchivedReport({ title, body }: { title: string; body: string }) {
   return (
     <section className="grid gap-5">
       <div className="rounded-2xl bg-[#f2f0f6] p-7">
-        <p className="m-0 text-[11px] font-semibold tracking-[0.2em] text-primary">
-          LAB TEAM / ARCHIVED REPORT
+        <p className="m-0 text-xs font-semibold text-primary">
+          LAB팀 · 보관된 보고서
         </p>
         <h2 className="mt-4 text-2xl font-bold">{title}</h2>
         <p className="m-0 mt-3 whitespace-pre-line text-sm leading-7 text-muted-foreground">

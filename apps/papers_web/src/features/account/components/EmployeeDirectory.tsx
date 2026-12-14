@@ -97,8 +97,8 @@ export function EmployeeDirectory() {
       </header>
       <p className="m-0 flex items-start gap-2 rounded-xl bg-[#fbf3ea] px-4 py-3 text-xs leading-5 text-[#7a5a4f]">
         <Info size={14} className="mt-0.5 shrink-0" />
-        화면 프리뷰 · 여기서 만든 계정과 임시 비밀번호로 실제 로그인할 수는
-        없어요. 실제 계정 발급·초기화·접근 차단은 서버 연동 후 적용됩니다.
+        화면 미리보기예요. 여기서 만든 계정과 임시 비밀번호로는 로그인할 수
+        없어요.
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
         {stats.map(({ key, label, value, hint, Icon, tone }) => (
