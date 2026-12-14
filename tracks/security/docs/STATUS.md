@@ -4,6 +4,15 @@
 
 ## 현재 상태 (2026-12-14)
 
+- 인덱서 v8 계획 4단계(rag 테이블)와 5단계 중 inbox·버전 비교 부분을 했다.
+  - `indexer/state.py`: 스키마 v8대로 `index_state`·`rag_inbox` DDL. 컬렉션 컬럼은 없앴다(인프라 답 4). `doc_status`는 한글로 저장한다.
+  - `python -m indexer.run --migrate`로 테이블을 만든다. 이전 로컬 테이블(`index_offsets`, `index_failures`, 옛 `index_state`)은 이때 지운다. 평소 실행은 테이블을 만들지 않는다. `chat.py`의 로컬 실행만 자동으로 migrate한다.
+  - 처리 흐름: inbox 중복 확인 → 수신 version 비교(R28.3) → 본문 조회 → Qdrant → `index_state` indexed/removed → inbox completed. 데이터 오류는 `failure_count`로 세고, 한도(로컬 3회)를 넘으면 실패 목록에 남긴다.
+  - 큐 읽기 위치는 rag에 두지 않는다. 로컬 대역 큐는 인덱서 메모리에 두고, 재시작하면 처음부터 읽은 뒤 inbox가 완료분을 거른다. `OutboxEvent`는 없앴다.
+  - 남은 5단계: point ID에서 version 빼기, 해시가 같으면 페이로드만 갱신, `lms_summary`·`lms_parent` 제외(팀장 결정 대기), `IndexSource` 변환 없애기.
+  - `apps/omoki/README.md`(하네스)의 인덱서 명령 설명(`--migrate`, `--status` 출력)은 하네스 PR에서 고친다.
+  - 테스트를 먼저 고쳤다. 사람이 요청하지 않은 상태에서 단위 테스트를 한 번 실행했다(189개 중 1개 실패, 테스트의 컬럼 이름 검사 버그). 고친 뒤 `/check`에서 단위 테스트 189개·평가 세트 형식·문법 검사 통과. MySQL 경로는 실제로 띄워 확인하지 않았다.
+
 - 인덱서 v8 계획([plans/2026-12-14-omoki-indexer-v8-plan.md](plans/2026-12-14-omoki-indexer-v8-plan.md)) 2·3단계를 했다.
   - 계약 타입: `DocumentChangedEvent`(공통 봉투 + `document.document.changed` v1), `IndexContent`, `DocumentListItem`·`DocumentListPage`를 `common/contracts.py`에 더했다. 필드는 camelCase로 주고받고, 모르는 필드는 무시하며, 모르는 `type`·`version`은 거부한다.
   - Document 대역: outbox가 계약 봉투를 쌓는다(`document_outbox`, 이벤트 ID UUID, `change` 4종). `GET /internal/v2/documents/{id}/index-content`·`GET /internal/v2/documents`를 제공한다. 삭제는 `deleted_at`을 남긴다. 옛 `/internal/documents/index-source`는 없앴다.

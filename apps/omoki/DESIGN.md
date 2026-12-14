@@ -89,7 +89,11 @@ flowchart LR
 
 - 승인·미승인 문서를 모두 인덱싱한다.
 - 이벤트가 늦게 오면 인덱스의 권한 정보가 실제보다 늦을 수 있다. 그래서 권한 판정은 B0에서만 한다.
-- 중복·순서 뒤바뀜·재처리 계약은 `[설계 필요]`(풀스택).
+- 이벤트는 계약의 `document.document.changed`(v1)다. 본문은 싣지 않으므로 인덱서가 Document `index-content`로 현재 본문을 조회한다.
+- 중복: `rag.rag_inbox`(`event_id`, `consumer_name`=`Omoki_Service`)가 완료한 이벤트를 거른다.
+- 순서 뒤바뀜: `rag.index_state.last_received_version` 이하는 무시한다(R28.3). 같은 version은 색인이 끝나지 않았을 때만 다시 받는다.
+- 실패: 일시적 오류(Document·Qdrant·임베딩)는 실패로 세지 않고 다시 시도한다. 데이터 오류는 `rag_inbox.failure_count`로 세고, 한도를 넘으면 실패 목록(DLQ)에 남긴다.
+- `index_state.doc_status`는 한글(작성·검토·확정·반려)로 저장하고, 코드에서는 계약 값으로 다룬다.
 
 ## 4. omoki_old에서 가져올 것 / 버릴 것
 

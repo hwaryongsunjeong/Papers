@@ -337,18 +337,6 @@ class IndexSource(Contract):
         return self
 
 
-class OutboxEvent(Contract):
-    """로컬 대역 큐의 한 건. event_id는 대역 outbox의 순번이다.
-
-    인덱서가 SQS·rag_inbox로 바뀌면(인덱서 v8 계획 4~7단계) 없어진다.
-    서비스 사이의 실제 이벤트 모양은 아래 DocumentChangedEvent다.
-    """
-    event_id: int = Field(ge=1)
-    document_id: Id
-    version: int = Field(ge=1)
-    event_type: Literal["upserted", "deleted"]
-
-
 # ---- 서비스 사이 계약 (contracts/specs/events.md, contracts/specs/document.md) ----
 
 class WireContract(BaseModel):

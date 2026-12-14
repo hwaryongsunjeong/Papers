@@ -4,29 +4,31 @@
 - 이벤트: document.document.changed 봉투. 로컬은 Document 대역의 /internal/outbox/events를 폴링한다.
 - 본문: GET /internal/v2/documents/{id}/index-content
 
-지금 인덱서는 아직 정수 순번(OutboxEvent)과 IndexSource로 동작한다. 아래 변환 함수가 계약 모양을
-그 형태로 바꾼다. SQS·rag_inbox 전환(인덱서 v8 계획 4~7단계)에서 변환을 없앤다.
+본문은 아직 IndexSource로 바꿔 쓴다(인덱서 v8 계획 5단계에서 없앤다).
+로컬 대역 큐의 위치(position)는 대역 outbox 순번이다. 운영 SQS(6단계)에는 순번이 없다.
 """
 
 from __future__ import annotations
 
 import hashlib
+from dataclasses import dataclass
 from urllib.parse import quote
 
 import httpx
 from pydantic import ValidationError
 
-from common.contracts import DocumentChangedEvent, IndexContent, IndexSource, OutboxEvent
+from common.contracts import DocumentChangedEvent, IndexContent, IndexSource
 
 
 class SourceUnavailable(Exception):
     """Document에 닿지 못했거나 응답이 이상하다. 나중에 다시 시도해도 안전하다."""
 
 
-def to_outbox_event(seq: int, event: DocumentChangedEvent) -> OutboxEvent:
-    payload = event.payload
-    return OutboxEvent(event_id=seq, document_id=payload.document_id, version=payload.version,
-                       event_type="deleted" if payload.deleted else "upserted")
+@dataclass(frozen=True)
+class QueueMessage:
+    """큐에서 받은 메시지 한 건. position은 로컬 대역 큐의 읽기 위치다."""
+    position: int
+    event: DocumentChangedEvent
 
 
 def to_index_source(content: IndexContent) -> IndexSource:
@@ -53,16 +55,16 @@ class HttpDocumentSource:
             raise SourceUnavailable(f"HTTP {response.status_code}")
         return response
 
-    def events(self, after_event_id: int, limit: int = 100) -> list[OutboxEvent]:
-        data = self._send("POST", "/internal/outbox/events", {"after_seq": after_event_id, "limit": limit}).json()
+    def events(self, after_position: int, limit: int = 100) -> list[QueueMessage]:
+        data = self._send("POST", "/internal/outbox/events", {"after_seq": after_position, "limit": limit}).json()
         try:
             rows = [(row["seq"], DocumentChangedEvent.model_validate(row["message"])) for row in data["events"]]
         except (KeyError, TypeError, ValidationError) as error:
             raise SourceUnavailable("malformed events") from error
         seqs = [seq for seq, _ in rows]
-        if not all(isinstance(s, int) for s in seqs) or seqs != sorted(set(seqs)) or (seqs and seqs[0] <= after_event_id):
+        if not all(isinstance(s, int) for s in seqs) or seqs != sorted(set(seqs)) or (seqs and seqs[0] <= after_position):
             raise SourceUnavailable("events out of order")
-        return [to_outbox_event(seq, event) for seq, event in rows]
+        return [QueueMessage(seq, event) for seq, event in rows]
 
     def index_source(self, document_id: str) -> IndexSource | None:
         path = f"/internal/v2/documents/{quote(document_id, safe='')}/index-content"
