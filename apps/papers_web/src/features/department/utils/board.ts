@@ -4,7 +4,7 @@ export function canReadDocument(
   identity: PreviewIdentity,
   doc: DepartmentDocument,
 ) {
-  return identity.role === 'CEO'
+  return identity.role === 'ADMIN'
     ? doc.status === '확정'
     : identity.department === doc.department;
 }
@@ -13,7 +13,7 @@ export function canEditDocument(
   doc: DepartmentDocument,
 ) {
   return (
-    identity.role !== 'CEO' &&
+    identity.role !== 'ADMIN' &&
     identity.department === doc.department &&
     doc.kind === 'general' &&
     ['작성', '반려'].includes(doc.status)
@@ -25,7 +25,7 @@ export function canTransition(
   target: Stage,
 ) {
   if (
-    identity.role === 'CEO' ||
+    identity.role === 'ADMIN' ||
     identity.department !== doc.department ||
     doc.kind !== 'general'
   )

@@ -130,7 +130,7 @@ describe('courseReportDocument', () => {
 
   it('관리자와 LAB팀은 만들 수 없다', () => {
     expect(
-      courseReportDocument({ role: 'CEO', department: null }, report, 'd'),
+      courseReportDocument({ role: 'ADMIN', department: null }, report, 'd'),
     ).toBeNull();
     expect(
       courseReportDocument({ role: 'STAFF', department: 'lab' }, report, 'd'),

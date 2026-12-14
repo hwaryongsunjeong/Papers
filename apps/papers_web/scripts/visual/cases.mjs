@@ -68,11 +68,11 @@ export const routeCases = [
   .map((url, i) => ({
     id: `route-${String(i).padStart(3, '0')}`,
     url,
-    role: url === '/admin/users' || url === '/reports' ? 'CEO' : 'STAFF',
+    role: url === '/admin/users' || url === '/reports' ? 'ADMIN' : 'STAFF',
     department: url.includes('lab') ? 'lab' : 'service',
   }));
 routeCases.push(
-  { id: 'role-ceo-home', url: '/', role: 'CEO', department: null },
+  { id: 'role-ceo-home', url: '/', role: 'ADMIN', department: null },
   { id: 'role-lead-home', url: '/', role: 'LEAD', department: 'service' },
   {
     id: 'role-lead-review',

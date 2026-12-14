@@ -16,7 +16,7 @@ export function DepartmentLibrary({
   const params = useSearchParams();
   if (!repository.ready) return <SkeletonState />;
   if (
-    repository.identity.role === 'CEO' ||
+    repository.identity.role === 'ADMIN' ||
     repository.identity.department !== department
   )
     return (

@@ -17,7 +17,7 @@ export function useDepartmentBoard(department: DepartmentKey) {
   const repository = useDepartmentDocuments();
   const router = useRouter();
   const allowed =
-    repository.identity.role === 'CEO' ||
+    repository.identity.role === 'ADMIN' ||
     repository.identity.department === department;
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState('all');

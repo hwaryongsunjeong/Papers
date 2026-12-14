@@ -306,7 +306,7 @@ try {
       await s('reset');
       await p.keyboard.press('Escape');
     },
-    { role: 'CEO', department: null },
+    { role: 'ADMIN', department: null },
   );
 } finally {
   await browser.close();

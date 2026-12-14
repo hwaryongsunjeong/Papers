@@ -25,6 +25,11 @@ export function normalizeTemplates(
   );
 }
 
+/** 직접 만든 템플릿 하나를 뺀다. 이미 그 양식으로 쓴 문서 본문은 바뀌지 않는다. */
+export function withoutTemplate(items: CustomTemplate[], id: string) {
+  return items.filter((item) => item.id !== id);
+}
+
 export function customTemplate(items: CustomTemplate[], value: string) {
   return items.find((item) => item.id === value || item.name === value);
 }

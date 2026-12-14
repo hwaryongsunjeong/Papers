@@ -18,7 +18,7 @@ import {
 } from '@/features/department/utils/identity';
 import { usePreviewIdentity } from '@/features/department/hooks/usePreviewIdentity';
 
-const roles: readonly Role[] = ['STAFF', 'LEAD', 'CEO'];
+const roles: readonly Role[] = ['STAFF', 'LEAD', 'ADMIN'];
 
 /** 화면 확인용 부서·역할 전환. 서버 연동 전의 프리뷰이며 실제 권한이 아니다. */
 export function IdentitySwitcher({
@@ -71,7 +71,7 @@ export function IdentitySwitcher({
             {identity.role === role && <Check size={16} />}
           </DropdownMenuItem>
         ))}
-        {identity.role !== 'CEO' && (
+        {identity.role !== 'ADMIN' && (
           <>
             <DropdownMenuSeparator className="mx-3 my-2 bg-white/10" />
             <DropdownMenuLabel>부서</DropdownMenuLabel>

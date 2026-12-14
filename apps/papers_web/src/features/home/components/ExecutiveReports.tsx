@@ -62,10 +62,10 @@ export function ExecutiveReports() {
     [kind, setKind] = useState('all'),
     [selected, setSelected] = useState<string | null>(null);
   if (!ready) return <PageSkeleton variant="reports" />;
-  if (identity.role !== 'CEO')
+  if (identity.role !== 'ADMIN')
     return (
       <p className="py-10 text-muted-foreground">
-        대표가 보고받은 문서를 확인하는 공간이에요.
+        관리자가 보고받은 문서를 확인하는 공간이에요.
       </p>
     );
   const reports = documents

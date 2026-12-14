@@ -28,7 +28,7 @@ const identities = [
   },
   { id: 'lead', role: 'LEAD', department: 'service', feature: 'weekly-report' },
   { id: 'lab', role: 'STAFF', department: 'lab', feature: 'model-comparison' },
-  { id: 'ceo', role: 'CEO', department: null, feature: 'reading-reports' },
+  { id: 'ceo', role: 'ADMIN', department: null, feature: 'reading-reports' },
 ];
 const noteFilter = process.env.PAPERS_VISUAL_NOTES?.split(',');
 const slugs = [
@@ -182,10 +182,10 @@ async function worker() {
             })),
           );
         assert.ok(actions.length > 0);
-        if (identity.role === 'CEO')
+        if (identity.role === 'ADMIN')
           assert.ok(
             actions.every((a) => /^\/(documents\/[^/]+|reports)$/.test(a.href)),
-            'CEO read-only destinations',
+            'ADMIN read-only destinations',
           );
         const toggle = page.getByRole('button', {
           name: /사이드바 (펼치기|접기)/,

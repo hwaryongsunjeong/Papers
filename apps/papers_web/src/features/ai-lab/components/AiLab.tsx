@@ -18,7 +18,7 @@ export function AiLab() {
   if (!repository.ready) return <SkeletonState />;
   if (
     repository.identity.department !== 'lab' ||
-    repository.identity.role === 'CEO'
+    repository.identity.role === 'ADMIN'
   )
     return (
       <section className="p-10">

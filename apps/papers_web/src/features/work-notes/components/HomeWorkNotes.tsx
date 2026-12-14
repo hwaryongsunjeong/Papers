@@ -19,7 +19,7 @@ export function HomeWorkNotes({ identity }: { identity: PreviewIdentity }) {
           </h2>
         </div>
         <p className="text-xs text-muted-foreground">
-          {identity.role === 'CEO'
+          {identity.role === 'ADMIN'
             ? '보고 검토와 모델 평가를 위한 확인 항목'
             : '문서 작성 예시와 검토 체크리스트'}
         </p>

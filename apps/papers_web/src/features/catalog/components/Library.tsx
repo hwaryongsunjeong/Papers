@@ -157,14 +157,16 @@ export function Library(
                 : undefined
             }
             onDelete={
-              product &&
-              remoteItems.some(
-                (item) =>
-                  item.id === previewId &&
-                  !item.readOnly &&
-                  (item.authorId === product.account.user!.id ||
-                    canManageCompany(product.space)),
-              )
+              // 서버 없이 쓰는 화면에서는 직접 만든 양식만, 서버에서는 만든 사람·관리자만 지운다.
+              (!product && chosenCustom) ||
+              (product &&
+                remoteItems.some(
+                  (item) =>
+                    item.id === previewId &&
+                    !item.readOnly &&
+                    (item.authorId === product.account.user!.id ||
+                      canManageCompany(product.space)),
+                ))
                 ? removeSelected
                 : undefined
             }
