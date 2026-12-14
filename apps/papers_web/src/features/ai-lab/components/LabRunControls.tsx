@@ -8,8 +8,9 @@ import {
   ShieldCheck,
   FlaskConical,
 } from 'lucide-react';
-import { Button, Switch, FormSelect } from '@/components/ui';
+import { Button, Switch, FormSelect, Slider } from '@/components/ui';
 import { demoModels } from '../utils/models';
+import { requestRate } from '../utils/requestRate';
 import type { useLabExperiment } from '../hooks/useLabExperiment';
 export function LabRunControls({
   lab,
@@ -157,7 +158,7 @@ export function LabRunControls({
           aria-label="평가 CSV 첨부"
           onChange={(e) => lab.accept(Array.from(e.target.files ?? []))}
         />
-        <label className="my-5 flex items-center gap-3">
+        <label className="mt-5 flex items-center gap-3">
           <ShieldCheck size={18} className="text-primary" />
           <span className="flex-1 text-sm font-medium">
             가드레일
@@ -171,6 +172,33 @@ export function LabRunControls({
             onCheckedChange={lab.setGuardrail}
           />
         </label>
+        <div className="mt-4 mb-5">
+          <p
+            id="lab-request-rate"
+            className="m-0 flex items-baseline gap-1.5 text-sm font-medium"
+          >
+            전송 횟수
+            <span className="text-xs font-normal text-muted-foreground">
+              (초당 {lab.requestRate}회)
+            </span>
+          </p>
+          <Slider
+            aria-labelledby="lab-request-rate"
+            min={requestRate.min}
+            max={requestRate.max}
+            step={requestRate.step}
+            value={[lab.requestRate]}
+            onValueChange={([value]) => lab.setRequestRate(value)}
+            className="mt-3"
+          />
+          <div
+            className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tabular-nums"
+            aria-hidden
+          >
+            <span>{requestRate.min}</span>
+            <span>{requestRate.max}</span>
+          </div>
+        </div>
         {lab.error && (
           <p role="alert" className="mb-3 text-xs text-destructive">
             {lab.error}
@@ -184,9 +212,6 @@ export function LabRunControls({
           비교하기
           <ArrowRight size={16} />
         </Button>
-        <p className="mt-3 text-center text-[11px] text-muted-foreground">
-          화면 시연 모드 · 실제 모델에 요청을 전송하지 않습니다.
-        </p>
       </section>
     </div>
   );

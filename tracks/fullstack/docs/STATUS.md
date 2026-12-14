@@ -2,6 +2,13 @@
 
 # fullstack STATUS
 
+## 2026-12-14 AI LAB 초당 전송 횟수 슬라이더
+
+- 브랜치 `feat/fullstack/ai-lab-request-rate`(작업 폴더 `../pb-ai-lab-rate`, 아직 커밋 전). AI LAB 실행 설정의 가드레일 토글 아래에 "전송 횟수 (초당 n회)"와 슬라이더(1~100, 1단위)를 넣었다(기획서 v8 "초당 N개 요청" 옵션). 기본값 10회는 `// DEFAULT:`. 값은 화면 상태에만 두고, 실제 요청 제한은 평가 API가 정해지면 연결한다. 비교하기 버튼 아래 "화면 시연 모드 · 실제 모델에 요청을 전송하지 않습니다." 문구를 뺐다(사용자 요청).
+- shadcn Slider(`components/ui/slider.tsx`)를 추가했다. 이미 설치된 `radix-ui` 패키지를 써서 의존성은 늘지 않았다. 화면 낭독기가 이름을 읽도록 `aria-label`·`aria-labelledby`를 손잡이에 붙이게 고쳤다.
+- 확인한 것: 실패하는 테스트를 먼저 본 뒤 AI LAB 테스트 8개 통과(대상 테스트만 실행). 개발 서버(3102) Playwright로 시작값 10, 방향키 +1, End 100, Home 1, 가운데 클릭 51과 문구 갱신을 확인했다. 콘솔 오류 없음.
+- 미실행: `/check`, 리뷰·독립 검증.
+
 ## 2026-12-13 서비스별 DB 스키마 확정
 
 - 프론트 화면(`apps/papers_web`, `apps/lms_web`)과 사용자 결정을 기준으로 서비스별 DB 스키마를 정했다: [DB 스키마](../../../docs/product/db-schema-v8.md). 기존 `apps/identity`·`apps/document` 마이그레이션은 참고하지 않았다. [데이터 사전 초안](design/2026-12-13-data-dictionary.md)의 함께 정할 항목 중 학습 로그 확장, 강의평 규칙, 강좌 사본 방식은 이 문서로 정리됐다.
