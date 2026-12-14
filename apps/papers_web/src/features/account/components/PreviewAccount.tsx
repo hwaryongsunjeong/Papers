@@ -13,8 +13,8 @@ import { usePreviewIdentity } from '@/features/department/hooks/usePreviewIdenti
 export function PreviewAccount({ settings }: { settings: boolean }) {
   const { identity } = usePreviewIdentity();
   const fallbackName =
-    identity.role === 'CEO'
-      ? '대표'
+    identity.role === 'ADMIN'
+      ? '관리자'
       : identity.role === 'LEAD'
         ? '김민서'
         : '이서준';

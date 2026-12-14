@@ -25,6 +25,7 @@ import {
 import { useCustomTemplates } from '@/features/catalog/hooks/useCustomTemplates';
 import {
   customTemplate,
+  withoutTemplate,
   libraryContent,
   type CustomTemplate,
 } from '@/features/catalog/utils/customTemplates';
@@ -319,6 +320,12 @@ export function useLibraryState({
       )
     )
       return;
+    if (!product) {
+      // 서버 없이 이 브라우저에 저장한 양식은 여기서 바로 지운다.
+      if (saveLocal(withoutTemplate(localCustom, previewId))) closePreview();
+      else setMutationError('삭제하지 못했어요.');
+      return;
+    }
     const item = remoteItems.find((entry) => entry.id === previewId);
     if (!item) return;
     setMutationError('');

@@ -11,7 +11,7 @@ import { usePreviewIdentity } from '@/features/department/hooks/usePreviewIdenti
 export function ServiceGate({ children }: { children: ReactNode }) {
   const { identity, ready } = usePreviewIdentity();
   if (!ready) return <SkeletonState />;
-  if (identity.department !== 'service' || identity.role === 'CEO')
+  if (identity.department !== 'service' || identity.role === 'ADMIN')
     return (
       <StatusPanel
         restricted

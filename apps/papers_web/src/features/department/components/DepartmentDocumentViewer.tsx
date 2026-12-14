@@ -46,7 +46,7 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
         hint="같은 부서의 문서와 확정된 보고만 열 수 있어요. 필요하다면 문서 작성자나 팀장에게 공유를 요청해 주세요."
       />
     );
-  const showComments = identity.role !== 'CEO' && doc.status !== '확정';
+  const showComments = identity.role !== 'ADMIN' && doc.status !== '확정';
   return (
     <Surface
       data-view={model.editing ? '문서 작성' : '문서 열람'}
@@ -56,7 +56,7 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
       <DocumentReadHeader>
         <Link
           href={
-            identity.role === 'CEO'
+            identity.role === 'ADMIN'
               ? '/reports'
               : `/departments/${doc.department}/board`
           }
@@ -68,13 +68,13 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
         <DocumentBreadcrumb aria-label="문서 위치">
           <Link
             href={
-              identity.role === 'CEO'
+              identity.role === 'ADMIN'
                 ? '/reports'
                 : `/departments/${doc.department}/board`
             }
           >
             {departmentName[doc.department]}{' '}
-            {identity.role === 'CEO' ? '보고함' : '칸반'}
+            {identity.role === 'ADMIN' ? '보고함' : '칸반'}
           </Link>
           <span>/</span>
           <strong>{model.editing ? '문서 작성' : doc.title}</strong>
@@ -105,14 +105,14 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
                   수정
                 </Button>
               )}
-              {doc.kind !== 'general' && identity.role !== 'CEO' && (
+              {doc.kind !== 'general' && identity.role !== 'ADMIN' && (
                 <span title="자동 생성 문서는 수정할 수 없어요.">
                   <Button variant="outline" disabled>
                     수정 불가
                   </Button>
                 </span>
               )}
-              {identity.role !== 'CEO' &&
+              {identity.role !== 'ADMIN' &&
                 doc.kind === 'general' &&
                 ['작성', '반려'].includes(doc.status) && (
                   <Button onClick={() => model.changeStatus('검토')}>

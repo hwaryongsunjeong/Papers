@@ -277,7 +277,8 @@ export function courseReportDocument(
   report: CourseReport,
   id: string,
 ): DepartmentDocument | null {
-  if (identity.role === 'CEO' || identity.department !== 'service') return null;
+  if (identity.role === 'ADMIN' || identity.department !== 'service')
+    return null;
   return {
     id,
     department: 'service',

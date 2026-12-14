@@ -44,11 +44,11 @@ export function ExecutiveHome() {
   const { documents, identity } = useDepartmentDocuments();
   const [profile] = useStored(
     `v8-profile-${identity.role}-${identity.department}`,
-    { name: roleName.CEO },
+    { name: roleName.ADMIN },
   );
-  const name = profile.name || roleName.CEO;
+  const name = profile.name || roleName.ADMIN;
   const reports =
-    identity.role === 'CEO'
+    identity.role === 'ADMIN'
       ? documents
           .filter((d) => d.status === '확정')
           .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))

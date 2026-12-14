@@ -51,7 +51,7 @@ export function useDepartmentDocuments() {
       body: string,
       extra?: Pick<DepartmentDocument, 'sections' | 'templateId'>,
     ) {
-      if (identity.role === 'CEO' || !identity.department) return null;
+      if (identity.role === 'ADMIN' || !identity.department) return null;
       const id = `v8-${crypto.randomUUID()}`;
       const doc: DepartmentDocument = {
         id,
@@ -82,7 +82,8 @@ export function useDepartmentDocuments() {
       body: string,
       labReport?: DepartmentDocument['labReport'],
     ) {
-      if (identity.department !== 'lab' || identity.role === 'CEO') return null;
+      if (identity.department !== 'lab' || identity.role === 'ADMIN')
+        return null;
       const id = `v8-${crypto.randomUUID()}`;
       const doc: DepartmentDocument = {
         id,
@@ -134,7 +135,7 @@ export function useDepartmentDocuments() {
           !doc ||
           doc.status === '확정' ||
           !canReadDocument(identity, doc) ||
-          identity.role === 'CEO'
+          identity.role === 'ADMIN'
         )
           return current;
         const actor = identity.role === 'LEAD' ? '김민서' : '이서준';

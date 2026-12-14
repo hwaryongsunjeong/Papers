@@ -1,3 +1,4 @@
+import { roleName } from '@/features/department/utils/identity';
 import Link from 'next/link';
 import { Building2, Mail, UserRound, ShieldCheck } from 'lucide-react';
 import { UserAvatar } from '@/components/common/UserAvatar';
@@ -30,12 +31,7 @@ export function ProfileIdentitySummary({
             : identity.department === 'service'
               ? '서비스팀'
               : 'Papers'}{' '}
-          ·{' '}
-          {identity.role === 'CEO'
-            ? '대표'
-            : identity.role === 'LEAD'
-              ? '팀장'
-              : '직원'}
+          · {roleName[identity.role]}
         </p>
         <p className="mb-5 mt-4 whitespace-pre-wrap break-words text-xs leading-6 text-muted-foreground">
           {profile.bio || '소개를 추가해 동료들에게 담당 업무를 알려주세요.'}

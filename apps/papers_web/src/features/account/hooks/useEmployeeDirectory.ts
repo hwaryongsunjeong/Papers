@@ -56,7 +56,7 @@ export function useEmployeeDirectory() {
   const employees = result.success ? result.data : seed;
   return {
     employees,
-    allowed: identity.role === 'CEO',
-    save: (next: Employee[]) => identity.role === 'CEO' && save(next),
+    allowed: identity.role === 'ADMIN',
+    save: (next: Employee[]) => identity.role === 'ADMIN' && save(next),
   };
 }

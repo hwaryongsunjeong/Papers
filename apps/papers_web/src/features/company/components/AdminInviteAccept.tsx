@@ -92,7 +92,7 @@ export function AdminInviteAccept() {
                         ? '관리자 등록이 완료된 초대예요.'
                         : invite.state === 'revoked'
                           ? '취소된 초대예요.'
-                          : '초대가 만료됐어요. 대표에게 새 초대를 요청해 주세요.'}
+                          : '초대가 만료됐어요. 관리자에게 새 초대를 요청해 주세요.'}
                     </p>
                     <Button asChild>
                       <Link href="/login">로그인</Link>

@@ -10,12 +10,11 @@
 
 | 대상 | 규칙 | 예 |
 |---|---|---|
-| API·이벤트 JSON 필드 | `camelCase` | `userId`, `sourceUpdatedAt` |
-| DB 컬럼, 학습 로그 CSV 열 | `snake_case` | `user_id`, `log_id` |
+| API·이벤트 JSON 필드 | `snake_case` (DB·CSV 열 이름과 같음, 2026-12-14 결정) | `user_id`, `source_updated_at` |
 | ID | 항상 문자열. 서비스가 만드는 것은 UUID, 시드는 읽을 수 있는 키 | `learner01`, `integer-m1` |
 | 시각 · 날짜 | UTC ISO 8601 · `YYYY-MM-DD`(KST 하루, 끝 날짜 포함) | `2026-12-14T06:30:00Z` |
-| enum | 소문자 `snake_case`. 예외: 역할(`STAFF`), `deviceOs`(기획서 값), 알림 종류(화면 코드 값), AI Lab 보고서 범위(화면 코드 값) | `confirmed` |
-| 비율 · 별점 평균 | 0~100 정수 · 소수 첫째 자리 | `completionRate: 72` |
+| enum | 소문자 `snake_case`. 예외: 역할(`STAFF`), `device_os`(기획서 값), 알림 종류(화면 코드 값), AI Lab 보고서 범위(화면 코드 값) | `confirmed` |
+| 비율 · 별점 평균 | 0~100 정수 · 소수 첫째 자리 | `completion_rate: 72` |
 | 동시 수정 | 고칠 수 있는 것은 정수 `version` | |
 | 다른 서비스의 사람 이름 | 쓸 때 받아 함께 저장(`UserRef = { id, name }`) | `author: UserRef` |
 
@@ -27,99 +26,95 @@
 
 | 엔티티 | 주요 필드 (API 이름) | 비고 |
 |---|---|---|
-| user | `id`, `loginId`, `name`, `role`, `departmentKey`(대표는 `null`), `isActive`, `mustChangePassword`, `createdAt`, `version` | 비밀번호는 해시만. 활성 대표는 한 명 |
+| user | `id`, `login_id`, `name`, `role`, `department_key`(관리자는 `null`), `is_active`, `must_change_password`, `created_at`, `version` | 비밀번호는 해시만. 활성 관리자는 한 명 |
 | department | `key`, `name` | 서비스팀 `service`, LAB팀 `lab` |
-| profile | `displayName`, `contactEmail`, `intro`, `updatedAt` | 본인이 고침. 계정 이름 `name`은 대표가 고침 |
+| profile | `display_name`, `contact_email`, `intro`, `updated_at` | 본인이 고침. 계정 이름 `name`은 관리자가 고침 |
 | notification preferences | `comments`, `review`, `summary` | 기본 `true`·`true`·`false` |
 | session | 토큰 해시, 만든 시각, 끊은 시각 | 쿠키 `pb_session` |
-| account audit | 대상, 한 사람, 동작(`create`·`deactivate`·`password_reset`), 시각 | |
 
 ### LMS — 학습 원본
 
 | 엔티티 | 주요 필드 (API 이름) | 비고 |
 |---|---|---|
-| learner | `userId`(`learner01`~`05`), `name` | 로그인 없음. 학년은 화면 하드코딩 |
-| guardian consent | `userId`, `guardianEmail`, `consent: { granted, updatedAt }` + 변경 이력 | `learner05`만 미동의. 화면에는 가린 이메일 `guardianEmailMasked`만 |
+| learner | `user_id`(`learner01`~`05`), `name` | 로그인 없음. 학년은 화면 하드코딩 |
+| guardian consent | `user_id`, `guardian_email`, `consent: { granted, updated_at }` + 변경 이력 | `learner05`만 미동의. 화면에는 가린 이메일 `guardian_email_masked`만 |
 | category | `id`, `name` | 수학·영어·과학·코딩·국어·사회 |
-| track (강좌) | `trackId`, `title`, `categoryId`, `difficulty`, `trackContentId` + 화면 전용 필드(부제·강사·태그·소개 등) | 화면 전용 필드는 Document로 보내지 않는다 |
-| section | `sectionId`, `trackId`, `title`, `position` | 시드는 강좌마다 2개 |
-| content | `contentId`, `contentType`, `trackId`, `sectionId`, `position`, `title`, `durationSec`(영상), `summary` | 섹션마다 영상 2 + 마지막 퀴즈 1(시드) |
-| question · choice | `questionId`, `contentId`, `position`, `prompt`, `choices[]`, `correctChoiceIndex`(0부터), `explanation` | 정답은 학습자 조회에 주지 않음 |
-| concept segment | `id`, `contentId`, `startSec`, `endSec`, `label` + 문항 연결 | 문항 ↔ 영상 구간 |
-| learning log | 필수 10개 + `contentType`, `trackId`, `receivedAt` | 3장 |
-| learning detail | `logId`, `playback { positionSec, prevPositionSec, playbackRate }`, `answers[] { questionId, selectedChoiceIndex, isCorrect }` | 영상 이벤트·퀴즈 제출 |
-| enrollment · completion | `trackId`, `enrolledAt`, `lastContentId`, `completedContentIds`, `progress`, `completed`(+ 완강 시각) | 처음 `course_start`로 생김. 수강 신청 API 없음 |
-| review (수강평) | `reviewId`, `trackId`, `userId`, `rating`(1~5), `text`, `createdAt`, `updatedAt` | 학습자·강좌마다 하나. 삭제 없음 |
-| review analysis | `status`, `sentiment`, `sentimentScore`, `modelName`, `modelVersion`, `analyzedAt` + `mentions[] { aspectKey, polarity, keyword, contentId }` | 외부 LLM, 저장과 분리해 비동기 |
-| aspect | `aspectKey`, `label`, `isActive` | 후기 분석 항목 |
+| track (강좌) | `track_id`, `title`, `category_id`, `difficulty`, `track_content_id` + 화면 전용 필드(부제·강사·태그·소개 등) | 화면 전용 필드는 Document로 보내지 않는다 |
+| section | `section_id`, `track_id`, `title`, `position` | 시드는 강좌마다 2개 |
+| content | `content_id`, `content_type`, `track_id`, `section_id`, `position`, `title`, `duration_sec`(영상), `summary` | 섹션마다 영상 2 + 마지막 퀴즈 1(시드) |
+| question · choice | `question_id`, `content_id`, `position`, `prompt`, `choices[]`, `correct_choice_index`(0부터), `explanation` | 정답은 학습자 조회에 주지 않음 |
+| concept segment | `id`, `content_id`, `start_sec`, `end_sec`, `label` + 문항 연결 | 문항 ↔ 영상 구간 |
+| learning log | 필수 10개 + `content_type`, `track_id`, `received_at` | 3장 |
+| learning detail | `log_id`, `playback { position_sec, prev_position_sec, playback_rate }`, `answers[] { question_id, selected_choice_index, is_correct }` | 영상 이벤트·퀴즈 제출 |
+| enrollment · completion | `track_id`, `enrolled_at`, `last_content_id`, `completed_content_ids`, `progress`, `completed`(+ 완강 시각) | 처음 `course_start`로 생김. 수강 신청 API 없음 |
+| review (수강평) | `review_id`, `track_id`, `user_id`, `rating`(1~5), `text`, `created_at`, `updated_at` | 학습자·강좌마다 하나. 삭제 없음 |
+| review analysis | `status`, `sentiment`, `sentiment_score`, `model_name`, `model_version`, `analyzed_at` + `mentions[] { aspect_key, polarity, keyword, content_id }` | 외부 LLM, 저장과 분리해 비동기 |
+| aspect | `aspect_key`, `label`, `is_active` | 후기 분석 항목 |
 
 ### Document — 업무 원본과 LMS 사본
 
 | 엔티티 | 주요 필드 (API 이름) | 비고 |
 |---|---|---|
-| document | `id`, `departmentKey`, `kind`, `status`, `title`, `priority`, `author`, `reviewer`, `cc[]`, `body`(일반) 또는 `reportData`(정형), `templateId`, `confirmedBy`, `confirmedAt`, `rejectionReason`, `version` | 정형 문서는 만들자마자 `confirmed`, 수정 불가 |
-| status history | `fromStatus`, `toStatus`, `actor`, `reason`, `createdAt` | |
-| comment | `id`, `documentId`, `author`, `authorRole`, `text`, `parentId`, `commentType`, `editedAt`, `createdAt` | 답글은 문서 작성자만, 댓글마다 하나 |
+| document | `id`, `department_key`, `kind`, `status`, `title`, `priority`, `author`, `reviewer`, `cc[]`, `body`(일반) 또는 `report_data`(정형), `template_id`, `confirmed_by`, `confirmed_at`, `rejection_reason`, `version` | 정형 문서는 만들자마자 `confirmed`, 수정 불가 |
+| status history | `from_status`, `to_status`, `actor`, `reason`, `created_at` | |
+| comment | `id`, `document_id`, `author`, `author_role`, `text`, `parent_id`, `comment_type`, `edited_at`, `created_at` | 답글은 문서 작성자만, 댓글마다 하나 |
 | star | 사용자 · 문서 | 즐겨찾기 |
-| library item | `id`, `itemType`, `name`, `description`, `scope`, `categoryLabel`, `contentBlocks`, `readonly`, `favorite`, `version` + 최근 사용 | 템플릿과 블록을 한 목록으로 |
-| notification | `id`, `type`, `document { id, title }`, `read`, `createdAt` | 받는 사람의 알림 설정을 따른다 |
-| calendar | `id`, `name`, `color`, `scope`, `departmentKey`, `owner`, `builtIn` | 공개 범위는 캘린더 종류가 정한다 |
-| calendar event | `id`, `calendarId`, `scope`(읽기 전용), `title`, `startAt`, `endAt`, `allDay`, `kind`, `facility`, `attendees[]`, `series`, `author`, `version` | 일정마다 공개 범위를 고르지 않는다 |
+| library item | `id`, `item_type`, `name`, `description`, `scope`, `category_label`, `content_blocks`, `readonly`, `favorite`, `version` + 최근 사용 | 템플릿과 블록을 한 목록으로 |
+| notification | `id`, `type`, `document { id, title }`, `read`, `created_at` | 받는 사람의 알림 설정을 따른다 |
+| calendar | `id`, `name`, `color`, `scope`, `department_key`, `owner`, `built_in` | 공개 범위는 캘린더 종류가 정한다 |
+| calendar event | `id`, `calendar_id`, `scope`(읽기 전용), `title`, `start_at`, `end_at`, `all_day`, `kind`, `facility`, `attendees[]`, `series`, `author`, `version` | 일정마다 공개 범위를 고르지 않는다 |
 | facility | `id`, `name` | 시간 겹침 금지 |
-| checklist | `noteSlug`, `itemKey`, `checked`, `updatedAt` | 업무 노트 체크 상태 |
-| improvement | `id`, `trackId`, `contentId`, `segmentId`, `recordDate`, `action`, `status`, `sourceInsightTitle`, `effects[]`, `author` | 강좌 로그 개선 기록 |
-| course report draft | `draftId`, `title`, `reportData`, `generatorModel`, `sentenceGeneratedAt`, `expiresAt` | 24시간, 같은 조건이면 재사용 |
-| export job | `id`, `type`, `status`, `fileName`, `downloadUrl`, `downloadUrlExpiresAt`, `errorCode` | doc_export 워커가 처리 |
-| mail request · attempt | `id`, `documentId`, `learnerUserId`, `mode`, `scheduledAt`, `status`, `recipientEmailMasked`, `requestedBy`, `attempts[] { attemptNo, consentResult, errorCode, attemptedAt }` | 발송 직전 LMS 원본으로 동의 확인 |
+| checklist | `note_slug`, `item_key`, `checked`, `updated_at` | 업무 노트 체크 상태 |
+| improvement | `id`, `track_id`, `content_id`, `segment_id`, `record_date`, `action`, `status`, `source_insight_title`, `effects[]`, `author` | 강좌 로그 개선 기록 |
+| course report draft | `draft_id`, `title`, `report_data`, `generator_model`, `sentence_generated_at`, `expires_at` | 24시간, 같은 조건이면 재사용 |
+| export job | `id`, `type`, `status`, `file_name`, `download_url`, `download_url_expires_at`, `error_code` | doc_export 워커가 처리 |
+| mail request · attempt | `id`, `document_id`, `learner_user_id`, `mode`, `scheduled_at`, `status`, `recipient_email_masked`, `requested_by`, `attempts[] { attempt_no, consent_result, error_code, attempted_at }` | 발송 직전 LMS 원본으로 동의 확인 |
 | LMS 사본 | 학습자·동의(보호자 이메일 포함)·과목·강좌·섹션·콘텐츠·문항·보기·개념 구간·분석 항목, 학습 로그, 재생·응답 상세, 수강평·분석 | 이벤트로 받음. 대시보드는 LMS를 부르지 않는다 |
-| 집계 | 기간(`d7`·`d30`·`term`)별 학습자·강좌·분류 통계, 영상 30초 구간, 문항 보기 선택, 후기 항목 | 매일 갱신, `refreshedAt` |
-| inbox · idempotency key | `(eventId, 소비자 이름)` · `(key, 사용자)` + 처음 응답 | 중복 처리 방지 |
+| 집계 | 기간(`d7`·`d30`·`term`)별 학습자·강좌·분류 통계, 영상 30초 구간, 문항 보기 선택, 후기 항목 | 매일 갱신, `refreshed_at` |
+| inbox · idempotency key | `(event_id, 소비자 이름)` · `(key, 사용자)` + 처음 응답 | 중복 처리 방지 |
 
 ### AI Lab — 실험 원본
 
 | 엔티티 | 주요 필드 (API 이름) | 비고 |
 |---|---|---|
-| candidate model | `candidateModelId`, `displayName`, `available` | |
-| dataset | `datasetId`, `fileName`, `source`, `promptCount` | CSV 형식은 AI 담당 |
-| run | `runId`, `dataset`, `guardrail`, `requestsPerSecond`(1~100), `contextMode`, `simulation`, `status`, `slots[]`, `createdBy` | 사용자별 최근 1건. 새로 시작하면 이전 것 삭제 |
-| slot | `slot`, `model`, `status`, `progress { done, total }`, `executed { modelId, modelRevision, runtimeImageDigest }`, `loading`, `metrics[]` | A·B·C 순서로 평가 |
-| response | `promptNo`, `conversationId`, `turnNo`, `prompt`, `response`, `responseMs`, `inputTokens`, `outputTokens`, `guardrailResult`, `errorCode` | |
+| candidate model | `candidate_model_id`, `display_name`, `available` | |
+| dataset | `dataset_id`, `file_name`, `source`, `prompt_count` | CSV 형식은 AI 담당 |
+| run | `run_id`, `dataset`, `guardrail`, `requests_per_second`(1~100), `context_mode`, `simulation`, `status`, `slots[]`, `created_by` | 사용자별 최근 1건. 새로 시작하면 이전 것 삭제 |
+| slot | `slot`, `model`, `status`, `progress { done, total }`, `executed { model_id, model_revision, runtime_image_digest }`, `loading`, `metrics[]` | A·B·C 순서로 평가 |
+| response | `prompt_no`, `conversation_id`, `turn_no`, `prompt`, `response`, `response_ms`, `input_tokens`, `output_tokens`, `guardrail_result`, `error_code` | |
 | metric | `name`, `group`, `value`, `unit`, `direction` | 지표 목록은 AI 담당 |
-| report request | `requestId`, `scope`, `createdAt` | 범위별 1건, 실행당 최대 4건 |
+| report request | `request_id`, `scope`, `created_at` | 범위별 1건, 실행당 최대 4건 |
 
-### 오목이 — 대화·색인 원본
+### 오목이 — 색인 원본 (대화는 저장하지 않음)
 
 | 엔티티 | 주요 필드 (API 이름) | 비고 |
 |---|---|---|
-| chat session | `sessionId`, `title`, `departmentKey`, `lastMessageAt`, `createdAt` | 화면은 부서마다 대화 하나를 이어 씀 |
-| chat message | `messageId`, `seq`, `role`, `text`, `guardrailResult`, `createdAt` | 차단도 정상 응답 |
-| citation | `documentId`, `documentVersion`, 순서 | 열 때 권한을 다시 확인 |
 | index state | 문서 ID, 마지막으로 받은 `version`, 부서·상태(검색 필터용), 색인 상태 | Qdrant와 함께 |
 
 ## 3. 학습 로그 필수 10개 항목
 
 기획서 `[확정]`. 이름·타입·뜻을 바꾸지 않는다.
 
-| JSON | CSV·DB | 뜻 |
-|---|---|---|
-| `logId` | `log_id` | 화면이 만드는 UUID. 중복 제거 키 |
-| `eventTime` | `event_time` | 학습자가 행동한 시각(UTC) |
-| `userId` | `user_id` | 학습자 ID |
-| `contentId` | `content_id` | 영상·퀴즈 ID. `course_start`는 강좌 콘텐츠 ID |
-| `eventName` | `event_name` | 4장 `event name` |
-| `progressStatus` | `progress_status` | 0~100 |
-| `score` | `score` | `quiz_submit`만 0~100, 그 밖에는 `null` |
-| `schemaVersion` | `schema_version` | 지금 `'1.0'` |
-| `batchId` | `batch_id` | 지금 `null` |
-| `deviceOs` | `device_os` | 4장 `device os` |
+| 이름 (JSON·CSV·DB 같음) | 뜻 |
+|---|---|
+| `log_id` | 화면이 만드는 UUID. 중복 제거 키 |
+| `event_time` | 학습자가 행동한 시각(UTC) |
+| `user_id` | 학습자 ID |
+| `content_id` | 영상·퀴즈 ID. `course_start`는 강좌 콘텐츠 ID |
+| `event_name` | 4장 `event name` |
+| `progress_status` | 0~100 |
+| `score` | `quiz_submit`만 0~100, 그 밖에는 `null` |
+| `schema_version` | 지금 `'1.0'` |
+| `batch_id` | 지금 `null` |
+| `device_os` | 4장 `device os` |
 
-추가 컬럼: `contentType`, `trackId`, `receivedAt`(서버가 받은 시각).
+추가 컬럼: `content_type`, `track_id`, `received_at`(서버가 받은 시각).
 
 ## 4. enum 값
 
 | 이름 | 값 | 화면 표시 / 비고 |
 |---|---|---|
-| role | `STAFF` `LEAD` `CEO` | 직원 · 팀장 · 대표 |
+| role | `STAFF` `LEAD` `ADMIN` | 직원 · 팀장 · 관리자 |
 | department | `service` `lab` | 서비스팀 · LAB팀 |
 | difficulty | `basic` `intermediate` `advanced` | 초급 · 중급 · 고급 |
 | content type | `track` `video` `quiz` | `track`은 강좌 자체(`course_start`용) |
@@ -162,16 +157,16 @@ payload와 처리 규칙은 [이벤트 명세](../../../../contracts/specs/event
 
 | 이벤트 | 생산 → 소비 | 큐 | 중복 · 순서 |
 |---|---|---|---|
-| `lms.learning_log.recorded` | lms_api → Document | `papers-document-lms-events` | `logId` · 쌓기만 |
-| `lms.learning_detail.recorded` | lms_api → Document | 상세 큐(인프라 추가 필요) | `logId` · 쌓기만 |
-| `lms.review.changed` | lms_api → Document | `papers-document-lms-events` | `eventId` · `sourceUpdatedAt` 최신만 |
-| `lms.reference.changed` | lms_api → Document | `papers-document-lms-events` | `eventId` · 엔티티별 `sourceUpdatedAt` 최신만 |
-| `document.document.changed` | Document → 오목이 | `papers-omoki-document-events` | `eventId` · `version` 높은 것만 |
-| `ailab.report.requested` | AI Lab → Document | `papers-document-ailab-events` | `requestId` · 요청당 문서 하나 |
-| `document.export.requested` | Document → doc_export | `papers-doc-export-jobs`(직통) | `jobId` |
-| `document.mail.requested` | Document → doc_export | `papers-doc-export-jobs`(직통) | `mailRequestId` · 끝난 요청은 건너뜀 |
+| `lms.learning_log.recorded` | lms_api → Document | `papers-document-lms-events` | `log_id` · 쌓기만 |
+| `lms.learning_detail.recorded` | lms_api → Document | 상세 큐(인프라 추가 필요) | `log_id` · 쌓기만 |
+| `lms.review.changed` | lms_api → Document | `papers-document-lms-events` | `event_id` · `source_updated_at` 최신만 |
+| `lms.reference.changed` | lms_api → Document | `papers-document-lms-events` | `event_id` · 엔티티별 `source_updated_at` 최신만 |
+| `document.document.changed` | Document → 오목이 | `papers-omoki-document-events` | `event_id` · `version` 높은 것만 |
+| `ailab.report.requested` | AI Lab → Document | `papers-document-ailab-events` | `request_id` · 요청당 문서 하나 |
+| `document.export.requested` | Document → doc_export | `papers-doc-export-jobs`(직통) | `job_id` |
+| `document.mail.requested` | Document → doc_export | `papers-doc-export-jobs`(직통) | `mail_request_id` · 끝난 요청은 건너뜀 |
 
-- 봉투: `eventId`, `type`, `version`, `occurredAt`, `producer`, `traceparent`, `payload`. SNS 메시지 속성 `message_type`(`learning_log`·`learning_detail`·`review`·`reference`)으로 LMS 큐를 나눈다.
+- 봉투: `event_id`, `type`, `version`, `occurred_at`, `producer`, `traceparent`, `payload`. SNS 메시지 속성 `message_type`(`learning_log`·`learning_detail`·`review`·`reference`)으로 LMS 큐를 나눈다.
 - 수강 등록·완료는 이벤트로 보내지 않는다. Document가 학습 로그로 계산한다.
 
 ## 6. 계산 기준
@@ -199,7 +194,7 @@ LMS 화면과 Papers 대시보드·보고서가 같은 숫자를 내도록 한 �
 | 예약 메일 취소(`canceled` 상태를 더할지) — 학부모 메일 화면을 만들 때 | [Document](../../../../contracts/specs/document.md) |
 | `term` 기간의 범위와 매일 집계 시각 | [Document](../../../../contracts/specs/document.md) |
 | LMS 상세 큐 이름(제안 `papers-document-lms-details`) | [이벤트](../../../../contracts/specs/events.md) |
-| `sentimentScore` 범위, AI Lab 지표 이름·CSV 열 | [이벤트](../../../../contracts/specs/events.md), [AI Lab](../../../../contracts/specs/ailab.md) |
-| 업무 노트 `itemKey` 형식 | [Document](../../../../contracts/specs/document.md) |
+| `sentiment_score` 범위, AI Lab 지표 이름·CSV 열 | [이벤트](../../../../contracts/specs/events.md), [AI Lab](../../../../contracts/specs/ailab.md) |
+| 업무 노트 `item_key` 형식 | [Document](../../../../contracts/specs/document.md) |
 | UUID 버전(v4·v7) | [공통 규칙](../../../../contracts/common-rules.md) |
 | 메일 동시 소비 선점·발송 결과 불명 시 복구 정책 | [이벤트](../../../../contracts/specs/events.md), [Document](../../../../contracts/specs/document.md) |
