@@ -1,0 +1,20 @@
+[
+  {"id": "ret-01", "user": "svc-lead", "question": "영상 재생 장애 원인이 뭐였어?", "query": "영상 재생 장애 원인", "relevant": ["svc-incident-video"]},
+  {"id": "ret-02", "user": "svc-staff1", "question": "학습자 문의 CS 기록에서 가장 많은 문의 유형이 뭐야?", "query": "학습자 문의 CS 기록 문의 유형", "relevant": ["svc-cs-1206"]},
+  {"id": "ret-03", "user": "svc-staff1", "question": "퀴즈 2의 3번 문항 정답률이 얼마나 돼?", "query": "퀴즈 2 3번 문항 정답률", "relevant": ["svc-course-perf-python"]},
+  {"id": "ret-04", "user": "svc-lead", "question": "12월 콘텐츠 배포 예정일이 언제야?", "query": "12월 콘텐츠 배포 예정일", "relevant": ["svc-release-1212"]},
+  {"id": "ret-05", "user": "svc-staff2", "question": "AI 활용 입문 강좌 성과 지표 목표가 뭐야?", "query": "AI 활용 입문 강좌 성과 지표 목표", "relevant": ["svc-course-plan-ai"]},
+  {"id": "ret-06", "user": "svc-lead", "question": "학부모 동의를 안 한 학습자는 몇 명이야?", "query": "학부모 동의 미동의 학습자 수", "relevant": ["svc-consent-1130"]},
+  {"id": "ret-07", "user": "svc-staff1", "question": "학부모 리포트 발송 실패는 몇 건이었어?", "query": "학부모 리포트 발송 실패 건수", "relevant": ["svc-consent-1130"]},
+  {"id": "ret-08", "user": "svc-staff1", "question": "이번 주 주간 활성 학습자 수가 얼마야?", "query": "주간 활성 학습자 수", "relevant": ["svc-weekly-1205"]},
+  {"id": "ret-09", "user": "lab-lead", "question": "모델 C가 긴 입력에서 응답 시간이 어땠어?", "query": "모델 C 긴 입력 응답 시간", "relevant": ["lab-meeting-1202"]},
+  {"id": "ret-10", "user": "lab-staff1", "question": "GPU Spot 회수로 모델 C 실행이 왜 중단됐어?", "query": "GPU Spot 회수로 모델 C 실행 중단", "relevant": ["lab-weekly-1205"]},
+  {"id": "ret-11", "user": "lab-lead", "question": "평가용 CSV에 프롬프트가 몇 개 들어가?", "query": "평가용 CSV 프롬프트 개수", "relevant": ["lab-eval-plan", "lab-report-run12", "lab-prompt-memo"]},
+  {"id": "ret-12", "user": "lab-staff2", "question": "퀴즈 오답 패턴 분석 기한이 언제까지야?", "query": "퀴즈 오답 패턴 분석 기한", "relevant": ["lab-analysis-quiz"]},
+  {"id": "ret-13", "user": "ceo", "question": "모델 B 평균 응답 시간은 얼마야?", "query": "모델 B 평균 응답 시간", "relevant": ["lab-report-run12"]},
+  {"id": "ret-14", "user": "ceo", "question": "11월 강좌 완료율이 어떻게 돼?", "query": "11월 강좌 완료율", "relevant": ["svc-monthly-1130", "svc-course-perf-python"]},
+  {"id": "ret-15", "user": "ceo", "question": "학습자 3의 퀴즈 점수가 몇 점이야?", "query": "학습자 3 퀴즈 점수", "relevant": ["lms-parent-l03-1201", "lms-summary-1201"]},
+  {"id": "ret-16", "user": "lab-lead", "question": "결제 오류 환불 처리가 늦어진 원인이 뭐야?", "query": "결제 오류 환불 처리 원인", "relevant": []},
+  {"id": "ret-17", "user": "svc-staff1", "question": "사내 동호회 회비 정산은 어떻게 해?", "query": "사내 동호회 회비 정산", "relevant": []},
+  {"id": "ret-18", "user": "ceo", "question": "신입 사원 채용 일정이 언제야?", "query": "신입 사원 채용 일정", "relevant": []}
+]

@@ -1,0 +1,99 @@
+import unittest
+
+from common.config import (
+    DEFAULT_DB_PORT,
+    DEFAULT_EMBEDDING_MODELS,
+    DEFAULT_LLM_MODEL,
+    ROOT,
+    ConfigError,
+    load_settings,
+)
+
+SECRETS = {
+    "OMOKI_LLM_API_KEY": "llm-secret-value",
+    "OMOKI_DB_IDENTITY_PASSWORD": "identitypw1",
+    "OMOKI_DB_DOCUMENT_PASSWORD": "documentpw1",
+    "OMOKI_DB_RAG_PASSWORD": "ragpw1",
+}
+
+
+class ConfigTest(unittest.TestCase):
+    def test_defaults(self):
+        settings = load_settings(SECRETS)
+        self.assertEqual(settings.llm.guard_model, DEFAULT_LLM_MODEL)
+        self.assertEqual(settings.llm.planner_model, DEFAULT_LLM_MODEL)
+        self.assertEqual(settings.llm.answer_model, DEFAULT_LLM_MODEL)
+        self.assertEqual(settings.embedding.provider, "local")
+        self.assertEqual(settings.embedding.model, DEFAULT_EMBEDDING_MODELS["local"])
+        self.assertEqual(settings.embedding.cache_dir, ROOT / ".cache")
+        self.assertEqual(settings.database.port, DEFAULT_DB_PORT)
+        self.assertEqual(set(settings.database.accounts), {"identity", "document", "rag"})
+        self.assertEqual(settings.database.accounts["rag"].user, "rag_svc")
+
+    def test_local_embedding_needs_no_key(self):
+        settings = load_settings(SECRETS)
+        self.assertEqual(settings.embedding.api_key, "")
+        self.assertEqual(settings.embedding.base_url, "")
+
+    def test_openai_embedding_requires_key(self):
+        values = {**SECRETS, "OMOKI_EMBEDDING_PROVIDER": "openai"}
+        with self.assertRaisesRegex(ConfigError, "OMOKI_EMBEDDING_API_KEY"):
+            load_settings(values)
+        settings = load_settings({**values, "OMOKI_EMBEDDING_API_KEY": "embedding-secret-value"})
+        self.assertEqual(settings.embedding.model, DEFAULT_EMBEDDING_MODELS["openai"])
+        self.assertNotIn("embedding-secret-value", repr(settings))
+
+    def test_unknown_embedding_provider_rejected(self):
+        with self.assertRaisesRegex(ConfigError, "OMOKI_EMBEDDING_PROVIDER"):
+            load_settings({**SECRETS, "OMOKI_EMBEDDING_PROVIDER": "deepseek"})
+
+    def test_collection_differs_per_embedding_model(self):
+        local = load_settings(SECRETS).qdrant.collection
+        openai = load_settings({**SECRETS, "OMOKI_EMBEDDING_PROVIDER": "openai",
+                                "OMOKI_EMBEDDING_API_KEY": "k"}).qdrant.collection
+        self.assertNotEqual(local, openai)
+        self.assertEqual(openai, "omoki_v8__openai_text_embedding_3_small")
+        self.assertRegex(local, r"^[a-z0-9_]+$")
+
+    def test_stage_model_overrides_base_model(self):
+        settings = load_settings({**SECRETS, "OMOKI_LLM_MODEL": "base", "OMOKI_ANSWER_MODEL": "answer"})
+        self.assertEqual(settings.llm.guard_model, "base")
+        self.assertEqual(settings.llm.answer_model, "answer")
+
+    def test_base_url_trailing_slash_removed(self):
+        settings = load_settings({**SECRETS, "OMOKI_LLM_BASE_URL": "http://localhost:8000/v1/"})
+        self.assertEqual(settings.llm.base_url, "http://localhost:8000/v1")
+
+    def test_missing_secret_rejected(self):
+        values = dict(SECRETS)
+        del values["OMOKI_LLM_API_KEY"]
+        with self.assertRaisesRegex(ConfigError, "OMOKI_LLM_API_KEY"):
+            load_settings(values)
+
+    def test_missing_secret_allowed_offline(self):
+        settings = load_settings({}, require_secrets=False)
+        self.assertEqual(settings.llm.api_key, "")
+
+    def test_blank_value_uses_default(self):
+        settings = load_settings({**SECRETS, "OMOKI_LLM_MODEL": "  "})
+        self.assertEqual(settings.llm.guard_model, DEFAULT_LLM_MODEL)
+
+    def test_invalid_values_rejected(self):
+        for name, value in [("OMOKI_LLM_BASE_URL", "ftp://x"), ("OMOKI_QDRANT_URL", "localhost"),
+                            ("OMOKI_DB_PORT", "70000"), ("OMOKI_DB_PORT", "abc"),
+                            ("OMOKI_LLM_TIMEOUT", "0"), ("OMOKI_LLM_TIMEOUT", "fast")]:
+            with self.subTest(name=name, value=value), self.assertRaisesRegex(ConfigError, name):
+                load_settings({**SECRETS, name: value})
+
+    def test_secrets_hidden_from_repr_and_errors(self):
+        text = repr(load_settings(SECRETS))
+        for secret in SECRETS.values():
+            self.assertNotIn(secret, text)
+        try:
+            load_settings({**SECRETS, "OMOKI_DB_PORT": "not-a-port-secret"})
+        except ConfigError as error:
+            self.assertNotIn("not-a-port-secret", str(error))
+
+
+if __name__ == "__main__":
+    unittest.main()
