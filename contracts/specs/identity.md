@@ -1,8 +1,8 @@
 # Identity API 명세 (v2)
 
-- 상태: `[설계 필요]` 초안
+- 상태: `[설계 필요]` 초안. 2026-12-14에 화면(로그인·비밀번호 변경, 설정 `/account/settings`, 직원 관리 `/admin/users`)을 기준으로 고쳤다. [DB 스키마 초안](../../docs/product/db-schema-v8.md) `identity`는 참고만 했다.
 - 서비스: `apps/identity` · 스키마 `identity`
-- 책임: Papers 직원 계정, 로그인·세션, 부서·역할, 대표의 계정 관리 `기획`
+- 책임: Papers 직원 계정, 로그인·세션, 부서·역할, 대표의 계정 관리, 프로필·알림 설정 `확정`
 - 기준: [공통 규칙](../common-rules.md), [기획서 v8 계정·권한](../../docs/product/Papers_기획서_v8.md)
 
 ## 한눈에 보기
@@ -13,12 +13,14 @@
 | POST | `/v2/auth/logout` | 로그아웃 | 로그인한 사람 |
 | GET | `/v2/auth/me` | 내 정보와 CSRF 토큰 | 로그인한 사람 |
 | POST | `/v2/auth/password` | 비밀번호 변경 | 로그인한 사람 |
+| GET · PATCH | `/v2/me/profile` | 내 프로필(표시 이름·연락 이메일·한 줄 소개) | 로그인한 사람 |
+| GET · PUT | `/v2/me/notification-preferences` | 내 알림 설정 | 로그인한 사람 |
 | GET | `/v2/departments` | 부서 목록 | 로그인한 사람 |
 | GET | `/v2/users` | 직원 목록 | 대표 |
 | POST | `/v2/users` | 계정 생성 | 대표 |
 | PATCH | `/v2/users/{userId}` | 이름·활성 여부 수정 | 대표 |
 | POST | `/v2/users/{userId}/password-reset` | 비밀번호 초기화 | 대표 |
-| GET | `/internal/v2/users` | ID로 직원 이름·부서 조회 | 다른 서비스 |
+| GET | `/internal/v2/users` | ID로 직원 이름·부서·알림 설정 조회 | 다른 서비스 |
 
 회원가입, 이메일 인증, 초대, 비밀번호 찾기 메일은 **없다**. `기획`
 
@@ -32,8 +34,8 @@ type DepartmentKey = 'service' | 'lab';
 
 type User = {
   id: string;                    // UUID
-  loginId: string;
-  name: string;
+  loginId: string;               // 이메일 형식, 대소문자 구분 없이 유일
+  name: string;                  // 1~40자(앞뒤 공백 제거)
   role: Role;
   departmentKey: DepartmentKey | null;  // 대표는 null
   isActive: boolean;
@@ -43,7 +45,22 @@ type User = {
 };
 
 type Department = { key: DepartmentKey; name: string };  // 서비스팀, LAB팀
+
+type Profile = {
+  displayName: string;           // 1~40자
+  contactEmail: string | null;   // 로그인 ID와 별개, 254자까지
+  intro: string;                 // 한 줄 소개 0~160자
+  updatedAt: string;
+};
+
+type NotificationPreferences = {
+  comments: boolean;             // 코멘트·답글 (기본 true)
+  review: boolean;               // 검토 요청·결과 (기본 true)
+  summary: boolean;              // 업무 요약 (기본 false)
+};
 ```
+
+- 활성 대표는 한 명뿐이다. `기획`(별도 결정 전까지 대표 한 명)
 
 > **이유**
 > - 대표는 어느 부서에도 속하지 않고 모든 부서의 승인 문서를 본다(기획). 그래서 `departmentKey`를 `null`로 둔다. 가짜 "경영" 부서를 만들면 문서 권한 계산에 예외가 생긴다.
@@ -58,6 +75,7 @@ type Department = { key: DepartmentKey; name: string };  // 서비스팀, LAB팀
 - 실패
   - `401 INVALID_CREDENTIALS` — "아이디 또는 비밀번호가 맞지 않아요." (없는 아이디, 틀린 비밀번호, 비활성 계정 모두 같음)
   - `429 RATE_LIMITED` — 짧은 시간에 너무 많이 시도함. `Retry-After` 포함
+- 세션 토큰은 해시로만 저장한다. 수명은 `[설계 필요]`(기본안 12시간, 활동 시 연장 없음).
 - `mustChangePassword=true`여도 로그인은 성공한다. 화면은 `user.mustChangePassword`를 보고 `/change-password`로 보낸다.
 
 > **이유**
@@ -87,6 +105,24 @@ type Department = { key: DepartmentKey; name: string };  // 서비스팀, LAB팀
   - `400 PASSWORD_REUSED` — 임시 비밀번호와 같음 `기획`
 
 > **이유:** 비밀번호를 바꿨는데 예전 세션이 살아 있으면, 누군가 이미 로그인해 둔 기기를 막을 수 없다. 지금 쓰는 세션까지 끊으면 바로 다시 로그인해야 해서 불편하므로 그것만 남긴다.
+
+## 내 프로필과 알림 설정
+
+### GET /v2/me/profile · PATCH /v2/me/profile
+
+- `GET` 성공 `200`: `Profile`. 저장한 적이 없으면 `displayName`은 계정 이름, 나머지는 빈 값으로 돌려준다.
+- `PATCH` 보내는 값: `{ displayName?, contactEmail?, intro? }` → `200 Profile`
+- 실패: `400 INVALID_INPUT`(길이, 이메일 형식)
+
+### GET /v2/me/notification-preferences · PUT /v2/me/notification-preferences
+
+- `GET` 성공 `200`: `NotificationPreferences`. 저장한 적이 없으면 기본값(`comments=true, review=true, summary=false`). `기존`(설정 화면 기본값)
+- `PUT` 보내는 값: `NotificationPreferences` 전체 → `200`
+
+> **이유**
+> - 설정 화면(`/account/settings`)에 프로필(표시 이름·연락 이메일·한 줄 소개)과 알림 세 가지가 있다. 계정 이름(`name`)은 대표가 관리하고, 표시 이름은 본인이 바꾼다. 둘을 나눠야 대표의 계정 관리와 본인 설정이 서로 덮어쓰지 않는다.
+> - 알림 설정을 통째로 `PUT`하는 이유: 켜고 끄는 값 세 개라 부분 수정보다 전체를 보내는 편이 단순하다.
+> - 알림을 실제로 만드는 곳은 Document다. Document는 받는 사람의 설정을 내부 API로 확인한다.
 
 ## 부서
 
@@ -127,7 +163,7 @@ type Department = { key: DepartmentKey; name: string };  // 서비스팀, LAB팀
 
 - 보내는 값: `{ name?, isActive?, version }`
 - 성공 `200`: `User`
-- `isActive=false`로 바꾸면 그 직원의 세션을 모두 끊는다.
+- `isActive=false`로 바꾸면 그 직원의 세션을 모두 끊고 계정 감사 기록(`deactivate`)을 남긴다. 계정 생성도 `create`로 남긴다. `제안`
 - 역할·부서 변경은 받지 않는다. `[설계 필요]`
 - 실패: `409 VERSION_CONFLICT`, `409 OWNER_ACCOUNT`(대표 자신을 비활성화)
 
@@ -137,7 +173,7 @@ type Department = { key: DepartmentKey; name: string };  // 서비스팀, LAB팀
 
 - 헤더: `Idempotency-Key`
 - 성공 `200`: `{ temporaryPassword: string }`. 한 번만 준다.
-- 그 직원의 세션을 모두 끊고 `mustChangePassword=true`로 되돌린다. `password_reset_events`에 기록한다. `기획`
+- 같은 트랜잭션에서 비밀번호 해시를 바꾸고, 그 직원의 세션을 모두 끊고(`revoked_at`), `mustChangePassword=true`로 되돌리고, 계정 감사 기록(`password_reset`)을 남긴다. `제안`
 
 > **이유:** 초기화는 "이 계정을 누가 쓰고 있는지 모르는 상황"에서 하는 일이다. 기존 세션을 남기면 초기화의 의미가 없다.
 
@@ -146,10 +182,12 @@ type Department = { key: DepartmentKey; name: string };  // 서비스팀, LAB팀
 ### GET /internal/v2/users?ids=a,b,c — 직원 조회
 
 - 누가: Document, 오목이 (mTLS 신원으로 허용)
-- 성공 `200`: `{ items: { id, name, role, departmentKey, isActive }[] }`. 없는 ID는 빠진다.
+- 성공 `200`: `{ items: { id, name, role, departmentKey, isActive, notificationPreferences: NotificationPreferences }[] }`. 없는 ID는 빠진다.
 - 최대 100개
 
-> **이유:** 문서 목록에 작성자 이름을 보여 주려면 이름이 필요하다. 문서에 이름을 복사해 두면 이름이 바뀔 때 어긋나고, 한 명씩 조회하면 목록 하나에 요청이 수십 번 생긴다. ID 여러 개를 한 번에 묻는 API로 둘 다 피한다.
+> **이유**
+> - 다른 서비스는 작성자·확정자 이름을 **쓸 때 한 번** 받아 자기 행에 함께 저장한다. `제안` 화면을 그릴 때마다 Identity를 부르지 않고, 이름이 나중에 바뀌어도 이미 쓴 문서·이력에는 작성 당시 이름이 남는다. 이 API는 그 "쓸 때"와 리뷰어·참조자 지정 때 쓴다.
+> - 알림 설정을 함께 주는 이유: Document가 알림을 만들 때 받는 사람이 그 종류를 꺼 두었는지 확인해야 한다.
 
 ## 이 서비스가 내보내는 이벤트
 

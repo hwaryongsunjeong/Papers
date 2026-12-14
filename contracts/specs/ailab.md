@@ -1,136 +1,174 @@
 # AI Lab API 명세 (v1)
 
-- 상태: `[설계 필요]` 초안. 평가 지표·CSV 형식·결과 모양은 AI 담당이 정한다.
+- 상태: `[설계 필요]` 초안. 2026-12-14에 AI LAB 화면(모델 A·B·C 선택, CSV 첨부, 가드레일·전송 횟수 PR #82, 결과 대시보드, 보고서 작성)을 기준으로 다시 썼다. [DB 스키마 초안](../../docs/product/db-schema-v8.md) `ailab`은 참고만 했다. 평가 지표·CSV 형식은 AI 담당이 정한다.
 - 서비스: `apps/ailab` · 스키마 `ailab`
-- 책임: 바둑이 후보 모델 비교 실험의 조건·실행 상태·결과 `기획`
-- 부르는 쪽: papers_web의 AI LAB 화면(LAB팀), Document(보고서 생성)
-- 기준: [공통 규칙](../common-rules.md), [기획서 v8 AI LAB](../../docs/product/Papers_기획서_v8.md)
+- 책임: 바둑이 후보 모델 비교 실행(사용자별 최근 1건), 슬롯별 실행 기록·LLM 응답·지표, 보고서 요청 `확정`
+- 부르는 쪽: papers_web AI LAB 화면(LAB팀)
+- 기준: [공통 규칙](../common-rules.md), [이벤트 명세](events.md)
 
 ## 한눈에 보기
 
-| 방식 | 경로 | 하는 일 |
-|---|---|---|
-| GET | `/v1/prompt-sets` | 준비된·업로드한 프롬프트 CSV 목록 |
-| POST | `/v1/prompt-sets` | 프롬프트 CSV 업로드 |
-| GET | `/v1/models` | 고를 수 있는 후보 모델 |
-| POST | `/v1/experiments` | 실험 만들고 시작 |
-| GET | `/v1/experiments` | 실험 목록 |
-| GET | `/v1/experiments/{id}` | 실험 상태(모델별 진행) |
-| POST | `/v1/experiments/{id}/models/{slot}/retry` | 한 모델 다시하기 |
-| POST | `/v1/experiments/{id}/cancel` | 실험 중단 |
-| GET | `/v1/experiments/{id}/results` | 모델별 결과 |
-| GET | `/internal/v1/experiments/{id}/report-data` | 보고서용 결과 (Document) |
+| 방식 | 경로 | 하는 일 | 화면 |
+|---|---|---|---|
+| GET | `/v1/models` | 고를 수 있는 후보 모델 | MODEL A·B·C 선택 |
+| GET | `/v1/datasets` | 준비된 프롬프트 CSV 목록 | 파일 선택 `[설계 필요]` |
+| POST | `/v1/datasets` | 프롬프트 CSV 업로드 | 평가 질문 파일 첨부 |
+| POST | `/v1/runs` | 실행 만들고 시작(이전 실행은 지움) | 비교하기 |
+| GET | `/v1/runs/current` | 내 최근 실행 | 화면 진입, 진행 표시 |
+| GET | `/v1/runs/{runId}/results` | 슬롯별 지표 | 모델 카드, 결과 대시보드 |
+| GET | `/v1/runs/{runId}/slots/{slot}/responses` | 슬롯의 LLM 응답 상세 | 자세히 보기 |
+| POST | `/v1/runs/{runId}/reports` | 보고서 작성 요청 | 보고서 작성하기 |
+| GET | `/v1/runs/{runId}/reports` | 이 실행의 보고서 요청 목록 | 보고서 버튼 상태 |
 
 권한: LAB팀 직원·팀장만. 그 밖에는 `403 FORBIDDEN`. 사용자 확인은 Identity `/v2/auth/me`. `기획`
 
-> **이유:** 기획서가 "대시보드·AI LAB은 자기 부서 것만, 대표는 쓰지 않는다(기본값)"로 정했다.
+- 실행·응답·보고서 요청은 본인 소유 실행에만 접근한다. 다른 사용자의 `runId`는 `404 RUN_NOT_FOUND`로 처리한다. 업로드 CSV도 본인 소유만 사용할 수 있고, 준비된 CSV는 허용된 공용 목록에서 고른다. `제안`
+
+> **이유:** 기획서가 "AI LAB은 LAB팀 것, 대표는 쓰지 않는다(기본값)"로 정했다.
 
 ## 데이터 모양
 
 ```ts
-type PromptSet = {
-  id: string; name: string;
-  source: 'prepared' | 'uploaded';
-  rowCount: number; conversationCount: number | null;  // 대화 구분 열이 있을 때
-  uploadedBy: { id; name } | null; createdAt: string;
-};
+type Slot = 0 | 1 | 2;                 // A·B·C
+type RunStatus = 'running' | 'done' | 'failed';   // 만들면 바로 시작한다
+type SlotStatus = 'waiting' | 'running' | 'interrupted' | 'done' | 'failed';
 
-type Slot = 'a' | 'b' | 'c';
-type ModelRunStatus = 'waiting' | 'running' | 'done' | 'failed' | 'canceled';
-
-type Experiment = {
-  id: string;
-  promptSet: { id; name };
-  requestsPerSecond: number;              // 초당 N건, 세 모델 공통
-  contextMode: 'keep' | 'none';           // 맥락 유지·비유지, 세 모델 공통
-  status: 'waiting' | 'running' | 'done' | 'failed' | 'canceled';
-  models: {
-    slot: Slot; modelName: string; status: ModelRunStatus;
+type Run = {
+  runId: string;
+  dataset: { datasetId: string; fileName: string; source: 'prepared' | 'uploaded'; promptCount: number };
+  guardrail: boolean;
+  requestsPerSecond: number;           // 1~100, 세 모델 공통
+  contextMode: 'keep' | 'none';        // 맥락 유지·비유지, 세 모델 공통
+  simulation: boolean;                 // 모의 평가
+  status: RunStatus;
+  slots: {
+    slot: Slot;
+    model: { candidateModelId: string; displayName: string };
+    status: SlotStatus;
     progress: { done: number; total: number };
     startedAt: string | null; finishedAt: string | null;
     error: { code: string; message: string } | null;
   }[];
-  createdBy: { id; name }; createdAt: string;
+  startedAt: string | null; finishedAt: string | null;
+  createdBy: { id: string; name: string };
+};
+
+type Metric = {
+  name: string; group: 'core' | 'detail';
+  value: number; unit: string;         // '%', '%p', '초' 등
+  direction: 'higher_better' | 'lower_better' | null;   // core는 필수
 };
 ```
 
+- 같은 모델을 두 슬롯에 넣을 수 있다. `기존`(화면이 막지 않는다)
+- 슬롯마다 실제로 쓴 모델 ID·revision·런타임 이미지·추론 옵션과 모델 로딩·워밍업 시간을 기록한다. 화면에는 결과 API로 보여 준다. `확정`
+
 > **이유**
-> - 초당 요청 수와 맥락 옵션을 모델별이 아니라 실험 하나에 두는 것은 기획서가 "각 모델에 동일한 옵션을 적용한다"고 확정했기 때문이다. 같은 조건이어야 비교가 된다.
-> - 모델마다 `progress`를 두는 이유: 화면이 카드별로 대기·실행 중·완료·실패와 진행 정도를 보여 준다(기획).
+> - 초당 요청 수와 맥락 옵션을 실행 하나에 두는 것은 기획서가 "각 모델에 동일한 옵션을 적용한다"고 확정했기 때문이다. 같은 조건이어야 비교가 된다.
+> - `interrupted`는 GPU Spot 중단 상태다. 저장된 응답 위치부터 이어서 실행한다(인프라 아키텍처 `[확정]`). 화면은 "중단됨 · 이어서 실행 중"으로 보여 준다.
 
-## 프롬프트 CSV
-
-### GET /v1/prompt-sets
-
-- 성공 `200`: `{ items: PromptSet[] }`
-
-### POST /v1/prompt-sets — 업로드
-
-- `multipart/form-data`: `file`(CSV), `name`
-- 성공 `201`: `PromptSet`
-- 실패: `400 INVALID_CSV`(형식이 맞지 않음, `fieldErrors`에 줄 번호), `413 FILE_TOO_LARGE`
-- CSV 열 구성·대화 구분 방법·최대 크기는 `[설계 필요]`(AI 담당).
-
-> **이유:** 업로드 파일을 실험마다 다시 받지 않고 먼저 저장해 ID로 쓰면, 같은 CSV로 다시 실험하거나 보고서에 "어떤 입력을 썼는지"를 남길 수 있다.
-
-## 모델
+## 모델과 데이터셋
 
 ### GET /v1/models
 
-- 성공 `200`: `{ items: { name: string; description: string; available: boolean }[] }`
-- 목록은 AI Lab의 YAML 설정에서 읽는다. `기획`(YAML 중심)
+- 성공 `200`: `{ items: { candidateModelId, displayName, available: boolean }[] }` (`is_active` 모델만)
 
-## 실험
+### GET /v1/datasets
 
-### POST /v1/experiments — 만들고 시작
+- 성공 `200`: `{ items: { datasetId, fileName, source, promptCount, createdAt }[] }` (준비된 CSV + 내가 올린 CSV)
+
+### POST /v1/datasets — 업로드
+
+- `multipart/form-data`: `file`(`.csv`, 0바이트 초과)
+- 성공 `201`: `{ datasetId, fileName, source: 'uploaded', promptCount, createdAt }`
+- 실패: `400 INVALID_CSV`(형식 오류, `fieldErrors`에 줄 번호), `413 FILE_TOO_LARGE`
+- CSV 열 구성·대화 구분 방법·최대 크기는 `[설계 필요]`(AI 담당).
+
+## 실행
+
+### POST /v1/runs — 만들고 시작
 
 - 헤더: `Idempotency-Key`
-- 보내는 값: `{ promptSetId, models: { slot: Slot; modelName: string }[] (1~3개), requestsPerSecond, contextMode }`
-- 성공 `201`: `Experiment`. 모델 A부터 순서대로 평가한다. `기획`
+- 보내는 값
+  ```ts
+  {
+    datasetId: string;
+    slots: [string, string, string];   // 슬롯 A·B·C의 candidateModelId
+    guardrail: boolean;
+    requestsPerSecond: number;         // 1~100 정수
+    contextMode: 'keep' | 'none';
+  }
+  ```
+- 성공 `201`: `Run`(`status: 'running'`). 모델 A → B → C 순서로 하나씩 평가한다. `확정`
+- **같은 트랜잭션에서 그 사용자의 이전 실행·슬롯·로딩 기록·응답·지표·보고서 요청을 지운다.** 이미 만든 `lab_report` 문서는 Document에 남는다. `확정`
 - 실패
-  - `409 EXPERIMENT_RUNNING` — 다른 실험이 실행 중
-  - `400 INVALID_INPUT` — 같은 모델 중복, 초당 요청 수 범위 밖(범위는 `[설계 필요]`)
+  - `409 RUN_IN_PROGRESS` — 내 이전 실행이 아직 `running`
+  - `400 INVALID_INPUT` — 초당 요청 수 범위 밖, 모델이 비활성
+- `simulation`은 서버가 정한다. GPU 평가 경로가 열리기 전까지 `true`. `제안`
 
 > **이유**
-> - 기획서가 "같은 GPU를 쓰는 초기 환경에서는 A 전체를 마친 뒤 B, C 순서"로 정했다. 실험 두 개가 동시에 돌면 GPU를 나눠 써서 속도 비교가 무의미해지므로 한 번에 하나만 받는다.
-> - 실행 중에는 조건을 바꾸는 API를 두지 않는다. 기획서의 "실행 중에는 실행 조건을 변경하지 못한다"를 구조로 지킨다.
+> - 실행 기록은 사용자별 최근 1건만 남긴다(인프라 아키텍처 `[확정]`). 새로 시작할 때 지우면 따로 정리 작업 없이 "최근 1건"이 지켜진다.
+> - 초당 요청 수 범위 1~100은 화면 슬라이더(PR #82)와 같다. `기존`
+> - 실행 중에는 조건을 바꾸는 API를 두지 않는다. 기획서의 "실행 중에는 실행 조건을 변경하지 못한다"를 구조로 지킨다. 이전 초안의 다시하기·중단 API는 DB·화면에 없어 지웠다.
 
-### GET /v1/experiments, GET /v1/experiments/{id}
+### GET /v1/runs/current — 내 최근 실행
 
-- 목록: `{ items: Experiment[], nextCursor }` (최신순)
-- 상세: `Experiment`. 화면은 실행 중일 때 2초 간격으로 다시 조회한다. `제안`
+- 성공 `200`: `Run`. 실행이 없으면 `404 RUN_NOT_FOUND`.
+- 화면은 실행 중일 때 2초 간격으로 다시 조회한다. `제안`
 
-> **이유:** 실시간 푸시(SSE·WebSocket)는 Ingress·CloudFront 설정이 더 필요하다. 실험은 분 단위로 진행되어 2초 조회로도 충분하다. 필요해지면 같은 모양으로 푸시를 더한다.
+> **이유:** 실시간 푸시는 Ingress·CloudFront 설정이 더 필요하다. 실험은 분 단위로 진행되어 2초 조회로 충분하다.
 
-### POST /v1/experiments/{id}/models/{slot}/retry — 다시하기
+### GET /v1/runs/{runId}/results — 슬롯별 지표
 
-- 조건: 그 모델이 `failed` 또는 `done`이고 실험 전체가 실행 중이 아님
-- 성공 `200`: `Experiment`(그 모델만 `waiting`으로)
+- 성공 `200`
+  ```ts
+  { runId: string;
+    slots: { slot: Slot; status: SlotStatus;
+             executed: { modelId: string; modelRevision: string; runtimeImageDigest: string } | null;
+             loading: { modelLoadingSec: number; warmupSec: number } | null;   // 마지막 로딩
+             metrics: Metric[] }[] }
+  ```
+- 지표 이름·개수·계산법은 `[설계 필요]`(AI 담당). 지금 화면의 지표는 미리보기다.
 
-### POST /v1/experiments/{id}/cancel — 중단
+> **이유:** 기획서가 "점수를 0~100 단일 지표로 확정하지 않는다"고 했다. 지표를 이름·값·단위·방향 목록으로 두면 AI 담당이 지표를 정해도 API 모양을 바꾸지 않는다. `direction`은 화면이 "어느 쪽이 좋은지"(초·%p는 낮을수록 좋음)를 표시하는 데 쓴다.
 
-- 성공 `200`: `Experiment`. 실행 중 모델은 `canceled`, 남은 모델도 `canceled`.
+### GET /v1/runs/{runId}/slots/{slot}/responses — 응답 상세
 
-### GET /v1/experiments/{id}/results — 결과
+- 쿼리: `guardrailResult`(`passed`·`blocked`), `hasError`, `cursor`, `limit`
+- 성공 `200`: `{ items: { promptNo, conversationId, turnNo, prompt, response, responseMs, inputTokens, outputTokens, guardrailResult: 'passed' | 'blocked' | null, errorCode: string | null }[], nextCursor }`
 
-- 성공 `200`: `{ experimentId, models: { slot, modelName, metrics: Metric[], details: Metric[] }[] }`
-- `Metric = { name: string; value: number; unit: string }`
-- 지표 이름·개수·계산법은 `[설계 필요]`(AI 담당). 지금 화면의 6개 지표와 상세 지표는 미리보기용이다.
+## 보고서
 
-> **이유:** 기획서가 "점수를 모델이 직접 내거나 0~100 단일 지표라고 확정하지 않는다"고 했다. 지표를 이름·값·단위 목록으로 두면 AI 담당이 지표를 정할 때 API 모양을 바꾸지 않아도 된다.
+### POST /v1/runs/{runId}/reports — 보고서 작성 요청
+
+- 보내는 값: `{ scope: ReportScope }`
+  ```ts
+  type ReportScope = 'all' | '0' | '1' | '2';   // 'all' = 세 모델 비교, '0'·'1'·'2' = 모델 A·B·C 하나만 평가 (화면 코드 값 그대로)
+  ```
+- 성공 `202`: `{ requestId, scope, createdAt }`. 같은 범위로 이미 요청했으면 그 요청을 `200`으로 돌려준다.
+- 같은 트랜잭션에서 `report_request`와 Outbox `ailab.report.requested`(보고서 데이터 포함)를 기록한다. `확정`
+- 실패: `409 RUN_NOT_FINISHED`(최근 완료된 실행이 아님), `404 RUN_NOT_FOUND`
+- 화면은 `requestId`로 Document에서 문서가 생겼는지 확인한다([Document 명세](document.md) "AI Lab 보고서 생성 확인"). AI Lab은 만들어진 문서 ID를 저장하지 않는다. `제안`
+
+> **이유**
+> - 보고서는 최근 완료된 실행으로만, 범위별 1건씩 최대 4건 만든다(인프라 아키텍처 `[확정]`). 같은 범위를 다시 누르면 새로 만들지 않고 처음 요청을 돌려준다.
+> - 보고서 데이터는 이벤트로 Document에 간다. AI Lab은 문서를 만들지 않는다.
+
+### GET /v1/runs/{runId}/reports
+
+- 성공 `200`: `{ items: { requestId, scope, createdAt }[] }`
 
 ## 내부 API
 
-### GET /internal/v1/experiments/{id}/report-data — 보고서용 결과
-
-- 누가: Document (보고서 미리보기 만들 때)
-- 성공 `200`: `{ experiment: Experiment, results: ..., promptSet: { name, rowCount }, finishedAt }`
-- 실패: `409 EXPERIMENT_NOT_FINISHED`, `404 EXPERIMENT_NOT_FOUND`
-
-> **이유:** 기획서가 "AI Lab은 결과를 소유하고, 보고서 생성 요청 시 결과를 Document에 전달한다"고 정했다. 보고서에는 실행 시각·작성자·입력·옵션·모델별 결과가 들어가야 해서, 결과와 조건을 한 번에 준다.
+없다. 이전 초안의 `GET /internal/v1/experiments/{id}/report-data`는 이벤트로 바꾸면서 지웠다.
 
 ## 이 서비스가 내보내는 이벤트
 
-없음. `제안`
+| 이벤트 | 언제 |
+|---|---|
+| `ailab.report.requested` | 보고서 작성 요청 |
 
-> **이유:** 실험 결과를 기다리는 것은 그 화면을 보고 있는 LAB팀원이고, 보고서는 사용자가 버튼을 눌러 만든다. 다른 서비스가 실험 완료를 알아야 할 일이 아직 없다. 완료 알림이 필요해지면 `ailab.experiment.finished`를 더한다.
+## 정할 것
+
+1. **준비된 CSV 고르기 화면.** 기획서는 "준비한 CSV 선택 또는 업로드"인데 지금 화면은 업로드만 있다. (풀스택·AI)
+2. **맥락 유지 옵션 화면.** API에는 있지만 화면에 아직 없다. 기본값 `none`. (풀스택·AI)
