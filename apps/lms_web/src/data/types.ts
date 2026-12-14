@@ -1,4 +1,4 @@
-export type Level = '입문' | '초급' | '중급';
+export type Level = '초급' | '중급' | '고급';
 export type Category = '수학' | '영어' | '과학' | '코딩' | '국어' | '사회';
 
 export type Question = {

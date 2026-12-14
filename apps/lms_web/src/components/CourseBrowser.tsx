@@ -18,7 +18,7 @@ import { useCompleted } from '@/lib/progress';
 import { CourseCard } from './CourseCard';
 import { CourseThumb, categoryIcon } from './CourseThumb';
 
-const levels: ('전체' | Level)[] = ['전체', '입문', '초급', '중급'];
+const levels: ('전체' | Level)[] = ['전체', '초급', '중급', '고급'];
 const sorts = {
   popular: {
     label: '인기순',

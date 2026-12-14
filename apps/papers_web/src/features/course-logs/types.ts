@@ -4,7 +4,7 @@
  * tracks/fullstack/docs/design/2026-12-11-course-analysis-dashboard.md 의 결정 필요 ②·③ 뒤에 정한다.
  */
 export type CourseCategory = '수학' | '영어' | '과학' | '코딩' | '국어';
-export type CourseLevel = '입문' | '초급' | '중급';
+export type CourseLevel = '초급' | '중급' | '고급';
 
 /** 후기 분석 항목. DEFAULT: 설계 메모 §3의 고정 6개 */
 export type Aspect =

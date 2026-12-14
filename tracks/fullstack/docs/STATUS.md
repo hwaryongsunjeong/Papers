@@ -2,6 +2,13 @@
 
 # fullstack STATUS
 
+## 2026-12-14 강좌 난이도 표기를 초급·중급·고급으로
+
+- 브랜치 `feat/fullstack/course-level-labels`(작업 폴더 `../pb-levels`, 커밋 전). 요청에 따라 미니 LMS와 Papers 강좌 로그의 난이도 표기를 `입문·초급·중급`에서 `초급·중급·고급`으로 한 단계씩 올렸다(강좌 사이 상대 난이도는 그대로). LMS 강좌 목록 필터도 같이 바뀐다.
+- 두 앱의 같은 강좌가 같은 난이도인지 확인했다. 이미 만든 과목 분석 보고서는 만든 때의 표기를 그대로 보여 준다(스키마가 문자열).
+- 데이터 사전의 표시 이름을 맞췄다. 계약 명세 `contracts/specs/lms.md`와 기획서의 "입문·초급·중급 → basic·intermediate·advanced" 문장은 contracts·harness 경로라 따로 고쳐야 한다.
+- 확인한 것: 실패하는 테스트를 먼저 본 뒤 lms_web 26개, course-logs 69개 통과, 두 앱 `tsc` 오류 없음(대상만), lms_web 개발 서버에서 `고급` 필터로 1개 강좌가 걸리는 것을 확인. 미실행: `/check`, 리뷰·독립 검증.
+
 ## 2026-12-14 홈·공통 셸 unslop 시험 적용
 
 - 브랜치 `feat/fullstack/unslop-home-shell`(작업 폴더 `../pb-unslop-home`, 커밋 전). unslop 스킬을 "가벼운 수정" 모드로 써서 기존 디자인 언어(색·글꼴·레이아웃)는 그대로 두고 점검에서 나온 것만 고쳤다.

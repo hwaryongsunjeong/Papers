@@ -22,7 +22,7 @@ export const courses: Course[] = [
     subtitle: '통분부터 대분수 계산까지, 그림으로 이해하는 분수',
     category: '수학',
     grade: '초등 5학년',
-    level: '입문',
+    level: '초급',
     instructor: {
       name: '한지민 선생님',
       intro: '초등 수학 12년 차. 개념을 그림으로 먼저 보여 주는 수업을 해요.',
@@ -204,7 +204,7 @@ export const courses: Course[] = [
     subtitle: '수직선 하나로 끝내는 부호 계산',
     category: '수학',
     grade: '중학 1학년',
-    level: '초급',
+    level: '중급',
     instructor: {
       name: '박도윤 선생님',
       intro: '중등 수학 전문. 개념을 한 문장으로 정리해 주는 수업을 해요.',
@@ -377,7 +377,7 @@ export const courses: Course[] = [
     subtitle: '현재·과거·미래·진행형을 타임라인으로',
     category: '영어',
     grade: '중학 전 학년',
-    level: '초급',
+    level: '중급',
     instructor: {
       name: 'Emma 김서연 선생님',
       intro: '영어 교육 전공. 문법을 대화 예문으로 기억하게 도와줘요.',
@@ -553,7 +553,7 @@ export const courses: Course[] = [
     subtitle: '실험 영상으로 보는 원소·원자·분자',
     category: '과학',
     grade: '중학 2학년',
-    level: '초급',
+    level: '중급',
     instructor: {
       name: '오세린 선생님',
       intro: '과학 실험 크리에이터. 눈으로 보는 과학 수업을 해요.',
@@ -720,7 +720,7 @@ export const courses: Course[] = [
     subtitle: '변수부터 반복문까지, 게임 만들며 배우는 파이썬',
     category: '코딩',
     grade: '초등 고학년 · 중학',
-    level: '입문',
+    level: '초급',
     instructor: {
       name: '정우진 선생님',
       intro: '청소년 코딩 교육 8년 차. 직접 만들어 보는 즐거움을 가르쳐요.',
@@ -908,7 +908,7 @@ export const courses: Course[] = [
     subtitle: '문단 구조로 읽는 과학·경제 지문',
     category: '국어',
     grade: '고등 전 학년',
-    level: '중급',
+    level: '고급',
     instructor: {
       name: '윤가람 선생님',
       intro: '수능 국어 강의 10년. 지문을 구조로 읽는 법을 가르쳐요.',
