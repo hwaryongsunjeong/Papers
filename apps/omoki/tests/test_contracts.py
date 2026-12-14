@@ -11,9 +11,11 @@ from common.contracts import (
     BatchAccessRequest,
     BatchAccessResult,
     CheckedResponse,
+    DocumentChangedEvent,
     DraftAnswer,
     Evidence,
     GuardVerdict,
+    IndexContent,
     MetadataQuery,
     Plan,
     SourceChip,
@@ -92,6 +94,15 @@ class PlanContractTest(unittest.TestCase):
                    metadata={"operation": "list", "status": "confirmed", "relative_period": "last_week"})
         self.invalid(classification="metadata")
         self.invalid(classification="answer", task="answer", query="x", metadata={"operation": "list"})
+
+    def test_metadata_uses_contract_values(self):
+        # 계약 값: 상태 4종(draft·review·confirmed·rejected), 종류는 lms_course를 포함한 5종
+        for status in ("draft", "review", "confirmed", "rejected"):
+            self.valid(classification="metadata", metadata={"operation": "count", "status": status})
+        for old in ("writing", "written", "review_waiting", "reviewing", "approved", "작성", "검토", "확정", "반려"):
+            self.invalid(classification="metadata", metadata={"operation": "count", "status": old})
+        for kind in ("general", "lms_summary", "lms_parent", "lms_course", "lab_report"):
+            self.valid(classification="metadata", metadata={"operation": "list", "kind": kind})
 
     def test_plan_cannot_carry_identity_or_permission(self):
         for extra in ({"user_id": "ceo"}, {"department": "lab"}, {"role": "CEO"}, {"allowed_ids": ["d1"]}):
@@ -204,6 +215,84 @@ class AuditContractTest(unittest.TestCase):
         GuardVerdict(status="normal", reason_code="ALLOWED")
         with self.assertRaises(ValidationError):
             GuardVerdict(status="suspicious", reason_code="ALLOWED")
+
+
+# ---- 서비스 간 계약 (contracts/specs/events.md, document.md) -----------------
+
+def changed_event(**payload_update):
+    payload = {"documentId": "11111111-2222-4333-8444-555555555555", "version": 3, "change": "status_changed",
+               "departmentKey": "service", "kind": "general", "status": "confirmed", "deleted": False}
+    payload.update(payload_update)
+    return {"eventId": "0193b8e2-7c41-7a5e-9a0e-2f1c6d0b9e11", "type": "document.document.changed", "version": 1,
+            "occurredAt": "2026-12-13T06:30:00Z", "producer": "document", "payload": payload}
+
+
+def index_content(**update):
+    body = {"id": "11111111-2222-4333-8444-555555555555", "version": 3, "departmentKey": "lab", "kind": "general",
+            "status": "review", "approved": False, "title": "주간 보고", "text": "본문",
+            "updatedAt": "2026-12-13T06:30:00Z", "deletedAt": None}
+    body.update(update)
+    return body
+
+
+class DocumentChangedEventTest(unittest.TestCase):
+    def test_contract_envelope_is_accepted(self):
+        event = DocumentChangedEvent.model_validate(changed_event())
+        self.assertEqual((event.payload.document_id, event.payload.version, event.payload.status),
+                         ("11111111-2222-4333-8444-555555555555", 3, "confirmed"))
+        # 보낼 때는 계약 이름(camelCase) 그대로 나간다
+        dumped = event.model_dump(by_alias=True)
+        self.assertEqual(dumped["payload"]["departmentKey"], "service")
+        self.assertEqual(DocumentChangedEvent.model_validate(dumped), event)
+
+    def test_unknown_fields_are_ignored(self):
+        data = changed_event(newField=1)
+        data["extra"] = "x"
+        DocumentChangedEvent.model_validate(data)
+
+    def test_unknown_version_or_type_is_rejected(self):
+        for key, value in (("version", 2), ("type", "document.document.created"), ("producer", "lms_api")):
+            with self.subTest(key=key):
+                data = changed_event()
+                data[key] = value
+                with self.assertRaises(ValidationError):
+                    DocumentChangedEvent.model_validate(data)
+
+    def test_event_id_must_be_uuid_and_time_utc(self):
+        for key, value in (("eventId", "42"), ("occurredAt", "2026-12-13T15:30:00+09:00"),
+                           ("occurredAt", "2026-12-13T06:30:00")):
+            with self.subTest(key=key, value=value):
+                data = changed_event()
+                data[key] = value
+                with self.assertRaises(ValidationError):
+                    DocumentChangedEvent.model_validate(data)
+
+    def test_payload_values_follow_contract(self):
+        DocumentChangedEvent.model_validate(changed_event(change="deleted", deleted=True))
+        for bad in ({"change": "deleted"}, {"deleted": True}, {"status": "확정"}, {"status": "approved"},
+                    {"departmentKey": "hr"}, {"kind": "memo"}, {"version": 0}):
+            with self.subTest(bad=bad), self.assertRaises(ValidationError):
+                DocumentChangedEvent.model_validate(changed_event(**bad))
+
+
+class IndexContentTest(unittest.TestCase):
+    def test_live_and_deleted(self):
+        live = IndexContent.model_validate(index_content())
+        self.assertEqual((live.department_key, live.text, live.deleted_at), ("lab", "본문", None))
+        gone = IndexContent.model_validate(index_content(text="", deletedAt="2026-12-14T00:00:00Z"))
+        self.assertEqual(gone.deleted_at, "2026-12-14T00:00:00Z")
+
+    def test_approved_must_match_status(self):
+        IndexContent.model_validate(index_content(status="confirmed", approved=True))
+        for bad in ({"approved": True}, {"status": "confirmed"}):
+            with self.subTest(bad=bad), self.assertRaises(ValidationError):
+                IndexContent.model_validate(index_content(**bad))
+
+    def test_unknown_fields_ignored_but_bad_values_rejected(self):
+        IndexContent.model_validate(index_content(priority="high"))
+        for bad in ({"updatedAt": "어제"}, {"title": ""}, {"kind": "memo"}):
+            with self.subTest(bad=bad), self.assertRaises(ValidationError):
+                IndexContent.model_validate(index_content(**bad))
 
 
 if __name__ == "__main__":

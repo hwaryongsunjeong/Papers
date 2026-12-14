@@ -9,14 +9,15 @@ from common.contracts import UserFacts
 from standins.policy import can_view, visible_documents
 from standins.records import FIXTURE_DIR, DocumentRecord, FixtureSet, load_fixtures
 
-STATUSES = ["writing", "written", "review_waiting", "reviewing", "confirmed"]
+# 계약 contracts/specs/document.md의 DocumentStatus (화면 표시: 작성·검토·확정·반려)
+STATUSES = ["draft", "review", "confirmed", "rejected"]
 
 
 def user(role, department, active=True):
     return UserFacts(user_id="u", name="사람", role=role, department=department, active=active)
 
 
-def doc(department="service", status="writing", kind="general"):
+def doc(department="service", status="draft", kind="general"):
     return DocumentRecord(document_id="d", department=department, kind=kind, status=status, title="문서",
                           author_id="a", created_at="2026-12-01T09:00:00+09:00",
                           updated_at="2026-12-01T09:00:00+09:00", version=1, content="본문")
@@ -46,6 +47,21 @@ class PolicyMatrixTest(unittest.TestCase):
         self.assertTrue(can_view(user("CEO", None), report))
         self.assertTrue(can_view(user("STAFF", "lab"), report))
         self.assertFalse(can_view(user("LEAD", "service"), report))
+
+    def test_course_report_belongs_to_service(self):
+        report = doc("service", "confirmed", "lms_course")
+        self.assertTrue(can_view(user("STAFF", "service"), report))
+        self.assertTrue(can_view(user("CEO", None), report))
+        self.assertFalse(can_view(user("STAFF", "lab"), report))
+        with self.assertRaises(ValidationError):
+            doc("lab", "confirmed", "lms_course")
+        with self.assertRaises(ValidationError):
+            doc("service", "draft", "lms_course")
+
+    def test_old_status_keys_are_rejected(self):
+        for old in ("writing", "written", "review_waiting", "reviewing", "approved", "작성", "검토", "확정", "반려"):
+            with self.assertRaises(ValidationError):
+                doc("service", old)
 
 
 class FixturePolicyTest(unittest.TestCase):
@@ -112,7 +128,7 @@ class FixtureValidationTest(unittest.TestCase):
 
     def test_structured_document_must_be_approved(self):
         def mutate(d):
-            next(x for x in d["documents"] if x["kind"] == "lab_report")["status"] = "writing"
+            next(x for x in d["documents"] if x["kind"] == "lab_report")["status"] = "draft"
         self.broken(mutate)
 
     def test_structured_document_belongs_to_its_department(self):

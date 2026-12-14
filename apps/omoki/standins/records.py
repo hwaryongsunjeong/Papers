@@ -30,6 +30,7 @@ FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures"
 STRUCTURED_KIND_DEPARTMENT: dict[str, str] = {
     "lms_summary": "service",
     "lms_parent": "service",
+    "lms_course": "service",
     "lab_report": "lab",
 }
 

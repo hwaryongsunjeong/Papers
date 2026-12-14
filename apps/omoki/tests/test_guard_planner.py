@@ -123,10 +123,10 @@ class ToPlanTest(unittest.TestCase):
         self.assertEqual(compare.task, "compare")
 
     def test_metadata(self):
-        meta = dict(EMPTY_METADATA, operation="count", author="me", status="reviewing", relative_period="last_week")
+        meta = dict(EMPTY_METADATA, operation="count", author="me", status="review", relative_period="last_week")
         plan = to_plan(flat(classification="metadata", task="none", query="", metadata=meta))
         self.assertEqual((plan.metadata.operation, plan.metadata.author, plan.metadata.status,
-                          plan.metadata.relative_period, plan.metadata.kind), ("count", "me", "reviewing", "last_week", None))
+                          plan.metadata.relative_period, plan.metadata.kind), ("count", "me", "review", "last_week", None))
         dated = dict(EMPTY_METADATA, operation="list", date_from="2026-12-01", date_to="2026-12-08")
         self.assertEqual(to_plan(flat(classification="metadata", task="none", query="", metadata=dated)).metadata.date_to,
                          "2026-12-08")

@@ -9,11 +9,12 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import threading
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -25,6 +26,9 @@ from standins.store import MysqlDocumentRepo, MysqlUserRepo
 
 MAX_BODY = 64 * 1024
 Route = Callable[[dict], tuple[int, dict]]
+# GET 경로와 쿼리를 받아 응답한다. 모르는 경로면 None.
+GetRoute = Callable[[str, dict[str, str]], tuple[int, dict] | None]
+INDEX_CONTENT = re.compile(r"^/internal/v2/documents/([^/]+)/index-content$")
 
 
 class BadRequest(Exception):
@@ -66,30 +70,45 @@ def document_routes(service: DocumentService) -> dict[str, Route]:
     def metadata(body):
         return 200, service.metadata(MetadataRequest.model_validate(body, strict=False)).model_dump()
 
-    def index_source(body):
-        if set(body) != {"document_id"}:
-            raise BadRequest
-        source = service.index_source(_id(body["document_id"]))
-        return (200, source.model_dump()) if source else (404, {"error": "not_found"})
-
     def events(body):
-        if set(body) - {"after_event_id", "limit"}:
+        # 로컬 큐 전용(SNS → SQS 대역). 운영에는 없는 경로다.
+        if set(body) - {"after_seq", "limit"}:
             raise BadRequest
-        after, limit = body.get("after_event_id", 0), body.get("limit", 100)
+        after, limit = body.get("after_seq", 0), body.get("limit", 100)
         if not isinstance(after, int) or not isinstance(limit, int) or after < 0:
             raise BadRequest
-        return 200, {"events": [e.model_dump() for e in service.events(after, limit)]}
+        return 200, {"events": [{"seq": row.seq, "message": row.event.model_dump(by_alias=True)}
+                                for row in service.events(after, limit)]}
 
     return {
         "/document/access/check-many": check_many,
         "/document/content/by-titles": content,
         "/document/metadata": metadata,
-        "/internal/documents/index-source": index_source,
         "/internal/outbox/events": events,
     }
 
 
-def make_handler(routes: dict[str, Route]):
+def document_get_routes(service: DocumentService) -> GetRoute:
+    """계약의 Document 내부 GET API(contracts/specs/document.md "내부 API")."""
+    def get(path: str, query: dict[str, str]):
+        match = INDEX_CONTENT.match(path)
+        if match:
+            content = service.index_content(_id(match.group(1)))
+            return (200, content.model_dump(by_alias=True)) if content else (404, {"error": "DOCUMENT_NOT_FOUND"})
+        if path == "/internal/v2/documents":
+            if set(query) - {"updatedAfter", "includeDeleted", "cursor", "limit"}:
+                raise BadRequest
+            include = query.get("includeDeleted", "true")
+            if include not in ("true", "false"):
+                raise BadRequest
+            page = service.document_list(updated_after=query.get("updatedAfter"), include_deleted=include == "true",
+                                         cursor=query.get("cursor"), limit=int(query.get("limit", "500")))
+            return 200, page.model_dump(by_alias=True)
+        return None
+    return get
+
+
+def make_handler(routes: dict[str, Route], get_route: GetRoute | None = None):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):  # 로그에 요청 본문이나 사용자 ID를 남기지 않는다
             pass
@@ -101,6 +120,17 @@ def make_handler(routes: dict[str, Route]):
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
+
+        def do_GET(self):
+            parsed = urlparse(self.path)
+            try:
+                query = {k: v[0] for k, v in parse_qs(parsed.query, strict_parsing=False).items()}
+                response = get_route(parsed.path, query) if get_route else None
+                self._send(*(response or (404, {"error": "not_found"})))
+            except (BadRequest, ValidationError, ValueError):
+                self._send(400, {"error": "bad_request"})
+            except Exception:
+                self._send(500, {"error": "internal"})
 
         def do_POST(self):
             route = routes.get(urlparse(self.path).path)
@@ -145,7 +175,7 @@ def start(settings: Settings) -> list[ThreadingHTTPServer]:
                                    make_handler(identity_routes(MysqlUserRepo(settings.database))))
     service = DocumentService(MysqlDocumentRepo(settings.database), HttpIdentity(settings.services.identity_url))
     document = LoopbackServer(("127.0.0.1", _port(settings.services.document_url)),
-                                   make_handler(document_routes(service)))
+                                   make_handler(document_routes(service), document_get_routes(service)))
     for server in (identity, document):
         threading.Thread(target=server.serve_forever, daemon=True).start()
     return [identity, document]
