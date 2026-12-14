@@ -4,6 +4,13 @@
 
 ## 현재 상태 (2026-12-14)
 
+- [오목이 6단계 로드맵](plans/2026-12-14-omoki-roadmap.md)을 만들었다. 2단계(인덱서 마무리) 중 인덱서 v8 계획 5단계 나머지를 했다(브랜치 `feat/infra/omoki-indexer-payload-update`, #93 위).
+  - 청크 ID를 `문서ID:번호`로 바꿔 point ID에서 version을 뺐다. 기존 로컬 Qdrant는 `python -m indexer.run --rebuild`가 필요하다.
+  - 본문 해시와 제목이 지금 색인과 같으면 다시 임베딩하지 않고 버전·상태·승인 여부 페이로드만 고친다(인프라 답 7). 결과에 `relabeled`를 더했다.
+  - 인덱서가 `IndexContent`를 바로 쓴다. `IndexSource`와 변환 함수를 없앴다. 본문 해시는 오목이가 계산하므로 위변조 테스트는 빈 본문 테스트로 바꿨다.
+  - `lms_summary`·`lms_parent` 제외는 팀장 결정 대기라 하지 않았다.
+  - 테스트를 먼저 고쳤다. `/check`에서 단위 테스트 190개·평가 세트 형식·문법 검사 통과. Qdrant REST 경로(`current`, `update_payload`)는 단위 테스트 범위 밖이라 실제 Qdrant로 확인하지 않았다.
+
 - 로컬 오목이를 [합치기 계획](plans/2026-12-14-omoki-merge-plan.md)대로 트랙별 PR 스택으로 올렸다. 머지 순서: [#88](https://github.com/hwaryongsunjeong/Papers/pull/88) harness → [#89](https://github.com/hwaryongsunjeong/Papers/pull/89) infra 인덱서 → [#90](https://github.com/hwaryongsunjeong/Papers/pull/90) 검색·가드레일 → [#91](https://github.com/hwaryongsunjeong/Papers/pull/91) 평가 구성·재확인 제거 → [#92](https://github.com/hwaryongsunjeong/Papers/pull/92) v8 계약 → [#93](https://github.com/hwaryongsunjeong/Papers/pull/93) rag 테이블.
   - 각 PR의 base는 앞 브랜치다. 앞 PR이 squash 머지되면 다음 PR을 main 위로 rebase하고 base를 main으로 바꾼다.
   - 옛 PR #8·#29는 링크를 남기고 닫았다. S4(평가 도구 `sc-test/` 이동)는 아직 안 했다.
