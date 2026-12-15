@@ -42,3 +42,18 @@ resource "aws_ecr_repository" "vllm_openai" {
     scan_on_push = false
   }
 }
+
+# 오목이(API · 인덱서) 공용 ARM64 이미지 저장소.
+resource "aws_ecr_repository" "omoki" {
+  name                 = "papers/omoki"
+  image_tag_mutability = "IMMUTABLE"
+  force_delete         = false
+
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+
+  image_scanning_configuration {
+    scan_on_push = false
+  }
+}
