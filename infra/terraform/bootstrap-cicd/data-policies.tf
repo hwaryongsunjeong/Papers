@@ -89,11 +89,9 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
 
   statement {
     sid = "ManageRdsMasterSecretAndKms"
-    # us-east-1 1회성 rds-bootstrap을 위해 GetSecretValue 한시 허용 (실행 후 PR #D에서 제거).
     actions = [
       "secretsmanager:CreateSecret",
       "secretsmanager:DescribeSecret",
-      "secretsmanager:GetSecretValue",
       "secretsmanager:PutSecretValue",
       "secretsmanager:UpdateSecret",
       "secretsmanager:DeleteSecret",
@@ -115,7 +113,6 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
     sid = "UseDefaultKmsForRdsAndSecrets"
     actions = [
       "kms:CreateGrant",
-      "kms:Decrypt",
       "kms:DescribeKey",
       "kms:ListAliases",
       "kms:RetireGrant",
