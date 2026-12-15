@@ -2,7 +2,20 @@
 
 # security STATUS
 
+## 현재 상태 (2026-12-15)
+
+- 오목이 v8 코드 마무리(WP1~WP4)를 브랜치 `feat/security/omoki-v8-finish`에서 구현했다(`/check` 실행 전).
+  - **WP1 계약 동기화**: `Role`을 `CEO` → `ADMIN`으로 변경하고, `WireContract`를 `snake_case`로 통일했다. 무저장 대화 맥락(`history`, 최대 10턴)을 가드레일·Planner·답변 생성에 반영했다(`history` 턴도 입력 가드레일 검사 대상 포함). `OMOKI_QDRANT_COLLECTION` 명시 지정, `OMOKI_SQS_QUEUE_URL`, 운영 모드(`require_standin_db=False`)를 `common/config.py`에 추가했다.
+  - **WP2 HTTP API (`apps/omoki/api/`)**: `contracts/specs/omoki.md` 기준 `POST /v1/chat/messages`와 `/healthz`·`/readyz`를 FastAPI로 구현하고 단위 테스트(`tests/test_api.py`)를 작성했다. Identity 쿠키 검증(`/v2/auth/me`)과 로컬 대역용 opt-in 헤더를 지원한다.
+  - **WP3 인덱서 SQS·청커 (`apps/omoki/indexer/sqs.py`, `common/chunking.py`)**: `boto3` 기반 SQS long poll 소비자를 추가해 `OMOKI_SQS_QUEUE_URL` 설정 시 SQS 소비, 미설정 시 기존 로컬 outbox 폴링을 유지하도록 했다. 마크다운 헤더·단락 경계 청커(`chunk_markdown`, 800/100)와 단위 테스트(`tests/test_sqs.py`)를 추가했다.
+  - **WP4 배포 준비물·ADR**: `apps/omoki/Dockerfile`(Python 3.12-slim, non-root, `standins/`·`eval/` 제외), `apps/omoki/requirements-prod.txt`(`fastembed` 제외), [ADR-20261215](adr/ADR-20261215-omoki-runtime-deps.md)(`fastapi`·`uvicorn`·`boto3` 채택)을 작성했다.
+  - 미실행: `/check` 단위 테스트·문법 검사, 실제 클러스터 `vllm-guard` 4B 평가, EKS Argo CD 배포.
+
 ## 현재 상태 (2026-12-14)
+
+- (2026-12-15) DB 스키마 v8 개정(#105)에 맞춰 `rag.index_state.doc_status`를 계약 값(`draft`/`review`/`confirmed`/`rejected`) `VARCHAR(10)`으로 바꿨다(브랜치 `feat/infra/omoki-doc-status-contract`). 한글 변환 함수를 없앴고, `--migrate`가 이전 `VARCHAR(4)` 테이블을 늘리고 한글 값을 계약 값으로 바꾼다. 아래 이전 항목의 "한글 저장"은 이 변경으로 대체된다.
+  - 테스트를 먼저 작성했다. 실행은 `/check` 대기. MySQL에서 migrate 실제 확인은 하지 않았다.
+  - 값 집합은 스키마 문서에 적혀 있지 않아 Document `status`와 같은 계약 값으로 정했다. 문서 작성자 확인 필요.
 
 - OpenAI 임베딩·DeepSeek로 로컬 실제 실행을 마쳤다([기록](test-records/2026-12-14-omoki-local-openai-run.md)). 문서 목록 기준 재색인 16개, 실패 3회 → dead → 복구 후 redrive, 질문 8건(같은 부서·다른 부서·대표·메타데이터·공격·비활성·인사)이 모두 기대대로 나왔다. 대표의 미승인 문서 질문이 `insufficient_evidence`로 나오는 점은 권한 평가에서 더 본다.
 
