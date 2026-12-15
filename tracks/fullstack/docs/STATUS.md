@@ -2,6 +2,16 @@
 
 # fullstack STATUS
 
+## 2026-12-15 Document v2 일반 문서 CRUD 연결
+
+- 공유 Zod 계약을 `78502c0`으로 커밋했다. 목록·상세·생성·수정 요청/응답, 부서·상태·정렬·페이지 커서, 본문 구조/크기/링크 및 수정 version을 검증한다.
+- Document v2 API는 Identity 세션과 CSRF를 확인한다. 직원·팀장은 자기 부서 일반 문서의 draft/rejected를 작성·수정하고, 관리자는 confirmed만 조회한다. 다른 부서 문서는 404로 숨긴다. 리뷰어/참조자의 소속·활성 상태, 동시 수정 version, 본문 검색과 페이지 커서를 처리한다. 변경과 Outbox 삽입은 같은 트랜잭션이다.
+- 웹 목록·상세·생성·수정을 실제 API와 연결했다. 저장 실패 시 입력 유지, 재조회, 중복 제출 방지, 수정 충돌 안내와 변경 폐기 확인을 제공한다. 인증된 화면에서는 미연결 작업을 로컬 저장 성공으로 처리하지 않는다.
+- 기존 로컬 Identity/Document DB를 비공개 파일로 백업한 뒤 Document v2 migration을 적용했다. 전용 Document DB 계정은 실행 시 DML 권한만 가지며 서비스 간 DB 접근은 하지 않는다. 웹 :3960, Identity :4010, Document :4020을 실행했다. 기존 관리자와 v1 테이블은 보존했다.
+- 검증: 공유 패키지 19개, Identity 38개, Document 기존 14개, 웹 기존 301개 및 새 API 연결 테스트 3개 통과. 각 앱 린트/타입 검사 및 백엔드·웹 빌드 통과. 격리 MySQL 8.4에서 실제 Identity+Document HTTP 권한/CSRF/CRUD/참조자/동시 수정/Outbox/페이지/비활성 계정/Identity 장애 검증 통과. Chrome에서 로그인→생성→수정→저장→새로고침 및 수정 충돌 시 입력 보존을 확인했다.
+- 재실행: 빌드 후 `pnpm --filter @papers/document test:v2`; 브라우저 검증은 `DOCUMENT_TEST_PLAYWRIGHT_MODULE`에 설치된 Playwright 모듈 경로를 지정한다(Chrome 필요, 기존 Next 개발 서버를 먼저 종료). 테스트는 임시 컨테이너를 생성·정리하며 기존 DB를 사용하지 않는다.
+- 범위 밖: 검토/승인/삭제/즐겨찾기 변경, 댓글, 라이브러리 CRUD, 정형 보고서 전용 화면/생성, 이벤트 발행기. 내부 사용자 조회 리스너는 로컬 개발용이며 운영 mTLS 연동·배포는 별도 작업이다. [ADR](adr/ADR-20261215-document-v2-crud.md).
+
 ## 2026-12-15 작업 단위 커밋 시작
 
 - 사용자 요청에 따라 `feat/fullstack/identity-document-v2`에서 검증한 Identity v2 백엔드·공유 계약과 웹 계정/연결 오류 화면을 구분해 커밋했다. 후속 Document도 계약·API·프론트 연결 단위로 검증 후 커밋한다. 아직 push·PR은 하지 않았다.
