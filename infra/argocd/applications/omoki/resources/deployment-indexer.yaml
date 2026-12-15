@@ -1,0 +1,50 @@
+# 오목이 SQS 인덱서 (초기 replicas: 0, 운영 시 1 고정).
+# 같은 문서 동시 색인 경합을 막기 위해 strategy: Recreate 및 replicas 최대 1을 유지한다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: omoki-indexer
+  namespace: omoki
+  labels:
+    app.kubernetes.io/name: omoki-indexer
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: omoki-indexer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: omoki-indexer
+        app.kubernetes.io/part-of: papers
+    spec:
+      serviceAccountName: omoki-indexer
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: omoki-indexer
+          image: 973042980684.dkr.ecr.ap-northeast-1.amazonaws.com/papers/omoki:placeholder
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "indexer.run"]
+          envFrom:
+            - configMapRef:
+                name: omoki-config
+            - secretRef:
+                name: omoki-indexer-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
