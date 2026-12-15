@@ -343,7 +343,7 @@ export function DocumentV2View({ id }: { id: string }) {
           참조자: {doc.cc.map((person) => person.name).join(', ') || '없음'}
         </div>
       </dl>
-      <DocumentActivity key={doc.id} id={doc.id} />
+      <DocumentActivity key={doc.id} id={doc.id} authorId={doc.author.id} />
       {doc.rejection_reason && (
         <p className="rounded-xl bg-amber-50 p-4 text-sm">
           반려 사유: {doc.rejection_reason}

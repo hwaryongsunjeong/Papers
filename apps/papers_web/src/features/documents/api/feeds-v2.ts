@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import {
   documentHistoryResponseSchema,
+  documentCommentSchema,
+  createDocumentCommentRequestSchema,
+  updateDocumentCommentRequestSchema,
+  type CreateDocumentCommentRequest,
   documentCommentsResponseSchema,
   documentNotificationsResponseSchema,
   type AuthSession,
@@ -52,3 +56,33 @@ export const markNotificationReadV2 = (
     z.undefined(),
     { method: 'POST', csrf: session.csrf_token },
   );
+
+export const createDocumentCommentV2 = (
+  id: string,
+  input: CreateDocumentCommentRequest,
+  session: AuthSession,
+) =>
+  documentRequest(
+    'documents/' + encodeURIComponent(id) + '/comments',
+    documentCommentSchema,
+    {
+      method: 'POST',
+      body: createDocumentCommentRequestSchema.parse(input),
+      csrf: session.csrf_token,
+    },
+  );
+export const updateDocumentCommentV2 = (
+  id: string,
+  text: string,
+  session: AuthSession,
+) =>
+  documentRequest('comments/' + encodeURIComponent(id), documentCommentSchema, {
+    method: 'PATCH',
+    body: updateDocumentCommentRequestSchema.parse({ text }),
+    csrf: session.csrf_token,
+  });
+export const deleteDocumentCommentV2 = (id: string, session: AuthSession) =>
+  documentRequest('comments/' + encodeURIComponent(id), z.undefined(), {
+    method: 'DELETE',
+    csrf: session.csrf_token,
+  });

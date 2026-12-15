@@ -1,6 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { authSessionSchema } from '@papers/schemas';
 import {
+  createDocumentCommentV2,
+  updateDocumentCommentV2,
+  deleteDocumentCommentV2,
   readDocumentHistoryV2,
   readDocumentCommentsV2,
   readNotificationsV2,
@@ -79,4 +82,45 @@ it('marks individual/all notifications with POST and session CSRF and handles 20
     expect(options.method).toBe('POST');
     expect(options.headers['X-CSRF-Token']).toBe(session.csrf_token);
   }
+});
+
+it('validates comment writes and uses PATCH/DELETE with CSRF and string reply IDs', async () => {
+  const comment = {
+    id: '9007199254740993',
+    document_id: id,
+    author: { id, name: '직원' },
+    author_role: 'author',
+    text: '댓글',
+    parent_id: null,
+    comment_type: 'general',
+    edited_at: null,
+    created_at: '2026-12-15T00:00:00.000Z',
+    deleted: false,
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(comment))
+    .mockResolvedValueOnce(Response.json(comment))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  vi.stubGlobal('fetch', fetch);
+  await createDocumentCommentV2(
+    id,
+    { text: ' 댓글 ', parent_id: '9007199254740992' },
+    session,
+  );
+  await updateDocumentCommentV2(comment.id, ' 수정 ', session);
+  await deleteDocumentCommentV2(comment.id, session);
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
+    text: '댓글',
+    parent_id: '9007199254740992',
+  });
+  expect(fetch.mock.calls.map((call) => call[1].method)).toEqual([
+    'POST',
+    'PATCH',
+    'DELETE',
+  ]);
+  for (const [, options] of fetch.mock.calls)
+    expect(options.headers['X-CSRF-Token']).toBe(session.csrf_token);
+  expect(() => createDocumentCommentV2(id, { text: ' ' }, session)).toThrow();
+  expect(fetch).toHaveBeenCalledTimes(3);
 });

@@ -1,11 +1,8 @@
 'use client';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { DocumentCommentsV2 } from './DocumentCommentsV2';
 import { Button } from '@/components/ui';
-import {
-  documentFeedKey,
-  readDocumentHistoryV2,
-  readDocumentCommentsV2,
-} from '../api/feeds-v2';
+import { documentFeedKey, readDocumentHistoryV2 } from '../api/feeds-v2';
 const stages = {
   draft: '작성',
   review: '검토',
@@ -106,74 +103,17 @@ function History({ id }: { id: string }) {
     </section>
   );
 }
-function Comments({ id }: { id: string }) {
-  const query = useInfiniteQuery({
-    queryKey: documentFeedKey(id, 'comments'),
-    initialPageParam: null as string | null,
-    queryFn: ({ pageParam, signal }) =>
-      readDocumentCommentsV2(id, pageParam, signal),
-    getNextPageParam: (last) => last.next_cursor ?? undefined,
-    retry: false,
-  });
-  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
-  const roles = { author: '작성자', reviewer: '리뷰어', cc: '참조자' };
-  return (
-    <section
-      aria-label="댓글"
-      className="grid gap-4 rounded-2xl bg-white p-5 sm:p-8"
-    >
-      <h2 className="text-lg font-semibold">댓글</h2>
-      <p className="text-xs text-muted-foreground">최근 댓글부터 표시합니다.</p>
-      {!query.isPending && !query.isError && !items.length && (
-        <p className="text-sm text-muted-foreground">아직 댓글이 없어요.</p>
-      )}
-      {!query.isError && (
-        <ul className="grid gap-3">
-          {items.map((item) => (
-            <li key={item.id} className="rounded-xl border border-border p-4">
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <b>{item.author.name}</b>
-                {item.author_role && (
-                  <span className="text-xs text-muted-foreground">
-                    {roles[item.author_role]}
-                  </span>
-                )}
-                {item.comment_type === 'rejection' && (
-                  <span className="rounded-full bg-amber-50 px-2 py-1 text-xs text-amber-800">
-                    반려 사유
-                  </span>
-                )}
-                {item.parent_id && (
-                  <span className="text-xs text-muted-foreground">답글</span>
-                )}
-              </div>
-              <p className="my-2 whitespace-pre-wrap break-words text-sm">
-                {item.text}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                <time dateTime={item.created_at}>{date(item.created_at)}</time>
-                {item.edited_at ? ' · 수정됨' : ''}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-      <FeedControls
-        loading={query.isPending}
-        error={query.error}
-        more={query.hasNextPage}
-        fetching={query.isFetching}
-        retry={() => void query.refetch()}
-        load={() => void query.fetchNextPage()}
-      />
-    </section>
-  );
-}
-export function DocumentActivity({ id }: { id: string }) {
+export function DocumentActivity({
+  id,
+  authorId,
+}: {
+  id: string;
+  authorId: string;
+}) {
   return (
     <div className="grid gap-5">
       <History id={id} />
-      <Comments id={id} />
+      <DocumentCommentsV2 id={id} authorId={authorId} />
     </div>
   );
 }
