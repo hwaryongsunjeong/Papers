@@ -21,12 +21,13 @@ log = logging.getLogger(__name__)
 
 class SqsConsumer:
     def __init__(self, queue_url: str, indexer: Indexer, *, client: Any | None = None,
-                 wait_seconds: int = 20, max_messages: int = 10):
+                 wait_seconds: int = 20, max_messages: int = 10, transient_backoff_seconds: int = 120):
         self.queue_url = queue_url
         self.indexer = indexer
         self._client = client
         self.wait_seconds = wait_seconds
         self.max_messages = max_messages
+        self.transient_backoff_seconds = transient_backoff_seconds
 
     @property
     def client(self) -> Any:
@@ -61,12 +62,14 @@ class SqsConsumer:
                 result.failed += 1
                 continue
 
-            status = self.indexer.process_event(event, result)
+            status = self.indexer.process_event(event, result, use_local_dlq=False)
             if status == "ok":
                 if receipt:
                     self.client.delete_message(QueueUrl=self.queue_url, ReceiptHandle=receipt)
             elif status == "transient":
-                # 일시 오류: 삭제하지 않고 현재 배치를 멈춰 다음 폴링에서 재시도한다.
+                # 일시 오류: 삭제하지 않고 가시성 타임아웃을 늘려 짧은 장애로 DLQ에 몰리지 않게 한다.
+                if receipt:
+                    self.extend_visibility(receipt, self.transient_backoff_seconds)
                 break
-            # status == "failed": 삭제하지 않아 SQS maxReceiveCount 후 DLQ로 이동한다.
+            # status == "failed": 삭제하지 않아 SQS maxReceiveCount(5회) 후 DLQ로 이동한다.
         return result

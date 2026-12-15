@@ -17,6 +17,7 @@ import argparse
 import sys
 import time
 
+from common.chunking import chunk_markdown, chunk_text
 from common.config import load_settings
 from common.embedding import make_embedder
 from indexer.consumer import MAX_ATTEMPTS, BatchResult, Indexer
@@ -60,7 +61,8 @@ def main() -> int:
         index.drop()
         state.reset()
     index.ensure(dimensions)
-    indexer = Indexer(HttpDocumentSource(settings.services.document_url), index, embedder, state)
+    chunker = chunk_markdown if settings.embedding.provider == "openai" else chunk_text
+    indexer = Indexer(HttpDocumentSource(settings.services.document_url), index, embedder, state, chunker=chunker)
 
     if args.redrive:
         print(_line(indexer.redrive()))

@@ -122,11 +122,33 @@ class SqsConsumerTest(unittest.TestCase):
         self.assertEqual((result.indexed, result.skipped), (1, 2))
         self.assertEqual(sqs.deleted, ["r-1", "r-dup", "r-stale"])
 
-    def test_transient_error_leaves_message_for_retry(self):
+    def test_transient_error_leaves_message_for_retry_and_extends_visibility(self):
         sqs = FakeSqsClient([{"ReceiptHandle": "r-1", "Body": _event_body("11111111-1111-4111-8111-111111111111")}])
         indexer = Indexer(FakeSource(fail=True), FakeIndex(), FakeEmbedder(), MemoryState())
-        result = SqsConsumer("https://sqs.local/q", indexer, client=sqs).poll_once()
+        result = SqsConsumer("https://sqs.local/q", indexer, client=sqs, transient_backoff_seconds=120).poll_once()
         self.assertTrue(result.stopped)
+        self.assertEqual(sqs.deleted, [])
+        self.assertEqual(sqs.extended, [("r-1", 120)])
+
+    def test_repeated_data_failure_never_deletes_before_sqs_dlq(self):
+        body = _event_body("33333333-3333-4333-8333-333333333333")
+        empty_doc = IndexContent.model_validate({
+            "id": "doc-1",
+            "version": 1,
+            "department_key": "service",
+            "kind": "general",
+            "status": "draft",
+            "approved": False,
+            "title": "빈 문서",
+            "text": "   ",
+            "updated_at": "2026-12-15T00:00:00Z",
+            "deleted_at": None,
+        })
+        indexer = Indexer(FakeSource(empty_doc), FakeIndex(), FakeEmbedder(), MemoryState())
+        sqs = FakeSqsClient([{"ReceiptHandle": f"r-{i}", "Body": body} for i in range(5)])
+        consumer = SqsConsumer("https://sqs.local/q", indexer, client=sqs)
+        result = consumer.poll_once()
+        self.assertEqual(result.failed, 5)
         self.assertEqual(sqs.deleted, [])
 
     def test_malformed_message_is_not_deleted_for_dlq(self):
