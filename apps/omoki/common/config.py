@@ -115,6 +115,7 @@ class QdrantSettings:
 class ServiceSettings:
     identity_url: str
     document_url: str
+    sqs_queue_url: str = ""
 
 
 @dataclass(frozen=True)
@@ -190,7 +191,8 @@ def collection_name(prefix: str, provider: str, model: str) -> str:
     return f"{prefix}__{provider}_{slug}"
 
 
-def load_settings(values: Mapping[str, str] | None = None, *, require_secrets: bool = True) -> Settings:
+def load_settings(values: Mapping[str, str] | None = None, *, require_secrets: bool = True,
+                  require_standin_db: bool = True) -> Settings:
     """설정을 만든다. require_secrets=False면 키·비밀번호 없이 오프라인 점검을 할 수 있다."""
     values = read_env() if values is None else values
     base_model = _text(values, "OMOKI_LLM_MODEL", DEFAULT_LLM_MODEL)
@@ -219,7 +221,8 @@ def load_settings(values: Mapping[str, str] | None = None, *, require_secrets: b
         cache_dir=_path(values, "OMOKI_EMBEDDING_CACHE_DIR", DEFAULT_EMBEDDING_CACHE_DIR),
     )
     accounts = {
-        schema: DbAccount(schema, _text(values, user_var, default_user), _secret(values, password_var, require_secrets))
+        schema: DbAccount(schema, _text(values, user_var, default_user),
+                          _secret(values, password_var, require_secrets and (schema == "rag" or require_standin_db)))
         for schema, (user_var, default_user, password_var) in DB_ACCOUNTS.items()
     }
     database = DatabaseSettings(
@@ -227,14 +230,17 @@ def load_settings(values: Mapping[str, str] | None = None, *, require_secrets: b
         port=_port(values, "OMOKI_DB_PORT", DEFAULT_DB_PORT),
         accounts=accounts,
     )
+    explicit_collection = _text(values, "OMOKI_QDRANT_COLLECTION", "")
     qdrant = QdrantSettings(
         url=_url(values, "OMOKI_QDRANT_URL", DEFAULT_QDRANT_URL),
-        collection=collection_name(_text(values, "OMOKI_QDRANT_COLLECTION_PREFIX", DEFAULT_QDRANT_COLLECTION_PREFIX),
-                                   embedding.provider, embedding.model),
+        collection=explicit_collection or collection_name(
+            _text(values, "OMOKI_QDRANT_COLLECTION_PREFIX", DEFAULT_QDRANT_COLLECTION_PREFIX),
+            embedding.provider, embedding.model),
     )
     services = ServiceSettings(
         identity_url=_url(values, "OMOKI_IDENTITY_URL", DEFAULT_IDENTITY_URL),
         document_url=_url(values, "OMOKI_DOCUMENT_URL", DEFAULT_DOCUMENT_URL),
+        sqs_queue_url=_url(values, "OMOKI_SQS_QUEUE_URL", "") if _given(values, "OMOKI_SQS_QUEUE_URL") else "",
     )
     return Settings(llm=llm, embedding=embedding, database=database, qdrant=qdrant, services=services)
 

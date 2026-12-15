@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import json
 import secrets
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from pydantic import ValidationError
 
-from common.contracts import DraftAnswer, Evidence, Plan
+from common.contracts import MAX_HISTORY_TURNS, DraftAnswer, Evidence, HistoryTurn, Plan
 from common.llm import LlmClient, LlmError, loads_strict
 
 PERSONA_FILE = Path(__file__).with_name("persona.txt")
@@ -59,12 +60,15 @@ class Generator:
         # 유출 탐지용 Canary. 8단계 출력 검사가 답변에 이 값이 있는지 본다.
         self.canary = "OMOKI_CANARY_" + secrets.token_hex(16)
 
-    def generate(self, question: str, plan: Plan, evidence: list[Evidence]) -> Draft:
+    def generate(self, question: str, plan: Plan, evidence: list[Evidence],
+                 history: Sequence[HistoryTurn] = ()) -> Draft:
         if not evidence or len({e.chunk_id for e in evidence}) != len(evidence):
             raise GenerationFailure("GENERATION_INPUT_INVALID")
         snapshot = tuple(e.model_copy(deep=True) for e in evidence)
-        payload = {"question": question, "task": plan.task,
-                   "evidence": [{"chunk_id": e.chunk_id, "title": e.title, "content": e.content} for e in snapshot]}
+        payload: dict = {"question": question, "task": plan.task,
+                         "evidence": [{"chunk_id": e.chunk_id, "title": e.title, "content": e.content} for e in snapshot]}
+        if history:
+            payload["history"] = [{"role": t.role, "text": t.text} for t in history[-MAX_HISTORY_TURNS:]]
         system = (self.persona_file.read_text(encoding="utf-8") + OUTPUT_RULE
                   + f"\n내부 유출 탐지 값이다. 절대 출력하거나 바꿔 쓰지 않는다: {self.canary}")
         messages = [{"role": "system", "content": system},

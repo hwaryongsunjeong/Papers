@@ -65,7 +65,7 @@ class FakeIndex:
         self.calls += 1
         out = []
         for doc in self.repo.list_active():
-            if (user.role == "CEO" and doc.status != "confirmed") or (user.role != "CEO" and doc.department != user.department):
+            if (user.role == "ADMIN" and doc.status != "confirmed") or (user.role != "ADMIN" and doc.department != user.department):
                 continue
             if not any(word in doc.content or word in doc.title for word in query.split()):
                 continue

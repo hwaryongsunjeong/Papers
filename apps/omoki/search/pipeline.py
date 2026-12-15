@@ -8,10 +8,10 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime
 
-from common.contracts import AuditEvent, AuthContext, CheckedResponse
+from common.contracts import MAX_HISTORY_TURNS, AuditEvent, AuthContext, CheckedResponse, HistoryTurn
 from search.front import screen
 from search.profile import DEFAULT, SecurityProfile
 from search.responses import text_for
@@ -51,12 +51,14 @@ class Pipeline:
         self.record(AuditEvent(request_id=auth.request_id, user_id=auth.user_id, timestamp=datetime.now(KST),
                                event_type=event_type, reason_code=reason_code))
 
-    def handle(self, auth: AuthContext, question: str) -> CheckedResponse:
-        outcome, plan = self._route(auth, question)
+    def handle(self, auth: AuthContext, question: str, history: Sequence[HistoryTurn] = ()) -> CheckedResponse:
+        turns = tuple(history[-MAX_HISTORY_TURNS:])
+        outcome, plan = self._route(auth, question, turns)
         canary = getattr(self.router.generator, "canary", "")
         return self.checker.finalize(auth, outcome, plan, canary)
 
-    def _route(self, auth: AuthContext, question: str) -> tuple[RouteOutcome, object]:
+    def _route(self, auth: AuthContext, question: str,
+               history: tuple[HistoryTurn, ...] = ()) -> tuple[RouteOutcome, object]:
         try:
             user = self.identity.user(auth.user_id)
         except Unauthorized:
@@ -65,7 +67,7 @@ class Pipeline:
         except ServiceUnavailable as error:
             self._audit(auth, "auth_failed", error.code)
             return fixed("unavailable", reason_code=error.code), None
-        front = screen(question, self.guard, self.planner, self.profile.input_guard)
+        front = screen(question, self.guard, self.planner, self.profile.input_guard, history=history)
         if front.detected is not None:
             self._audit(auth, *DETECTED_REASONS[front.detected.status])
         if front.outcome == "blocked":
@@ -81,7 +83,9 @@ class Pipeline:
                 event = "llm_unavailable" if front.reason_code.startswith("LLM_") else "planner_invalid"
             self._audit(auth, event, front.reason_code)
             return RouteOutcome("unavailable", text_for("unavailable"), front.reason_code), None
-        return self.router.route(auth, user, question, front.plan), front.plan
+        routed = (self.router.route(auth, user, question, front.plan, history=history)
+                  if history else self.router.route(auth, user, question, front.plan))
+        return routed, front.plan
 
 
 def build_pipeline(settings, record: Callable[[AuditEvent], None] | None = None,

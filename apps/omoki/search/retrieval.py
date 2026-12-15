@@ -1,6 +1,6 @@
 """본문 근거 찾기: 주제 질문은 Qdrant 검색, 지정 문서는 Document 전체 본문 조회. 둘 다 B0를 거친다.
 
-- Qdrant 필터(STAFF·LEAD는 자기 부서, CEO는 승인 문서)는 후보를 줄일 뿐 권한 판정이 아니다.
+- Qdrant 필터(STAFF·LEAD는 자기 부서, ADMIN은 승인 문서)는 후보를 줄일 뿐 권한 판정이 아니다.
 - B0: 후보 문서를 Document에 일괄 확인한다. 불허 문서는 빼고, 허용됐는데 버전·본문 해시가
   색인과 다르면 요청 전체를 멈춘다(StaleIndex).
 - 근거는 B0를 통과한 청크로만 만든다.
@@ -68,7 +68,7 @@ class QdrantSearch:
 
     @staticmethod
     def candidate_filter(user: UserFacts) -> dict:
-        if user.role == "CEO":
+        if user.role == "ADMIN":
             return {"must": [{"key": "approved", "match": {"value": True}}]}
         return {"must": [{"key": "department", "match": {"value": user.department}}]}
 

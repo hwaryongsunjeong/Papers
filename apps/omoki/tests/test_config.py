@@ -124,6 +124,25 @@ class GuardEndpointTest(unittest.TestCase):
         self.assertEqual(load_settings({**SECRETS, "OMOKI_PLANNER_MODE": "json_schema"}).llm.planner_mode,
                          "json_schema")
 
+    def test_explicit_collection_and_sqs_queue_url(self):
+        settings = load_settings({
+            **SECRETS,
+            "OMOKI_QDRANT_COLLECTION": "omoki_prod_v1",
+            "OMOKI_SQS_QUEUE_URL": "https://sqs.ap-northeast-1.amazonaws.com/123456789012/papers-omoki-document-events/",
+        })
+        self.assertEqual(settings.qdrant.collection, "omoki_prod_v1")
+        self.assertEqual(
+            settings.services.sqs_queue_url,
+            "https://sqs.ap-northeast-1.amazonaws.com/123456789012/papers-omoki-document-events",
+        )
+
+    def test_prod_mode_requires_only_rag_db_password(self):
+        prod_secrets = {"OMOKI_LLM_API_KEY": "llm-secret", "OMOKI_DB_RAG_PASSWORD": "ragpw"}
+        settings = load_settings(prod_secrets, require_standin_db=False)
+        self.assertEqual(settings.database.accounts["rag"].password, "ragpw")
+        self.assertEqual(settings.database.accounts["identity"].password, "")
+        self.assertEqual(settings.database.accounts["document"].password, "")
+
 
 if __name__ == "__main__":
     unittest.main()

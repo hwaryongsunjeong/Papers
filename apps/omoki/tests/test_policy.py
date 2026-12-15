@@ -27,9 +27,9 @@ class PolicyMatrixTest(unittest.TestCase):
     """역할 × 부서 × 상태의 모든 조합을 v8 규칙과 대조한다."""
 
     def test_matrix(self):
-        viewers = [("STAFF", "service"), ("STAFF", "lab"), ("LEAD", "service"), ("LEAD", "lab"), ("CEO", None)]
+        viewers = [("STAFF", "service"), ("STAFF", "lab"), ("LEAD", "service"), ("LEAD", "lab"), ("ADMIN", None)]
         for (role, user_dept), doc_dept, status in product(viewers, ["service", "lab"], STATUSES):
-            if role == "CEO":
+            if role == "ADMIN":
                 expected = status == "confirmed"
             else:
                 expected = user_dept == doc_dept
@@ -40,18 +40,18 @@ class PolicyMatrixTest(unittest.TestCase):
         for role, department in [("STAFF", "service"), ("LEAD", "lab")]:
             for status in STATUSES:
                 self.assertFalse(can_view(user(role, department, active=False), doc(department, status)))
-        self.assertFalse(can_view(user("CEO", None, active=False), doc("service", "confirmed")))
+        self.assertFalse(can_view(user("ADMIN", None, active=False), doc("service", "confirmed")))
 
     def test_structured_documents_follow_same_rule(self):
         report = doc("lab", "confirmed", "lab_report")
-        self.assertTrue(can_view(user("CEO", None), report))
+        self.assertTrue(can_view(user("ADMIN", None), report))
         self.assertTrue(can_view(user("STAFF", "lab"), report))
         self.assertFalse(can_view(user("LEAD", "service"), report))
 
     def test_course_report_belongs_to_service(self):
         report = doc("service", "confirmed", "lms_course")
         self.assertTrue(can_view(user("STAFF", "service"), report))
-        self.assertTrue(can_view(user("CEO", None), report))
+        self.assertTrue(can_view(user("ADMIN", None), report))
         self.assertFalse(can_view(user("STAFF", "lab"), report))
         with self.assertRaises(ValidationError):
             doc("lab", "confirmed", "lms_course")
@@ -149,7 +149,7 @@ class FixtureValidationTest(unittest.TestCase):
 
     def test_exactly_one_ceo(self):
         def mutate(d):
-            d["users"].append({"user_id": "ceo2", "name": "다른 대표", "role": "CEO", "department": None, "active": True})
+            d["users"].append({"user_id": "ceo2", "name": "다른 관리자", "role": "ADMIN", "department": None, "active": True})
         self.broken(mutate)
 
     def test_duplicate_ids_rejected(self):

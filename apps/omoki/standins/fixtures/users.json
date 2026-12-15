@@ -1,5 +1,5 @@
 [
-  {"user_id": "ceo", "name": "오세린", "role": "CEO", "department": null, "active": true},
+  {"user_id": "ceo", "name": "오세린", "role": "ADMIN", "department": null, "active": true},
   {"user_id": "svc-lead", "name": "김하늘", "role": "LEAD", "department": "service", "active": true},
   {"user_id": "svc-staff1", "name": "이도윤", "role": "STAFF", "department": "service", "active": true},
   {"user_id": "svc-staff2", "name": "박서연", "role": "STAFF", "department": "service", "active": true},
