@@ -30,6 +30,13 @@ export const contentLabel = (
     ? `${tracks[m[2]]} · ${LEVEL_NAMES[m[1]]} · ${CONTENT_TYPES[m[0]]}`
     : '–';
 };
+/** 첫 완료일이 선택 기간 안인 콘텐츠 기록 */
+export const doneIn = (
+  c: readonly number[],
+  f: Pick<LearningFilter, 'from' | 'to'>,
+  cal: LearningCalendar,
+) =>
+  c[6] >= 0 && cal.weekOfDay(c[6]) >= f.from && cal.weekOfDay(c[6]) <= f.to;
 const matches = (m: readonly number[], dm: Dims) =>
   (dm.track < 0 || m[2] === dm.track) && (dm.level < 0 || m[1] === dm.level);
 
@@ -96,7 +103,7 @@ export function learnerScatter(
   return pts;
 }
 
-/** 선택 기간에 콘텐츠를 1개 이상 완료한 학습자 [id, 완료, 시작] (완료 많은 순) */
+/** 선택 기간에 콘텐츠를 1개 이상 완료한(첫 완료일이 기간 안) 학습자 [id, 완료, 시작] (완료 많은 순) */
 export function completedLearners(
   details: LearnerDetails,
   learners: readonly LearnerSummary[],
@@ -114,7 +121,7 @@ export function completedLearners(
       if (cal.weekOfDay(c[4]) < f.from || cal.weekOfDay(c[3]) > f.to) continue;
       if (!matches(contentMeta(details, c[0]), dm)) continue;
       started += 1;
-      if (c[1] === 3) done += 1;
+      if (doneIn(c, f, cal)) done += 1;
     }
     if (done) rows.push({ id: a.id, done, started });
   }

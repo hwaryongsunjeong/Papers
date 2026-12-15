@@ -230,6 +230,7 @@ export function overviewModel(
 
   return {
     empty: events === 0,
+    events,
     kpis,
     insights,
     reliability,

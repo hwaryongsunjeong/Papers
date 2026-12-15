@@ -16,8 +16,13 @@ import {
   useLearningScope,
 } from '../hooks/useLearningDashboard';
 import type { LearningDocumentRequest } from '../api/documents';
-import { learnersInFilter, learningActionsState } from '../utils/filters';
+import {
+  effectiveFilter,
+  learnersInFilter,
+  learningActionsState,
+} from '../utils/filters';
 import { LEVEL_KEYS, LEVEL_NAMES, num, pct } from '../utils/format';
+import { rangeLogCount } from '../utils/learner';
 import { overviewModel } from '../utils/overview';
 import { EmptyNote, cardBox } from './ChartCard';
 import { LearnerView } from './LearnerView';
@@ -79,12 +84,34 @@ export function LearningDashboard() {
       ? data.learners.find((a) => a.id === f.learner)
       : undefined;
   const empty = !!model?.empty && !learner;
-  const { off, hint: offHint } = learningActionsState({
+  // 화면·CSV·통합본이 함께 쓰는 필터(학습자를 고르면 기기는 전체)와 그 범위의 로그 수
+  const ef = f && effectiveFilter(f);
+  const logs =
+    data && state && model
+      ? rangeLogCount(
+          data.overview,
+          details.data,
+          state.filter,
+          state.cal,
+          model,
+        )
+      : null;
+  const { off, parentOff, hint: offHint } = learningActionsState({
     hasData: !!data,
-    ready,
-    empty: !!model?.empty,
+    ready: ready && logs != null,
+    empty: logs === 0,
     learnerSelected: !!learner,
   });
+  // 통합본은 만들기를 누를 때도 범위에 로그가 있는지 다시 확인한다(기획서 v8: 로그 1건 이상)
+  const summaryAction = {
+    ...action,
+    create: (request: LearningDocumentRequest, done: () => void) =>
+      off
+        ? toast.error(
+            '선택한 범위에 학습 로그가 없어 통합본을 만들 수 없어요.',
+          )
+        : action.create(request, done),
+  };
   const openDialog = (kind: 'summary' | 'parent', id: string | null = null) =>
     setDialog({ kind, learner: id, key: Date.now() });
   const pickLearner = (id: string) => {
@@ -141,8 +168,8 @@ export function LearningDashboard() {
             통합본 문서
           </Button>
           <Button
-            disabled={off}
-            title={offHint}
+            disabled={parentOff}
+            title={parentOff ? offHint : undefined}
             onClick={() => openDialog('parent', f?.learner ?? null)}
           >
             <Mail aria-hidden />
@@ -235,14 +262,15 @@ export function LearningDashboard() {
             onOpenChange={(open) => !open && setDialog(null)}
             range={state.cal.rangeText(state.filter.from, state.filter.to)}
             scope={[
-              f?.learner ?? '전체 학습자',
-              f?.track ?? '전체 강의명',
-              f?.level
-                ? LEVEL_NAMES[LEVEL_KEYS.indexOf(f.level)]
+              ef?.learner ?? '전체 학습자',
+              ef?.track ?? '전체 강의명',
+              ef?.level
+                ? LEVEL_NAMES[LEVEL_KEYS.indexOf(ef.level)]
                 : '전체 난이도',
-              f?.device ?? '전체 기기',
+              ef?.device ?? '전체 기기',
             ].join(' · ')}
-            action={action}
+            logs={logs ?? 0}
+            action={summaryAction}
           />
           <ParentReportDialog
             key={'p' + (dialog?.key ?? 0)}

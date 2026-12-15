@@ -7,11 +7,12 @@ import type {
 import {
   contentLabel,
   contentMeta,
+  doneIn,
   type Dims,
   type ScatterPoint,
   type ScorePoint,
 } from './details';
-import type { LearningFilter } from './filters';
+import { effectiveFilter, type LearningFilter } from './filters';
 import {
   EVENT_NAMES,
   LEVEL_KEYS,
@@ -22,7 +23,56 @@ import {
   sum,
   type LearningCalendar,
 } from './format';
-import { delta, metricIndex, type Insight, type Kpi } from './overview';
+import {
+  delta,
+  dimensionOf,
+  metricIndex,
+  type Insight,
+  type Kpi,
+} from './overview';
+
+/** 학습자의 선택 기간 이벤트 수(트랙·난이도 필터 적용). CSV 행 수와 같아야 한다 */
+export function learnerRangeEvents(
+  details: LearnerDetails,
+  f: LearningFilter,
+  dm: Dims,
+  cal: LearningCalendar,
+) {
+  const rec = f.learner ? details.learners[f.learner] : undefined;
+  if (!rec) return 0;
+  return sum(
+    rec.contentDaily
+      .filter(([o, n]) => {
+        const w = cal.weekOfDay(o);
+        const m = contentMeta(details, n);
+        return (
+          w >= f.from &&
+          w <= f.to &&
+          (dm.track < 0 || m[2] === dm.track) &&
+          (dm.level < 0 || m[1] === dm.level)
+        );
+      })
+      .map((x) => x[2]),
+  );
+}
+
+/**
+ * 선택 범위의 로그 수: 학습자를 골랐으면 그 학습자(기기 필터 제외), 아니면 전체 보기 이벤트 수.
+ * 학습자 기록이 아직 없으면 null. CSV·통합본 버튼과 통합본 만들기의 기준이다.
+ */
+export function rangeLogCount(
+  ov: LearningOverview,
+  details: LearnerDetails | undefined,
+  filter: LearningFilter,
+  cal: LearningCalendar,
+  overview: { events: number },
+) {
+  const f = effectiveFilter(filter);
+  if (!f.learner) return overview.events;
+  return details
+    ? learnerRangeEvents(details, f, dimensionOf(ov, f), cal)
+    : null;
+}
 
 export function learnerModel(
   ov: LearningOverview,
@@ -55,18 +105,29 @@ export function learnerModel(
   const scores = scoresAll.filter(
     (s) => inR(cal.weekOfDay(s[0])) && dimC(s[2]),
   );
-  const evR = sum(wE.filter((_, i) => inR(i)));
+  // 기간 안의 날짜별·콘텐츠별 이벤트(트랙·난이도 필터 전)
+  const cdR = rec.contentDaily.filter(([o]) => inR(cal.weekOfDay(o)));
+  const evR = learnerRangeEvents(details, { ...f, learner: a.id }, dm, cal);
   const activeR = wE.filter((e, i) => e && inR(i)).length;
-  const done = cs.filter((c) => c[1] === 3).length;
+  const isDone = (c: readonly number[]) => doneIn(c, f, cal);
+  const done = cs.filter(isDone).length;
   const avg = mean(scores.map((s) => s[1]));
   const total = (name: Parameters<typeof metricIndex>[0]) =>
     sum(ov.cells.map((c) => c[metricIndex(name)]));
   const allAvg = total('scoreSum') / Math.max(1, total('scoreCount'));
   const allRate = total('reachComplete') / Math.max(1, total('pairs'));
+  // 활동 학습자 평균(학습 이벤트 KPI 비교용): 트랙·난이도 필터를 같이 적용한다
   const avgW = ov.weeks.map(
     (_, w) =>
       sum(
-        ov.cells.filter((c) => c[0] === w).map((c) => c[metricIndex('events')]),
+        ov.cells
+          .filter(
+            (c) =>
+              c[0] === w &&
+              (dm.track < 0 || c[1] === dm.track) &&
+              (dm.level < 0 || c[2] === dm.level),
+          )
+          .map((c) => c[metricIndex('events')]),
       ) / Math.max(1, ov.weeklyLearners[w]),
   );
   const avgR = sum(avgW.filter((_, i) => inR(i)));
@@ -178,7 +239,7 @@ export function learnerModel(
   });
   const trackEvents = ov.tracks.map((t, i) => ({
     label: t,
-    value: sum(csR.filter((c) => meta(c[0])[2] === i).map((c) => c[5])),
+    value: sum(cdR.filter((x) => meta(x[1])[2] === i).map((x) => x[2])),
   }));
   const eventTypes = EVENT_NAMES.map((l, i) => ({
     label: l,
@@ -205,15 +266,17 @@ export function learnerModel(
       in: inR(cal.weekOfDay(d)),
       tip: `${cal.dayLabel(d)} · 하루 평균 ${(t / n).toFixed(1)}점 · 제출 ${n}회`,
     }));
+  // 산점도: 기간 안 이벤트 수(가로) × 기간 안 퀴즈 평균(세로)
   const scatter: ScatterPoint[] = [];
   for (const c of csR) {
-    const l = scoresAll.filter((s) => s[2] === c[0]);
+    const l = sR.filter((s) => s[2] === c[0]);
     if (!l.length) continue;
+    const x = sum(cdR.filter((e) => e[1] === c[0]).map((e) => e[2]));
     const y = m(l);
     scatter.push({
-      x: c[5],
+      x,
       y,
-      tip: `${contentId(c[0])} (${label(c[0])}) · 이벤트 ${num(c[5])}건 · 평균 ${y.toFixed(1)}점 (퀴즈 ${l.length}회)`,
+      tip: `${contentId(c[0])} (${label(c[0])}) · 기간 안 이벤트 ${num(x)}건 · 평균 ${y.toFixed(1)}점 (퀴즈 ${l.length}회)`,
     });
   }
 
@@ -224,13 +287,13 @@ export function learnerModel(
       return {
         label: t,
         started: l.length,
-        done: l.filter((c) => c[1] === 3).length,
+        done: l.filter(isDone).length,
         progress: l.length ? sum(l.map((c) => c[2])) / l.length : 0,
         levels: LEVEL_KEYS.map((_, d) => {
           const x = l.filter((c) => meta(c[0])[1] === d);
           return {
             started: x.length,
-            done: x.filter((c) => c[1] === 3).length,
+            done: x.filter(isDone).length,
           };
         }),
       };

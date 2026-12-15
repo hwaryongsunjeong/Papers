@@ -8,7 +8,7 @@ import {
   type LearningDocumentRequest,
 } from '../api/documents';
 import { buildCsv, csvFileName } from '../utils/csv';
-import type { LearningFilter } from '../utils/filters';
+import { effectiveFilter, type LearningFilter } from '../utils/filters';
 import type { LearningCalendar } from '../utils/format';
 
 /** 문서를 만든 뒤 띄우는 안내. 학부모용인데 동의가 없으면 전송이 막혔다고 덧붙인다. */
@@ -40,20 +40,26 @@ export function useCreateLearningDocument(
   });
 }
 
+/** 현재 필터 범위의 로그 행(프리뷰: 가짜 로그). 화면과 같은 필터(effectiveFilter)를 쓴다. */
+export function learningCsvRows(filter: LearningFilter, cal: LearningCalendar) {
+  const f = effectiveFilter(filter);
+  return previewLogRows({
+    startDate: cal.weeks[f.from].start,
+    endDate: cal.weeks[f.to].end,
+    device: f.device,
+    learner: f.learner,
+    track: f.track,
+    level: f.level,
+  });
+}
+
 /** 현재 필터 범위의 로그를 CSV로 내려받는다(프리뷰: 가짜 로그). 내려받은 행 수를 돌려준다. */
 export function downloadLearningCsv(
   filter: LearningFilter,
   cal: LearningCalendar,
   now = new Date(),
 ) {
-  const rows = previewLogRows({
-    startDate: cal.weeks[filter.from].start,
-    endDate: cal.weeks[filter.to].end,
-    device: filter.device,
-    learner: filter.learner,
-    track: filter.track,
-    level: filter.level,
-  });
+  const rows = learningCsvRows(filter, cal);
   const blob = new Blob([buildCsv(rows)], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

@@ -88,6 +88,8 @@ export const learnerSummarySchema = z.object({
   scoreSum: n,
   /** 활동한 주차 비트(1 << 주차) */
   weeks: n,
+  /** 로그가 있는 [주차, 트랙, 난이도, 실제 기기] 조합(중복 없음). 필터별 활동 학습자를 센다 */
+  cells: z.array(z.tuple([n, n, n, n])),
   tracks: z.array(
     z.object({ track: n, started: n, completed: n, progress: n }),
   ),
@@ -106,8 +108,10 @@ export const learnerDetailSchema = z.object({
   weekDone: nums,
   /** [날짜 오프셋, 점수, 콘텐츠 번호] 제출 순 */
   scores: z.array(z.tuple([n, n, n])),
-  /** [콘텐츠 번호, 최고 단계(0 시작·1 학습·2 퀴즈·3 완료), 최고 진도, 첫 학습일, 마지막 학습일, 이벤트 수] */
-  contents: z.array(z.tuple([n, n, n, n, n, n])),
+  /** [콘텐츠 번호, 최고 단계(0 시작·1 학습·2 퀴즈·3 완료), 최고 진도, 첫 학습일, 마지막 학습일, 이벤트 수, 첫 완료일(-1 없음)] */
+  contents: z.array(z.tuple([n, n, n, n, n, n, n])),
+  /** [날짜 오프셋, 콘텐츠 번호, 이벤트 수] 그날 그 콘텐츠에 로그가 있을 때만 */
+  contentDaily: z.array(z.tuple([n, n, n])),
   /** [날짜 오프셋, 이벤트 수, 완료 콘텐츠 수, 퀴즈 제출 수] 활동한 날만 */
   daily: z.array(z.tuple([n, n, n, n])),
   /** 이벤트 종류(시작·영상·진도·퀴즈·완료)별 주차 건수 */

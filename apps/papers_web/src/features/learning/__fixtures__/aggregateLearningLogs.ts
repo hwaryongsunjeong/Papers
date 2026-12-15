@@ -33,6 +33,7 @@ const M = (name: (typeof learningMetrics)[number]) =>
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const round1 = (v: number) => Math.round(v * 10) / 10;
 const contentNo = (id: string) => Number(id.replace(/\D/g, ''));
+type Cell4 = [number, number, number, number];
 
 type Pair = {
   key: string;
@@ -101,12 +102,17 @@ export function aggregateLearningLogs(input: FakeLearningLogs): {
   const pairs = new Map<string, Pair>();
   const beforeJoin = new Array(weekCount).fill(0);
   const beforeJoinLearners = new Set<string>();
+  const learnerCells = new Map<string, Set<string>>();
 
   input.logs.forEach((log, i) => {
     const day = days[i];
     const week = weekOf(day);
     const [t, l, d] = dims(log.content_id, log.device_os);
     learnersByWeek[week].add(log.user_id);
+    (
+      learnerCells.get(log.user_id) ??
+      learnerCells.set(log.user_id, new Set()).get(log.user_id)!
+    ).add([week, t, l, d].join('|'));
     learnersByDay[offset(day)].add(log.user_id);
     const dk = [offset(day), t, l, d].join('|');
     (dailyCells.get(dk) ?? dailyCells.set(dk, [0, 0]).get(dk)!)[0] += 1;
@@ -267,7 +273,7 @@ export function aggregateLearningLogs(input: FakeLearningLogs): {
         learners: learnersByDay.map((s) => s.size),
       },
     },
-    learners: summarize(input, pairs, details, tracks),
+    learners: summarize(input, pairs, details, tracks, learnerCells),
   };
   return { dashboard, details };
 }
@@ -291,11 +297,13 @@ function buildLearnerDetails(
       weekDone: new Array(ctx.weekCount).fill(0),
       scores: [],
       contents: [],
+      contentDaily: [],
       daily: [],
       eventTypes: EVENTS.map(() => new Array(ctx.weekCount).fill(0)),
       funnel: [0, 0, 0, 0],
     });
   const daily = new Map<string, Map<number, [number, number, number]>>();
+  const contentDaily = new Map<string, Map<string, number>>();
   const dayEntry = (user: string, day: number) => {
     const map = daily.get(user) ?? daily.set(user, new Map()).get(user)!;
     return map.get(day) ?? map.set(day, [0, 0, 0]).get(day)!;
@@ -307,6 +315,11 @@ function buildLearnerDetails(
     d.weekEvents[week] += 1;
     d.eventTypes[EVENTS.indexOf(log.event_name)][week] += 1;
     dayEntry(log.user_id, off)[0] += 1;
+    const cd =
+      contentDaily.get(log.user_id) ??
+      contentDaily.set(log.user_id, new Map()).get(log.user_id)!;
+    const ck = off + '|' + contentNo(log.content_id);
+    cd.set(ck, (cd.get(ck) ?? 0) + 1);
     if (log.score !== null) {
       d.scores.push([off, log.score, contentNo(log.content_id)]);
       dayEntry(log.user_id, off)[2] += 1;
@@ -321,6 +334,7 @@ function buildLearnerDetails(
       ctx.offset(p.first),
       ctx.offset(p.last),
       p.events,
+      p.doneDay === null ? -1 : ctx.offset(p.doneDay),
     ]);
     const steps = [
       'course_start',
@@ -338,6 +352,13 @@ function buildLearnerDetails(
     of(user).daily = [...map.entries()]
       .sort((a, b) => a[0] - b[0])
       .map(([o, [e, c, q]]) => [o, e, c, q]);
+  for (const [user, map] of contentDaily)
+    of(user).contentDaily = [...map.entries()]
+      .map(([key, events]) => {
+        const [o, c] = key.split('|').map(Number);
+        return [o, c, events] as [number, number, number];
+      })
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   for (const d of Object.values(learners))
     d.contents.sort((a, b) => b[4] - a[4] || b[2] - a[2]);
   return {
@@ -360,6 +381,7 @@ function summarize(
   pairs: Map<string, Pair>,
   details: LearnerDetails,
   tracks: string[],
+  learnerCells: Map<string, Set<string>>,
 ): LearningDashboardData['learners'] {
   const users = new Map(input.users.map((u) => [u.user_id, u]));
   return Object.entries(details.learners)
@@ -400,6 +422,12 @@ function summarize(
           (mask, v, w) => (v ? mask | (1 << w) : mask),
           0,
         ),
+        cells: [...(learnerCells.get(id) ?? [])]
+          .map((key) => key.split('|').map(Number) as Cell4)
+          .sort(
+            (a, b) =>
+              a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3],
+          ),
         tracks: [...byTrack.values()]
           .sort((a, b) => b.started - a.started)
           .map((t) => ({

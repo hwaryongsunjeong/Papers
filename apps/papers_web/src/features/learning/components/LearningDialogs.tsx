@@ -31,17 +31,21 @@ export function SummaryDialog({
   onOpenChange,
   range,
   scope,
+  logs,
   action,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   range: string;
   scope: string;
+  /** 범위 안 학습 로그 수. 0이면 만들 수 없다 */
+  logs: number;
   action: Create;
 }) {
   const rows: [string, string][] = [
     ['기간', range],
     ['범위', scope],
+    ['학습 로그', `${num(logs)}건`],
     [
       '담기는 내용',
       '핵심 지표 · 주차별 활동 · 완료 요인 · 완료율 · 트랙별 활동 · 핵심 발견',
@@ -74,7 +78,7 @@ export function SummaryDialog({
             취소
           </Button>
           <Button
-            disabled={action.pending}
+            disabled={action.pending || !logs}
             onClick={() =>
               action.create({ kind: 'lms_summary', range, scope }, () =>
                 onOpenChange(false),

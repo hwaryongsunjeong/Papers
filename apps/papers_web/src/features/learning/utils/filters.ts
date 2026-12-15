@@ -54,6 +54,14 @@ export function filterToQuery(filter: LearningFilter, lastWeek: number) {
   return params.toString();
 }
 
+/**
+ * 화면·CSV·통합본이 실제로 쓰는 필터. 학습자를 고르면 기기 필터는 쓰지 않는다
+ * (개인 화면에서는 기기 선택이 잠긴다).
+ */
+export function effectiveFilter(f: LearningFilter): LearningFilter {
+  return f.learner && f.device ? { ...f, device: null } : f;
+}
+
 /** 한쪽만 바꿔도 시작 ≤ 끝을 지킨다. */
 export function applyFilter(
   current: LearningFilter,
@@ -73,15 +81,10 @@ export const isDefaultFilter = (f: LearningFilter, lastWeek: number) =>
   !f.level &&
   !f.device;
 
-const weekMask = (from: number, to: number) => {
-  let m = 0;
-  for (let w = Math.max(0, from); w <= to; w++) m |= 1 << w;
-  return m;
-};
-
 /**
- * CSV·통합본·학부모용 버튼을 막을지. 데이터가 없거나 신원 확인 전이거나
- * 선택 범위에 로그가 없으면 막는다(학습자를 고른 경우는 개인 화면이라 막지 않는다).
+ * 문서·CSV 버튼을 막을지. 데이터가 없거나 신원 확인 전이면 모두 막는다.
+ * CSV·통합본(off)은 선택 범위(학습자를 골랐으면 그 학습자)에 로그가 없으면 막는다(기획서 v8: 로그 1건 이상).
+ * 학부모용(parentOff)은 대화상자에서 학습자를 다시 고르므로, 학습자를 고른 화면에서는 범위가 비어도 막지 않는다.
  */
 export function learningActionsState({
   hasData,
@@ -94,32 +97,39 @@ export function learningActionsState({
   empty: boolean;
   learnerSelected: boolean;
 }) {
-  const noLogs = empty && !learnerSelected;
+  const notReady = !hasData || !ready;
   return {
-    off: !hasData || !ready || noLogs,
-    hint: noLogs ? '배달된 학습 로그가 없어요.' : undefined,
+    off: notReady || empty,
+    parentOff: notReady || (empty && !learnerSelected),
+    hint: empty ? '배달된 학습 로그가 없어요.' : undefined,
   };
 }
 
-/** 기간 안에 활동했고 트랙·기기 필터에 맞는 학습자. q는 ID 검색어. */
+/**
+ * 선택 기간에 트랙·난이도·기기 필터에 맞는 로그가 1건 이상 있는 학습자(CSV의 고유 학습자와 같다).
+ * 기기는 학습자가 실제로 쓴 기기다. q는 ID 검색어.
+ */
 export function learnersInFilter(
   learners: readonly LearnerSummary[],
   overview: Pick<LearningOverview, 'tracks'>,
-  filter: Pick<LearningFilter, 'from' | 'to' | 'track' | 'device'>,
+  filter: Pick<LearningFilter, 'from' | 'to' | 'track' | 'level' | 'device'>,
   q = '',
 ) {
-  const mask = weekMask(filter.from, filter.to);
   const track = filter.track ? overview.tracks.indexOf(filter.track) : -1;
+  const level = filter.level ? LEVEL_KEYS.indexOf(filter.level) : -1;
   const device = filter.device ? DEVICES.indexOf(filter.device) : -1;
+  const hit = ([w, t, l, d]: readonly number[]) =>
+    w >= filter.from &&
+    w <= filter.to &&
+    (track < 0 || t === track) &&
+    (level < 0 || l === level) &&
+    (device < 0 || d === device);
   const search = q
     .trim()
     .toLowerCase()
     .replace(/^learner0*/, '');
   return learners.filter(
     (a) =>
-      a.weeks & mask &&
-      (track < 0 || a.tracks.some((t) => t.track === track)) &&
-      (device < 0 || a.device === device) &&
-      (!search || a.id.toLowerCase().includes(search)),
+      a.cells.some(hit) && (!search || a.id.toLowerCase().includes(search)),
   );
 }

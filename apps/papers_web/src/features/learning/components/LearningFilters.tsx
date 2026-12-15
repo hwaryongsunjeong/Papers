@@ -50,13 +50,16 @@ export function LearningFilters({
     disabled = false,
   ) => (
     <div
-      className={cn('min-w-0 [&>button]:min-w-0', filter[key] && onWrap)}
+      className={cn(
+        'min-w-0 [&>button]:min-w-0',
+        filter[key] && !disabled && onWrap,
+      )}
       title={disabled ? '학습자 보기에서는 기기 필터를 쓰지 않아요' : undefined}
     >
       <OptionSelect
         surface="workspace"
         label={label}
-        value={filter[key] ?? ALL}
+        value={(!disabled && filter[key]) || ALL}
         disabled={disabled}
         options={[{ value: ALL, label: allLabel }, ...options]}
         onChange={(v) => onChange({ [key]: v === ALL ? null : v })}
