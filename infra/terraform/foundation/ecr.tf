@@ -2,7 +2,7 @@
 resource "aws_ecr_repository" "web" {
   name                 = "papers/web"
   image_tag_mutability = "IMMUTABLE"
-  force_delete         = false
+  force_delete         = true
 
   encryption_configuration {
     encryption_type = "AES256"
@@ -17,7 +17,7 @@ resource "aws_ecr_repository" "web" {
 resource "aws_ecr_repository" "lms_web" {
   name                 = "papers/lms-web"
   image_tag_mutability = "IMMUTABLE"
-  force_delete         = false
+  force_delete         = true
 
   encryption_configuration {
     encryption_type = "AES256"
@@ -32,7 +32,7 @@ resource "aws_ecr_repository" "lms_web" {
 resource "aws_ecr_repository" "vllm_openai" {
   name                 = "papers/vllm-openai"
   image_tag_mutability = "IMMUTABLE"
-  force_delete         = false
+  force_delete         = true
 
   encryption_configuration {
     encryption_type = "AES256"
@@ -47,7 +47,7 @@ resource "aws_ecr_repository" "vllm_openai" {
 resource "aws_ecr_repository" "omoki" {
   name                 = "papers/omoki"
   image_tag_mutability = "IMMUTABLE"
-  force_delete         = false
+  force_delete         = true
 
   encryption_configuration {
     encryption_type = "AES256"

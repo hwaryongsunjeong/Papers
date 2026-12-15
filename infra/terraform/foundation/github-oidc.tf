@@ -1,7 +1,15 @@
-# GitHub Actions의 main 브랜치만 웹 이미지 게시 역할을 획득한다.
-resource "aws_iam_openid_connect_provider" "github" {
-  url            = "https://token.actions.githubusercontent.com"
-  client_id_list = ["sts.amazonaws.com"]
+# GitHub Actions OIDC Provider는 AWS 글로벌 단일 리소스이므로 foundation destroy 시 삭제하지 않고
+# state에서 분리한 뒤 data source로 참조한다.
+removed {
+  from = aws_iam_openid_connect_provider.github
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+data "aws_iam_openid_connect_provider" "github" {
+  url = "https://token.actions.githubusercontent.com"
 }
 
 data "aws_iam_policy_document" "github_web_ecr_trust" {
@@ -10,7 +18,7 @@ data "aws_iam_policy_document" "github_web_ecr_trust" {
 
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [data.aws_iam_openid_connect_provider.github.arn]
     }
 
     condition {
