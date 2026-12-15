@@ -62,6 +62,9 @@ importers:
       '@nestjs/platform-express':
         specifier: ^12.6.3
         version: 12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(rxjs@7.8.2)
+      '@papers/schemas':
+        specifier: workspace:*
+        version: link:../../packages/schemas
       '@papers/server':
         specifier: workspace:*
         version: link:../../packages/server
@@ -166,6 +169,9 @@ importers:
       '@blocknote/shadcn':
         specifier: ^0.57.0
         version: 0.57.0(@floating-ui/dom@1.8.0)(@types/hast@3.0.5)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(tailwindcss@4.3.5)(typescript@6.0.3)
+      '@papers/schemas':
+        specifier: workspace:*
+        version: link:../../packages/schemas
       '@tanstack/react-query':
         specifier: ^5.108.4
         version: 5.108.4(@types/react@19.3.3)(react@19.3.0)

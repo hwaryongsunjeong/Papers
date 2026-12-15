@@ -10,7 +10,9 @@
     "format:fix": "prettier --write .",
     "lint": "oxlint --deny-warnings src",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --exclude \"**/dist/**\""
+    "test": "vitest run --exclude \"**/dist/**\"",
+    "migrate:v2": "node dist/migrate-v2.js",
+    "seed:v2": "node dist/seed-v2.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",
@@ -20,7 +22,8 @@
     "nodemailer": "^10.6.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@papers/schemas": "workspace:*"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",
