@@ -4,6 +4,8 @@ import {
   updateDocumentRequestSchema,
   documentBodySchema,
   documentsQuerySchema,
+  documentTransitionRequestSchema,
+  rejectDocumentRequestSchema,
 } from './documents';
 it('rejects ownership/status injection and keeps explicit nullable patches', () => {
   expect(
@@ -62,4 +64,24 @@ it('preserves nested blocks and rejects unsafe links, HTML and excessive depth',
   let deep: unknown = { type: 'paragraph' };
   for (let i = 0; i < 30; i++) deep = { type: 'paragraph', children: [deep] };
   expect(documentBodySchema.safeParse([deep]).success).toBe(false);
+});
+
+it('requires a version for transitions and a trimmed bounded rejection reason', () => {
+  expect(documentTransitionRequestSchema.safeParse({}).success).toBe(false);
+  expect(
+    documentTransitionRequestSchema.safeParse({ version: 0 }).success,
+  ).toBe(false);
+  expect(
+    documentTransitionRequestSchema.safeParse({
+      version: 1,
+      status: 'confirmed',
+    }).success,
+  ).toBe(false);
+  for (const reason of ['', '  ', 'a'.repeat(2001)])
+    expect(
+      rejectDocumentRequestSchema.safeParse({ version: 1, reason }).success,
+    ).toBe(false);
+  expect(
+    rejectDocumentRequestSchema.parse({ version: 1, reason: ' 보완 필요 ' }),
+  ).toEqual({ version: 1, reason: '보완 필요' });
 });

@@ -235,3 +235,15 @@ export type UpdateDocumentRequest = z.infer<typeof updateDocumentRequestSchema>;
 export type DocumentsQuery = z.infer<typeof documentsQuerySchema>;
 export type DocumentSummary = z.infer<typeof documentSummarySchema>;
 export type DocumentDetail = z.infer<typeof documentSchema>;
+
+export const documentTransitionRequestSchema = z.strictObject({
+  version: z.number().int().positive(),
+});
+export const rejectDocumentRequestSchema =
+  documentTransitionRequestSchema.extend({
+    reason: z.string().trim().min(1, '반려 사유를 입력해 주세요.').max(2000),
+  });
+export type DocumentTransitionRequest = z.infer<
+  typeof documentTransitionRequestSchema
+>;
+export type RejectDocumentRequest = z.infer<typeof rejectDocumentRequestSchema>;
