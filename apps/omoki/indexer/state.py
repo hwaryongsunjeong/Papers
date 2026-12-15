@@ -1,6 +1,7 @@
 """rag 스키마의 인덱서 기록(docs/product/db-schema-v8.md "rag 스키마").
 
-- index_state: Document ID당 1행. 마지막 수신·색인 version, 부서, 상태(한글), 삭제 여부, 색인 상태.
+- index_state: Document ID당 1행. 마지막 수신·색인 version, 부서, 상태(계약 값), 삭제 여부, 색인 상태.
+  dept_key·doc_status는 검색 후보를 거르는 사본이다. 최종 권한은 Document가 판정한다(R28.5).
 - rag_inbox: 받은 이벤트 1건당 1행(consumer_name = Omoki_Service). 중복 처리를 막고 실패 횟수를 센다.
 
 임베딩 모델은 바뀌지 않으므로(인프라 답 4) 컬렉션 구분 컬럼을 두지 않는다.
@@ -13,7 +14,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 
 from common.config import DatabaseSettings
-from common.contracts import STATUS_LABELS, DocumentChanged, DocumentChangedEvent
+from common.contracts import DocumentChanged, DocumentChangedEvent
 from common.db import connect
 
 CONSUMER = "Omoki_Service"
@@ -24,7 +25,7 @@ RAG_TABLES = [
         last_received_version INT NOT NULL,
         last_indexed_version INT NULL,
         dept_key VARCHAR(20) NOT NULL,
-        doc_status VARCHAR(4) NOT NULL,
+        doc_status VARCHAR(10) NOT NULL,
         deletion_flag TINYINT(1) NOT NULL DEFAULT 0,
         index_status VARCHAR(10) NOT NULL,
         indexed_at DATETIME(3) NULL,
@@ -53,17 +54,8 @@ RAG_TABLES = [
 # 이전 로컬 인덱서가 만든 테이블. 스키마에 없으므로 migrate가 지운다(로컬 기록일 뿐, 재색인으로 복구된다).
 LEGACY_TABLES = ("index_offsets", "index_failures")
 
-_DB_STATUS = STATUS_LABELS  # draft→작성, review→검토, confirmed→확정, rejected→반려
-_CONTRACT_STATUS = {label: status for status, label in _DB_STATUS.items()}
-
-
-def to_db_status(status: str) -> str:
-    """계약 상태 값을 DB(doc_status)의 한글 값으로 바꾼다."""
-    return _DB_STATUS[status]
-
-
-def from_db_status(label: str) -> str:
-    return _CONTRACT_STATUS[label]
+# 스키마 문서가 doc_status를 VARCHAR(4)로 두던 때 로컬 인덱서가 저장한 한글 값. migrate가 계약 값으로 바꾼다.
+LEGACY_DOC_STATUS = {"작성": "draft", "검토": "review", "확정": "confirmed", "반려": "rejected"}
 
 
 def _utc_naive(value: str | None) -> datetime | None:
@@ -196,12 +188,22 @@ class MysqlState:
             done.append("dropped old index_state")
         for statement in RAG_TABLES:
             self._run(statement)
+        if self._column_length("index_state", "doc_status") < 10:  # 한글 VARCHAR(4) 형식
+            self._run("ALTER TABLE index_state MODIFY doc_status VARCHAR(10) NOT NULL")
+            for old, new in LEGACY_DOC_STATUS.items():
+                self._run("UPDATE index_state SET doc_status=%s WHERE doc_status=%s", (new, old))
+            done.append("doc_status -> contract values")
         done.append("rag tables ready")
         return done
 
     def _exists(self, table: str) -> bool:
         return bool(self._run("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() "
                               "AND table_name=%s", (table,), True))
+
+    def _column_length(self, table: str, column: str) -> int:
+        rows = self._run("SELECT character_maximum_length AS n FROM information_schema.columns "
+                         "WHERE table_schema=DATABASE() AND table_name=%s AND column_name=%s", (table, column), True)
+        return int(rows[0]["n"]) if rows else 0
 
     def _has_column(self, table: str, column: str) -> bool:
         return bool(self._run("SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() "
@@ -215,7 +217,7 @@ class MysqlState:
             return None
         r = rows[0]
         return DocState(r["document_id"], r["last_received_version"], r["last_indexed_version"], r["dept_key"],
-                        from_db_status(r["doc_status"]), bool(r["deletion_flag"]), r["index_status"])
+                        r["doc_status"], bool(r["deletion_flag"]), r["index_status"])
 
     def receive(self, payload: DocumentChanged) -> bool:
         with connect(self.database, "rag") as connection, connection.cursor() as cursor:
@@ -223,7 +225,7 @@ class MysqlState:
             row = cursor.fetchone()
             current = None if row is None else DocState(
                 row["document_id"], row["last_received_version"], row["last_indexed_version"], row["dept_key"],
-                from_db_status(row["doc_status"]), bool(row["deletion_flag"]), row["index_status"])
+                row["doc_status"], bool(row["deletion_flag"]), row["index_status"])
             if not accepts(current, payload.version):
                 connection.rollback()
                 return False
@@ -232,7 +234,7 @@ class MysqlState:
                 "VALUES (%s,%s,%s,%s,'pending') ON DUPLICATE KEY UPDATE last_received_version=VALUES("
                 "last_received_version), dept_key=VALUES(dept_key), doc_status=VALUES(doc_status), "
                 "index_status='pending'",
-                (payload.document_id, payload.version, payload.department_key, to_db_status(payload.status)))
+                (payload.document_id, payload.version, payload.department_key, payload.status))
             connection.commit()
             return True
 
@@ -243,7 +245,7 @@ class MysqlState:
             "ON DUPLICATE KEY UPDATE last_received_version=GREATEST(last_received_version, VALUES("
             "last_received_version)), last_indexed_version=VALUES(last_indexed_version), dept_key=VALUES(dept_key), "
             "doc_status=VALUES(doc_status), deletion_flag=0, index_status='indexed', indexed_at=UTC_TIMESTAMP(3)",
-            (document_id, version, version, department, to_db_status(status)))
+            (document_id, version, version, department, status))
 
     def mark_removed(self, document_id: str, version: int) -> None:
         self._run("UPDATE index_state SET last_received_version=GREATEST(last_received_version, %s), "

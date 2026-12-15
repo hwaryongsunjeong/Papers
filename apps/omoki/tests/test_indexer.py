@@ -6,7 +6,7 @@ from common.chunking import CHUNK_SIZE, chunk_text
 from indexer.consumer import MAX_ATTEMPTS, Indexer, chunk_id
 from indexer.qdrant_index import IndexUnavailable, Point
 from indexer.source import QueueMessage, SourceUnavailable
-from indexer.state import RAG_TABLES, MemoryState, from_db_status, to_db_status
+from indexer.state import LEGACY_DOC_STATUS, RAG_TABLES, MemoryState
 from standins.document_service import KST, DocumentService
 from standins.events import OutboxRow
 from standins.records import load_fixtures
@@ -166,14 +166,16 @@ class InitialIndexTest(IndexerBase):
 class RagStateTest(IndexerBase):
     """rag.index_state·rag_inbox 기록(DB 스키마 v8 rag 스키마)."""
 
-    def test_db_status_is_korean_and_round_trips(self):
-        self.assertEqual([to_db_status(s) for s in ("draft", "review", "confirmed", "rejected")],
-                         ["작성", "검토", "확정", "반려"])
-        for status in ("draft", "review", "confirmed", "rejected"):
-            self.assertLessEqual(len(to_db_status(status)), 4)  # doc_status VARCHAR(4)
-            self.assertEqual(from_db_status(to_db_status(status)), status)
-        with self.assertRaises(KeyError):
-            to_db_status("approved")
+    def test_doc_status_stores_contract_values(self):
+        """doc_status는 계약 값(draft/review/confirmed/rejected)을 그대로 저장한다(VARCHAR(10))."""
+        self.indexer.drain()
+        statuses = {self.state.document(doc_id).status for doc_id in self.docs}
+        self.assertEqual(statuses, {"draft", "review", "confirmed", "rejected"})
+        self.assertTrue(all(len(s) <= 10 for s in statuses))
+
+    def test_legacy_korean_values_map_to_contract_values(self):
+        """이전 로컬 DB의 한글 doc_status는 migrate가 계약 값으로 바꾼다."""
+        self.assertEqual(LEGACY_DOC_STATUS, {"작성": "draft", "검토": "review", "확정": "confirmed", "반려": "rejected"})
 
     def test_index_state_after_initial_index(self):
         self.indexer.drain()
@@ -384,7 +386,7 @@ class RagSchemaTest(unittest.TestCase):
         ddl = self.ddl("index_state")
         for column in ("document_id CHAR(36) NOT NULL PRIMARY KEY", "last_received_version INT NOT NULL",
                        "last_indexed_version INT NULL", "dept_key VARCHAR(20) NOT NULL",
-                       "doc_status VARCHAR(4) NOT NULL", "deletion_flag TINYINT(1) NOT NULL DEFAULT 0",
+                       "doc_status VARCHAR(10) NOT NULL", "deletion_flag TINYINT(1) NOT NULL DEFAULT 0",
                        "index_status VARCHAR(10) NOT NULL", "indexed_at DATETIME(3) NULL",
                        "created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)",
                        "updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)",
