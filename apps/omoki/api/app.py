@@ -106,10 +106,8 @@ def make_identity_resolver(identity_url: str, *, allow_user_header: bool = False
     return resolve
 
 
-def make_readiness_check(qdrant_url: str, db_settings, *, timeout: float = 2.0) -> Callable[[], dict[str, bool]]:
-    """Qdrant와 MySQL rag 스키마 연결만 확인한다. vLLM은 의도적으로 제외한다."""
-    from common.db import connect
-
+def make_readiness_check(qdrant_url: str, *, timeout: float = 2.0) -> Callable[[], dict[str, bool]]:
+    """Qdrant 연결만 확인한다. 무저장 API는 rag DB를 쓰지 않으며 vLLM도 제외한다."""
     client = httpx.Client(timeout=timeout, follow_redirects=False, trust_env=False)
     health_url = f"{qdrant_url.rstrip('/')}/healthz"
 
@@ -119,15 +117,7 @@ def make_readiness_check(qdrant_url: str, db_settings, *, timeout: float = 2.0) 
             qdrant_ok = client.get(health_url).status_code == 200
         except httpx.HTTPError:
             qdrant_ok = False
-        db_ok = False
-        try:
-            with connect(db_settings, "rag") as conn:
-                with conn.cursor() as cur:
-                    cur.execute("SELECT 1")
-            db_ok = True
-        except Exception:
-            db_ok = False
-        return {"qdrant": qdrant_ok, "database": db_ok}
+        return {"qdrant": qdrant_ok}
 
     return check
 
@@ -154,8 +144,7 @@ def _classify_block_reason(events: list[AuditEvent]) -> Literal["input_policy", 
     return "input_policy"
 
 
-def _to_response(checked: CheckedResponse, events: list[AuditEvent],
-                 department_key: Department | None) -> ChatMessageResponse | JSONResponse:
+def _to_response(checked: CheckedResponse, events: list[AuditEvent]) -> ChatMessageResponse | JSONResponse:
     if checked.status == "unauthorized":
         return _error_response(401, "UNAUTHORIZED", checked.text)
     if checked.status == "unavailable":
@@ -173,7 +162,7 @@ def _to_response(checked: CheckedResponse, events: list[AuditEvent],
             document_version=chip.version,
             title=chip.title,
             snippet="",
-            department_key=department_key,
+            department_key=chip.department_key,
         )
         for chip in checked.sources
     ]
@@ -232,7 +221,7 @@ def create_app(*, pipeline, user_resolver: Callable[[Request], str],
         finally:
             current_events.reset(token)
 
-        return _to_response(checked, captured, body.department_key)
+        return _to_response(checked, captured)
 
     return app
 
@@ -241,9 +230,9 @@ def create_default_app() -> FastAPI:
     from common.config import load_settings
     from search.pipeline import build_pipeline
 
-    settings = load_settings(require_standin_db=False)
+    settings = load_settings(require_db=False, require_standin_db=False)
     allow_header = os.environ.get("OMOKI_ALLOW_USER_HEADER", "").lower() in ("1", "true", "yes")
     pipeline = build_pipeline(settings)
     resolver = make_identity_resolver(settings.services.identity_url, allow_user_header=allow_header)
-    ready = make_readiness_check(settings.qdrant.url, settings.database)
+    ready = make_readiness_check(settings.qdrant.url)
     return create_app(pipeline=pipeline, user_resolver=resolver, readiness_check=ready)

@@ -46,26 +46,26 @@ class ApiTest(unittest.TestCase):
 
     def test_healthz_and_readyz(self):
         pipe = StubPipeline(CheckedResponse(request_id="r", status="small_talk", text="안녕하세요."))
-        client = self._client(pipe, ready={"qdrant": True, "database": True})
+        client = self._client(pipe, ready={"qdrant": True})
         self.assertEqual(client.get("/healthz").status_code, 200)
         self.assertEqual(client.get("/readyz").status_code, 200)
 
-        degraded = self._client(pipe, ready={"qdrant": True, "database": False})
+        degraded = self._client(pipe, ready={"qdrant": False})
         self.assertEqual(degraded.get("/readyz").status_code, 503)
 
-    def test_answered_message_returns_snake_case_citations(self):
+    def test_answered_message_returns_document_department_even_for_admin_home(self):
         resp = CheckedResponse(
             request_id="r",
             status="answered",
             text="12월 배포 일정은 금요일입니다.",
-            sources=[SourceChip(document_id="doc-1", version=2, title="배포 계획")],
+            sources=[SourceChip(document_id="doc-1", version=2, title="배포 계획", department_key="lab")],
         )
         pipe = StubPipeline(resp)
         client = self._client(pipe)
         res = client.post(
             "/v1/chat/messages",
             json={
-                "department_key": "service",
+                "department_key": None,
                 "question": "배포 일정 알려줘",
                 "history": [{"role": "user", "text": "안녕"}, {"role": "assistant", "text": "안녕하세요."}],
             },
@@ -79,7 +79,7 @@ class ApiTest(unittest.TestCase):
             "document_version": 2,
             "title": "배포 계획",
             "snippet": "",
-            "department_key": "service",
+            "department_key": "lab",
         }])
         self.assertEqual(len(pipe.calls[0][2]), 2)
 
