@@ -1201,6 +1201,169 @@ try {
   console.log(
     'PASS: personal star isolation/idempotency/CSRF/CORS, author draft deletion rules, content preservation and access revocation, atomic deletion event and delete/review race.',
   );
+  // Library permissions, personal state, optimistic writes and copied content.
+  const lib = '/v2/library-items';
+  const libraryDraft = {
+    item_type: 'template',
+    name: '통합 검증 양식',
+    description: '서버 저장',
+    scope: 'service',
+    category_label: '업무',
+    content_blocks: [{ type: 'paragraph', content: '라이브러리 원문' }],
+  };
+  const builtins = await request('staff', lib);
+  assert.equal(builtins.status, 200);
+  assert.ok(
+    builtins.data.items.some((i) => i.readonly && i.scope === 'common'),
+  );
+  assert.ok(
+    builtins.data.items.every(
+      (i) => i.scope !== 'lab' && !('content_blocks' in i),
+    ),
+  );
+  const builtin = builtins.data.items.find((i) => i.readonly);
+  assert.equal(
+    (await request('staff', lib + '/' + builtin.id, 'DELETE')).status,
+    403,
+  );
+  assert.equal(
+    (await request('staff', lib, 'POST', libraryDraft, false)).status,
+    403,
+  );
+  assert.equal((await request('admin', lib, 'POST', libraryDraft)).status, 403);
+  assert.equal(
+    (await request('staff', lib, 'POST', { ...libraryDraft, scope: 'lab' }))
+      .status,
+    403,
+  );
+  const libraryCreated = await request('staff', lib, 'POST', libraryDraft);
+  assert.equal(libraryCreated.status, 201);
+  const libraryId = libraryCreated.data.id;
+  assert.match(libraryId, /^[0-9]+$/);
+  assert.equal((await request('lab', lib + '/' + libraryId)).status, 404);
+  assert.equal(
+    (await request('lead', lib + '/' + libraryId, 'DELETE')).status,
+    403,
+  );
+  const { item_type: ignoredType, ...editLibrary } = libraryDraft;
+  assert.equal(
+    (
+      await request('lead', lib + '/' + libraryId, 'PATCH', {
+        ...editLibrary,
+        version: 1,
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await request('staff', lib + '/' + libraryId, 'PATCH', {
+        ...editLibrary,
+        name: '수정한 양식',
+        version: 1,
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await request('staff', lib + '/' + libraryId, 'PATCH', {
+        ...editLibrary,
+        version: 1,
+      })
+    ).status,
+    409,
+  );
+  for (let n = 0; n < 2; n++)
+    assert.equal(
+      (await request('staff', lib + '/' + libraryId + '/favorite', 'PUT'))
+        .status,
+      204,
+    );
+  assert.equal(
+    (await request('staff', lib + '/' + libraryId)).data.favorite,
+    true,
+  );
+  assert.equal(
+    (await request('lead', lib + '/' + libraryId)).data.favorite,
+    false,
+  );
+  assert.ok(
+    (await request('staff', lib + '?favorite=true')).data.items.some(
+      (i) => i.id === libraryId,
+    ),
+  );
+  const copied = await request('staff', '', 'POST', {
+    title: '양식으로 만든 문서',
+    template_id: libraryId,
+  });
+  assert.equal(copied.status, 201);
+  assert.deepEqual(copied.data.body, libraryDraft.content_blocks);
+  assert.equal(
+    (
+      await request(
+        'staff',
+        '/v2/me/library/recent?item_type=template&department_key=service',
+      )
+    ).data.items[0].id,
+    libraryId,
+  );
+  assert.equal(
+    (
+      await request('staff', lib + '/' + libraryId + '/uses', 'POST', {
+        department_key: 'lab',
+      })
+    ).status,
+    403,
+  );
+  const personalLibrary = await request('staff', lib, 'POST', {
+    ...libraryDraft,
+    item_type: 'block',
+    scope: 'personal',
+  });
+  assert.equal(personalLibrary.status, 201);
+  assert.equal(
+    (await request('lead', lib + '/' + personalLibrary.data.id)).status,
+    404,
+  );
+  assert.equal(
+    (
+      await request(
+        'staff',
+        lib + '/' + personalLibrary.data.id + '/uses',
+        'POST',
+        { department_key: 'service' },
+      )
+    ).status,
+    204,
+  );
+  assert.equal(
+    (
+      await request(
+        'staff',
+        '/v2/me/library/recent?item_type=block&department_key=service',
+      )
+    ).data.items[0].id,
+    personalLibrary.data.id,
+  );
+  assert.equal(
+    (await request('staff', lib + '/' + libraryId, 'DELETE')).status,
+    204,
+  );
+  assert.equal((await request('staff', lib + '/' + libraryId)).status, 404);
+  assert.equal(
+    (await request('staff', lib + '?favorite=true')).data.items.some(
+      (i) => i.id === libraryId,
+    ),
+    false,
+  );
+  assert.deepEqual(
+    (await request('staff', '/' + copied.data.id)).data.body,
+    libraryDraft.content_blocks,
+  );
+  console.log(
+    'PASS: library defaults, scope/owner/CSRF, version conflicts, private favorites/recent, template copy and soft deletion.',
+  );
   if (browserModule) {
     const webRoot = new URL('../../papers_web/', import.meta.url);
     const webRequire = createRequire(new URL('package.json', webRoot));
@@ -1527,7 +1690,129 @@ try {
         'PASS: Chrome comment failure/input preservation, create/edit, author reply, parent deletion preserving reply, reply deletion and mobile layout.',
       );
     }
-    if (process.env.DOCUMENT_TEST_FOCUS === 'personal') {
+    if (process.env.DOCUMENT_TEST_FOCUS === 'library') {
+      const page = await browser.newPage({
+        viewport: { width: 1440, height: 1000 },
+      });
+      page.setDefaultTimeout(60000);
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto(origin + '/login', {
+        waitUntil: 'domcontentloaded',
+        timeout: 180000,
+      });
+      await page.locator('[name=email]').fill('staff@example.com');
+      await page.locator('[name=password]').fill(password);
+      await page.getByRole('button', { name: '로그인', exact: true }).click();
+      await page.waitForURL((url) => !url.pathname.includes('login'));
+      await page.goto(origin + '/departments/service/documents/templates', {
+        waitUntil: 'domcontentloaded',
+        timeout: 180000,
+      });
+      await page
+        .getByRole('heading', { name: '템플릿 라이브러리', exact: true })
+        .waitFor();
+      await page
+        .getByRole('button', { name: '새 템플릿', exact: true })
+        .click();
+      await page
+        .getByLabel('양식 이름 *', { exact: true })
+        .fill('브라우저 저장 양식');
+      const save = page.getByRole('button', {
+        name: '템플릿 저장',
+        exact: true,
+      });
+      await page.route('**/v2/library-items', (route) =>
+        route.request().method() === 'POST'
+          ? route.fulfill({
+              status: 503,
+              contentType: 'application/json',
+              body: JSON.stringify({
+                code: 'SERVICE_UNAVAILABLE',
+                message: '저장 연결 오류',
+              }),
+            })
+          : route.continue(),
+      );
+      await save.click();
+      await page
+        .getByRole('alert')
+        .filter({ hasText: '저장 연결 오류' })
+        .waitFor();
+      assert.equal(
+        await page.getByLabel('양식 이름 *', { exact: true }).inputValue(),
+        '브라우저 저장 양식',
+      );
+      await page.unroute('**/v2/library-items');
+      await save.click();
+      await page
+        .getByRole('heading', { name: '브라우저 저장 양식', exact: true })
+        .waitFor();
+      await page
+        .getByRole('button', { name: '즐겨찾기 추가', exact: true })
+        .click();
+      await page
+        .getByRole('button', { name: '즐겨찾기 해제', exact: true })
+        .waitFor();
+      await page
+        .getByRole('button', { name: '양식 수정', exact: true })
+        .click();
+      await page
+        .getByLabel('양식 이름 *', { exact: true })
+        .fill('브라우저 수정 양식');
+      await save.click();
+      await page
+        .getByRole('heading', { name: '브라우저 수정 양식', exact: true })
+        .waitFor();
+      await page
+        .getByRole('button', { name: '이 양식으로 시작', exact: true })
+        .click();
+      await page.waitForURL(/\/documents\/[0-9a-f-]+$/);
+      await page.getByRole('button', { name: '수정', exact: true }).click();
+      await page
+        .getByRole('button', { name: '블록 라이브러리', exact: true })
+        .click();
+      await page
+        .getByRole('button')
+        .filter({ hasText: 'KPI 카드' })
+        .first()
+        .click();
+      await page
+        .getByRole('button', { name: '문서에 블록 추가', exact: true })
+        .click();
+      await page.getByRole('button', { name: '저장', exact: true }).click();
+      await page.getByText('1,240명', { exact: true }).first().waitFor();
+      await page.goto(origin + '/departments/service/documents/templates', {
+        waitUntil: 'domcontentloaded',
+        timeout: 180000,
+      });
+      await page
+        .getByRole('button')
+        .filter({ hasText: '브라우저 수정 양식' })
+        .first()
+        .click();
+      await page
+        .getByRole('button', { name: '즐겨찾기 해제', exact: true })
+        .waitFor();
+      await page.setViewportSize({ width: 390, height: 844 });
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth,
+        ),
+        false,
+      );
+      page.once('dialog', (dialog) => dialog.accept());
+      await page
+        .getByRole('button', { name: '양식 삭제', exact: true })
+        .click();
+      await page
+        .getByRole('heading', { name: '브라우저 수정 양식', exact: true })
+        .waitFor({ state: 'hidden' });
+      assert.deepEqual(errors, []);
+      console.log(
+        'PASS: Chrome library create/failure preservation/edit/favorite persistence/template document/block insertion/delete/mobile.',
+      );
+    } else if (process.env.DOCUMENT_TEST_FOCUS === 'personal') {
       const staffPage = await browser.newPage({
         viewport: { width: 1440, height: 1000 },
       });

@@ -339,8 +339,8 @@ export class DocumentsV2 implements OnModuleDestroy {
           body = documentBodySchema.parse(json(template.content_blocks));
         await write(
           db,
-          'INSERT INTO library_recent_use(user_id,library_item_id) VALUES (?,?) ON DUPLICATE KEY UPDATE used_at=UTC_TIMESTAMP(3)',
-          [user.id, input.template_id],
+          'INSERT INTO library_recent_use(user_id,library_item_id,department_key) VALUES (?,?,?) ON DUPLICATE KEY UPDATE used_at=UTC_TIMESTAMP(3)',
+          [user.id, input.template_id, user.department_key],
         );
       }
       const id = randomUUID();

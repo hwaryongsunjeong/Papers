@@ -1,3 +1,11 @@
+import { LibraryV2 } from './library.js';
+import {
+  createLibraryItemSchema,
+  updateLibraryItemSchema,
+  libraryQuerySchema,
+  libraryUseSchema,
+  libraryRecentQuerySchema,
+} from '@papers/schemas';
 import {
   Body,
   Delete,
@@ -212,12 +220,93 @@ class NotificationsController {
     return this.feeds.markRead(req, input(documentRecordIdSchema, id));
   }
 }
+@Controller('v2/library-items')
+class LibraryController {
+  constructor(private readonly library: LibraryV2) {}
+  @Get() list(@Req() req: Request, @Query() query: unknown) {
+    return this.library.list(req, input(libraryQuerySchema, query));
+  }
+  @Get(':id') get(@Req() req: Request, @Param('id') id: string) {
+    return this.library.get(req, input(documentRecordIdSchema, id));
+  }
+  @Post() create(@Req() req: Request, @Body() body: unknown) {
+    return this.library.save(req, input(createLibraryItemSchema, body));
+  }
+  @Patch(':id') update(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.library.save(
+      req,
+      input(updateLibraryItemSchema, body),
+      input(documentRecordIdSchema, id),
+    );
+  }
+  @Delete(':id') @HttpCode(204) remove(
+    @Req() req: Request,
+    @Param('id') id: string,
+  ) {
+    return this.library.action(
+      req,
+      input(documentRecordIdSchema, id),
+      'delete',
+    );
+  }
+  @Put(':id/favorite') @HttpCode(204) favorite(
+    @Req() req: Request,
+    @Param('id') id: string,
+  ) {
+    return this.library.action(
+      req,
+      input(documentRecordIdSchema, id),
+      'favorite',
+    );
+  }
+  @Delete(':id/favorite') @HttpCode(204) unfavorite(
+    @Req() req: Request,
+    @Param('id') id: string,
+  ) {
+    return this.library.action(
+      req,
+      input(documentRecordIdSchema, id),
+      'unfavorite',
+    );
+  }
+  @Post(':id/uses') @HttpCode(204) use(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.library.action(
+      req,
+      input(documentRecordIdSchema, id),
+      'use',
+      input(libraryUseSchema, body).department_key,
+    );
+  }
+}
+@Controller('v2/me/library/recent')
+class LibraryRecentController {
+  constructor(private readonly library: LibraryV2) {}
+  @Get() list(@Req() req: Request, @Query() query: unknown) {
+    return this.library.recent(req, input(libraryRecentQuerySchema, query));
+  }
+}
 @Module({
   controllers: [
+    LibraryController,
+    LibraryRecentController,
     DocumentsController,
     NotificationsController,
     CommentsController,
   ],
-  providers: [IdentityV2, DocumentsV2, DocumentFeedsV2, DocumentCommentsV2],
+  providers: [
+    LibraryV2,
+    IdentityV2,
+    DocumentsV2,
+    DocumentFeedsV2,
+    DocumentCommentsV2,
+  ],
 })
 export class DocumentV2Module {}
