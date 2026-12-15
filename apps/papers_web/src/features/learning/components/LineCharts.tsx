@@ -253,11 +253,12 @@ export function ActivityChart({
           tickLine={false}
           axisLine={false}
           height={unit === 'week' ? 40 : 24}
-          tick={(props: {
-            x?: number;
-            y?: number;
-            payload?: { value: string; index: number };
-          }) => {
+          tick={(raw: unknown) => {
+            const props = raw as {
+              x?: number | string;
+              y?: number | string;
+              payload?: { index?: number };
+            };
             const b = data[props.payload?.index ?? 0];
             return (
               <g transform={`translate(${props.x},${props.y})`}>

@@ -62,11 +62,7 @@ function TreemapBox(props: {
           }}
         >
           {props.name}
-          <tspan
-            x={x + 8}
-            dy={17}
-            style={{ fontSize: 13, fontWeight: 700 }}
-          >
+          <tspan x={x + 8} dy={17} style={{ fontSize: 13, fontWeight: 700 }}>
             {pct(props.share)}
           </tspan>
         </text>

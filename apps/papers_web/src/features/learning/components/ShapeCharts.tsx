@@ -95,11 +95,20 @@ const radarConfig = {
 } satisfies ChartConfig;
 
 /** 레이더 눈금 숫자: 세로선 바로 오른쪽, 눈금선 바로 위(0은 그리지 않는다) */
-function radiusTick(p: { x: number; y: number; payload: { value: number } }) {
-  if (p.payload.value === 0) return <g />;
+function radiusTick(raw: unknown) {
+  const {
+    x = 0,
+    y = 0,
+    payload,
+  } = raw as {
+    x?: number | string;
+    y?: number | string;
+    payload?: { value?: number };
+  };
+  if (!payload?.value) return <g />;
   return (
-    <text x={p.x + 4} y={p.y - 2} textAnchor="start" {...tick}>
-      {p.payload.value}
+    <text x={Number(x) + 4} y={Number(y) - 2} textAnchor="start" {...tick}>
+      {payload.value}
     </text>
   );
 }

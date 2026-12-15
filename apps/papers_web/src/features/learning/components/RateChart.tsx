@@ -55,11 +55,12 @@ export function RateChart({
           height={40}
           tickLine={false}
           axisLine={false}
-          tick={(props: {
-            x?: number;
-            y?: number;
-            payload?: { index: number };
-          }) => {
+          tick={(raw: unknown) => {
+            const props = raw as {
+              x?: number | string;
+              y?: number | string;
+              payload?: { index?: number };
+            };
             const r = data[props.payload?.index ?? 0];
             return (
               <g transform={`translate(${props.x},${props.y})`}>

@@ -28,10 +28,7 @@ function Sparkline({
       aria-label={label}
       role="img"
     >
-      <AreaChart
-        data={data}
-        margin={{ top: 6, right: 1, bottom: 0, left: 1 }}
-      >
+      <AreaChart data={data} margin={{ top: 6, right: 1, bottom: 0, left: 1 }}>
         <YAxis hide domain={['dataMin', 'dataMax']} />
         <Area
           dataKey="v"

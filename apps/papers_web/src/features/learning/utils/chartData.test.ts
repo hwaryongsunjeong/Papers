@@ -101,8 +101,12 @@ describe('차트 데이터(Recharts에 넘기는 행)', () => {
     const rows = rateRows([10, 0, 4], [5, 0, 1], last - 2, cal);
     expect(rows.map((r) => r.rate)).toEqual([0.5, null, 0.25]);
     expect(rows.at(-1)!.part).toBe(cal.partial(last));
-    expect(rows.at(-1)!.label).toBe(`${last + 1}주${cal.partial(last) ? '*' : ''}`);
-    expect(rows[0].tip.title).toBe(`${last - 1}주차 (${cal.weekLabel(last - 2)})`);
+    expect(rows.at(-1)!.label).toBe(
+      `${last + 1}주${cal.partial(last) ? '*' : ''}`,
+    );
+    expect(rows[0].tip.title).toBe(
+      `${last - 1}주차 (${cal.weekLabel(last - 2)})`,
+    );
   });
 
   it('레이더는 기록이 없는 강의를 null로 두고 점수를 붙인다', () => {
@@ -121,7 +125,9 @@ describe('차트 데이터(Recharts에 넘기는 행)', () => {
   });
 
   it('도넛은 완료와 나머지 두 조각이다', () => {
-    expect(donutRows(3, 8, ' 개').map((r) => [r.key, r.value, r.tip.title])).toEqual([
+    expect(
+      donutRows(3, 8, ' 개').map((r) => [r.key, r.value, r.tip.title]),
+    ).toEqual([
       ['done', 3, '완료 3 개'],
       ['rest', 5, '완료 기록 없음 5 개'],
     ]);

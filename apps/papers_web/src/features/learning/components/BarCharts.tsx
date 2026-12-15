@@ -159,7 +159,12 @@ export function Columns({
           <LabelList
             dataKey="value"
             content={(props) => {
-              const { x = 0, y = 0, width = 0, index = 0 } = props as {
+              const {
+                x = 0,
+                y = 0,
+                width = 0,
+                index = 0,
+              } = props as {
                 x?: number;
                 y?: number;
                 width?: number;
