@@ -1,6 +1,6 @@
 # 데이터 사전 — API·이벤트·DB가 함께 쓰는 이름
 
-- 날짜: 2026-12-13 작성, 2026-12-14 계약 명세 최종 점검에 맞춰 다시 씀
+- 날짜: 2026-12-13 작성, 2026-12-14 계약 명세 최종 점검에 맞춰 다시 씀, 2026-12-15 DB 스키마와 대조해 보완
 - 상태: `[설계 필요]` 초안. 팀장 승인 전.
 - **이 문서의 역할:** 계약 명세(`contracts/`)에 흩어진 이름을 한곳에 모은 **색인**이다. 규칙과 이유는 명세에 있고, 이름이 서로 다르면 **명세가 맞다.**
 - **작업 순서:** 화면 → 명세 → DB 스키마(2026-12-14 팀 결정). DB 스키마는 명세와 이 사전을 기준으로 다시 쓴다. [DB 스키마 초안](../../../../docs/product/db-schema-v8.md)(#79)은 참고만 한다. 초안과 다른 곳은 [공통 규칙 15장](../../../../contracts/common-rules.md)에 모았다.
@@ -39,15 +39,15 @@
 | learner | `user_id`(`learner01`~`05`), `name` | 로그인 없음. 학년은 화면 하드코딩 |
 | guardian consent | `user_id`, `guardian_email`, `consent: { granted, updated_at }` + 변경 이력 | `learner05`만 미동의. 화면에는 가린 이메일 `guardian_email_masked`만 |
 | category | `id`, `name` | 수학·영어·과학·코딩·국어·사회 |
-| track (강좌) | `track_id`, `title`, `category_id`, `difficulty`, `track_content_id` + 화면 전용 필드(부제·강사·태그·소개 등) | 화면 전용 필드는 Document로 보내지 않는다 |
+| track (강좌) | `track_id`, `title`, `category_id`, `difficulty`, `instructor_name`, `track_content_id` + 화면 전용 필드(부제·강사 소개·태그·소개 등) | 강사 이름은 Document로 보낸다. 나머지 화면 전용 필드는 보내지 않는다 |
 | section | `section_id`, `track_id`, `title`, `position` | 시드는 강좌마다 2개 |
 | content | `content_id`, `content_type`, `track_id`, `section_id`, `position`, `title`, `duration_sec`(영상), `summary` | 섹션마다 영상 2 + 마지막 퀴즈 1(시드) |
 | question · choice | `question_id`, `content_id`, `position`, `prompt`, `choices[]`, `correct_choice_index`(0부터), `explanation` | 정답은 학습자 조회에 주지 않음 |
 | concept segment | `id`, `content_id`, `start_sec`, `end_sec`, `label` + 문항 연결 | 문항 ↔ 영상 구간 |
 | learning log | 필수 10개 + `content_type`, `track_id`, `received_at` | 3장 |
 | learning detail | `log_id`, `playback { position_sec, prev_position_sec, playback_rate }`, `answers[] { question_id, selected_choice_index, is_correct }` | 영상 이벤트·퀴즈 제출 |
-| enrollment · completion | `track_id`, `enrolled_at`, `last_content_id`, `completed_content_ids`, `progress`, `completed`(+ 완강 시각) | 처음 `course_start`로 생김. 수강 신청 API 없음 |
-| review (수강평) | `review_id`, `track_id`, `user_id`, `rating`(1~5), `text`, `created_at`, `updated_at` | 학습자·강좌마다 하나. 삭제 없음 |
+| enrollment · completion | `track_id`, `enrolled_at`, `last_content_id`, `completed_content_ids`, `progress`, `completed`, `completed_at`(처음 90%에 닿은 시각) | 처음 `course_start`로 생김. 수강 신청 API 없음 |
+| review (수강평) | `review_id`, `track_id`, `user_id`, `rating`(1~5), `text`, `completed_at_review`(처음 쓴 순간 완강 여부), `created_at`, `updated_at`, `source_version` | 학습자·강좌마다 하나. 삭제 없음 |
 | review analysis | `status`, `sentiment`, `sentiment_score`, `model_name`, `model_version`, `analyzed_at` + `mentions[] { aspect_key, polarity, keyword, content_id }` | 외부 LLM, 저장과 분리해 비동기 |
 | aspect | `aspect_key`, `label`, `is_active` | 후기 분석 항목 |
 
@@ -62,6 +62,7 @@
 | library item | `id`, `item_type`, `name`, `description`, `scope`, `category_label`, `content_blocks`, `readonly`, `favorite`, `version` + 최근 사용 | 템플릿과 블록을 한 목록으로 |
 | notification | `id`, `type`, `document { id, title }`, `read`, `created_at` | 받는 사람의 알림 설정을 따른다 |
 | calendar | `id`, `name`, `color`, `scope`, `department_key`, `owner`, `built_in` | 공개 범위는 캘린더 종류가 정한다 |
+| calendar member favorite | `email`, `created_at` | 캘린더 "구성원 일정" 즐겨찾기. 본인 것만, 조회 범위를 넓히지 않음 |
 | calendar event | `id`, `calendar_id`, `scope`(읽기 전용), `title`, `start_at`, `end_at`, `all_day`, `kind`, `facility`, `attendees[]`, `series`, `author`, `version` | 일정마다 공개 범위를 고르지 않는다 |
 | facility | `id`, `name` | 시간 겹침 금지 |
 | checklist | `note_slug`, `item_key`, `checked`, `updated_at` | 업무 노트 체크 상태 |
@@ -83,7 +84,7 @@
 | slot | `slot`, `model`, `status`, `progress { done, total }`, `executed { model_id, model_revision, runtime_image_digest }`, `loading`, `metrics[]` | A·B·C 순서로 평가 |
 | response | `prompt_no`, `conversation_id`, `turn_no`, `prompt`, `response`, `response_ms`, `input_tokens`, `output_tokens`, `guardrail_result`, `error_code` | |
 | metric | `name`, `group`, `value`, `unit`, `direction` | 지표 목록은 AI 담당 |
-| report request | `request_id`, `scope`, `created_at` | 범위별 1건, 실행당 최대 4건 |
+| report request | `request_id`, `scope`, `created_at` | 범위별 1건, 실행당 최대 4건. 생성 상태는 Document(`lab report creation`)가 가짐 |
 
 ### 오목이 — 색인 원본 (대화는 저장하지 않음)
 
@@ -141,8 +142,9 @@
 | report text source | `model` `template` | 문장 생성 실패 시 템플릿 |
 | export type · status | `document_pdf` `learning_log_csv` · `requested` `running` `completed` `failed` | |
 | mail mode | `manual` `scheduled` | 바로 · 예약 |
-| mail status | `requested` `scheduled` `checking_consent` `sending` `sent` `blocked_no_consent` `deferred` `failed` | `deferred` = 동의 확인 불가로 다시 시도 |
+| mail status · delivery status | `requested` `scheduled` `checking_consent` `sending` `sent` `blocked_no_consent` `deferred` `failed` `result_unknown` · `unknown` `delivered` `bounced` | `deferred` = 동의 확인 불가로 다시 시도 |
 | consent result | `granted` `denied` `unavailable` | 발송 시도마다 |
+| lab report creation | `pending` `processing` `completed` `failed` `cancelled` | Document가 가진 AI Lab 보고서 생성 상태. `pending`은 이벤트 미수신 |
 | slot | `0` `1` `2` | 모델 A · B · C |
 | run status · slot status | `running` `done` `failed` · `waiting` `running` `interrupted` `done` `failed` | `interrupted` = GPU Spot 중단 후 이어서 실행 |
 | dataset source · context mode | `prepared` `uploaded` · `keep` `none` | |
@@ -159,8 +161,8 @@ payload와 처리 규칙은 [이벤트 명세](../../../../contracts/specs/event
 |---|---|---|---|
 | `lms.learning_log.recorded` | lms_api → Document | `papers-document-lms-events` | `log_id` · 쌓기만 |
 | `lms.learning_detail.recorded` | lms_api → Document | 상세 큐(인프라 추가 필요) | `log_id` · 쌓기만 |
-| `lms.review.changed` | lms_api → Document | `papers-document-lms-events` | `event_id` · `source_updated_at` 최신만 |
-| `lms.reference.changed` | lms_api → Document | `papers-document-lms-events` | `event_id` · 엔티티별 `source_updated_at` 최신만 |
+| `lms.review.changed` | lms_api → Document | `papers-document-lms-events` | `event_id` · `source_version`이 클 때만 |
+| `lms.reference.changed` | lms_api → Document | `papers-document-lms-events` | `event_id` · 엔티티별 `source_version`이 클 때만 |
 | `document.document.changed` | Document → 오목이 | `papers-omoki-document-events` | `event_id` · `version` 높은 것만 |
 | `ailab.report.requested` | AI Lab → Document | `papers-document-ailab-events` | `request_id` · 요청당 문서 하나 |
 | `document.export.requested` | Document → doc_export | `papers-doc-export-jobs`(직통) | `job_id` |

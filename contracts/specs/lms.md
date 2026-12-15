@@ -78,6 +78,7 @@ type QuizForLearner = {
 type Review = {
   review_id: string; track_id: string; user_id: string; learner_name: string;
   rating: 1 | 2 | 3 | 4 | 5; text: string;
+  completed_at_review: boolean;   // 처음 쓴 순간 완강했는지(고쳐도 바뀌지 않음)
   created_at: string; updated_at: string;
 };
 ```
@@ -146,6 +147,7 @@ type Review = {
       completed_content_ids: string[];   // 완료한 영상·퀴즈
       progress: number;                // 0~100 정수
       completed: boolean;              // 완강(진도 90% 이상)
+      completed_at: string | null;     // 처음 90%에 닿은 시각. 이후 취소하지 않음
   }[] }
   ```
 - "수강 신청" API는 없다. 처음 `course_start`가 기록되면 `enrollment`가 생긴다. `확정`
@@ -249,6 +251,7 @@ LMS 화면과 Papers 대시보드·보고서가 같은 기준으로 센다. `확
 - 보내는 값: `{ rating: 1~5, text: string }` (본문 1~2000자) `확정`
 - 성공 `200`: `Review` (처음 쓰면 `201`)
 - 학습자·강좌마다 하나. 다시 보내면 고친다. `확정`
+- 처음 쓸 때의 완강 여부를 `completed_at_review`로 저장하고 고쳐도 바꾸지 않는다. `확정`(2026-12-15 사용자 결정)
 - 수강 기록(`enrollment`)이 없으면 `409 NOT_ENROLLED`. `확정`
 - 본문이 바뀌면 감정 분석을 다시 하고(`pending`), 별점만 바뀌면 기존 분석을 유지한다. 분석은 저장과 분리해 비동기로 재시도한다. `확정`(인프라 아키텍처)
 - 이벤트: `lms.review.changed`(저장 때, 분석 완료·실패 때)
@@ -295,7 +298,7 @@ LMS 화면과 Papers 대시보드·보고서가 같은 기준으로 센다. `확
 
 - 누가: Document
 - 쿼리: `entity`(여러 개 가능), `cursor`, `limit`(최대 500)
-- 성공 `200`: `{ items: { entity, id, source_updated_at, data }[], next_cursor }` (`lms.reference.changed`의 payload와 같은 모양)
+- 성공 `200`: `{ items: { entity, id, source_version, source_updated_at, data }[], next_cursor }` (`lms.reference.changed`의 payload와 같은 모양)
 
 ### GET /internal/v1/learning-logs — 학습 로그·상세 다시 받기
 

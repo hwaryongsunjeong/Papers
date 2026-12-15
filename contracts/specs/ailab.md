@@ -19,6 +19,7 @@
 | GET | `/v1/runs/{run_id}/slots/{slot}/responses` | 슬롯의 LLM 응답 상세 | 자세히 보기 |
 | POST | `/v1/runs/{run_id}/reports` | 보고서 작성 요청 | 보고서 작성하기 |
 | GET | `/v1/runs/{run_id}/reports` | 이 실행의 보고서 요청 목록 | 보고서 버튼 상태 |
+| POST | `/v1/runs/{run_id}/reports/{request_id}/retry` | 실패한 보고서 다시 만들기 | 보고서 "다시 시도" |
 
 권한: LAB팀 직원·팀장만. 그 밖에는 `403 FORBIDDEN`. 사용자 확인은 Identity `/v2/auth/me`. `기획`
 
@@ -103,6 +104,9 @@ type Metric = {
 - **같은 트랜잭션에서 그 사용자의 이전 실행·슬롯·로딩 기록·응답·지표·보고서 요청을 지운다.** 이미 만든 `lab_report` 문서는 Document에 남는다. `확정`
 - 실패
   - `409 RUN_IN_PROGRESS` — 내 이전 실행이 아직 `running`
+  - `409 REPORT_IN_PROGRESS` — 이전 실행의 보고서 요청 중 Document에서 `pending`·`processing`·`failed`인 것이 있음. 완료되거나 취소된 뒤에 시작할 수 있다. `확정`(2026-12-15 사용자 결정)
+  - `503 DOCUMENT_UNAVAILABLE` — 보고서 상태를 확인하지 못함. 확인이 안 되면 새 실행을 허락하지 않는다
+- 보고서 상태 확인은 Document `POST /internal/v2/lab-reports/status`로 한다. 같은 사용자의 실행 시작·보고서 요청은 사용자별 잠금으로 한 줄로 처리한다.
   - `400 INVALID_INPUT` — 초당 요청 수 범위 밖, 모델이 비활성
 - `simulation`은 서버가 정한다. GPU 평가 경로가 열리기 전까지 `true`. `확정`
 
@@ -135,7 +139,7 @@ type Metric = {
 ### GET /v1/runs/{run_id}/slots/{slot}/responses — 응답 상세
 
 - 쿼리: `guardrail_result`(`passed`·`blocked`), `has_error`, `cursor`, `limit`
-- 성공 `200`: `{ items: { prompt_no, conversation_id, turn_no, prompt, response, response_ms, input_tokens, output_tokens, guardrail_result: 'passed' | 'blocked' | null, error_code: string | null }[], next_cursor }`
+- 성공 `200`: `{ items: { prompt_no, conversation_id, turn_no, prompt, response, response_ms, input_tokens, output_tokens, guardrail_result: 'passed' | 'blocked' | null, error_code: string | null, score: number | null }[], next_cursor }` (`score`는 정의된 점수가 없으면 `null`, 의미·범위는 AI 담당)
 
 ## 보고서
 
@@ -157,10 +161,19 @@ type Metric = {
 ### GET /v1/runs/{run_id}/reports
 
 - 성공 `200`: `{ items: { request_id, scope, created_at }[] }`
+- 생성 상태는 AI Lab이 갖지 않는다. 화면은 요청마다 Document `GET /v2/lab-reports/{request_id}`로 본다.
+
+### POST /v1/runs/{run_id}/reports/{request_id}/retry — 다시 만들기
+
+- 요청자 본인만. Document 상태가 `failed`일 때만. 성공 `202`: `{ request_id }`
+- 같은 `request_id`로 `ailab.report.requested`를 다시 보낸다(보고서 데이터는 실행 원본으로 다시 만든다). 이전 실행이 이미 지워졌으면 `409 RUN_NOT_FOUND`
+- 실패: `409 REPORT_NOT_FAILED`(완료·처리 중·취소) `확정`(2026-12-15 사용자 결정)
 
 ## 내부 API
 
-없다. 이전 초안의 `GET /internal/v1/experiments/{id}/report-data`는 이벤트로 바꾸면서 지웠다.
+AI Lab이 내주는 내부 API는 없다. 이전 초안의 `GET /internal/v1/experiments/{id}/report-data`는 이벤트로 바꾸면서 지웠다.
+
+AI Lab이 부르는 내부 API: Document `POST /internal/v2/lab-reports/status`(새 실행 전 보고서 생성 상태 확인, 시간 제한 5초).
 
 ## 이 서비스가 내보내는 이벤트
 

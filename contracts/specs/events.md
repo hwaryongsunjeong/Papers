@@ -35,8 +35,8 @@
 |---|---|---|---|---|---|
 | `lms.learning_log.recorded` | `learning_log` | lms_api → document | 학습 활동마다 | `log_id` | 필요 없음(쌓기만 함) |
 | `lms.learning_detail.recorded` | `learning_detail` | lms_api → document | 영상 이벤트, 퀴즈 제출 | `log_id` | 필요 없음 |
-| `lms.review.changed` | `review` | lms_api → document | 수강평 쓰기·고치기, 감정 분석 완료·실패 | `event_id` | `source_updated_at`이 더 최신일 때만 |
-| `lms.reference.changed` | `reference` | lms_api → document | 학습자·보호자 동의·강좌 구조·분석 항목 변경 | `event_id` | 엔티티별 `source_updated_at`이 더 최신일 때만 |
+| `lms.review.changed` | `review` | lms_api → document | 수강평 쓰기·고치기, 감정 분석 완료·실패 | `event_id` | `source_version`이 더 클 때만 |
+| `lms.reference.changed` | `reference` | lms_api → document | 학습자·보호자 동의·강좌 구조·분석 항목 변경 | `event_id` | 엔티티별 `source_version`이 더 클 때만 |
 | `document.document.changed` | — | document → 오목이 | 문서 생성·수정·상태 변경·삭제 | `event_id` | `version`이 더 높을 때만 |
 | `ailab.report.requested` | — | ailab → document | 보고서 작성 요청 | `request_id` | 필요 없음(요청당 문서 1개) |
 | `document.export.requested` | — | document → doc_export | 내보내기 요청 | `job_id` | 필요 없음 |
@@ -112,7 +112,10 @@ payload: {
   track_id: string;
   rating: 1 | 2 | 3 | 4 | 5;
   text: string;
-  source_updated_at: string;        // 수강평 또는 분석 결과가 마지막으로 바뀐 시각
+  completed_at_review: boolean;     // 수강평을 처음 쓴 순간 완강했는지. 고쳐도 바뀌지 않는다
+  source_created_at: string;        // 수강평을 처음 쓴 시각
+  source_version: number;           // 수강평·분석이 바뀔 때마다 1씩 커지는 정수. 순서 판정 기준
+  source_updated_at: string;        // 수강평 또는 분석 결과가 마지막으로 바뀐 시각(표시용)
   analysis: {
     status: 'pending' | 'completed' | 'failed';
     sentiment: 'positive' | 'negative' | 'neutral' | null;
@@ -131,11 +134,13 @@ payload: {
 ```
 
 - 언제: 수강평을 쓰거나 고칠 때(`status: 'pending'`), 감정 분석이 끝나거나 실패할 때 한 번 더. `확정`
-- 소비: `review_id`로 수강평 사본을 찾고 `source_updated_at`이 더 최신일 때만 덮어쓴다. 멘션은 그 수강평 것을 통째로 바꾼다. `확정`
-- 학습자 이름과 완강 여부는 싣지 않는다. 이름은 학습자 사본에서, 완강 여부는 학습 로그 사본에서 Document가 계산한다.
+- 소비: `review_id`로 수강평 사본을 찾고 `source_version`이 더 클 때만 덮어쓴다. 멘션은 그 수강평 것을 통째로 바꾼다. `확정`
+- **작성 시점 완강 여부(`completed_at_review`)를 싣는다.** 과목 분석의 "완강자·이탈자 후기"는 후기를 쓴 그 순간의 상태로 나눈다. 나중에 완강해도 바뀌지 않는다. `확정`(2026-12-15 사용자 결정)
+- 학습자 이름은 싣지 않는다. 학습자 사본에서 가져온다.
 
 > **이유**
-> - **수강평과 분석 결과를 한 이벤트로 두는 이유:** 수강평 저장과 감정 분석은 따로 일어나지만(분석은 외부 LLM으로 비동기 재시도), 받는 쪽에는 "이 수강평의 지금 상태" 하나만 있으면 된다. 전체 상태를 실으면 순서가 바뀌어도 시각 비교 한 가지로 맞춘다.
+> - **수강평과 분석 결과를 한 이벤트로 두는 이유:** 수강평 저장과 감정 분석은 따로 일어나지만(분석은 외부 LLM으로 비동기 재시도), 받는 쪽에는 "이 수강평의 지금 상태" 하나만 있으면 된다. 전체 상태를 실으면 순서가 바뀌어도 버전 비교 한 가지로 맞춘다.
+> - **시각 대신 정수 버전으로 순서를 정하는 이유:** 같은 밀리초에 두 번 바뀌거나 서버 시계가 어긋나면 시각 비교가 틀린다. 원본이 바꿀 때마다 1씩 올리는 정수는 그런 일이 없다.
 > - **본문을 고치면 다시 분석하고, 별점만 바꾸면 분석을 유지한다** (기획서 `[확정]`). 그래서 별점만 바뀐 이벤트에도 기존 분석 결과가 함께 실린다.
 > - 미니 LMS 화면에 수강평 삭제가 없어 삭제 이벤트도 두지 않는다.
 
@@ -148,7 +153,8 @@ payload: {
         | 'concept_segment' | 'question_segment_link' | 'aspect';
   change: 'upserted' | 'deleted';
   id: string;                     // 엔티티 ID. choice는 'question_id:choice_index'
-  source_updated_at: string;
+  source_version: number;         // 엔티티별로 바뀔 때마다 1씩 커지는 정수. 순서 판정 기준
+  source_updated_at: string;      // 표시·추적용
   data: ReferenceData | null;     // deleted면 null
 }
 ```
@@ -158,7 +164,7 @@ payload: {
 | `learner` | `{ user_id, name }` |
 | `guardian_consent` | `{ user_id, guardian_email, granted: boolean }` |
 | `category` | `{ id, name }` |
-| `track` | `{ track_id, title, category_id, difficulty: 'basic' \| 'intermediate' \| 'advanced' }` |
+| `track` | `{ track_id, title, category_id, difficulty: 'basic' \| 'intermediate' \| 'advanced', instructor_name: string \| null }` |
 | `section` | `{ section_id, track_id, title, position }` |
 | `content` | `{ content_id, content_type: 'track' \| 'video' \| 'quiz', track_id, section_id: string \| null, position: number \| null, title, duration_sec: number \| null }` — `track`이면 섹션·위치·길이가 `null` |
 | `question` | `{ question_id, content_id, position, prompt, correct_choice_index }` |
@@ -167,8 +173,8 @@ payload: {
 | `question_segment_link` | `{ question_id, segment_id }` |
 | `aspect` | `{ aspect_key, label, is_active }` |
 
-- 소비: 엔티티별 사본에 엔티티 ID당 한 행으로 저장하고, `source_updated_at`이 더 최신일 때만 덮어쓴다. `확정`(인프라 아키텍처)
-- 화면 전용 필드(강좌 소개·목표·강사·썸네일 등)는 싣지 않는다. 사본은 구조·제목·길이·구간·보기·과목·난이도만 받는다. `확정`(인프라 아키텍처)
+- 소비: 엔티티별 사본에 엔티티 ID당 한 행으로 저장하고, `source_version`이 더 클 때만 덮어쓴다. `확정`(인프라 아키텍처, 버전 기준은 2026-12-15 사용자 결정)
+- 화면 전용 필드(강좌 소개·목표·강사 소개·썸네일 등)는 싣지 않는다. 사본은 구조·제목·길이·구간·보기·과목·난이도와 **강사 이름**을 받는다. 강사 이름은 강좌 정보의 일부로 과목 분석 화면·보고서에 쓴다. `확정`(2026-12-15 사용자 결정)
 - 학습자의 활동 수준·기기 같은 무작위 시드 값은 싣지 않는다. `기획`
 - **보호자 이메일을 싣는다.** 학부모 메일 수신자를 사본에서 가져오기 때문이다(인프라 아키텍처 `[확정]`). 그래도 발송 직전에는 LMS 원본으로 동의를 다시 확인한다(기획서 `[확정]`).
 
@@ -232,6 +238,8 @@ type LabReportData = {
 ```
 
 - 소비: Document가 `request_id`로 `lab_report` 문서를 한 번만 만든다(문서에 요청 ID를 고유 값으로 저장). 정형 문서라 만들자마자 `confirmed`이고 LAB팀 칸반의 확정 열에 들어간다. `확정`(인프라 아키텍처, 기획서 정형 문서 즉시 승인)
+- Document는 요청마다 생성 상태(`processing` → `completed` 또는 `failed`, 그리고 `cancelled`)를 저장한다. 화면은 [Document 명세](document.md) "AI Lab 보고서 생성 확인"으로 본다. `확정`(2026-12-15 사용자 결정)
+- **재시도:** 실패한 요청은 AI Lab이 **같은 `request_id`**로 이 이벤트를 다시 보낸다(`event_id`는 새로). Document는 상태가 `failed`면 다시 처리하고, `completed`·`cancelled`면 무시한다. `확정`(2026-12-15 사용자 결정)
 - 응답 원문 전체는 싣지 않는다. SNS·SQS 256KB 한도 때문에 지표와 예시 응답만 싣는다. `확정`(인프라 아키텍처)
 - 지표 이름·개수·계산법은 AI 담당이 정한다. `[설계 필요]`
 
@@ -257,8 +265,10 @@ payload: {
 payload: { mail_request_id: string }
 ```
 
-- 소비: doc_export가 저장된 메일 요청을 읽어 처리한다. 예약 건은 예약 시각에 처리한다. 처리 순서: `checking_consent`(LMS 원본으로 동의 확인) → `sending` → `sent`. 동의가 없으면 `blocked_no_consent`, 확인 불가·일시 오류면 `deferred`로 두고 다시 시도한다. 시도마다 기록을 남긴다. `기획`(발송 직전 원본 확인, 확인 불가는 거부가 아님), 상태 이름은 `확정`
-- 이미 `sent`·`blocked_no_consent`·`failed`면 아무것도 하지 않는다.
+- 소비: doc_export가 저장된 메일 요청을 읽어 처리한다. 예약 건은 doc_export가 1분마다 예약 시각이 된 요청을 찾아 선점(잠금·선점 토큰)한 뒤 처리한다. `확정`(2026-12-15 사용자 결정) 처리 순서: `checking_consent`(LMS 원본으로 동의 확인) → `sending` → `sent`. 동의가 없으면 `blocked_no_consent`, 확인 불가·일시 오류면 `deferred`로 두고 다시 시도한다. 시도마다 기록을 남긴다. `기획`(발송 직전 원본 확인, 확인 불가는 거부가 아님), 상태 이름은 `확정`
+- `sent`는 **SES가 접수했다**는 뜻이다. 실제 도착·반송은 따로 `delivery_status`(`unknown`·`delivered`·`bounced`)로 기록한다. `확정`(2026-12-15 사용자 결정)
+- SES 접수 결과를 알 수 없으면(응답 전에 끊김 등) `result_unknown`으로 두고 **자동으로 다시 보내지 않는다**. 사람이 확인한다. `확정`(2026-12-15 사용자 결정)
+- 이미 `sent`·`blocked_no_consent`·`failed`·`result_unknown`이면 아무것도 하지 않는다.
 
 > **이유**
 > - 메시지에는 ID만 싣고 상태·수신자는 저장된 요청에서 읽는다. 큐에 머무는 동안 상태가 바뀔 수 있어서다.
@@ -267,8 +277,8 @@ payload: { mail_request_id: string }
 ## 정할 것
 
 1. **상세 큐 추가.** 인프라에 `learning_detail` 전용 SQS·DLQ와 SNS 구독 필터 정책이 아직 없다. 이름 제안: `papers-document-lms-details`. (인프라)
-2. **재처리 절차.** DLQ 메시지를 누가 언제 다시 넣을지. (풀스택·인프라)
+2. **재처리 도구와 재시도 간격.** 운영자가 원인을 고친 뒤 같은 `event_id`로 다시 넣는 것은 확정. 도구와 재시도 간격을 정한다. (풀스택·인프라)
 3. **처리한 `event_id` 보관 기간.** Inbox 행을 언제 지울지. 기본안 7일. (풀스택)
 4. **이벤트에 싣는 개인정보.** 기준 정보 메시지의 보호자 이메일이 큐·DLQ·로그에 남는 범위. (보안)
 5. **`video_heartbeat` 간격과 상세 메시지 양.** 30초 간격 기준으로 큐 비용·처리량 확인. (인프라·풀스택)
-6. **메일 중복 발송 방지와 결과 불명 복구.** 동일 요청의 동시 소비를 막는 원자적 선점, SES 접수 후 상태 저장 실패 시 조회·재시도·수동 확인 기준을 정한다. Inbox와 종결 상태 확인만으로 외부 발송의 정확히 한 번 처리를 보장하지 않는다. (풀스택·인프라)
+6. **메일 결과 수집.** 선점(1분 주기)과 `result_unknown`은 확정. SES 도착·반송 알림을 어떻게 받아 `delivery_status`에 쓸지, `result_unknown`을 사람이 확인하는 화면·절차를 정한다. (풀스택·인프라)
