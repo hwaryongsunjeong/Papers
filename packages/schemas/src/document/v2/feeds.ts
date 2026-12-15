@@ -32,6 +32,7 @@ export const documentCommentSchema = z.object({
   text: z.string().min(1).max(4000),
   parent_id: documentRecordIdSchema.nullable(),
   comment_type: z.enum(['general', 'rejection']),
+  deleted: z.boolean().default(false),
   edited_at: z.iso.datetime().nullable(),
   created_at: z.iso.datetime(),
 });
@@ -53,3 +54,20 @@ export const documentNotificationsResponseSchema = z.object({
 });
 export type DocumentFeedQuery = z.infer<typeof documentFeedQuerySchema>;
 export type NotificationsQuery = z.infer<typeof notificationsQuerySchema>;
+
+const commentText = z
+  .string()
+  .trim()
+  .min(1, '댓글을 입력해 주세요.')
+  .max(4000, '댓글은 4000자까지 입력할 수 있어요.');
+export const createDocumentCommentRequestSchema = z.strictObject({
+  text: commentText,
+  parent_id: documentRecordIdSchema.nullable().optional(),
+});
+export const updateDocumentCommentRequestSchema = z.strictObject({
+  text: commentText,
+});
+export type DocumentComment = z.infer<typeof documentCommentSchema>;
+export type CreateDocumentCommentRequest = z.infer<
+  typeof createDocumentCommentRequestSchema
+>;
