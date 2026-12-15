@@ -9,7 +9,7 @@ metadata:
     app.kubernetes.io/name: vllm-guard
     app.kubernetes.io/part-of: papers
 spec:
-  replicas: 1
+  replicas: 0
   strategy:
     type: Recreate
   selector:
