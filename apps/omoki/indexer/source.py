@@ -57,7 +57,7 @@ class HttpDocumentSource:
 
     def documents(self, cursor: str | None = None, limit: int = 500) -> DocumentListPage:
         """재색인용 문서 목록 한 페이지. 삭제된 문서는 받지 않는다."""
-        query = {"includeDeleted": "false", "limit": str(limit)}
+        query = {"include_deleted": "false", "limit": str(limit)}
         if cursor:
             query["cursor"] = cursor
         response = self._send("GET", f"/internal/v2/documents?{urlencode(query)}")

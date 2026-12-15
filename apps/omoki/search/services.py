@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+from urllib.parse import urlencode
+
 import httpx
 from pydantic import ValidationError
 
@@ -19,8 +21,12 @@ from common.contracts import (
     MetadataQuery,
     MetadataRequest,
     MetadataResult,
+    ReadableDocument,
+    ReadableResponse,
     UserFacts,
 )
+
+MAX_READABLE_BATCH = 50
 
 
 class Unauthorized(Exception):
@@ -51,12 +57,49 @@ def _post(client: httpx.Client, base_url: str, path: str, payload: dict, code: s
     return data
 
 
+def _get(client: httpx.Client, base_url: str, path: str, code: str) -> dict:
+    try:
+        response = client.get(f"{base_url}{path}")
+    except httpx.HTTPError:
+        raise ServiceUnavailable(f"{code}_UNAVAILABLE") from None
+    if response.status_code == 403:
+        raise Unauthorized
+    if response.status_code != 200:
+        raise ServiceUnavailable(f"{code}_UNAVAILABLE")
+    try:
+        data = response.json()
+    except ValueError:
+        raise ServiceUnavailable(f"{code}_INVALID") from None
+    if not isinstance(data, dict):
+        raise ServiceUnavailable(f"{code}_INVALID")
+    return data
+
+
+def user_facts_from_v2(raw: dict) -> UserFacts:
+    """Identity v2 User JSON({id, name, role, department_key, is_active})를 UserFacts로 변환한다."""
+    if not isinstance(raw, dict):
+        raise ValueError("user object required")
+    return UserFacts.model_validate(
+        {
+            "user_id": raw.get("id") or raw.get("user_id"),
+            "name": raw.get("name") or raw.get("display_name") or raw.get("login_id") or "",
+            "role": raw.get("role"),
+            "department": raw.get("department_key") if "department_key" in raw else raw.get("department"),
+            "active": raw.get("is_active") if "is_active" in raw else raw.get("active", True),
+        },
+        strict=False,
+    )
+
+
 class IdentityClient:
-    def __init__(self, base_url: str, timeout: float = 3.0):
+    def __init__(self, base_url: str, timeout: float = 3.0, mode: str = "standin"):
         self.base_url = base_url
+        self.mode = mode
         self.client = httpx.Client(timeout=timeout)
 
     def user(self, user_id: str) -> UserFacts:
+        if self.mode == "v2":
+            return self._user_v2(user_id)
         data = _post(self.client, self.base_url, "/identity/users/get", {"user_id": user_id}, "IDENTITY")
         if set(data) != {"user"}:
             raise ServiceUnavailable("IDENTITY_INVALID")
@@ -72,10 +115,29 @@ class IdentityClient:
             raise Unauthorized
         return user
 
+    def _user_v2(self, user_id: str) -> UserFacts:
+        """Identity GET /internal/v2/users?ids=... 계약으로 사용자 정보를 조회한다."""
+        query = urlencode({"ids": user_id})
+        data = _get(self.client, self.base_url, f"/internal/v2/users?{query}", "IDENTITY")
+        raw_list = data.get("users") if isinstance(data.get("users"), list) else data.get("items")
+        if not isinstance(raw_list, list):
+            raise ServiceUnavailable("IDENTITY_INVALID")
+        matched = [row for row in raw_list if isinstance(row, dict) and (row.get("id") or row.get("user_id")) == user_id]
+        if not matched:
+            raise Unauthorized
+        try:
+            user = user_facts_from_v2(matched[0])
+        except (ValidationError, ValueError):
+            raise ServiceUnavailable("IDENTITY_INVALID") from None
+        if not user.active:
+            raise Unauthorized
+        return user
+
 
 class DocumentClient:
-    def __init__(self, base_url: str, timeout: float = 5.0):
+    def __init__(self, base_url: str, timeout: float = 5.0, mode: str = "standin"):
         self.base_url = base_url
+        self.mode = mode
         self.client = httpx.Client(timeout=timeout)
 
     def _call(self, path: str, request, result_type):
@@ -84,6 +146,31 @@ class DocumentClient:
             return result_type.model_validate(data, strict=False)
         except ValidationError:
             raise ServiceUnavailable("DOCUMENT_INVALID") from None
+
+    def check_readable(self, user: UserFacts, document_ids: list[str]) -> dict[str, ReadableDocument]:
+        """Document POST /internal/v2/documents/readable 계약으로 후보 문서 권한을 일괄 확인한다(50건씩 배치)."""
+        unique_ids = list(dict.fromkeys(document_ids))
+        readable_map: dict[str, ReadableDocument] = {}
+        user_payload = {"id": user.user_id, "role": user.role, "department_key": user.department}
+        for start in range(0, len(unique_ids), MAX_READABLE_BATCH):
+            batch = unique_ids[start:start + MAX_READABLE_BATCH]
+            data = _post(
+                self.client,
+                self.base_url,
+                "/internal/v2/documents/readable",
+                {"user": user_payload, "document_ids": batch},
+                "DOCUMENT",
+            )
+            try:
+                parsed = ReadableResponse.model_validate(data, strict=False)
+            except ValidationError:
+                raise ServiceUnavailable("DOCUMENT_INVALID") from None
+            batch_set = set(batch)
+            for item in parsed.readable:
+                if item.id not in batch_set:
+                    raise ServiceUnavailable("DOCUMENT_INVALID")
+                readable_map[item.id] = item
+        return readable_map
 
     def check_many(self, auth: AuthContext, document_ids: list[str]):
         """요청한 ID 집합과 응답 키가 정확히 같아야 한다. 다르면 응답 전체를 버린다."""

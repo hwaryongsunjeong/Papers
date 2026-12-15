@@ -77,6 +77,8 @@ class Router:
             return fixed(plan.classification)
         try:
             if plan.classification == "metadata":
+                if getattr(self.documents, "mode", "standin") == "v2":
+                    return fixed("unsupported")
                 return metadata_text(self.documents.metadata(auth, plan.metadata), plan.metadata.operation)
             return self._answer(auth, user, question, plan, history)
         except Unauthorized:
@@ -94,10 +96,11 @@ class Router:
 
     def _answer(self, auth: AuthContext, user: UserFacts, question: str, plan: Plan,
                 history: Sequence[HistoryTurn] = ()) -> RouteOutcome:
-        if plan.titles:
+        if plan.titles and getattr(self.documents, "mode", "standin") != "v2":
             found = find_named(auth, plan.titles, self.documents, self.acl)
         else:
-            found = find_topic(auth, user, plan.query, self.index, self.documents, self.acl)
+            query = plan.query or " ".join(plan.titles)
+            found = find_topic(auth, user, query, self.index, self.documents, self.acl)
         for document_id in found.excluded:
             self._audit(auth, "access_excluded", "ACCESS_DENIED", document_id)
         if found.status == "clarify":

@@ -9,15 +9,19 @@ from __future__ import annotations
 
 import contextvars
 import logging
+import math
 import os
+import threading
+import time
 import uuid
+from collections import deque
 from collections.abc import Callable
 from typing import Literal
 
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from common.contracts import (
     MAX_HISTORY_TURNS,
@@ -26,7 +30,9 @@ from common.contracts import (
     CheckedResponse,
     Department,
     HistoryTurn,
+    UserFacts,
 )
+from search.services import user_facts_from_v2
 
 log = logging.getLogger(__name__)
 
@@ -67,16 +73,43 @@ class AuthError(Exception):
         super().__init__(code)
 
 
+class RateLimiter:
+    """사용자별 슬라이딩 윈도우 요청 제한(contracts/specs/omoki.md 429 RATE_LIMITED)."""
+
+    def __init__(self, limit: int, window_seconds: float = 60.0, clock: Callable[[], float] = time.monotonic):
+        self.limit = limit
+        self.window = window_seconds
+        self._clock = clock
+        self._hits: dict[str, deque[float]] = {}
+        self._lock = threading.Lock()
+
+    def check(self, key: str) -> int | None:
+        """허용되면 None, 초과하면 Retry-After(초)를 반환한다."""
+        if self.limit <= 0:
+            return None
+        now = self._clock()
+        cutoff = now - self.window
+        with self._lock:
+            bucket = self._hits.setdefault(key, deque())
+            while bucket and bucket[0] <= cutoff:
+                bucket.popleft()
+            if len(bucket) >= self.limit:
+                retry_after = max(1, math.ceil(bucket[0] + self.window - now))
+                return retry_after
+            bucket.append(now)
+            return None
+
+
 def make_identity_resolver(identity_url: str, *, allow_user_header: bool = False,
-                           timeout: float = 3.0, transport: httpx.BaseTransport | None = None) -> Callable[[Request], str]:
-    """요청 쿠키를 Identity /v2/auth/me로 검증해 user_id를 반환한다.
+                           timeout: float = 3.0, transport: httpx.BaseTransport | None = None) -> Callable[[Request], str | UserFacts]:
+    """요청 쿠키를 Identity /v2/auth/me로 검증해 UserFacts(또는 user_id)를 반환한다.
 
     로컬 대역 시험에서만 allow_user_header=True로 X-Omoki-User-Id 헤더를 허용한다.
     """
     client = httpx.Client(transport=transport, timeout=timeout, follow_redirects=False, trust_env=False)
     me_url = f"{identity_url.rstrip('/')}/v2/auth/me"
 
-    def resolve(request: Request) -> str:
+    def resolve(request: Request) -> str | UserFacts:
         cookie = request.headers.get("cookie", "").strip()
         if cookie:
             try:
@@ -95,6 +128,11 @@ def make_identity_resolver(identity_url: str, *, allow_user_header: bool = False
             user_id = (user_obj.get("user_id") or user_obj.get("id")) if isinstance(user_obj, dict) else None
             if not isinstance(user_id, str) or not user_id.strip():
                 raise AuthError(503, "IDENTITY_UNAVAILABLE", "인증 응답에 사용자 ID가 없어요.")
+            if isinstance(user_obj, dict) and user_obj.get("role"):
+                try:
+                    return user_facts_from_v2(user_obj)
+                except (ValidationError, ValueError):
+                    raise AuthError(503, "IDENTITY_UNAVAILABLE", "인증 응답 사용자 형식이 올바르지 않아요.") from None
             return user_id.strip()
 
         if allow_user_header:
@@ -122,8 +160,9 @@ def make_readiness_check(qdrant_url: str, *, timeout: float = 2.0) -> Callable[[
     return check
 
 
-def _error_response(status_code: int, code: str, message: str) -> JSONResponse:
-    return JSONResponse(status_code=status_code, content={"error": {"code": code, "message": message}})
+def _error_response(status_code: int, code: str, message: str,
+                    headers: dict[str, str] | None = None) -> JSONResponse:
+    return JSONResponse(status_code=status_code, content={"error": {"code": code, "message": message}}, headers=headers)
 
 
 def _classify_unavailable(events: list[AuditEvent]) -> str:
@@ -161,7 +200,7 @@ def _to_response(checked: CheckedResponse, events: list[AuditEvent]) -> ChatMess
             document_id=chip.document_id,
             document_version=chip.version,
             title=chip.title,
-            snippet="",
+            snippet=chip.snippet,
             department_key=chip.department_key,
         )
         for chip in checked.sources
@@ -174,9 +213,10 @@ def _to_response(checked: CheckedResponse, events: list[AuditEvent]) -> ChatMess
     )
 
 
-def create_app(*, pipeline, user_resolver: Callable[[Request], str],
+def create_app(*, pipeline, user_resolver: Callable[[Request], str | UserFacts],
                readiness_check: Callable[[], dict[str, bool]] | None = None,
-               audit_sink: Callable[[AuditEvent], None] | None = None) -> FastAPI:
+               audit_sink: Callable[[AuditEvent], None] | None = None,
+               rate_limiter: RateLimiter | None = None) -> FastAPI:
     app = FastAPI(title="Papers Omoki API", version="1.0.0", docs_url=None, redoc_url=None)
     current_events: contextvars.ContextVar[list[AuditEvent] | None] = contextvars.ContextVar("omoki_events", default=None)
     original_record = pipeline.record
@@ -208,16 +248,38 @@ def create_app(*, pipeline, user_resolver: Callable[[Request], str],
     @app.post("/v1/chat/messages", response_model=ChatMessageResponse)
     def chat_messages(body: ChatMessageRequest, request: Request):
         try:
-            user_id = user_resolver(request)
+            resolved = user_resolver(request)
         except AuthError as err:
             return _error_response(err.status_code, err.code, err.message)
+
+        if isinstance(resolved, UserFacts):
+            if not resolved.active:
+                return _error_response(401, "UNAUTHORIZED", "로그인이 필요해요.")
+            user_id = resolved.user_id
+            resolved_user: UserFacts | None = resolved
+        else:
+            user_id = resolved
+            resolved_user = None
+
+        if rate_limiter is not None:
+            retry_after = rate_limiter.check(user_id)
+            if retry_after is not None:
+                return _error_response(
+                    429,
+                    "RATE_LIMITED",
+                    "요청이 너무 많아요. 잠시 후 다시 시도해 주세요.",
+                    headers={"Retry-After": str(retry_after)},
+                )
 
         request_id = f"req-{uuid.uuid4().hex[:16]}"
         auth = AuthContext(request_id=request_id, user_id=user_id)
         captured: list[AuditEvent] = []
         token = current_events.set(captured)
         try:
-            checked = pipeline.handle(auth, body.question, history=body.history)
+            if resolved_user is not None:
+                checked = pipeline.handle(auth, body.question, history=body.history, user=resolved_user)
+            else:
+                checked = pipeline.handle(auth, body.question, history=body.history)
         finally:
             current_events.reset(token)
 
@@ -232,7 +294,9 @@ def create_default_app() -> FastAPI:
 
     settings = load_settings(require_db=False, require_standin_db=False)
     allow_header = os.environ.get("OMOKI_ALLOW_USER_HEADER", "").lower() in ("1", "true", "yes")
+    rate_limit = int(os.environ.get("OMOKI_RATE_LIMIT_PER_MIN", "20") or "0")
     pipeline = build_pipeline(settings)
     resolver = make_identity_resolver(settings.services.identity_url, allow_user_header=allow_header)
     ready = make_readiness_check(settings.qdrant.url)
-    return create_app(pipeline=pipeline, user_resolver=resolver, readiness_check=ready)
+    limiter = RateLimiter(rate_limit, window_seconds=60.0) if rate_limit > 0 else None
+    return create_app(pipeline=pipeline, user_resolver=resolver, readiness_check=ready, rate_limiter=limiter)
