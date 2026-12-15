@@ -425,8 +425,7 @@ function summarize(
         cells: [...(learnerCells.get(id) ?? [])]
           .map((key) => key.split('|').map(Number) as Cell4)
           .sort(
-            (a, b) =>
-              a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3],
+            (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3],
           ),
         tracks: [...byTrack.values()]
           .sort((a, b) => b.started - a.started)

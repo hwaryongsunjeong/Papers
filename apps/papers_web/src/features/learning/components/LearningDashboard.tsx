@@ -96,7 +96,7 @@ export function LearningDashboard() {
           model,
         )
       : null;
-  const { off, parentOff, hint: offHint } = learningActionsState({
+  const acts = learningActionsState({
     hasData: !!data,
     ready: ready && logs != null,
     empty: logs === 0,
@@ -106,10 +106,8 @@ export function LearningDashboard() {
   const summaryAction = {
     ...action,
     create: (request: LearningDocumentRequest, done: () => void) =>
-      off
-        ? toast.error(
-            '선택한 범위에 학습 로그가 없어 통합본을 만들 수 없어요.',
-          )
+      acts.off
+        ? toast.error('선택한 범위에 학습 로그가 없어 통합본을 만들 수 없어요.')
         : action.create(request, done),
   };
   const openDialog = (kind: 'summary' | 'parent', id: string | null = null) =>
@@ -145,8 +143,8 @@ export function LearningDashboard() {
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
-            disabled={off}
-            title={offHint}
+            disabled={acts.off}
+            title={acts.hint}
             onClick={() => {
               if (!state) return;
               const rows = downloadLearningCsv(state.filter, state.cal);
@@ -160,16 +158,16 @@ export function LearningDashboard() {
           </Button>
           <Button
             variant="outline"
-            disabled={off}
-            title={offHint}
+            disabled={acts.off}
+            title={acts.hint}
             onClick={() => openDialog('summary')}
           >
             <FileStack aria-hidden />
             통합본 문서
           </Button>
           <Button
-            disabled={parentOff}
-            title={parentOff ? offHint : undefined}
+            disabled={acts.parentOff}
+            title={acts.parentOff ? acts.hint : undefined}
             onClick={() => openDialog('parent', f?.learner ?? null)}
           >
             <Mail aria-hidden />

@@ -35,8 +35,7 @@ export const doneIn = (
   c: readonly number[],
   f: Pick<LearningFilter, 'from' | 'to'>,
   cal: LearningCalendar,
-) =>
-  c[6] >= 0 && cal.weekOfDay(c[6]) >= f.from && cal.weekOfDay(c[6]) <= f.to;
+) => c[6] >= 0 && cal.weekOfDay(c[6]) >= f.from && cal.weekOfDay(c[6]) <= f.to;
 const matches = (m: readonly number[], dm: Dims) =>
   (dm.track < 0 || m[2] === dm.track) && (dm.level < 0 || m[1] === dm.level);
 
