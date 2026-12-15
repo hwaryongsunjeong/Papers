@@ -1,6 +1,6 @@
 # EKS 관리형 Control Plane 환경 경량 kube-prometheus-stack values
 # - Alertmanager 활성화
-# - Prometheus gp3 10Gi PVC + papers.io/velero-backup=required 라벨 부여
+# - Prometheus gp3 10Gi PVC + Grafana gp3 5Gi PVC 모두 papers.io/velero-backup=required 라벨 부여
 # - Grafana에 Loki · Tempo 데이터소스 자동 프로비저닝
 
 kubeControllerManager:
@@ -58,10 +58,21 @@ prometheus:
 
 grafana:
   enabled: true
+  deploymentStrategy:
+    type: Recreate
   admin:
     existingSecret: grafana-admin-secret
     userKey: admin-user
     passwordKey: admin-password
+  persistence:
+    enabled: true
+    type: pvc
+    storageClassName: gp3
+    accessModes:
+      - ReadWriteOnce
+    size: 5Gi
+    extraPvcLabels:
+      papers.io/velero-backup: required
   service:
     type: ClusterIP
   grafana.ini:
