@@ -15,7 +15,7 @@ import { CreateDepartmentDocument } from './CreateDepartmentDocument';
 export function DepartmentBoard({ department }: { department: DepartmentKey }) {
   const board = useDepartmentBoard(department);
   if (!board.ready) return <PageSkeleton variant="board" />;
-  if (board.identity.role === 'CEO') return <ExecutiveReports />;
+  if (board.identity.role === 'ADMIN') return <ExecutiveReports />;
   if (!board.allowed) return <p role="status">홈으로 이동하고 있어요.</p>;
   return (
     <section

@@ -10,6 +10,10 @@ import {
 } from '../schemas/board';
 import { usePreviewIdentity } from './usePreviewIdentity';
 import {
+  courseReportDocument,
+  type CourseReport,
+} from '@/features/course-logs/utils/report';
+import {
   canEditDocument,
   canReadDocument,
   canTransition,
@@ -47,7 +51,7 @@ export function useDepartmentDocuments() {
       body: string,
       extra?: Pick<DepartmentDocument, 'sections' | 'templateId'>,
     ) {
-      if (identity.role === 'CEO' || !identity.department) return null;
+      if (identity.role === 'ADMIN' || !identity.department) return null;
       const id = `v8-${crypto.randomUUID()}`;
       const doc: DepartmentDocument = {
         id,
@@ -63,12 +67,23 @@ export function useDepartmentDocuments() {
       };
       return persist((current) => [...current, doc]) ? id : null;
     },
+    /** 과목 분석 리포트: 스냅샷으로 확정 문서를 만든다 */
+    createCourseReport(report: CourseReport) {
+      const doc = courseReportDocument(
+        identity,
+        report,
+        `v8-${crypto.randomUUID()}`,
+      );
+      if (!doc) return null;
+      return persist((current) => [...current, doc]) ? doc.id : null;
+    },
     createLabReport(
       title: string,
       body: string,
       labReport?: DepartmentDocument['labReport'],
     ) {
-      if (identity.department !== 'lab' || identity.role === 'CEO') return null;
+      if (identity.department !== 'lab' || identity.role === 'ADMIN')
+        return null;
       const id = `v8-${crypto.randomUUID()}`;
       const doc: DepartmentDocument = {
         id,
@@ -120,7 +135,7 @@ export function useDepartmentDocuments() {
           !doc ||
           doc.status === '확정' ||
           !canReadDocument(identity, doc) ||
-          identity.role === 'CEO'
+          identity.role === 'ADMIN'
         )
           return current;
         const actor = identity.role === 'LEAD' ? '김민서' : '이서준';

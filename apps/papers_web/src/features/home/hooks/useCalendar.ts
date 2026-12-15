@@ -142,9 +142,9 @@ export function useCalendar({
       time,
       title: '',
       kind: 'team',
-      space: '내 일정',
+      // DEFAULT: 새 일정은 개인 캘린더에 둔다. 팀에 보이려면 팀 일정을 고른다.
+      space: '개인 일정',
       calendarId: 'personal',
-      visibility: 'private',
       durationMs: 3600000,
       spaceId: product?.space?.id ?? product?.spaces[0]?.id,
     });

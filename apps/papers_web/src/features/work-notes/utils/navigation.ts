@@ -5,7 +5,7 @@ import { findWorkNote, type WorkNoteSlug } from './notes';
 
 export function recommendedNotes(identity: PreviewIdentity) {
   const slugs: WorkNoteSlug[] =
-    identity.role === 'CEO'
+    identity.role === 'ADMIN'
       ? ['reading-reports', 'model-comparison', 'weekly-report']
       : identity.department === 'lab'
         ? ['model-comparison', 'review-ready', 'weekly-report']
@@ -47,7 +47,7 @@ export function workNoteActions(
         description: latest.title,
       }
     : null;
-  if (identity.role === 'CEO')
+  if (identity.role === 'ADMIN')
     return reportAction ? [reportAction, reports] : [reports];
   const template = (id: string, label: string): NoteAction => ({
     label,

@@ -1,0 +1,43 @@
+# CPU LLM Gateway (LiteLLM Proxy) 라우팅 설정:
+# - 역할별 가상 모델 별칭으로 메트릭·로그를 분리한다.
+# - baduki-chat / ailab-eval           -> 노드 1 (vllm-ailab.ailab.svc.cluster.local:8000)
+# - omoki-guardrail / omoki-planner -> vllm-guard.omoki.svc.cluster.local:8000 (4B)
+# - document-report -> 기존 vllm-shared. ABSA 8B·AI LAB 12B 전환은 별도 작업.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: llm-gateway-config
+  namespace: ailab
+data:
+  config.yaml: |
+    model_list:
+      - model_name: baduki-chat
+        litellm_params:
+          model: openai/qwen3.5-9b-fp8
+          api_base: http://vllm-ailab.ailab.svc.cluster.local:8000/v1
+          api_key: "local-vllm"
+      - model_name: ailab-eval
+        litellm_params:
+          model: openai/qwen3.5-9b-fp8
+          api_base: http://vllm-ailab.ailab.svc.cluster.local:8000/v1
+          api_key: "local-vllm"
+      - model_name: omoki-guardrail
+        litellm_params:
+          model: openai/qwen3-4b-instruct-2507-fp8
+          api_base: http://vllm-guard.omoki.svc.cluster.local:8000/v1
+          api_key: "local-vllm"
+      - model_name: omoki-planner
+        litellm_params:
+          model: openai/qwen3-4b-instruct-2507-fp8
+          api_base: http://vllm-guard.omoki.svc.cluster.local:8000/v1
+          api_key: "local-vllm"
+      - model_name: document-report
+        litellm_params:
+          model: openai/qwen3.5-9b-fp8
+          api_base: http://vllm-shared.omoki.svc.cluster.local:8000/v1
+          api_key: "local-vllm"
+
+    litellm_settings:
+      drop_params: true
+      request_timeout: 120
+      callbacks: ["prometheus"]

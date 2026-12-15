@@ -12,6 +12,7 @@ export * from './option-select';
 export * from './pagination';
 export * from './scroll-area';
 export * from './separator';
+export * from './slider';
 export * from './switch';
 export * from './tabs';
 export * from './tooltip';
@@ -19,3 +20,4 @@ export * from './popover';
 export * from './form-select';
 
 export { Textarea } from './textarea';
+export * from './chart';

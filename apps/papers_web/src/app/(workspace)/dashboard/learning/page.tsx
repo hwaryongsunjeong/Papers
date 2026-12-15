@@ -1,6 +1,6 @@
-import { LearningDashboard } from '@/features/learning/components/LearningDashboard';
+import { redirect } from 'next/navigation';
 
-// 학습 로그 대시보드 (기획서 v8 "학습 로그 대시보드와 문서 생성").
-export default function LearningDashboardPage() {
-  return <LearningDashboard />;
+// 예전 학습 로그 주소는 서비스팀 로그 메뉴로 옮겼다.
+export default function LearningDashboard() {
+  redirect('/departments/service/learning-logs/students');
 }

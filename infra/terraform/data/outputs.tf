@@ -23,6 +23,11 @@ output "sqs_queue_urls" {
   value       = { for k, v in aws_sqs_queue.consumer : k => v.url }
 }
 
+output "doc_export_jobs_queue_url" {
+  description = "doc_export 비동기 워커 작업 SQS 큐 URL"
+  value       = aws_sqs_queue.doc_export_jobs.url
+}
+
 output "ses_identity_arn" {
   description = "SES 도메인 신원 ARN"
   value       = aws_sesv2_email_identity.domain.arn

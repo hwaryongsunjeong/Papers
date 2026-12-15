@@ -4,7 +4,7 @@ import { departmentDocumentSchema, stages } from '../schemas/board';
 import { canReadDocument, canEditDocument, canTransition } from './board';
 const staff = { role: 'STAFF', department: 'service' } as const;
 const lead = { role: 'LEAD', department: 'service' } as const;
-const ceo = { role: 'CEO', department: null } as const;
+const admin = { role: 'ADMIN', department: null } as const;
 const draft = departmentDocuments[0];
 describe('부서 문서의 작성·검토·확정·반려 흐름', () => {
   it('업무 상태는 네 가지이며 자동 저장 여부와 분리한다', () => {
@@ -14,13 +14,13 @@ describe('부서 문서의 작성·검토·확정·반려 흐름', () => {
     expect(canEditDocument(staff, { ...draft, status: '검토' })).toBe(false);
   });
   it('대표는 확정 문서만 조회하며 상태 변경·수정은 할 수 없다', () => {
-    expect(canReadDocument(ceo, draft)).toBe(false);
-    expect(canReadDocument(ceo, { ...draft, status: '반려' })).toBe(false);
+    expect(canReadDocument(admin, draft)).toBe(false);
+    expect(canReadDocument(admin, { ...draft, status: '반려' })).toBe(false);
     expect(
-      canReadDocument(ceo, { ...draft, department: 'lab', status: '확정' }),
+      canReadDocument(admin, { ...draft, department: 'lab', status: '확정' }),
     ).toBe(true);
-    expect(canEditDocument(ceo, draft)).toBe(false);
-    expect(canTransition(ceo, { ...draft, status: '검토' }, '확정')).toBe(
+    expect(canEditDocument(admin, draft)).toBe(false);
+    expect(canTransition(admin, { ...draft, status: '검토' }, '확정')).toBe(
       false,
     );
   });

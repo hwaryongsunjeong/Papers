@@ -11,6 +11,10 @@ locals {
     "s3/document-exports-bucket-arn"  = aws_s3_bucket.app["document_exports"].arn
     "s3/ailab-artifacts-bucket-name"  = aws_s3_bucket.app["ailab_artifacts"].id
     "s3/ailab-artifacts-bucket-arn"   = aws_s3_bucket.app["ailab_artifacts"].arn
+    "s3/observability-bucket-name"    = aws_s3_bucket.app["observability"].id
+    "s3/observability-bucket-arn"     = aws_s3_bucket.app["observability"].arn
+    "s3/llm-models-bucket-name"       = aws_s3_bucket.app["llm_models"].id
+    "s3/llm-models-bucket-arn"        = aws_s3_bucket.app["llm_models"].arn
     "sns/lms-events-arn"              = aws_sns_topic.events["lms"].arn
     "sns/document-events-arn"         = aws_sns_topic.events["document"].arn
     "sns/ailab-events-arn"            = aws_sns_topic.events["ailab"].arn
@@ -20,6 +24,8 @@ locals {
     "sqs/omoki-document-events-arn"   = aws_sqs_queue.consumer["omoki_document"].arn
     "sqs/document-ailab-events-url"   = aws_sqs_queue.consumer["document_ailab"].url
     "sqs/document-ailab-events-arn"   = aws_sqs_queue.consumer["document_ailab"].arn
+    "sqs/doc-export-jobs-url"         = aws_sqs_queue.doc_export_jobs.url
+    "sqs/doc-export-jobs-arn"         = aws_sqs_queue.doc_export_jobs.arn
     "ses/domain"                      = local.ses_domain
     "ses/identity-arn"                = aws_sesv2_email_identity.domain.arn
   }

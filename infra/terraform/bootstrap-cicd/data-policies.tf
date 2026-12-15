@@ -21,6 +21,9 @@ data "aws_iam_policy_document" "gha_tf_plan_data" {
       "secretsmanager:GetResourcePolicy",
       "kms:DescribeKey",
       "kms:ListAliases",
+      "events:DescribeRule",
+      "events:ListTargetsByRule",
+      "events:ListTagsForResource",
     ]
     resources = ["*"]
   }
@@ -140,6 +143,8 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
     resources = [
       "arn:aws:s3:::papers-document-exports-prod",
       "arn:aws:s3:::papers-ailab-artifacts-prod",
+      "arn:aws:s3:::papers-observability-prod",
+      "arn:aws:s3:::papers-llm-models-prod",
     ]
   }
 
@@ -217,6 +222,22 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
   }
 
   statement {
+    sid = "ManageKarpenterEventsAndSpotSlr"
+    actions = [
+      "events:PutRule",
+      "events:DeleteRule",
+      "events:DescribeRule",
+      "events:PutTargets",
+      "events:RemoveTargets",
+      "events:ListTargetsByRule",
+      "events:TagResource",
+      "events:UntagResource",
+      "events:ListTagsForResource",
+    ]
+    resources = ["arn:aws:events:ap-northeast-1:${var.expected_account_id}:rule/papers-karpenter-*"]
+  }
+
+  statement {
     sid     = "PassEsoAndWorkloadPodIdentityRoles"
     actions = ["iam:PassRole"]
     resources = [
@@ -281,6 +302,24 @@ data "aws_iam_policy_document" "gha_tf_destroy_data" {
       "ses:DeleteEmailIdentity",
     ]
     resources = ["*"]
+  }
+
+  statement {
+    sid = "DestroyKarpenterEvents"
+    actions = [
+      "events:DescribeRule",
+      "events:ListTargetsByRule",
+      "events:ListTagsForResource",
+      "events:RemoveTargets",
+      "events:DeleteRule",
+    ]
+    resources = ["arn:aws:events:ap-northeast-1:${var.expected_account_id}:rule/papers-karpenter-*"]
+  }
+
+  statement {
+    sid       = "DeleteKarpenterDiscoveryEc2Tags"
+    actions   = ["ec2:DeleteTags"]
+    resources = ["arn:aws:ec2:ap-northeast-1:${var.expected_account_id}:security-group/*"]
   }
 
   statement {

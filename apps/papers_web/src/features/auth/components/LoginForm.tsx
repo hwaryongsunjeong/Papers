@@ -49,7 +49,7 @@ export function LoginForm(model: LoginState) {
           onSubmit={submit}
         >
           <header>
-            <h1>만나서 반가워요</h1>
+            <h1>로그인</h1>
             <p>발급받은 계정으로 로그인해 주세요.</p>
           </header>
           {serverError && (
@@ -121,7 +121,7 @@ export function LoginForm(model: LoginState) {
             )}
           </Button>
           <footer className="text-center text-sm text-muted-foreground">
-            비밀번호를 잊으셨나요? 운영팀에게 문의하세요.
+            비밀번호를 잊었다면 관리자에게 초기화를 요청해 주세요.
           </footer>
         </form>
         {resetPreview && (

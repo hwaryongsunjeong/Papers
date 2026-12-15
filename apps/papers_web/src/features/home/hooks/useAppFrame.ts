@@ -16,7 +16,7 @@ import { useMediaQuery } from '@/features/home/hooks/use-media-query';
 import { usePreviewIdentity } from '@/features/department/hooks/usePreviewIdentity';
 
 const compactQuery = '(max-width: 1440px)';
-const previewEmail = { CEO: 'ceo', LEAD: 'lead', STAFF: 'staff' } as const;
+const previewEmail = { ADMIN: 'admin', LEAD: 'lead', STAFF: 'staff' } as const;
 export function useAppFrame({
   children,
   base: previewBase,

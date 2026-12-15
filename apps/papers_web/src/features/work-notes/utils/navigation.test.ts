@@ -8,7 +8,7 @@ import { workNotes } from './notes';
 
 const staff = { role: 'STAFF', department: 'service' } as const;
 const lab = { role: 'STAFF', department: 'lab' } as const;
-const ceo = { role: 'CEO', department: null } as const;
+const admin = { role: 'ADMIN', department: null } as const;
 const reports: DepartmentDocument[] = [
   {
     ...departmentDocuments[0],
@@ -40,7 +40,7 @@ const reports: DepartmentDocument[] = [
 describe('업무 노트의 역할별 연결', () => {
   it('대표에게는 확정 보고만 연결하고 초안 제목·편집·평가 도구를 노출하지 않는다', () => {
     for (const note of workNotes) {
-      const actions = workNoteActions(note.slug, ceo, reports);
+      const actions = workNoteActions(note.slug, admin, reports);
       expect(actions.map((a) => a.href)).toEqual([
         '/documents/lab-approved',
         '/reports',
@@ -57,7 +57,7 @@ describe('업무 노트의 역할별 연결', () => {
     );
   });
   it('확정된 AI 보고가 없을 때 다른 종류의 보고를 AI 보고로 연결하지 않는다', () => {
-    const actions = workNoteActions('model-comparison', ceo, [
+    const actions = workNoteActions('model-comparison', admin, [
       reports[0],
       reports[2],
     ]);
@@ -65,9 +65,9 @@ describe('업무 노트의 역할별 연결', () => {
     expect(actions[0].href).toBe('/reports');
   });
   it('열람 가능한 확정 보고가 없어도 유효한 보고함·내 부서 보드를 제공한다', () => {
-    expect(workNoteActions('reading-reports', ceo, [reports[2]])[0].href).toBe(
-      '/reports',
-    );
+    expect(
+      workNoteActions('reading-reports', admin, [reports[2]])[0].href,
+    ).toBe('/reports');
     expect(
       workNoteActions('reading-reports', staff, [reports[1]])[0].href,
     ).toBe('/departments/service/board');
@@ -76,18 +76,18 @@ describe('업무 노트의 역할별 연결', () => {
     staff,
     lab,
     { role: 'LEAD', department: 'lab' },
-    ceo,
+    admin,
   ])('%o에 제안하는 템플릿·도구가 해당 역할에 허용된다', (identity) => {
     for (const note of workNotes) {
       for (const action of workNoteActions(note.slug, identity, reports)) {
         const url = new URL(action.href, 'https://papers.test');
         if (url.pathname === '/ai-lab') {
-          expect(identity.role).not.toBe('CEO');
+          expect(identity.role).not.toBe('ADMIN');
           expect(identity.department).toBe('lab');
         }
         const templateId = url.searchParams.get('template');
         if (templateId) {
-          expect(identity.role).not.toBe('CEO');
+          expect(identity.role).not.toBe('ADMIN');
           expect(url.pathname).toBe(
             `/departments/${identity.department}/documents/templates`,
           );
@@ -102,7 +102,7 @@ describe('업무 노트의 역할별 연결', () => {
     }
   });
   it('추천 콘텐츠는 대표·서비스팀·LAB팀의 업무에 맞춰 달라진다', () => {
-    expect(recommendedNotes(ceo)[0].slug).toBe('reading-reports');
+    expect(recommendedNotes(admin)[0].slug).toBe('reading-reports');
     expect(recommendedNotes(staff)[0].slug).toBe('weekly-report');
     expect(recommendedNotes(lab)[0].slug).toBe('model-comparison');
   });

@@ -84,7 +84,7 @@ export function PageSkeleton({
   const { identity, documents } = useDepartmentDocuments();
   const kind = variant ?? skeletonVariant(path);
   const doc = documents.find((d) => d.id === path.split('/').at(-1));
-  const executive = identity.role === 'CEO';
+  const executive = identity.role === 'ADMIN';
   const document = kind === 'document' || kind === 'editor';
   const fills = document || ['board', 'lab', 'calendar'].includes(kind);
   const content =

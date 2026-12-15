@@ -9,3 +9,10 @@ const twMerge = extendTailwindMerge({
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
+
+/** 화면 전체에서 쓰는 날짜 표기 `YYYY.MM.DD`(칸반·문서 목록과 같음). 시각은 로컬 날짜로 바꾼다. */
+export function formatDay(iso: string) {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
+}

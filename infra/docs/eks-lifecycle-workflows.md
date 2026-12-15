@@ -30,19 +30,21 @@
 
 ```mermaid
 flowchart LR
-    A["1. backup-and-check\n(Private VPC 러너)\nLB/Ingress 차단 → 라벨 PVC 백업\nS3·EBS 스냅샷 검증 → 매핑 기록"]
-    B["2. destroy-platform\n(terraform.yaml workflow_call)"]
-    C["3. destroy-cluster\n(terraform.yaml workflow_call)"]
-    D["4. cleanup-ebs\n(ubuntu-latest)\nEKS 삭제 확인 → 스냅샷 재검증\n분리된 원본 EBS 삭제"]
-    A --> B --> C --> D
+    A["1. disconnect-edge\n(ubuntu-latest)\nCloudFront eks-stopped 전환\nVPC Origin 삭제"]
+    B["2. backup-and-check\n(Private VPC 러너, 4개 Step)\n2-1 Gateway/NLB 정리 → 2-2 PVC 수집\n2-3 Velero 백업 → 2-4 스냅샷 검증"]
+    C["3. destroy-platform\n(terraform.yaml workflow_call)"]
+    D["4. destroy-cluster\n(terraform.yaml workflow_call)"]
+    E["5. cleanup-ebs\n(ubuntu-latest)\nEKS 삭제 확인 → 스냅샷 재검증\n분리된 원본 EBS 삭제"]
+    A --> B --> C --> D --> E
 ```
 
 | Job | 러너 / OIDC 역할 | 핵심 안전 검증 |
 |---|---|---|
-| `1. backup-and-check` | Private VPC `papers-gha-runner` / `papers-gha-tf-destroy` | `confirm_stop == "stop"` 확인, CloudFront 기본 동작을 `eks-stopped`(즉시 502 → `/maintenance/index.html` 503)로 전환 후 VPC Origin·사설 NLB 정리, `LoadBalancer` Service·`Ingress` 0개 확인, 라벨 PVC 전부 `Bound` + `ebs.csi.aws.com` 확인, Velero 백업 `Completed` 대기, 백업 전후 PVC 인벤토리 불변 확인, S3 `volumeinfo` + `aws ec2 describe-snapshots`(`OwnerId`·`completed`·`VolumeId`) 교차 검증 후 `metadata/cleanup/<run_id>.json`, `metadata/recovery/latest.json`, SSM `/papers/recovery/last-backup` 기록 |
-| `2. destroy-platform` | `terraform.yaml` (`platform`/`destroy`) | `backup-and-check` 성공 시에만 실행 |
-| `3. destroy-cluster` | `terraform.yaml` (`cluster`/`destroy`, `ubuntu-latest`) | `platform` 제거 완료 후 EKS·노드·**NAT Gateway·EIP** 함께 삭제 (유휴 비용 \$0) |
-| `4. cleanup-ebs` | `ubuntu-latest` / `papers-gha-tf-destroy` | `aws eks describe-cluster`의 `ResourceNotFoundException` 확인, 종료 실행 매핑의 모든 스냅샷 재검증, 원본 EBS가 `available` + `Attachments == []`일 때만 `delete-volume` 실행 |
+| `1. disconnect-edge` | `ubuntu-latest` / `papers-gha-tf-destroy` | `confirm_stop == "stop"` 확인, CloudFront 기본 동작을 `eks-stopped`(즉시 502 → `/maintenance/index.html` 503)로 전환 후 기존 VPC Origin 삭제 |
+| `2. backup-and-check` | Private VPC `papers-gha-runner` / `papers-gha-tf-destroy` | **4개 Step으로 분리**: `2-1` Argo CD `root`/`istio-ingress` 자동 동기화 중지 + `papers-gateway`/NLB 정리 확인 → `2-2` 라벨 PVC `Bound`/`ebs.csi.aws.com` 수집 및 BSL `Available` 확인 → `2-3` Velero 백업 `Completed` 대기 및 인벤토리 불변 확인 → `2-4` S3 `volumeinfo` + `ec2 describe-snapshots` 교차 검증 후 `metadata/cleanup/<run_id>.json`, `metadata/recovery/latest.json`, SSM `/papers/recovery/last-backup` 기록 |
+| `3. destroy-platform` | `terraform.yaml` (`platform`/`destroy`) | `backup-and-check` 성공 시에만 실행 |
+| `4. destroy-cluster` | `terraform.yaml` (`cluster`/`destroy`, `ubuntu-latest`) | `platform` 제거 완료 후 EKS·노드·**NAT Gateway·EIP** 함께 삭제 (유휴 비용 \$0) |
+| `5. cleanup-ebs` | `ubuntu-latest` / `papers-gha-tf-destroy` | `aws eks describe-cluster`의 `ResourceNotFoundException` 확인, 종료 실행 매핑의 모든 스냅샷 재검증, 원본 EBS가 `available` + `Attachments == []`일 때만 `delete-volume` 실행 |
 
 ---
 
@@ -83,3 +85,28 @@ flowchart LR
 
 1. 이 변경을 `main`에 머지한 뒤, GitHub Actions `Terraform` 워크플로에서 **`bootstrap` (`plan → apply`)**과 **`foundation` (`plan → apply`)**을 실행해 IAM 변경을 반영한다.
 2. **4단계 격리 시험**에서 `papers.io/velero-backup=required` 라벨이 붙은 테스트 PVC와 비대상 PVC를 함께 두고 `EKS Stop` → `EKS Start(mode=restore)` 전체 사이클과 실패 시나리오(만료·잘못된 백업명·`fresh` 오실행 차단)를 실측한다.
+
+---
+
+## 6. 수동 재현용 5줄 Runbook (AI 없이 직접 종료할 때)
+
+워크플로의 `jq` 검증은 무인 자동화 안전장치이며, 운영자가 직접 터미널에서 종료·백업을 재현할 때는 아래 5단계만으로 충분하다.
+
+```bash
+# 1) Argo CD 자동 동기화 중지 및 Istio Gateway(NLB) 제거
+kubectl -n argocd patch application root --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}'
+kubectl -n argocd patch application istio-ingress --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}'
+kubectl -n istio-system delete gateway papers-gateway
+
+# 2) 지정 PVC(papers.io/velero-backup=required) 수동 백업 실행
+kubectl -n velero exec deployment/velero -- /velero backup create manual-stop --from-schedule pvc-data
+
+# 3) Velero 백업 Completed 및 AWS EBS 스냅샷 completed 확인
+kubectl -n velero get backup manual-stop
+aws ec2 describe-snapshots --region ap-northeast-1 --owner-ids self --filters Name=status,Values=completed --output table
+
+# 4) GitHub Actions Terraform 워크플로에서 platform destroy -> cluster destroy 실행
+
+# 5) (선택) 클러스터 삭제 후 available 상태로 남은 원본 EBS 볼륨 삭제
+aws ec2 describe-volumes --region ap-northeast-1 --filters Name=status,Values=available --output table
+```

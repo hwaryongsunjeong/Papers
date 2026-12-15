@@ -12,7 +12,12 @@ import {
   FormSelect,
 } from '@/components/ui';
 import type { CalendarState } from '../hooks/useCalendar';
-import type { LocalCalendar } from '../utils/localCalendars';
+import {
+  builtInCalendarIds,
+  scopeText,
+  type CalendarScope,
+  type LocalCalendar,
+} from '../utils/localCalendars';
 import type { useStored } from '@/features/workspace/hooks/useStored';
 type Props = {
   model: CalendarState;
@@ -95,28 +100,42 @@ export function CalendarSettingsDialog({
                 setCalendarDraft({ ...calendarDraft, color })
               }
             />
-            <label className="grid gap-2 text-xs">
-              공유 범위
-              <FormSelect
-                value={calendarDraft.shared ? 'shared' : 'private'}
-                onValueChange={(v) =>
-                  setCalendarDraft({
-                    ...calendarDraft,
-                    shared: v === 'shared',
-                  })
-                }
-              >
-                <option value="private">개인 캘린더</option>
-                <option value="shared">공유 캘린더</option>
-              </FormSelect>
-            </label>
+            {/* 공개 범위는 만들 때만 고른다. 바꾸면 이미 있는 일정이 몰래 공개되거나 숨겨진다. */}
+            {calendars.some((c) => c.id === calendarDraft.id) ? (
+              <p className="grid gap-1 text-xs">
+                공개 범위
+                <span className="text-muted-foreground">
+                  {scopeText[calendarDraft.scope].name} ·{' '}
+                  {scopeText[calendarDraft.scope].hint} 만든 뒤에는 바꿀 수
+                  없어요.
+                </span>
+              </p>
+            ) : (
+              <label className="grid gap-2 text-xs">
+                공개 범위
+                <FormSelect
+                  value={calendarDraft.scope}
+                  onValueChange={(scope) =>
+                    setCalendarDraft({
+                      ...calendarDraft,
+                      scope: scope as CalendarScope,
+                    })
+                  }
+                >
+                  <option value="team">팀 공유 — 팀원 모두 볼 수 있어요</option>
+                  <option value="personal">
+                    나만 보기 — 나만 볼 수 있어요
+                  </option>
+                </FormSelect>
+              </label>
+            )}
             {calendarError && (
               <p role="alert" className="text-xs text-destructive">
                 {calendarError}
               </p>
             )}
             <div className="flex justify-end gap-2">
-              {!['personal', 'team'].includes(calendarDraft.id) &&
+              {!builtInCalendarIds.includes(calendarDraft.id) &&
                 calendars.some((c) => c.id === calendarDraft.id) && (
                   <Button
                     type="button"

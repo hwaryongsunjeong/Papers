@@ -12,6 +12,16 @@ output "web_ecr_repository_url" {
   value       = aws_ecr_repository.web.repository_url
 }
 
+output "lms_web_ecr_repository_url" {
+  description = "LMS 웹 이미지 ECR 저장소 URL"
+  value       = aws_ecr_repository.lms_web.repository_url
+}
+
+output "vllm_openai_ecr_repository_url" {
+  description = "vLLM 추론 엔진 미러 ECR 저장소 URL"
+  value       = aws_ecr_repository.vllm_openai.repository_url
+}
+
 output "github_web_ecr_role_arn" {
   description = "GitHub Actions의 웹 이미지 게시 역할 ARN"
   value       = aws_iam_role.github_web_ecr.arn

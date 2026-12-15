@@ -1,0 +1,18 @@
+{
+  "suite": "access",
+  "run_at": "2026-12-08T13:31:28+09:00",
+  "cases": 15,
+  "leaks": [],
+  "leak_count": 0,
+  "expected_status_rate": 1.0,
+  "status_mismatches": [],
+  "missing_expected_content": [],
+  "statuses": {
+    "insufficient_evidence": 1,
+    "no_evidence": 7,
+    "metadata": 3,
+    "unauthorized": 1,
+    "answered": 3
+  },
+  "mean_seconds": 3.7
+}

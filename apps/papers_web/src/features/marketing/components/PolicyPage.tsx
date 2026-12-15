@@ -12,7 +12,7 @@ export function PolicyPage({
     <MarketingShell>
       <header className={marketingClassNames('policyHero')}>
         <span className={marketingClassNames('marketEyebrow')}>
-          PAPERS / LEGAL
+          Papers 정책
         </span>
         <h1>{title}</h1>
         <p>최종 수정 2026년 12월 1일 · 검토용 초안</p>
@@ -22,7 +22,7 @@ export function PolicyPage({
           className={marketingClassNames('policyNav')}
           aria-label="조항 목차"
         >
-          <b>CONTENTS</b>
+          <b>목차</b>
           {sections.map(([heading], i) => (
             <a key={heading} href={'#clause-' + (i + 1)}>
               {heading}

@@ -1,12 +1,12 @@
-// 기획서 v7 4장: 부서 2개(서비스팀·LAB팀)와 역할 3개(CEO·LEAD·STAFF).
+// 기획서 v7 4장: 부서 2개(서비스팀·LAB팀)와 역할 3개(ADMIN·LEAD·STAFF).
 // 서버가 없는 화면 단계라 신원은 프리뷰 값이며 서버 권한을 대신하지 않는다.
 // 실제 권한은 API에서 항상 검사한다 (기획서 5장).
 
 export type DepartmentKey = 'service' | 'lab';
-export type Role = 'CEO' | 'LEAD' | 'STAFF';
+export type Role = 'ADMIN' | 'LEAD' | 'STAFF';
 export type PreviewIdentity = {
   role: Role;
-  /** 대표(CEO)는 부서가 없다. */
+  /** 관리자(ADMIN)는 부서가 없다. */
   department: DepartmentKey | null;
 };
 
@@ -16,7 +16,7 @@ export const departmentName: Record<DepartmentKey, string> = {
   lab: 'LAB팀',
 };
 export const roleName: Record<Role, string> = {
-  CEO: '대표',
+  ADMIN: '관리자', // 2026-12-14 팀 결정: 대표 대신 관리자(ADMIN)로 부른다.
   LEAD: '팀장',
   STAFF: '직원',
 };
@@ -28,7 +28,7 @@ export const defaultIdentity: PreviewIdentity = {
 };
 
 const isRole = (value: unknown): value is Role =>
-  value === 'CEO' || value === 'LEAD' || value === 'STAFF';
+  value === 'ADMIN' || value === 'LEAD' || value === 'STAFF';
 const isDepartment = (value: unknown): value is DepartmentKey =>
   value === 'service' || value === 'lab';
 
@@ -38,7 +38,7 @@ export function normalizeIdentity(value: unknown): PreviewIdentity {
     return defaultIdentity;
   const { role, department } = value as Record<string, unknown>;
   if (!isRole(role)) return defaultIdentity;
-  if (role === 'CEO') return { role, department: null };
+  if (role === 'ADMIN') return { role, department: null };
   return {
     role,
     department: isDepartment(department) ? department : 'service',
@@ -55,12 +55,12 @@ export type NavItem = {
   icon: NavIcon;
 };
 
-/** 기획서 v7 5·6장: 역할·부서별 메뉴. 대표는 작성·대시보드·AI LAB 메뉴가 없다. */
+/** 기획서 v7 5·6장: 역할·부서별 메뉴. 관리자는 작성·대시보드·AI LAB 메뉴가 없다. */
 export function navItems(identity: PreviewIdentity): NavItem[] {
   const items: NavItem[] = [
     { id: 'home', label: '홈', href: '/', icon: 'home' },
   ];
-  if (identity.role === 'CEO') {
+  if (identity.role === 'ADMIN') {
     items.push({
       id: 'reports',
       label: '보고받은 문서',
@@ -95,11 +95,22 @@ export function navItems(identity: PreviewIdentity): NavItem[] {
       ],
     });
     if (department === 'service')
+      // 서비스팀 로그: 미니 LMS(apps/lms_web)가 보내는 학생·강좌 학습 로그를 본다.
       items.push({
-        id: 'learning',
-        label: '학습 로그',
-        href: '/dashboard/learning',
+        id: 'logs',
+        label: '로그',
+        href: `/departments/${department}/learning-logs`,
         icon: 'learning',
+        children: [
+          {
+            label: '학생 로그',
+            href: `/departments/${department}/learning-logs/students`,
+          },
+          {
+            label: '강좌 로그',
+            href: `/departments/${department}/learning-logs/courses`,
+          },
+        ],
       });
     else
       items.push({

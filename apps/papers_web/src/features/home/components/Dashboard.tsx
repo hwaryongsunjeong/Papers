@@ -26,7 +26,7 @@ export function Dashboard({
     <AppFrame spaces={[]} base="/" sample={sample} home>
       {!ready ? (
         <SkeletonState />
-      ) : identity.role === 'CEO' ? (
+      ) : identity.role === 'ADMIN' ? (
         <ExecutiveHome />
       ) : (
         <EmployeeHome />

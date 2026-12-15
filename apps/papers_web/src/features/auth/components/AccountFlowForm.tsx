@@ -118,7 +118,7 @@ export function AccountFlowForm(model: AccountFlowState) {
               )}
               {!preview && !invite && (
                 <p className={authClassNames('notice')}>
-                  이메일 재설정 기능은 준비 중이에요.
+                  비밀번호를 잊었다면 관리자에게 초기화를 요청해 주세요.
                 </p>
               )}
               <form method="post" noValidate onSubmit={submit}>

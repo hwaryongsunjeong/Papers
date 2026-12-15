@@ -1,7 +1,8 @@
 'use client';
+import { formatDay } from '@/lib/utils';
 import { LabReportDocument } from '@/features/ai-lab/components/LabReportDocument';
+import { CourseReportView } from '@/features/course-logs/components/CourseReportView';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
-import { PageTitle } from '@/components/common/PageTitle';
 
 import Link from 'next/link';
 import { Surface } from '@/features/workspace/components/styles';
@@ -30,6 +31,7 @@ import {
   DocumentMetadata,
 } from '@/features/documents/components/DocumentReadLayout';
 import { DocumentComments } from '@/features/documents/components/DocumentComments';
+import { StatusPanel } from '@/components/common/StatusPanel';
 import { kindLabels } from '../schemas/board';
 export function DepartmentDocumentViewer({ id }: { id: string }) {
   const model = useDepartmentViewer(id);
@@ -37,17 +39,14 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
   if (!model.ready) return <PageSkeleton variant="document" />;
   if (!doc)
     return (
-      <section className="mx-auto grid max-w-lg gap-4 py-20 text-center">
-        <PageTitle className="text-xl font-semibold">
-          문서를 열 수 없어요
-        </PageTitle>
-        <p>문서가 없거나 접근 권한이 없어요.</p>
-        <Link href="/" className="text-primary underline">
-          홈으로 돌아가기
-        </Link>
-      </section>
+      <StatusPanel
+        restricted
+        title="문서를 열 수 없어요"
+        description="문서가 삭제되었거나, 이 문서를 볼 수 있는 권한이 없어요."
+        hint="같은 부서의 문서와 확정된 보고만 열 수 있어요. 필요하다면 문서 작성자나 팀장에게 공유를 요청해 주세요."
+      />
     );
-  const showComments = identity.role !== 'CEO' && doc.status !== '확정';
+  const showComments = identity.role !== 'ADMIN' && doc.status !== '확정';
   return (
     <Surface
       data-view={model.editing ? '문서 작성' : '문서 열람'}
@@ -57,7 +56,7 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
       <DocumentReadHeader>
         <Link
           href={
-            identity.role === 'CEO'
+            identity.role === 'ADMIN'
               ? '/reports'
               : `/departments/${doc.department}/board`
           }
@@ -69,20 +68,20 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
         <DocumentBreadcrumb aria-label="문서 위치">
           <Link
             href={
-              identity.role === 'CEO'
+              identity.role === 'ADMIN'
                 ? '/reports'
                 : `/departments/${doc.department}/board`
             }
           >
             {departmentName[doc.department]}{' '}
-            {identity.role === 'CEO' ? '보고함' : '칸반'}
+            {identity.role === 'ADMIN' ? '보고함' : '칸반'}
           </Link>
           <span>/</span>
           <strong>{model.editing ? '문서 작성' : doc.title}</strong>
         </DocumentBreadcrumb>
         <DocumentStatus data-status={doc.status}>{doc.status}</DocumentStatus>
         <DocumentMetadata>
-          {doc.author} · {new Date(doc.updatedAt).toLocaleDateString('ko-KR')}
+          {doc.author} · {formatDay(doc.updatedAt)}
         </DocumentMetadata>
         <DocumentHeaderActions>
           {model.editing ? (
@@ -106,14 +105,14 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
                   수정
                 </Button>
               )}
-              {doc.kind !== 'general' && identity.role !== 'CEO' && (
+              {doc.kind !== 'general' && identity.role !== 'ADMIN' && (
                 <span title="자동 생성 문서는 수정할 수 없어요.">
                   <Button variant="outline" disabled>
                     수정 불가
                   </Button>
                 </span>
               )}
-              {identity.role !== 'CEO' &&
+              {identity.role !== 'ADMIN' &&
                 doc.kind === 'general' &&
                 ['작성', '반려'].includes(doc.status) && (
                   <Button onClick={() => model.changeStatus('검토')}>
@@ -152,6 +151,8 @@ export function DepartmentDocumentViewer({ id }: { id: string }) {
             <DocumentReadPaper aria-label="문서 보고서">
               {doc.kind === 'lab_report' ? (
                 <LabReportDocument doc={doc} />
+              ) : doc.kind === 'lms_course' ? (
+                <CourseReportView doc={doc} />
               ) : (
                 <>
                   <DocumentTypeBadge>{kindLabels[doc.kind]}</DocumentTypeBadge>

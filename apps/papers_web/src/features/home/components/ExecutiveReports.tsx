@@ -1,4 +1,6 @@
 'use client';
+import { formatDay } from '@/lib/utils';
+import { CourseReportView } from '@/features/course-logs/components/CourseReportView';
 import { useState } from 'react';
 import { Search, ArrowUpRight, ArrowLeft, FileText } from 'lucide-react';
 import { PageTitle } from '@/components/common/PageTitle';
@@ -48,7 +50,7 @@ export function ReportCard({
       </span>
       <span className="mt-auto flex w-full items-center justify-between gap-2 border-t border-border/60 pt-4 text-xs text-muted-foreground">
         <span>{doc.author}</span>
-        <time>{new Date(doc.updatedAt).toLocaleDateString('ko-KR')}</time>
+        <time>{formatDay(doc.updatedAt)}</time>
       </span>
     </button>
   );
@@ -60,10 +62,10 @@ export function ExecutiveReports() {
     [kind, setKind] = useState('all'),
     [selected, setSelected] = useState<string | null>(null);
   if (!ready) return <PageSkeleton variant="reports" />;
-  if (identity.role !== 'CEO')
+  if (identity.role !== 'ADMIN')
     return (
       <p className="py-10 text-muted-foreground">
-        대표가 보고받은 문서를 확인하는 공간이에요.
+        관리자가 보고받은 문서를 확인하는 공간이에요.
       </p>
     );
   const reports = documents
@@ -97,11 +99,13 @@ export function ExecutiveReports() {
           <article className="w-full rounded-2xl bg-[#fafafa] p-5 sm:p-10">
             <PageTitle>{chosen.title}</PageTitle>
             <p className="mb-8 mt-3 text-xs text-muted-foreground">
-              {new Date(chosen.updatedAt).toLocaleDateString('ko-KR')} 확정
+              {formatDay(chosen.updatedAt)} 확정
             </p>
             <div className="rounded-xl bg-white p-4 sm:p-8">
               {chosen.kind === 'lab_report' ? (
                 <LabReportDocument doc={chosen} />
+              ) : chosen.kind === 'lms_course' ? (
+                <CourseReportView doc={chosen} />
               ) : (
                 <>
                   <DynamicEditor

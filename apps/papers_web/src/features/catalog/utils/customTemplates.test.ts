@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import {
   libraryContent,
   normalizeTemplates,
+  withoutTemplate,
 } from '@/features/catalog/utils/customTemplates';
 import { createDocument } from '@/features/documents/__fixtures__/createDocument';
 import {
@@ -39,4 +40,12 @@ it('사용자 템플릿 미리보기와 새 문서는 중첩 블록까지 같은
   expect(doc.sections).toEqual(preview.sections);
   const renamed = [{ ...templates[0], name: '개편된 출시 계획' }];
   expect(libraryContent('custom:release', renamed)).toEqual(preview);
+});
+
+it('직접 만든 템플릿을 지우면 그 템플릿만 빠진다', () => {
+  const items = normalizeTemplates(['주간 회고', '면담 기록']);
+  expect(withoutTemplate(items, items[0].id).map((t) => t.name)).toEqual([
+    '면담 기록',
+  ]);
+  expect(withoutTemplate(items, 'custom:없음')).toHaveLength(2);
 });

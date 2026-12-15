@@ -33,7 +33,7 @@ export function ProfileDetails() {
     <section className={managementClassNames('profileDetails')}>
       <div className={managementClassNames('profileDetailsHeading')}>
         <div>
-          <span>MY WORKSPACE</span>
+          <span>내 정보</span>
           <h2>나의 업무 공간</h2>
         </div>
         <Link href="/contact">

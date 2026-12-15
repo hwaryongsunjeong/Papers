@@ -1,0 +1,93 @@
+# 노드 2: 오목이 가드레일·플래너 + 대시보드 보고서 생성 공용 vLLM GPU Spot Deployment (기본 replicas: 0).
+# --enable-prefix-caching / --enable-chunked-prefill로 짧은 가드레일 요청과 긴 보고서 요청을 동시 처리한다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-shared
+  namespace: omoki
+  labels:
+    app.kubernetes.io/name: vllm-shared
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vllm-shared
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vllm-shared
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        papers.io/workload: gpu
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:latest
+          args:
+            - "--model"
+            - "Qwen/Qwen3-8B"
+            - "--served-model-name"
+            - "qwen3.5-9b-fp8"
+            - "--quantization"
+            - "fp8"
+            - "--enable-prefix-caching"
+            - "--enable-chunked-prefill"
+            - "--max-model-len"
+            - "16384"
+            - "--gpu-memory-utilization"
+            - "0.90"
+            - "--port"
+            - "8000"
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: "2"
+              memory: 10Gi
+              nvidia.com/gpu: "1"
+            limits:
+              memory: 14Gi
+              nvidia.com/gpu: "1"
+          volumeMounts:
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm-shared
+  namespace: omoki
+  labels:
+    app.kubernetes.io/name: vllm-shared
+    app.kubernetes.io/part-of: papers
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: vllm-shared
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP

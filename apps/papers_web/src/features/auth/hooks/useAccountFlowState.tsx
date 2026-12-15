@@ -142,7 +142,7 @@ export function useAccountFlowState({
           try {
             if (!invite)
               throw new Error(
-                '이메일을 통한 비밀번호 재설정은 아직 준비 중이에요. 로그인한 계정의 보안 설정에서는 비밀번호를 변경할 수 있어요.',
+                '비밀번호는 관리자가 초기화해 줘요. 로그인한 뒤에는 계정 설정에서 직접 바꿀 수 있어요.',
               );
             const current = await readSession();
             await acceptInvitation(

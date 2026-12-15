@@ -16,8 +16,6 @@ LMS 원본 로그는 Outbox → SNS → SQS로 받아 자체 MySQL 스키마에 
 
 > 이 섹션부터 문서 끝까지는 기존 코드의 동작을 설명한다. v8 설계·권한·계약의 기준이 아니며 전환 중 참고 자료로만 사용한다.
 
-
-
 NestJS / MySQL `document`. 템플릿·블록·문서·참조자·댓글·검토 및 감사 이력을 소유한다. Identity 테이블을 직접 읽거나 교차 스키마 FK/JOIN을 사용하지 않는다. Identity의 사용자용 조회 API에 요청 세션을 전달해 현재 사용자와 구성원 사실을 확인하고, Document에서 문서 권한을 결정한다. Identity 장애 시 권한을 추정하지 않고 503을 반환한다.
 
 실행은 [Identity 로컬 런처](../identity/README.md)를 따른다. 개별 실행은 `DOCUMENT_DB_HOST/PORT/NAME/USER/PASSWORD`, `IDENTITY_URL`, `WEB_ORIGIN`, 선택적인 `DOCUMENT_DB_CA`를 실행 환경에 제공하고 `pnpm --filter @papers/document migrate`, `seed`, `start` 순서로 진행한다.

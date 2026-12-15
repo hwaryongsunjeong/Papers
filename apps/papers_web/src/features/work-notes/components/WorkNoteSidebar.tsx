@@ -47,7 +47,7 @@ export function WorkNoteSidebar({
       >
         <h2 className="m-0 text-sm font-semibold">이제 업무에 연결해 보세요</h2>
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-          {identity.role === 'CEO'
+          {identity.role === 'ADMIN'
             ? '확정된 보고에서 근거와 다음 질문을 확인하세요.'
             : '양식을 활용하거나 팀 문서에서 지금 할 일을 확인하세요.'}
         </p>

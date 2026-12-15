@@ -29,3 +29,4 @@
 - [서버 렌더링의 disabled 단언은 하이드레이션 전 상태에서 항상 통과한다](2026-12-04-ssr-disabled-assertion.md) — L3
 - [대기 목록의 선택 항목과 개수 상한은 실제 도달 가능성으로 검사한다](2026-12-04-pending-list-snapshot.md) — L3
 - [서버에 연결한 화면은 기능과 함께 디자인 구성과 극단 입력을 확인한다](2026-12-04-real-route-design-parity.md) — L3
+- [레이어 없는 전역 CSS가 유틸리티를 이기는지 계산된 스타일로 확인한다](2026-12-10-global-css-overrides-utilities.md) — L0

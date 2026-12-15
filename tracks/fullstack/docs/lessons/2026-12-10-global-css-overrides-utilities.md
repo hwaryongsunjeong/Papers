@@ -1,0 +1,16 @@
+# 레이어 없는 전역 CSS가 유틸리티를 이기는지 계산된 스타일로 확인한다
+- 날짜 / 관련 PR: 2026-12-10 / `feat/fullstack/right-tool-panel` (사용자 지적 2건)
+- 증상:
+  - 홈 인사말에 `text-5xl`을 줬지만 26px로 그려졌다.
+  - 블록 페이지 필터 탭에 `[scrollbar-width:none]`을 줬지만 스크롤바가 보였다(사용자 지적).
+  - 오목이 입력창에 `outline: 0`을 줬지만 포커스 테두리가 생겼다(사용자 지적).
+- 원인:
+  - `styles/tokens.css`의 레이어 없는 전역 규칙이 Tailwind `utilities` 레이어보다 우선한다(unlayered > utilities). 해당 규칙은 `[data-page-title]`의 글자 크기 고정, `[data-app-main] * { scrollbar-width: thin }`, `textarea:focus-visible { outline }`이다.
+  - 클래스 문자열만 보고 적용됐다고 가정했다. 계산된 스타일은 사용자가 지적한 뒤에야 확인했다.
+- 수정:
+  - 전역 규칙은 다른 화면이 쓰므로 그대로 두었다.
+  - 해당 요소에만 important 유틸리티(`[scrollbar-width:none]!`, `outline-none!`)를 쓰거나, 전역 선택자가 걸리지 않는 요소(`data-page-title` 없는 `h1`)를 썼다.
+- 예방:
+  - 글자 크기, 스크롤바, 포커스 테두리, 여백처럼 `tokens.css`에 전역 규칙이 있는 속성을 바꿀 때는 브라우저에서 `getComputedStyle`로 실제 값을 확인한다.
+  - 새 전역 규칙은 가능하면 `@layer base`에 둔다(별도 작업).
+- 방어 수준: L0

@@ -26,7 +26,6 @@ export const utilityOnly = new Set([
   'otpChecking',
   'otpLocal',
   'signupInviteNote',
-  'shellToast',
   'shellGuide',
   'policyHeader',
   'policyArticle',
