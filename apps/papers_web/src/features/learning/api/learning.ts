@@ -22,8 +22,9 @@ const widen = <T, K extends QueryKey>(
   options: UseQueryOptions<T, Error, T, K>,
 ) => options as unknown as LearningQuery<T>;
 
-// DEFAULT: Document 서비스의 학습 로그 API 계약이 아직 없다(contracts/openapi/document.v1.json에 없음).
-// 계약이 확정되기 전에는 서버 모드에서 요청하지 않는다. 필요한 계약은 contract-needs 문서 참고.
+// DEFAULT: 학습 로그 API 계약은 contracts/specs/document.md의
+// GET /v2/dashboards/learning(`[설계 필요]` 초안)이다. 기간 값·응답 모양이 이 화면과 달라
+// 계약을 맞추기 전에는 서버 모드에서 요청하지 않는다. 차이는 contract-needs 문서 참고.
 export const LEARNING_API_READY = false;
 export const learningPaths = {
   dashboard: '/learning/dashboard',
