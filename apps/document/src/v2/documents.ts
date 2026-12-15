@@ -292,7 +292,7 @@ export class DocumentsV2 implements OnModuleDestroy {
   private async event(
     db: Sql,
     row: Row,
-    change: 'created' | 'updated' | 'status_changed',
+    change: 'created' | 'updated' | 'status_changed' | 'deleted',
   ) {
     await write(
       db,
@@ -308,7 +308,7 @@ export class DocumentsV2 implements OnModuleDestroy {
           department_key: row.dept_key,
           kind: row.kind,
           status: row.status,
-          deleted: false,
+          deleted: change === 'deleted',
         }),
       ],
     );
@@ -553,6 +553,44 @@ export class DocumentsV2 implements OnModuleDestroy {
       const updated = await this.read(db, id, user);
       await this.event(db, updated, 'status_changed');
       return this.detail(db, updated, user);
+    });
+  }
+  async remove(req: Request, id: string) {
+    const user = await this.identity.session(req);
+    await transaction(this.db, async (db) => {
+      const row = await this.read(db, id, user, true);
+      if (user.role === 'ADMIN' || row.author_user_id !== user.id)
+        fail(403, 'FORBIDDEN', '본인이 작성한 문서만 삭제할 수 있습니다.');
+      if (row.kind !== 'general' || row.status !== 'draft')
+        fail(
+          409,
+          'DOCUMENT_LOCKED',
+          '작성 중인 일반 문서만 삭제할 수 있습니다.',
+        );
+      await write(
+        db,
+        'UPDATE document SET deleted_at=UTC_TIMESTAMP(3),deleted_by=?,version=version+1,updated_at=UTC_TIMESTAMP(3) WHERE id=?',
+        [user.id, id],
+      );
+      await this.event(db, { ...row, version: row.version + 1 }, 'deleted');
+    });
+  }
+  async star(req: Request, id: string, starred: boolean) {
+    const user = await this.identity.session(req);
+    await transaction(this.db, async (db) => {
+      await this.read(db, id, user, true);
+      if (starred)
+        await write(
+          db,
+          'INSERT INTO document_star(document_id,user_id) VALUES (?,?) ON DUPLICATE KEY UPDATE user_id=?',
+          [id, user.id, user.id],
+        );
+      else
+        await write(
+          db,
+          'DELETE FROM document_star WHERE document_id=? AND user_id=?',
+          [id, user.id],
+        );
     });
   }
 }

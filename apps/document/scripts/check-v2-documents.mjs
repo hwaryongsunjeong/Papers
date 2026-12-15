@@ -1009,6 +1009,198 @@ try {
   console.log(
     'PASS: comment create/edit/delete ownership, big IDs, atomic notifications/preferences, one author reply under concurrency, nested reply rejection, parent tombstone and protected rejection comments.',
   );
+  const personalDoc = (
+    await request('staff', '', 'POST', {
+      title: '삭제 검증',
+      body: [{ type: 'paragraph', content: '보존 본문' }],
+      reviewer_id: users.lead,
+    })
+  ).data;
+  const personalPath = '/' + personalDoc.id;
+  const commentBeforeDelete = (
+    await request('lead', personalPath + '/comments', 'POST', {
+      text: '삭제 후 접근 차단',
+    })
+  ).data;
+  const preflight = await fetch(
+    documentBase + '/v2/documents' + personalPath + '/star',
+    {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'PUT',
+        'Access-Control-Request-Headers': 'x-csrf-token',
+      },
+    },
+  );
+  assert.equal(preflight.status, 204);
+  assert.ok(
+    preflight.headers.get('access-control-allow-methods').includes('PUT'),
+  );
+  assert.equal(
+    (await request('anonymous', personalPath + '/star', 'PUT')).status,
+    401,
+  );
+  assert.equal(
+    (await request('staff', personalPath + '/star', 'PUT', undefined, false))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await request('lab', personalPath + '/star', 'PUT')).status,
+    404,
+  );
+  assert.equal(
+    (await request('admin', personalPath + '/star', 'PUT')).status,
+    404,
+  );
+  for (let i = 0; i < 2; i++)
+    assert.equal(
+      (await request('staff', personalPath + '/star', 'PUT')).status,
+      204,
+    );
+  assert.equal((await request('staff', personalPath)).data.starred, true);
+  assert.equal((await request('lead', personalPath)).data.starred, false);
+  assert.ok(
+    (await request('staff', '?starred=true')).data.items.some(
+      (doc) => doc.id === personalDoc.id,
+    ),
+  );
+  assert.ok(
+    !(await request('lead', '?starred=true')).data.items.some(
+      (doc) => doc.id === personalDoc.id,
+    ),
+  );
+  assert.equal(
+    (await request('lead', personalPath + '/star', 'PUT')).status,
+    204,
+  );
+  for (let i = 0; i < 2; i++)
+    assert.equal(
+      (await request('staff', personalPath + '/star', 'DELETE')).status,
+      204,
+    );
+  assert.equal((await request('staff', personalPath)).data.starred, false);
+  assert.equal((await request('lead', personalPath)).data.starred, true);
+  assert.equal((await request('staff', personalPath)).data.version, 1);
+  const [starEvents] = await db.query(
+    'SELECT COUNT(*) AS total FROM document_outbox WHERE aggregate_id=?',
+    [personalDoc.id],
+  );
+  assert.equal(starEvents[0].total, 1);
+  assert.equal(
+    (await request('admin', '/' + self.id + '/star', 'PUT')).status,
+    204,
+  );
+  assert.equal((await request('admin', '/' + self.id)).data.starred, true);
+  assert.equal((await request('lead', personalPath, 'DELETE')).status, 403);
+  assert.equal((await request('lab', personalPath, 'DELETE')).status, 404);
+  assert.equal(
+    (await request('staff', personalPath, 'DELETE', undefined, false)).status,
+    403,
+  );
+  for (const status of ['review', 'rejected', 'confirmed']) {
+    await db.execute('UPDATE document SET status=? WHERE id=?', [
+      status,
+      personalDoc.id,
+    ]);
+    assert.equal(
+      (await request('staff', personalPath, 'DELETE')).data.code,
+      'DOCUMENT_LOCKED',
+    );
+  }
+  assert.equal((await request('admin', personalPath, 'DELETE')).status, 403);
+  await db.execute(
+    "UPDATE document SET status='draft',kind='lms_summary' WHERE id=?",
+    [personalDoc.id],
+  );
+  assert.equal(
+    (await request('staff', personalPath, 'DELETE')).data.code,
+    'DOCUMENT_LOCKED',
+  );
+  await db.execute("UPDATE document SET kind='general' WHERE id=?", [
+    personalDoc.id,
+  ]);
+  await db.query(
+    "CREATE TRIGGER fail_delete_event BEFORE INSERT ON document_outbox FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='test rollback'",
+  );
+  try {
+    assert.equal((await request('staff', personalPath, 'DELETE')).status, 503);
+  } finally {
+    await db.query('DROP TRIGGER fail_delete_event');
+  }
+  assert.equal((await request('staff', personalPath)).data.version, 1);
+  const unreadBeforeDelete = (await request('staff', '/v2/notifications')).data
+    .unread_count;
+  assert.equal((await request('staff', personalPath, 'DELETE')).status, 204);
+  assert.equal((await request('staff', personalPath, 'DELETE')).status, 404);
+  for (const suffix of ['', '/history', '/comments'])
+    assert.equal((await request('staff', personalPath + suffix)).status, 404);
+  assert.equal(
+    (await request('staff', personalPath + '/star', 'PUT')).status,
+    404,
+  );
+  assert.equal(
+    (
+      await request('lead', '/v2/comments/' + commentBeforeDelete.id, 'PATCH', {
+        text: '불가',
+      })
+    ).status,
+    404,
+  );
+  assert.ok(
+    !(await request('staff', '?q=보존')).data.items.some(
+      (doc) => doc.id === personalDoc.id,
+    ),
+  );
+  assert.ok(
+    !(await request('lead', '?starred=true')).data.items.some(
+      (doc) => doc.id === personalDoc.id,
+    ),
+  );
+  assert.equal(
+    (await request('staff', '/v2/notifications')).data.unread_count,
+    unreadBeforeDelete - 1,
+  );
+  const [deletedRows] = await db.query(
+    'SELECT deleted_by,deleted_at,version,body_blocks,body_text FROM document WHERE id=?',
+    [personalDoc.id],
+  );
+  assert.equal(deletedRows[0].deleted_by, users.staff);
+  assert.ok(deletedRows[0].deleted_at);
+  assert.equal(deletedRows[0].version, 2);
+  assert.ok(deletedRows[0].body_text.includes('보존 본문'));
+  const [deletionEvents] = await db.query(
+    'SELECT payload FROM document_outbox WHERE aggregate_id=?',
+    [personalDoc.id],
+  );
+  assert.equal(deletionEvents.length, 2);
+  assert.ok(
+    deletionEvents.some(
+      (event) =>
+        event.payload.change === 'deleted' &&
+        event.payload.deleted === true &&
+        event.payload.version === 2,
+    ),
+  );
+  const raceDoc = (
+    await request('staff', '', 'POST', { title: '삭제 검토 경쟁' })
+  ).data;
+  const deleteReviewRace = await Promise.all([
+    request('staff', '/' + raceDoc.id, 'DELETE'),
+    request('staff', '/' + raceDoc.id + '/request-review', 'POST', {
+      version: 1,
+    }),
+  ]);
+  assert.ok(
+    (deleteReviewRace[0].status === 204 &&
+      deleteReviewRace[1].status === 404) ||
+      (deleteReviewRace[0].status === 409 &&
+        deleteReviewRace[1].status === 200),
+  );
+  console.log(
+    'PASS: personal star isolation/idempotency/CSRF/CORS, author draft deletion rules, content preservation and access revocation, atomic deletion event and delete/review race.',
+  );
   if (browserModule) {
     const webRoot = new URL('../../papers_web/', import.meta.url);
     const webRequire = createRequire(new URL('package.json', webRoot));
@@ -1047,6 +1239,168 @@ try {
     );
     const { chromium } = await import(pathToFileURL(browserModule).href);
     browser = await chromium.launch({ headless: true, channel: 'chrome' });
+    async function verifyPersonalUI(staffPage) {
+      const title = '브라우저 즐겨찾기 삭제';
+      const doc = (await request('staff', '', 'POST', { title })).data;
+      const url = origin + '/documents/' + doc.id;
+      await staffPage.goto(url, {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      const star = staffPage.getByRole('button', {
+        name: '즐겨찾기',
+        exact: true,
+      });
+      await star.waitFor();
+      await staffPage.route('**/v2/documents/*/star', (route) =>
+        route.request().method() === 'PUT'
+          ? route.fulfill({
+              status: 503,
+              contentType: 'application/json',
+              body: JSON.stringify({
+                code: 'SERVICE_UNAVAILABLE',
+                message: '즐겨찾기 저장 오류',
+                trace_id: 'test',
+              }),
+            })
+          : route.continue(),
+      );
+      await star.click();
+      await staffPage
+        .getByText('즐겨찾기 저장 오류', { exact: true })
+        .waitFor();
+      assert.equal(await star.getAttribute('aria-pressed'), 'false');
+      await staffPage.unroute('**/v2/documents/*/star');
+      await star.click();
+      await staffPage
+        .getByRole('button', { name: '즐겨찾기 해제', exact: true })
+        .waitFor();
+      await staffPage.reload();
+      await staffPage
+        .getByRole('button', { name: '즐겨찾기 해제', exact: true })
+        .waitFor();
+      await staffPage.goto(origin + '/departments/service/board', {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      await staffPage
+        .getByRole('button', { name: '즐겨찾기만 보기', exact: true })
+        .click();
+      await staffPage
+        .getByRole('link', { name: title + ' 문서 열기', exact: true })
+        .click();
+      await staffPage
+        .getByRole('button', { name: '즐겨찾기 해제', exact: true })
+        .click();
+      await staffPage
+        .getByRole('button', { name: '즐겨찾기', exact: true })
+        .waitFor();
+      await staffPage.reload();
+      assert.equal(
+        await staffPage
+          .getByRole('button', { name: '즐겨찾기', exact: true })
+          .getAttribute('aria-pressed'),
+        'false',
+      );
+      await staffPage
+        .getByRole('button', { name: '즐겨찾기', exact: true })
+        .click();
+      await staffPage
+        .getByRole('button', { name: '즐겨찾기 해제', exact: true })
+        .waitFor();
+      await staffPage.setViewportSize({ width: 390, height: 844 });
+      assert.equal(
+        await staffPage.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth,
+        ),
+        false,
+      );
+      await staffPage
+        .getByRole('button', { name: '문서 삭제', exact: true })
+        .click();
+      await staffPage
+        .getByRole('dialog')
+        .getByRole('button', { name: '취소', exact: true })
+        .click();
+      assert.equal((await request('staff', '/' + doc.id)).status, 200);
+      await staffPage.route('**/v2/documents/' + doc.id, (route) =>
+        route.request().method() === 'DELETE'
+          ? route.fulfill({
+              status: 503,
+              contentType: 'application/json',
+              body: JSON.stringify({
+                code: 'SERVICE_UNAVAILABLE',
+                message: '문서 삭제 오류',
+                trace_id: 'test',
+              }),
+            })
+          : route.continue(),
+      );
+      await staffPage
+        .getByRole('button', { name: '문서 삭제', exact: true })
+        .click();
+      await staffPage
+        .getByRole('dialog')
+        .getByRole('button', { name: '삭제', exact: true })
+        .click();
+      await staffPage
+        .getByRole('dialog')
+        .getByText('문서 삭제 오류', { exact: true })
+        .waitFor();
+      assert.equal((await request('staff', '/' + doc.id)).status, 200);
+      await staffPage.unroute('**/v2/documents/' + doc.id);
+      await staffPage
+        .getByRole('dialog')
+        .getByRole('button', { name: '삭제', exact: true })
+        .click();
+      await staffPage.waitForURL('**/departments/service/board');
+      await staffPage
+        .getByRole('link', { name: title + ' 문서 열기', exact: true })
+        .waitFor({ state: 'hidden' });
+      await staffPage.goto(url, {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      await staffPage
+        .getByText('문서를 열 수 없어요', { exact: true })
+        .waitFor();
+      const adminPage = await browser.newPage({
+        viewport: { width: 1440, height: 1000 },
+      });
+      const errors = [];
+      adminPage.on('pageerror', (e) => errors.push(e.message));
+      await adminPage.goto(origin + '/login', {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      await adminPage.locator('[name=email]').fill('admin@example.com');
+      await adminPage.locator('[name=password]').fill(password);
+      await adminPage
+        .getByRole('button', { name: '로그인', exact: true })
+        .click();
+      await adminPage.waitForURL((url) => !url.pathname.includes('login'));
+      await adminPage.goto(origin + '/reports', {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      await adminPage
+        .getByRole('button', { name: '즐겨찾기만 보기', exact: true })
+        .click();
+      await adminPage.getByText('Self approval', { exact: true }).click();
+      await adminPage
+        .getByRole('button', { name: '즐겨찾기 해제', exact: true })
+        .waitFor();
+      assert.equal(
+        await adminPage
+          .getByRole('button', { name: '문서 삭제', exact: true })
+          .count(),
+        0,
+      );
+      assert.deepEqual(errors, []);
+      console.log(
+        'PASS: Chrome favorite error recovery, add/remove/reload and board/admin filters, delete cancellation/error/retry, inaccessible deleted detail and mobile layout.',
+      );
+    }
     async function verifyCommentUI(leadPage, staffPage, documentUrl) {
       await leadPage.goto(documentUrl, {
         waitUntil: 'domcontentloaded',
@@ -1173,7 +1527,25 @@ try {
         'PASS: Chrome comment failure/input preservation, create/edit, author reply, parent deletion preserving reply, reply deletion and mobile layout.',
       );
     }
-    if (process.env.DOCUMENT_TEST_FOCUS === 'comments') {
+    if (process.env.DOCUMENT_TEST_FOCUS === 'personal') {
+      const staffPage = await browser.newPage({
+        viewport: { width: 1440, height: 1000 },
+      });
+      const errors = [];
+      staffPage.on('pageerror', (e) => errors.push(e.message));
+      await staffPage.goto(origin + '/login', {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      await staffPage.locator('[name=email]').fill('staff@example.com');
+      await staffPage.locator('[name=password]').fill(password);
+      await staffPage
+        .getByRole('button', { name: '로그인', exact: true })
+        .click();
+      await staffPage.waitForURL((url) => !url.pathname.includes('login'));
+      await verifyPersonalUI(staffPage);
+      assert.deepEqual(errors, []);
+    } else if (process.env.DOCUMENT_TEST_FOCUS === 'comments') {
       const focusedErrors = [];
       const leadPage = await browser.newPage({
         viewport: { width: 390, height: 844 },
@@ -1486,6 +1858,7 @@ try {
         'PASS: Chrome history, paginated comments, mobile layout, notifications, read persistence, unread filter, tool panel cache and error recovery.',
       );
       await verifyCommentUI(leadPage, staffPage, documentUrl);
+      await verifyPersonalUI(staffPage);
       assert.deepEqual(errors, []);
       console.log(
         'PASS: Chrome login, create, edit, save, reload and conflict draft preservation.',

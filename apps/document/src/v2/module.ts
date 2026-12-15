@@ -1,6 +1,7 @@
 import {
   Body,
   Delete,
+  Put,
   HttpCode,
   Controller,
   Get,
@@ -92,6 +93,24 @@ class DocumentsController {
       'comments',
       input(documentFeedQuerySchema, query),
     );
+  }
+  @Delete(':id') @HttpCode(204) remove(
+    @Req() req: Request,
+    @Param('id') id: string,
+  ) {
+    return this.documents.remove(req, input(z.uuid(), id));
+  }
+  @Put(':id/star') @HttpCode(204) star(
+    @Req() req: Request,
+    @Param('id') id: string,
+  ) {
+    return this.documents.star(req, input(z.uuid(), id), true);
+  }
+  @Delete(':id/star') @HttpCode(204) unstar(
+    @Req() req: Request,
+    @Param('id') id: string,
+  ) {
+    return this.documents.star(req, input(z.uuid(), id), false);
   }
   @Post(':id/comments') createComment(
     @Req() req: Request,
