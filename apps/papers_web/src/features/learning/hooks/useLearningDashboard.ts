@@ -43,7 +43,8 @@ export function useLearningScope() {
     state: raw && previewStates.includes(raw) ? raw : 'ready',
   };
   // 기획서 v8: 학습 로그 대시보드는 서비스팀 전용이고 대표는 쓰지 않는다.
-  const allowed = identity.role !== 'CEO' && identity.department === 'service';
+  const allowed =
+    identity.role !== 'ADMIN' && identity.department === 'service';
   return { scope, ready, allowed, available: true };
 }
 

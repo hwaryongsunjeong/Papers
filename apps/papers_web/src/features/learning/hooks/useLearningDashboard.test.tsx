@@ -42,7 +42,8 @@ describe('학습 로그 사용 범위(프리뷰)', () => {
     [{ role: 'LEAD', department: 'service' }, true],
     [{ role: 'STAFF', department: 'lab' }, false],
     [{ role: 'LEAD', department: 'lab' }, false],
-    [{ role: 'CEO', department: null }, false],
+    [{ role: 'ADMIN', department: null }, false],
+    [{ role: 'ADMIN', department: 'service' }, false],
   ] as [PreviewIdentity, boolean][])('%o → 허용 %s', (identity, allowed) => {
     state.identity = identity;
     expect(scopeOf().allowed).toBe(allowed);
