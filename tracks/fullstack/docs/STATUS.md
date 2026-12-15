@@ -961,3 +961,17 @@
 - format·lint·typecheck·test(232)·build 통과(12/14 /check).
 - 미룸: L3(서버 전환 때 남는 프리뷰 경로, Identity 부서 정보 필요), 대화상자 클릭 테스트(DOM 테스트 도구 도입은 ADR 필요), 히트맵 바탕 토큰, v8 기본값과 다른 5가지(작업 로그 "12/14 기획서 v8 대조").
 - 다음: PR 본문 갱신, push, /verify 재실행.
+
+## 2026-12-15 학습 로그 대시보드 PR #57 기준 맞추기 (SPEC·계약·폴더 구조)
+
+- 사용자 작업 지시서("기존 코드가 기준과 다르면 기준에 맞춰 고친다")에 따라 범위를 넓혔다(2안). 결정 경위는 [작업 로그](research/2026-12-08-learning-dashboard-work-log.md) "12/15".
+- main 반영: `git pull origin main`(merge `48e529f`). `/dashboard/learning`은 main의 redirect를 따르고, 학생 로그 화면(`/departments/service/learning-logs/students`)이 대시보드를 보여 준다(`825e111`).
+- 차트: 차트 12곳(코드의 `ChartContainer` 12개)을 shadcn chart(Recharts)와 공용 `TipBox`로 바꿨다([ADR-20261212](adr/ADR-20261212-shadcn-chart-recharts.md)). 자체 툴팁 층(`ChartTipLayer`)은 지우고 차트 밖 툴팁은 shadcn `Tooltip`을 쓴다.
+- **나중에 Recharts로 바꿀 후보**(지금은 HTML, ADR-20261212 예외): 학습 진도 캘린더, 강의·난이도별 성취도 열지도. Recharts에 달력·열지도 형태가 없고 칸 클릭·키보드 이동이 있다. 진행률 막대 3곳은 차트가 아니라 HTML로 둔다.
+- 역할 키: 학습 화면만 `CEO`로 검사해 대표를 역할로 막지 못하던 것을 `ADMIN`으로 고쳤다(테스트 먼저 실패 확인). **팀장 확인 필요:** `docs/SPEC.md:65`와 이 트랙 `CLAUDE.md` 이름 규칙에는 아직 `CEO`가 남아 있다(계약·웹 `Role` 타입·12/14 팀 결정은 `ADMIN`).
+- 계약 안내 주석이 OUTDATED OpenAPI 파일 대신 `contracts/specs/document.md`의 `GET /v2/dashboards/learning`을 가리키게 했다.
+- 히트맵 바탕 `#faf7f7`은 맞는 토큰이 없어 그대로 둔다(사용자 결정, 이유는 `utils/charts.ts` 주석).
+- 화면 확인: 변경 전(`8c8d848`, 임시 worktree)과 후를 4개 폭 × 사이드바 2상태 × 전체·학습자 보기에서 비교했다. 위치·가로 넘침·콘솔 오류 차이 없음, 툴팁 5종류 확인. 트리맵은 상자 배치만 달라져 받아들였고, 레이더 눈금 겹침과 막대 카드 모양은 변경 전에 맞춰 고쳤다. 완료율 차트의 값·눈금 겹침과 768px의 표 넘침은 변경 전부터 있던 것이다.
+- 실행한 테스트(대상만): `chartData`·`learning` 28개, `useLearningDashboard` 9개 통과. 미실행: `/check`(format·lint·typecheck·전체 test·build), `/verify`.
+- 계약 PR로 따로(`[설계 필요]`): 기간 필터 값, 대시보드 응답 모양, 스키마 위치·snake_case, 프리뷰 쓰기의 `useApiMutation`.
+- 다음: PR 본문 갱신, `/check`, push, 새 세션에서 `/verify`.
