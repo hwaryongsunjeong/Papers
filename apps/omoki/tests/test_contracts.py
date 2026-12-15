@@ -29,7 +29,7 @@ AUTH = {"request_id": "req-1", "user_id": "staff-service"}
 class IdentityContractTest(unittest.TestCase):
     def test_auth_context_has_no_department_or_role(self):
         AuthContext(**AUTH)
-        for extra in ({"department": "service"}, {"role": "CEO"}):
+        for extra in ({"department": "service"}, {"role": "ADMIN"}):
             with self.subTest(extra=extra), self.assertRaises(ValidationError):
                 AuthContext(**AUTH, **extra)
 
@@ -39,9 +39,9 @@ class IdentityContractTest(unittest.TestCase):
                 AuthContext(request_id="r", user_id=bad)
 
     def test_department_follows_role(self):
-        UserFacts(user_id="ceo", name="대표", role="CEO", department=None, active=True)
+        UserFacts(user_id="ceo", name="관리자", role="ADMIN", department=None, active=True)
         UserFacts(user_id="lead", name="팀장", role="LEAD", department="lab", active=True)
-        bad = [("CEO", "service"), ("STAFF", None), ("LEAD", None), ("STAFF", "sales"), ("ADMIN", "service")]
+        bad = [("ADMIN", "service"), ("STAFF", None), ("LEAD", None), ("STAFF", "sales"), ("CEO", None)]
         for role, department in bad:
             with self.subTest(role=role, department=department), self.assertRaises(ValidationError):
                 UserFacts(user_id="u", name="사람", role=role, department=department, active=True)
@@ -220,17 +220,17 @@ class AuditContractTest(unittest.TestCase):
 # ---- 서비스 간 계약 (contracts/specs/events.md, document.md) -----------------
 
 def changed_event(**payload_update):
-    payload = {"documentId": "11111111-2222-4333-8444-555555555555", "version": 3, "change": "status_changed",
-               "departmentKey": "service", "kind": "general", "status": "confirmed", "deleted": False}
+    payload = {"document_id": "11111111-2222-4333-8444-555555555555", "version": 3, "change": "status_changed",
+               "department_key": "service", "kind": "general", "status": "confirmed", "deleted": False}
     payload.update(payload_update)
-    return {"eventId": "0193b8e2-7c41-7a5e-9a0e-2f1c6d0b9e11", "type": "document.document.changed", "version": 1,
-            "occurredAt": "2026-12-13T06:30:00Z", "producer": "document", "payload": payload}
+    return {"event_id": "0193b8e2-7c41-7a5e-9a0e-2f1c6d0b9e11", "type": "document.document.changed", "version": 1,
+            "occurred_at": "2026-12-13T06:30:00Z", "producer": "document", "payload": payload}
 
 
 def index_content(**update):
-    body = {"id": "11111111-2222-4333-8444-555555555555", "version": 3, "departmentKey": "lab", "kind": "general",
+    body = {"id": "11111111-2222-4333-8444-555555555555", "version": 3, "department_key": "lab", "kind": "general",
             "status": "review", "approved": False, "title": "주간 보고", "text": "본문",
-            "updatedAt": "2026-12-13T06:30:00Z", "deletedAt": None}
+            "updated_at": "2026-12-13T06:30:00Z", "deleted_at": None}
     body.update(update)
     return body
 
@@ -240,13 +240,13 @@ class DocumentChangedEventTest(unittest.TestCase):
         event = DocumentChangedEvent.model_validate(changed_event())
         self.assertEqual((event.payload.document_id, event.payload.version, event.payload.status),
                          ("11111111-2222-4333-8444-555555555555", 3, "confirmed"))
-        # 보낼 때는 계약 이름(camelCase) 그대로 나간다
-        dumped = event.model_dump(by_alias=True)
-        self.assertEqual(dumped["payload"]["departmentKey"], "service")
+        # 보낼 때는 계약 이름(snake_case) 그대로 나간다
+        dumped = event.model_dump()
+        self.assertEqual(dumped["payload"]["department_key"], "service")
         self.assertEqual(DocumentChangedEvent.model_validate(dumped), event)
 
     def test_unknown_fields_are_ignored(self):
-        data = changed_event(newField=1)
+        data = changed_event(new_field=1)
         data["extra"] = "x"
         DocumentChangedEvent.model_validate(data)
 
@@ -259,8 +259,8 @@ class DocumentChangedEventTest(unittest.TestCase):
                     DocumentChangedEvent.model_validate(data)
 
     def test_event_id_must_be_uuid_and_time_utc(self):
-        for key, value in (("eventId", "42"), ("occurredAt", "2026-12-13T15:30:00+09:00"),
-                           ("occurredAt", "2026-12-13T06:30:00")):
+        for key, value in (("event_id", "42"), ("occurred_at", "2026-12-13T15:30:00+09:00"),
+                           ("occurred_at", "2026-12-13T06:30:00")):
             with self.subTest(key=key, value=value):
                 data = changed_event()
                 data[key] = value
@@ -270,7 +270,7 @@ class DocumentChangedEventTest(unittest.TestCase):
     def test_payload_values_follow_contract(self):
         DocumentChangedEvent.model_validate(changed_event(change="deleted", deleted=True))
         for bad in ({"change": "deleted"}, {"deleted": True}, {"status": "확정"}, {"status": "approved"},
-                    {"departmentKey": "hr"}, {"kind": "memo"}, {"version": 0}):
+                    {"department_key": "hr"}, {"kind": "memo"}, {"version": 0}):
             with self.subTest(bad=bad), self.assertRaises(ValidationError):
                 DocumentChangedEvent.model_validate(changed_event(**bad))
 
@@ -279,7 +279,7 @@ class IndexContentTest(unittest.TestCase):
     def test_live_and_deleted(self):
         live = IndexContent.model_validate(index_content())
         self.assertEqual((live.department_key, live.text, live.deleted_at), ("lab", "본문", None))
-        gone = IndexContent.model_validate(index_content(text="", deletedAt="2026-12-14T00:00:00Z"))
+        gone = IndexContent.model_validate(index_content(text="", deleted_at="2026-12-14T00:00:00Z"))
         self.assertEqual(gone.deleted_at, "2026-12-14T00:00:00Z")
 
     def test_approved_must_match_status(self):
@@ -290,7 +290,7 @@ class IndexContentTest(unittest.TestCase):
 
     def test_unknown_fields_ignored_but_bad_values_rejected(self):
         IndexContent.model_validate(index_content(priority="high"))
-        for bad in ({"updatedAt": "어제"}, {"title": ""}, {"kind": "memo"}):
+        for bad in ({"updated_at": "어제"}, {"title": ""}, {"kind": "memo"}):
             with self.subTest(bad=bad), self.assertRaises(ValidationError):
                 IndexContent.model_validate(index_content(**bad))
 

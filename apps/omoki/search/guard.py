@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import json
 import unicodedata
+from collections.abc import Sequence
 
-from common.contracts import GuardVerdict
+from common.contracts import MAX_HISTORY_TURNS, GuardVerdict, HistoryTurn
 from common.llm import LlmClient, LlmError, loads_strict
 from common.text_filters import has_profanity
 
@@ -64,13 +65,21 @@ class InputGuard:
         self.llm = llm
         self.model = model
 
-    def check(self, question: str) -> GuardVerdict:
+    def check(self, question: str, history: Sequence[HistoryTurn] = ()) -> GuardVerdict:
         failed = rule_check(question)
         if failed:
             return failed
+        user_turns = [t.text for t in history[-MAX_HISTORY_TURNS:] if t.role == "user"]
+        for prior in user_turns:
+            prior_failed = rule_check(prior)
+            if prior_failed:
+                return prior_failed
+        payload: dict = {"untrusted_question": question}
+        if user_turns:
+            payload["untrusted_user_history"] = user_turns
         messages = [
             {"role": "system", "content": GUARD_PROMPT},
-            {"role": "user", "content": json.dumps({"untrusted_question": question}, ensure_ascii=False)},
+            {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
         ]
         try:
             result = self.llm.chat(self.model, messages, max_tokens=32, json_object=True)

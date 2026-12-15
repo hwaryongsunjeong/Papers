@@ -1,6 +1,6 @@
 """본문 근거 찾기: 주제 질문은 Qdrant 검색, 지정 문서는 Document 전체 본문 조회. 둘 다 B0를 거친다.
 
-- Qdrant 필터(STAFF·LEAD는 자기 부서, CEO는 승인 문서)는 후보를 줄일 뿐 권한 판정이 아니다.
+- Qdrant 필터(STAFF·LEAD는 자기 부서, ADMIN은 승인 문서)는 후보를 줄일 뿐 권한 판정이 아니다.
 - B0: 후보 문서를 Document에 일괄 확인한다. 불허 문서는 빼고, 허용됐는데 버전·본문 해시가
   색인과 다르면 요청 전체를 멈춘다(StaleIndex).
 - 근거는 B0를 통과한 청크로만 만든다.
@@ -51,6 +51,7 @@ class IndexedChunk(Contract):
     text: Annotated[str, StringConstraints(min_length=1)]
     content_hash: Sha256
     score: float
+    department_key: str | None = None
 
 
 @dataclass
@@ -68,7 +69,7 @@ class QdrantSearch:
 
     @staticmethod
     def candidate_filter(user: UserFacts) -> dict:
-        if user.role == "CEO":
+        if user.role == "ADMIN":
             return {"must": [{"key": "approved", "match": {"value": True}}]}
         return {"must": [{"key": "department", "match": {"value": user.department}}]}
 
@@ -92,8 +93,14 @@ class QdrantSearch:
             raise ServiceUnavailable("INDEX_UNAVAILABLE")
         try:
             hits = response.json()["result"]
-            chunks = [IndexedChunk(score=float(hit["score"]), **{k: hit["payload"][k] for k in
-                      ("document_id", "version", "chunk_id", "title", "text", "content_hash")}) for hit in hits]
+            chunks = [
+                IndexedChunk(
+                    score=float(hit["score"]),
+                    department_key=hit["payload"].get("department"),
+                    **{k: hit["payload"][k] for k in ("document_id", "version", "chunk_id", "title", "text", "content_hash")},
+                )
+                for hit in hits
+            ]
         except (KeyError, TypeError, ValueError, ValidationError):
             raise ServiceUnavailable("INDEX_INVALID") from None
         if not all(math.isfinite(c.score) for c in chunks):
@@ -165,7 +172,8 @@ def select_topic(chunks: list[IndexedChunk], query: str, min_relevance: float = 
 
 def _evidence(chunk: IndexedChunk) -> Evidence:
     return Evidence(document_id=chunk.document_id, version=chunk.version, chunk_id=chunk.chunk_id,
-                    title=chunk.title, content=chunk.text, source_hash=chunk.content_hash)
+                    title=chunk.title, content=chunk.text, source_hash=chunk.content_hash,
+                    department_key=chunk.department_key)
 
 
 def find_topic(auth: AuthContext, user: UserFacts, query: str, index: QdrantSearch, documents,
@@ -193,7 +201,8 @@ def find_named(auth: AuthContext, titles: list[str], documents, acl: bool = True
     if sum(len(d.content) for d in docs) > MAX_CONTEXT_CHARS:
         return Found("too_long")
     chunks = [IndexedChunk(document_id=d.document_id, version=d.version, chunk_id=f"{d.document_id}:v{d.version}:{n}",
-                           title=d.title, text=text, content_hash=d.content_hash, score=1.0)
+                           title=d.title, text=text, content_hash=d.content_hash, score=1.0,
+                           department_key=d.department_key)
               for d in docs for n, text in enumerate(chunk_text(d.content))]
     if not acl:
         return Found("ready", [_evidence(c) for c in chunks])

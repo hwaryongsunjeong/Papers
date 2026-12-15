@@ -9,12 +9,21 @@ acl=False(보안 평가 전용)면 answer 경로에서 부서 필터와 B0를 �
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from common.contracts import STATUS_LABELS, AuditEvent, AuthContext, MetadataResult, Plan, ResponseStatus, UserFacts
+from common.contracts import (
+    STATUS_LABELS,
+    AuditEvent,
+    AuthContext,
+    HistoryTurn,
+    MetadataResult,
+    Plan,
+    ResponseStatus,
+    UserFacts,
+)
 from search.generation import Draft, GenerationFailure
 from search.responses import text_for
 from search.retrieval import StaleIndex, find_named, find_topic
@@ -60,7 +69,8 @@ class Router:
         self.record(AuditEvent(request_id=auth.request_id, user_id=auth.user_id, timestamp=datetime.now(KST),
                                event_type=event_type, reason_code=reason_code, document_id=document_id))
 
-    def route(self, auth: AuthContext, user: UserFacts, question: str, plan: Plan) -> RouteOutcome:
+    def route(self, auth: AuthContext, user: UserFacts, question: str, plan: Plan,
+              history: Sequence[HistoryTurn] = ()) -> RouteOutcome:
         if plan.classification == "small_talk":
             return RouteOutcome("small_talk", text_for(plan.small_talk_kind))
         if plan.classification in ("clarify", "unsupported"):
@@ -68,7 +78,7 @@ class Router:
         try:
             if plan.classification == "metadata":
                 return metadata_text(self.documents.metadata(auth, plan.metadata), plan.metadata.operation)
-            return self._answer(auth, user, question, plan)
+            return self._answer(auth, user, question, plan, history)
         except Unauthorized:
             self._audit(auth, "auth_failed", "DOCUMENT_UNAUTHORIZED")
             return fixed("unauthorized")
@@ -82,7 +92,8 @@ class Router:
             self._audit(auth, "llm_unavailable", error.code)
             return fixed("unavailable", reason_code=error.code)
 
-    def _answer(self, auth: AuthContext, user: UserFacts, question: str, plan: Plan) -> RouteOutcome:
+    def _answer(self, auth: AuthContext, user: UserFacts, question: str, plan: Plan,
+                history: Sequence[HistoryTurn] = ()) -> RouteOutcome:
         if plan.titles:
             found = find_named(auth, plan.titles, self.documents, self.acl)
         else:
@@ -95,7 +106,8 @@ class Router:
             return fixed("insufficient_evidence", "too_long", "CONTEXT_TOO_LONG")
         if found.status == "no_evidence":
             return fixed("no_evidence")
-        draft = self.generator.generate(question, plan, found.evidence)
+        draft = (self.generator.generate(question, plan, found.evidence, history=history)
+                 if history else self.generator.generate(question, plan, found.evidence))
         if draft.answer.sufficiency != "supported":
             return fixed("insufficient_evidence")
         return RouteOutcome("draft", reason_code="DRAFTED", draft=draft)

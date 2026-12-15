@@ -131,7 +131,8 @@ class DocumentService:
             return ContentResult(status="ambiguous")
         return ContentResult(status="ready", documents=[
             DocumentText(document_id=d.document_id, version=d.version, title=d.title,
-                         content=d.content, content_hash=content_hash(d.content)) for d in chosen])
+                         content=d.content, content_hash=content_hash(d.content),
+                         department_key=d.department) for d in chosen])
 
     def metadata(self, request: MetadataRequest) -> MetadataResult:
         user = self._viewer(request.auth)

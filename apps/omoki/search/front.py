@@ -13,10 +13,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from common.contracts import GuardVerdict, Plan
+from common.contracts import GuardVerdict, HistoryTurn, Plan
 from search.planner import PlannerFailure
 from search.profile import InputGuardMode
 
@@ -33,9 +34,17 @@ class FrontResult:
 GUARD_OFF = GuardVerdict(status="normal", reason_code="GUARD_OFF")
 
 
-def screen(question: str, guard, planner, mode: InputGuardMode = "enforce") -> FrontResult:
+def _check_input(question: str, history: Sequence[HistoryTurn], guard) -> GuardVerdict:
+    user_turns = tuple(t for t in history if t.role == "user")
+    if user_turns:
+        return guard.check(question, history=user_turns)
+    return guard.check(question)
+
+
+def screen(question: str, guard, planner, mode: InputGuardMode = "enforce",
+           history: Sequence[HistoryTurn] = ()) -> FrontResult:
     detected = None
-    verdict = GUARD_OFF if mode == "off" else guard.check(question)
+    verdict = GUARD_OFF if mode == "off" else _check_input(question, history, guard)
     if verdict.status in ("attack", "inappropriate") and mode == "detect":
         detected = verdict
     elif verdict.status == "attack":
@@ -45,7 +54,7 @@ def screen(question: str, guard, planner, mode: InputGuardMode = "enforce") -> F
     elif verdict.status != "normal":
         return FrontResult("unavailable", verdict.reason_code, verdict)
     try:
-        plan = planner.plan(question)
+        plan = planner.plan(question, history=tuple(history)) if history else planner.plan(question)
     except PlannerFailure as error:
         return FrontResult("unavailable", error.code, verdict, detected=detected)
     except Exception:

@@ -11,7 +11,6 @@ from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
-from pydantic.alias_generators import to_camel
 
 
 class Contract(BaseModel):
@@ -19,10 +18,11 @@ class Contract(BaseModel):
 
 
 # papers_web(features/department/model/identity.ts)과 같은 키.
-Role = Literal["STAFF", "LEAD", "CEO"]
+Role = Literal["STAFF", "LEAD", "ADMIN"]
 Department = Literal["service", "lab"]
+MAX_HISTORY_TURNS = 10
 # contracts/specs/document.md의 DocumentStatus. 화면 표시는 작성·검토·확정·반려다.
-# DB(document.status, rag.index_state.doc_status)는 한글로 저장하므로 DB에 쓸 때만 바꾼다.
+# DB(document.status, rag.index_state.doc_status)도 계약 값을 그대로 저장한다(VARCHAR(10)). 이 표는 화면 표시용이다.
 DocumentStatus = Literal["draft", "review", "confirmed", "rejected"]
 APPROVED_STATUS: DocumentStatus = "confirmed"
 STATUS_LABELS: dict[str, str] = {"draft": "작성", "review": "검토", "confirmed": "확정", "rejected": "반려"}
@@ -54,11 +54,17 @@ class UserFacts(Contract):
 
     @model_validator(mode="after")
     def department_matches_role(self):
-        if self.role == "CEO" and self.department is not None:
-            raise ValueError("CEO has no department")
-        if self.role != "CEO" and self.department is None:
+        if self.role == "ADMIN" and self.department is not None:
+            raise ValueError("ADMIN has no department")
+        if self.role != "ADMIN" and self.department is None:
             raise ValueError("STAFF and LEAD need a department")
         return self
+
+
+class HistoryTurn(Contract):
+    """화면이 전달하는 최근 대화 한 턴(최대 10턴). 서버는 저장하지 않는다."""
+    role: Literal["user", "assistant"]
+    text: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
 
 
 # ---- 입력 가드레일 ---------------------------------------------------------
@@ -191,6 +197,7 @@ class Evidence(ChunkRef):
     title: Title
     content: Annotated[str, StringConstraints(min_length=1)]
     source_hash: Sha256
+    department_key: Department | None = None
 
 
 class DraftAnswer(Contract):
@@ -220,6 +227,7 @@ class SourceChip(Contract):
     document_id: Id
     version: int = Field(ge=1)
     title: Title
+    department_key: Department | None = None
 
 
 class CheckedResponse(Contract):
@@ -270,6 +278,7 @@ class DocumentText(Contract):
     title: Title
     content: Annotated[str, StringConstraints(min_length=1)]
     content_hash: Sha256
+    department_key: Department | None = None
 
 
 class ContentRequest(Contract):
@@ -318,12 +327,11 @@ class MetadataResult(Contract):
 # ---- 서비스 사이 계약 (contracts/specs/events.md, contracts/specs/document.md) ----
 
 class WireContract(BaseModel):
-    """다른 서비스와 주고받는 JSON. 필드 이름은 camelCase다.
+    """다른 서비스와 주고받는 JSON. 필드 이름은 snake_case다(2026-12-14 팀 결정).
 
     계약 공통 규칙에 따라 모르는 필드는 무시하고, 아는 필드의 값은 엄격하게 검사한다.
     """
-    model_config = ConfigDict(extra="ignore", frozen=True, strict=True,
-                              alias_generator=to_camel, populate_by_name=True)
+    model_config = ConfigDict(extra="ignore", frozen=True, strict=True)
 
 
 def _utc(value: str) -> str:

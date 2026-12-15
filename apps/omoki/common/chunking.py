@@ -34,3 +34,27 @@ def chunk_text(text: str, size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) 
     if len(chunks) > MAX_CHUNKS:
         raise ValueError("Document too long to index")
     return chunks
+
+
+MARKDOWN_CHUNK_SIZE = 800
+MARKDOWN_CHUNK_OVERLAP = 100
+_HEADING = re.compile(r"(?=\n#{1,6}\s)")
+
+
+def chunk_markdown(text: str, size: int = MARKDOWN_CHUNK_SIZE, overlap: int = MARKDOWN_CHUNK_OVERLAP) -> list[str]:
+    """마크다운 헤더·빈 줄 경계를 우선 보존하며 청크로 나눈다(운영 기본 800/100)."""
+    if size <= 0 or overlap < 0 or overlap >= size // 2:
+        raise ValueError("Invalid chunk size/overlap")
+    text = text.strip()
+    if not text:
+        return []
+    sections = [s.strip() for s in _HEADING.split(text) if s.strip()]
+    chunks: list[str] = []
+    for section in sections:
+        if len(section) <= size:
+            chunks.append(section)
+        else:
+            chunks.extend(chunk_text(section, size=size, overlap=overlap))
+    if len(chunks) > MAX_CHUNKS:
+        raise ValueError("Document too long to index")
+    return chunks

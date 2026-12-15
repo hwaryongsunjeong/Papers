@@ -93,7 +93,7 @@ flowchart LR
 - 중복: `rag.rag_inbox`(`event_id`, `consumer_name`=`Omoki_Service`)가 완료한 이벤트를 거른다.
 - 순서 뒤바뀜: `rag.index_state.last_received_version` 이하는 무시한다(R28.3). 같은 version은 색인이 끝나지 않았을 때만 다시 받는다.
 - 실패: 일시적 오류(Document·Qdrant·임베딩)는 실패로 세지 않고 다시 시도한다. 데이터 오류는 `rag_inbox.failure_count`로 세고, 한도를 넘으면 실패 목록(DLQ)에 남긴다.
-- `index_state.doc_status`는 한글(작성·검토·확정·반려)로 저장하고, 코드에서는 계약 값으로 다룬다.
+- `index_state.doc_status`는 계약 값(`draft`·`review`·`confirmed`·`rejected`, VARCHAR(10))을 그대로 저장한다(DB 스키마 v8, 2026-12-14 개정). `dept_key`·`doc_status`는 검색 후보를 거르는 사본이고 최종 권한은 Document가 판정한다(R28.5). 이전 로컬 DB의 한글 값은 `--migrate`가 바꾼다.
 - 청크 ID는 `문서ID:번호`(version 없음)라 point가 버전과 무관하게 고정된다. 본문 해시와 제목이 같으면 다시 임베딩하지 않고 버전·상태·승인 여부 페이로드만 고친다.
 
 ## 4. omoki_old에서 가져올 것 / 버릴 것

@@ -17,11 +17,13 @@ import argparse
 import sys
 import time
 
+from common.chunking import chunk_markdown, chunk_text
 from common.config import load_settings
 from common.embedding import make_embedder
 from indexer.consumer import MAX_ATTEMPTS, BatchResult, Indexer
 from indexer.qdrant_index import QdrantIndex
 from indexer.source import HttpDocumentSource
+from indexer.sqs import SqsConsumer
 from indexer.state import MysqlState
 
 POLL_SECONDS = 2.0
@@ -59,7 +61,8 @@ def main() -> int:
         index.drop()
         state.reset()
     index.ensure(dimensions)
-    indexer = Indexer(HttpDocumentSource(settings.services.document_url), index, embedder, state)
+    chunker = chunk_markdown if settings.embedding.provider == "openai" else chunk_text
+    indexer = Indexer(HttpDocumentSource(settings.services.document_url), index, embedder, state, chunker=chunker)
 
     if args.redrive:
         print(_line(indexer.redrive()))
@@ -69,9 +72,26 @@ def main() -> int:
         print(_line(result))
         return 1 if result.stopped or result.failed else 0
     if args.once:
-        result = indexer.drain()
-        print(f"{_line(result)} position={indexer.position}")
+        if settings.services.sqs_queue_url:
+            result = SqsConsumer(settings.services.sqs_queue_url, indexer, wait_seconds=1).poll_once()
+            print(f"{_line(result)} mode=sqs")
+        else:
+            result = indexer.drain()
+            print(f"{_line(result)} position={indexer.position}")
         return 1 if result.stopped else 0
+
+    if settings.services.sqs_queue_url:
+        consumer = SqsConsumer(settings.services.sqs_queue_url, indexer)
+        print("Polling SQS (Ctrl+C to stop)", flush=True)
+        try:
+            while True:
+                result = consumer.poll_once()
+                if result.indexed or result.relabeled or result.deleted or result.failed or result.dead or result.stopped:
+                    print(f"{_line(result)} mode=sqs", flush=True)
+                if result.stopped:
+                    time.sleep(POLL_SECONDS)
+        except KeyboardInterrupt:
+            return 0
 
     print("Polling (Ctrl+C to stop)")
     try:

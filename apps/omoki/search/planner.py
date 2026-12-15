@@ -15,13 +15,13 @@ from __future__ import annotations
 
 import json
 import typing
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import date, datetime, timedelta, timezone
 
 from pydantic import ValidationError
 
 from common.config import PLANNER_MODES
-from common.contracts import DocumentKind, DocumentStatus, Plan
+from common.contracts import MAX_HISTORY_TURNS, DocumentKind, DocumentStatus, HistoryTurn, Plan
 from common.llm import LlmClient, LlmError, loads_strict
 from search.guard import rule_check
 
@@ -180,11 +180,14 @@ class Planner:
         self.mode = mode
         self.today = today or (lambda: datetime.now(KST).date())
 
-    def plan(self, question: str) -> Plan:
+    def plan(self, question: str, history: Sequence[HistoryTurn] = ()) -> Plan:
         if rule_check(question) is not None:  # 가드를 통과한 질문만 오지만 한 번 더 막는다
             raise PlannerFailure("QUESTION_INVALID")
         prompt = f"{PLANNER_PROMPT}\n오늘 날짜(KST): {self.today().isoformat()}"
-        user = {"role": "user", "content": json.dumps({"question": question}, ensure_ascii=False)}
+        body: dict = {"question": question}
+        if history:
+            body["history"] = [{"role": t.role, "text": t.text} for t in history[-MAX_HISTORY_TURNS:]]
+        user = {"role": "user", "content": json.dumps(body, ensure_ascii=False)}
         try:
             if self.mode == "strict_tool":
                 result = self.llm.chat(self.model, [{"role": "system", "content": prompt}, user], max_tokens=400,

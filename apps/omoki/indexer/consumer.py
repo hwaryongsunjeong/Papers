@@ -19,10 +19,11 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
-from common.contracts import APPROVED_STATUS, DocumentListPage, IndexContent
+from common.contracts import APPROVED_STATUS, DocumentChangedEvent, DocumentListPage, IndexContent
 from common.embedding import Embedder, EmbeddingUnavailable
 from common.chunking import chunk_text
 from indexer.qdrant_index import IndexUnavailable, Point
@@ -80,11 +81,13 @@ def labels(content: IndexContent) -> dict:
 
 
 class Indexer:
-    def __init__(self, source: Source, index: Index, embedder: Embedder, state):
+    def __init__(self, source: Source, index: Index, embedder: Embedder, state,
+                 chunker: Callable[[str], list[str]] = chunk_text):
         self.source = source
         self.index = index
         self.embedder = embedder
         self.state = state
+        self.chunker = chunker
         self.position = 0  # 로컬 대역 큐의 읽기 위치. 재시작하면 처음부터 읽고, rag_inbox가 완료분을 거른다
 
     # ---- 문서 한 개 -----------------------------------------------------
@@ -123,7 +126,7 @@ class Indexer:
         return outcome
 
     def _points(self, content: IndexContent, digest: str) -> list[Point]:
-        chunks = chunk_text(content.text)
+        chunks = self.chunker(content.text)
         if not chunks:
             raise ValueError("Empty document")
         # 제목 단어도 검색에 도움이 되도록 청크마다 제목을 붙여 임베딩한다. 저장하는 본문은 청크뿐이다.
@@ -145,37 +148,53 @@ class Indexer:
 
     # ---- 이벤트 처리 -------------------------------------------------------
 
-    def _handle(self, message: QueueMessage, result: BatchResult, retry_dead: bool = False) -> bool:
-        """이벤트 하나를 처리한다. False는 다시 시도해야 한다는 뜻이다: 위치를 옮기지 않고 멈춘다."""
-        event = message.event
+    def process_event(self, event: DocumentChangedEvent, result: BatchResult, retry_dead: bool = False,
+                      use_local_dlq: bool = True) -> str:
+        """이벤트 한 건을 처리한다. 'ok' / 'transient' / 'failed' / 'dead' 중 하나를 반환한다.
+
+        SQS 모드(use_local_dlq=False)에서는 로컬 MAX_ATTEMPTS(3)로 메시지를 건너뛰어 ack하지 않고,
+        실패 메시지가 SQS maxReceiveCount(5)에 도달해 DLQ로 이동하도록 둔다.
+        """
         entry = self.state.inbox(event.event_id)
         if entry and entry.status == "completed":
             result.skipped += 1  # 중복 전달
-            return True
-        if entry and entry.status == "failed" and entry.failure_count >= MAX_ATTEMPTS and not retry_dead:
+            return "ok"
+        if use_local_dlq and entry and entry.status == "failed" and entry.failure_count >= MAX_ATTEMPTS and not retry_dead:
             result.skipped += 1  # 이미 실패 목록에 있다
-            return True
+            return "ok"
         self.state.inbox_begin(event)
         if not self.state.receive(event.payload):
             self.state.inbox_complete(event.event_id)
             result.skipped += 1  # 오래됐거나 이미 반영한 version
-            return True
+            return "ok"
         try:
             outcome = self.sync(event.payload.document_id)
         except TRANSIENT:
             result.stopped = True
-            return False
+            return "transient"
         except Exception as error:  # 이 문서 하나의 데이터 문제. 본문은 절대 기록하지 않는다
             failures = self.state.inbox_fail(event.event_id, type(error).__name__)
             self.state.mark_failed(event.payload.document_id)
+            if not use_local_dlq:
+                result.failed += 1
+                return "failed"
             if failures < MAX_ATTEMPTS and not retry_dead:
                 result.failed += 1
-                result.stopped = True
-                return False
+                return "failed"
             result.dead += 1
-            return True
+            return "dead"
         self.state.inbox_complete(event.event_id)
         setattr(result, outcome, getattr(result, outcome) + 1)
+        return "ok"
+
+    def _handle(self, message: QueueMessage, result: BatchResult, retry_dead: bool = False) -> bool:
+        """이벤트 하나를 처리한다. False는 다시 시도해야 한다는 뜻이다: 위치를 옮기지 않고 멈춘다."""
+        status = self.process_event(message.event, result, retry_dead=retry_dead)
+        if status == "transient":
+            return False
+        if status == "failed":
+            result.stopped = True
+            return False
         return True
 
     def poll_once(self, limit: int = BATCH, retry_dead: bool = False) -> BatchResult:

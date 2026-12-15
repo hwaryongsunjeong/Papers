@@ -16,7 +16,7 @@
 | 1 | 상태 값 변경 확인·커밋 | (작업 완료) | `/check` 통과, 커밋 |
 | 2 | 이벤트·본문 계약 타입 | `common/contracts.py` | 봉투(`eventId` UUID, `type`, `version`, `occurredAt`, `producer`, `payload`)와 `document.document.changed` payload를 그대로 검증한다. `index-content` 응답 모양을 받는다 |
 | 3 | 가짜 Document를 계약 모양으로 | `standins/` | outbox가 UUID 봉투를 만든다. `GET /internal/v2/documents/{id}/index-content`, `GET /internal/v2/documents`(재색인 목록)를 제공한다 |
-| 4 | rag 테이블과 `migrate` | `indexer/state.py`, `indexer/run.py` | 스키마대로 `index_state`·`rag_inbox`를 만든다. `index_offsets`·`index_failures`는 없앤다. `doc_status`는 한글로 저장한다 |
+| 4 | rag 테이블과 `migrate` | `indexer/state.py`, `indexer/run.py` | 스키마대로 `index_state`·`rag_inbox`를 만든다. `index_offsets`·`index_failures`는 없앤다. `doc_status`는 한글로 저장한다(2026-12-15 스키마 개정으로 계약 값 VARCHAR(10)으로 변경) |
 | 5 | 처리 흐름 | `indexer/consumer.py`, `indexer/qdrant_index.py` | inbox → 버전 비교 → 원문 조회 → Qdrant → DB 커밋 → 메시지 삭제. 해시가 같으면 페이로드만 갱신한다. point ID에서 버전을 뺀다. `lms_summary`·`lms_parent`는 색인하지 않는다 |
 | 6 | 큐 두 가지 | `indexer/source.py` | `SqsQueue`(boto3, 롱폴링 20초, 처리 중 30초마다 가시성 연장)와 `LocalQueue`(가짜 outbox). 일시 오류는 지우지 않고 백오프한다 |
 | 7 | 운영 명령 | `indexer/run.py` | `run`, `once`, `reindex`(목록과 버전 비교), `redrive`(DLQ → 원래 큐), `status`, `migrate` |

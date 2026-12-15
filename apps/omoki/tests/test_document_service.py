@@ -213,7 +213,7 @@ class OutboxTest(StandInBase):
             self.assertEqual(DocumentChangedEvent.model_validate(message), row.event)
             self.assertEqual((message["type"], message["version"], message["producer"]),
                              ("document.document.changed", 1, "document"))
-            self.assertTrue(message["occurredAt"].endswith("+00:00") or message["occurredAt"].endswith("Z"))
+            self.assertTrue(message["occurred_at"].endswith("+00:00") or message["occurred_at"].endswith("Z"))
             ids.add(row.event.event_id)
         self.assertEqual(len(ids), len(self.repo.outbox))
 

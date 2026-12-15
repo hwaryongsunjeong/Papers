@@ -73,14 +73,14 @@ class FixtureSet(Contract):
             raise ValueError("Duplicate user IDs")
         if len({doc.document_id for doc in self.documents}) != len(self.documents):
             raise ValueError("Duplicate document IDs")
-        if sum(user.role == "CEO" for user in self.users) != 1:
-            raise ValueError("Exactly one CEO")
+        if sum(user.role == "ADMIN" for user in self.users) != 1:
+            raise ValueError("Exactly one ADMIN")
         for doc in self.documents:
             author = users.get(doc.author_id)
             if author is None:
                 raise ValueError(f"{doc.document_id}: unknown author")
-            if author.role == "CEO":
-                raise ValueError(f"{doc.document_id}: CEO does not write documents")
+            if author.role == "ADMIN":
+                raise ValueError(f"{doc.document_id}: ADMIN does not write documents")
             if author.department != doc.department:
                 raise ValueError(f"{doc.document_id}: author is in another department")
         return self
