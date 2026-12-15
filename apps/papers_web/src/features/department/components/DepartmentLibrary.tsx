@@ -1,4 +1,5 @@
 'use client';
+import { toast } from '@/store/toast-store';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { StatusPanel } from '@/components/common/StatusPanel';
 import { SkeletonState } from '@/components/common/LoadingState';
@@ -32,12 +33,18 @@ export function DepartmentLibrary({
       base={`/departments/${department}/documents`}
       kind={kind}
       initialQuery={params.get('template') ?? ''}
-      onCreateDocument={(name, content, templateId) => {
-        const id = repository.create(name, content.body, {
-          sections: content.sections,
-          templateId,
-        });
-        if (id) router.push(`/documents/${id}`);
+      onCreateDocument={async (name, content, templateId) => {
+        try {
+          const id = await repository.create(name, content.body, {
+            sections: content.sections,
+            templateId,
+          });
+          if (id) router.push(`/documents/${id}`);
+        } catch (error) {
+          toast.error(
+            error instanceof Error ? error.message : '문서를 만들지 못했어요.',
+          );
+        }
       }}
     />
   );

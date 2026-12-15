@@ -91,8 +91,12 @@ export function useDepartmentBoard(department: DepartmentKey) {
     toggleCollapse: (stage: Stage) =>
       setCollapsed((items) => toggle(items, stage)),
     toggleSort: (stage: Stage) => setSorted((items) => toggle(items, stage)),
-    createDocument: (title: string, body: string, templateId?: string) => {
-      const id = repository.create(
+    createDocument: async (
+      title: string,
+      body: string,
+      templateId?: string,
+    ) => {
+      const id = await repository.create(
         title,
         body,
         templateId

@@ -1,0 +1,99 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { authSessionSchema, documentSchema } from '@papers/schemas';
+import {
+  createDocumentV2,
+  readDocumentV2,
+  updateDocumentV2,
+  listDocumentsV2,
+} from './documents-v2';
+const id = 'fe1d9080-4b4d-47ea-a38b-cea6a038f628';
+const session = authSessionSchema.parse({
+  user: {
+    id,
+    login_id: 'staff@example.com',
+    name: '직원',
+    role: 'STAFF',
+    department_key: 'service',
+    is_active: true,
+    must_change_password: false,
+    created_at: '2026-12-15T00:00:00.000Z',
+    version: 1,
+  },
+  csrf_token: 'a'.repeat(43),
+});
+const document = documentSchema.parse({
+  id,
+  department_key: 'service',
+  kind: 'general',
+  status: 'draft',
+  title: '문서',
+  priority: null,
+  author: { id, name: '직원' },
+  reviewer: null,
+  updated_at: '2026-12-15T00:00:00.000Z',
+  starred: false,
+  editable: true,
+  actions: ['request_review'],
+  body: [],
+  report_data: null,
+  cc: [],
+  template_id: null,
+  created_at: '2026-12-15T00:00:00.000Z',
+  confirmed_by: null,
+  confirmed_at: null,
+  rejection_reason: null,
+  version: 1,
+});
+afterEach(() => vi.unstubAllGlobals());
+it('validates writes and sends session CSRF and optimistic version', async () => {
+  const fetch = vi
+    .fn()
+    .mockImplementation(() => Promise.resolve(Response.json(document)));
+  vi.stubGlobal('fetch', fetch);
+  expect(await createDocumentV2({ title: ' 문서 ' }, session)).toEqual(
+    document,
+  );
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ title: '문서' });
+  expect(fetch.mock.calls[0][1].headers['X-CSRF-Token']).toBe(
+    session.csrf_token,
+  );
+  await updateDocumentV2(id, { title: '수정', version: 1 }, session);
+  expect(fetch.mock.calls[1][1].method).toBe('PATCH');
+  expect(JSON.parse(fetch.mock.calls[1][1].body).version).toBe(1);
+  expect(fetch.mock.calls[1][1].credentials).toBe('include');
+});
+it('rejects malformed detail and preserves conflict errors', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ id, title: 'old' }))
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            code: 'VERSION_CONFLICT',
+            message: '최신 문서를 확인하세요.',
+            trace_id: 'test-trace',
+          },
+          { status: 409 },
+        ),
+      ),
+  );
+  await expect(readDocumentV2(id)).rejects.toMatchObject({
+    code: 'INVALID_RESPONSE',
+  });
+  await expect(
+    updateDocumentV2(id, { title: '수정', version: 1 }, session),
+  ).rejects.toMatchObject({ code: 'VERSION_CONFLICT', status: 409 });
+});
+it('loads subsequent pages with the returned cursor and abort signal', async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ items: [document], next_cursor: 'next/cursor' }),
+    )
+    .mockResolvedValueOnce(Response.json({ items: [], next_cursor: null }));
+  vi.stubGlobal('fetch', fetch);
+  expect(await listDocumentsV2(new AbortController().signal)).toHaveLength(1);
+  expect(fetch.mock.calls[1][0]).toContain('cursor=next%2Fcursor');
+});

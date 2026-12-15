@@ -15,6 +15,13 @@ import { CreateDepartmentDocument } from './CreateDepartmentDocument';
 export function DepartmentBoard({ department }: { department: DepartmentKey }) {
   const board = useDepartmentBoard(department);
   if (!board.ready) return <PageSkeleton variant="board" />;
+  if (board.error)
+    return (
+      <div role="alert" className="p-6">
+        <p>{board.error}</p>
+        <Button onClick={board.retry}>다시 불러오기</Button>
+      </div>
+    );
   if (board.identity.role === 'ADMIN') return <ExecutiveReports />;
   if (!board.allowed) return <p role="status">홈으로 이동하고 있어요.</p>;
   return (

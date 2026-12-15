@@ -2,6 +2,7 @@
 import { formatDay } from '@/lib/utils';
 import { CourseReportView } from '@/features/course-logs/components/CourseReportView';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Search, ArrowUpRight, ArrowLeft, FileText } from 'lucide-react';
 import { PageTitle } from '@/components/common/PageTitle';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
@@ -56,12 +57,21 @@ export function ReportCard({
   );
 }
 export function ExecutiveReports() {
-  const { documents, identity, ready } = useDepartmentDocuments();
+  const { documents, identity, ready, authenticated, error, retry } =
+    useDepartmentDocuments();
+  const router = useRouter();
   const [query, setQuery] = useState(''),
     [department, setDepartment] = useState('all'),
     [kind, setKind] = useState('all'),
     [selected, setSelected] = useState<string | null>(null);
   if (!ready) return <PageSkeleton variant="reports" />;
+  if (error)
+    return (
+      <div role="alert">
+        <p>{error}</p>
+        <Button onClick={retry}>다시 불러오기</Button>
+      </div>
+    );
   if (identity.role !== 'ADMIN')
     return (
       <p className="py-10 text-muted-foreground">
@@ -163,7 +173,15 @@ export function ExecutiveReports() {
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {shown.map((d) => (
-              <ReportCard key={d.id} doc={d} onOpen={() => setSelected(d.id)} />
+              <ReportCard
+                key={d.id}
+                doc={d}
+                onOpen={() =>
+                  authenticated
+                    ? router.push(`/documents/${d.id}`)
+                    : setSelected(d.id)
+                }
+              />
             ))}
           </div>
           {!shown.length && (

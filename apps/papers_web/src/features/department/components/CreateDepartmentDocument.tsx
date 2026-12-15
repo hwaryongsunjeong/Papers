@@ -2,7 +2,7 @@
 import { usePreviewIdentity } from '../hooks/usePreviewIdentity';
 import { templatesForDepartment } from '@/features/catalog/utils/educationSeed';
 import { templateDocument } from '@/features/editor/utils/editorContent';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   FormSelect,
   Button,
@@ -20,18 +20,24 @@ export function CreateDepartmentDocument({
   onCreate,
 }: {
   open: boolean;
-  onClose: () => void;
-  onCreate: (title: string, body: string, templateId?: string) => void;
+  onClose: () => void | Promise<void>;
+  onCreate: (
+    title: string,
+    body: string,
+    templateId?: string,
+  ) => void | Promise<void>;
 }) {
   const { identity } = usePreviewIdentity();
   const [templateId, setTemplateId] = useState('');
   const [title, setTitle] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
   return (
     <Dialog
       open={open}
       onOpenChange={(value) => {
-        if (!value) onClose();
+        if (!value && !pending.current) onClose();
       }}
     >
       <DialogContent className="rounded-xl">
@@ -43,23 +49,39 @@ export function CreateDepartmentDocument({
         </DialogHeader>
         <form
           className="grid gap-4"
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
             const result = draftSchema.safeParse({ title, body: '' });
             if (!result.success) {
               setError(result.error.issues[0].message);
               return;
             }
-            onCreate(
-              result.data.title,
-              templateId ? templateDocument(templateId).body : '',
-              templateId || undefined,
-            );
+            if (pending.current) return;
+            pending.current = true;
+            setBusy(true);
+            setError('');
+            try {
+              await onCreate(
+                result.data.title,
+                templateId ? templateDocument(templateId).body : '',
+                templateId || undefined,
+              );
+            } catch (error) {
+              setError(
+                error instanceof Error
+                  ? error.message
+                  : '문서를 만들지 못했어요.',
+              );
+            } finally {
+              pending.current = false;
+              setBusy(false);
+            }
           }}
         >
           <label className="grid gap-2 text-sm">
             문서 제목
             <Input
+              disabled={busy}
               autoFocus
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -70,6 +92,7 @@ export function CreateDepartmentDocument({
           <label className="grid gap-2 text-sm">
             양식
             <FormSelect
+              disabled={busy}
               className="rounded-xl border border-input bg-background p-3"
               value={templateId}
               onValueChange={(value) => setTemplateId(value)}
@@ -90,10 +113,17 @@ export function CreateDepartmentDocument({
             </p>
           )}
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={onClose}
+            >
               취소
             </Button>
-            <Button type="submit">문서 만들기</Button>
+            <Button type="submit" disabled={busy}>
+              {busy ? '만드는 중…' : '문서 만들기'}
+            </Button>
           </div>
         </form>
       </DialogContent>
