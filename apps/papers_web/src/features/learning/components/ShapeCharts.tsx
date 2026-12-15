@@ -94,6 +94,16 @@ const radarConfig = {
   value: { label: '평균 점수', color: 'var(--chart-1)' },
 } satisfies ChartConfig;
 
+/** 레이더 눈금 숫자: 세로선 바로 오른쪽, 눈금선 바로 위(0은 그리지 않는다) */
+function radiusTick(p: { x: number; y: number; payload: { value: number } }) {
+  if (p.payload.value === 0) return <g />;
+  return (
+    <text x={p.x + 4} y={p.y - 2} textAnchor="start" {...tick}>
+      {p.payload.value}
+    </text>
+  );
+}
+
 /** 강의별 성취도(레이더): 트랙별 평균 퀴즈 점수. 기록이 없는 강의는 건너뛰고 잇는다 */
 export function RadarCard({
   rows,
@@ -130,13 +140,18 @@ export function RadarCard({
       >
         <RadarChart data={data} outerRadius="72%" accessibilityLayer>
           <PolarGrid stroke={C.line} gridType="polygon" />
-          <PolarAngleAxis dataKey="label" tick={tick} />
+          <PolarAngleAxis
+            dataKey="label"
+            tick={tick}
+            tickLine={false}
+            tickSize={22}
+          />
           <PolarRadiusAxis
             domain={[0, 100]}
             tickCount={5}
             angle={90}
             axisLine={false}
-            tick={tick}
+            tick={radiusTick}
           />
           <ChartTooltip cursor={false} content={tipContent} />
           <Radar
