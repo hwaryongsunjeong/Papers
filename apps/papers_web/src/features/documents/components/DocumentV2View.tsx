@@ -1,5 +1,7 @@
 'use client';
 import Link from 'next/link';
+import { DocumentActivity } from './DocumentActivity';
+import { notificationKey } from '../api/feeds-v2';
 import { DocumentWorkflowActions } from './DocumentWorkflowActions';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -241,6 +243,10 @@ export function DocumentV2View({ id }: { id: string }) {
   const saved = (doc: DocumentDetail) => {
     client.setQueryData(documentDetailKey(id), doc);
     void client.invalidateQueries({ queryKey: documentListKey });
+    void client.invalidateQueries({
+      queryKey: ['private', 'document-feed', 'v2', id],
+    });
+    void client.invalidateQueries({ queryKey: notificationKey });
   };
   if (editing)
     return (
@@ -337,6 +343,7 @@ export function DocumentV2View({ id }: { id: string }) {
           참조자: {doc.cc.map((person) => person.name).join(', ') || '없음'}
         </div>
       </dl>
+      <DocumentActivity key={doc.id} id={doc.id} />
       {doc.rejection_reason && (
         <p className="rounded-xl bg-amber-50 p-4 text-sm">
           반려 사유: {doc.rejection_reason}
