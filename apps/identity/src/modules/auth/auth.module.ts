@@ -5,6 +5,7 @@ import { AuthRepository } from './auth.repository.js';
 import { APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './auth.guard.js';
 import { UsersController } from './users.controller.js';
+import { InternalDevUsers } from './internal-dev.js';
 import { UsersService } from './users.service.js';
 @Module({
   controllers: [AuthController, UsersController],
@@ -12,6 +13,7 @@ import { UsersService } from './users.service.js';
     AuthService,
     AuthRepository,
     UsersService,
+    InternalDevUsers,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
   exports: [AuthService],

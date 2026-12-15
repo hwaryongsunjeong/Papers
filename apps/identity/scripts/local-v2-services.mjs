@@ -98,6 +98,8 @@ function launch(args, cwd, env, fd) {
 }
 try {
   await available(4010);
+  await available(4011);
+  await available(4020);
   await available(3960);
   const labels = JSON.parse(
     docker(['inspect', '--format', '{{json .Config.Labels}}', container]),
@@ -129,6 +131,25 @@ try {
   );
   await backup.close();
   if (dump.status !== 0) throw new Error('Local Identity backup failed');
+  const documentBackup = await open(
+    join(directory, 'document-before-v2.sql'),
+    'wx',
+    0o600,
+  );
+  const documentDump = spawnSync(
+    'docker',
+    [
+      'exec',
+      container,
+      'sh',
+      '-c',
+      'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump --protocol=socket -uroot --single-transaction --no-tablespaces document',
+    ],
+    { stdio: ['ignore', documentBackup.fd, log.fd] },
+  );
+  await documentBackup.close();
+  if (documentDump.status !== 0)
+    throw new Error('Local Document backup failed');
   const legacyCounts = sql(
     'SELECT (SELECT COUNT(*) FROM identity.users),(SELECT COUNT(*) FROM identity.companies),(SELECT COUNT(*) FROM identity.sessions);',
   );
@@ -152,6 +173,8 @@ GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,ALTER,INDEX,REFERENCES ON identity.* TO
     ...process.env,
     NODE_ENV: 'development',
     IDENTITY_API_MODE: 'v2',
+    IDENTITY_INTERNAL_DEV_MODE: 'loopback',
+    IDENTITY_INTERNAL_DEV_PORT: '4011',
     IDENTITY_IDEMPOTENCY_HMAC_KEY: hmacKey,
     HOST: '127.0.0.1',
     PORT: '4010',
@@ -202,8 +225,37 @@ GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,ALTER,INDEX,REFERENCES ON identity.* TO
   sql(
     "REVOKE CREATE,ALTER,INDEX,REFERENCES ON identity.* FROM 'papers_identity_v2_local'@'%';",
   );
+  const documentPassword = randomBytes(32).toString('hex');
+  sql(`CREATE USER IF NOT EXISTS 'papers_document_v2_local'@'%' IDENTIFIED BY '${documentPassword}';
+ALTER USER 'papers_document_v2_local'@'%' IDENTIFIED BY '${documentPassword}';
+GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,ALTER,INDEX,REFERENCES ON document.* TO 'papers_document_v2_local'@'%';`);
+  const documentEnv = {
+    ...process.env,
+    NODE_ENV: 'development',
+    DOCUMENT_API_MODE: 'v2',
+    HOST: '127.0.0.1',
+    PORT: '4020',
+    WEB_ORIGIN: 'http://localhost:3960',
+    IDENTITY_URL: 'http://127.0.0.1:4010',
+    IDENTITY_INTERNAL_URL: 'http://127.0.0.1:4011',
+    DOCUMENT_DB_HOST: '127.0.0.1',
+    DOCUMENT_DB_PORT: '33071',
+    DOCUMENT_DB_NAME: 'document',
+    DOCUMENT_DB_USER: 'papers_document_v2_local',
+    DOCUMENT_DB_PASSWORD: documentPassword,
+  };
+  try {
+    await run('apps/document/dist/migrate-v2.js', documentEnv, log.fd);
+  } finally {
+    sql(
+      "REVOKE CREATE,ALTER,INDEX,REFERENCES ON document.* FROM 'papers_document_v2_local'@'%';",
+    );
+  }
+  console.log('Document v2 migration applied.');
   launch(['apps/identity/dist/main.js'], repo, env, log.fd);
   await ready('http://127.0.0.1:4010/v2/auth/me', 401);
+  launch(['apps/document/dist/main.js'], repo, documentEnv, log.fd);
+  await ready('http://127.0.0.1:4020/v2/documents', 401);
   const webRoot = resolve(repo, 'apps/papers_web');
   const require = createRequire(join(webRoot, 'package.json'));
   launch(
@@ -221,6 +273,7 @@ GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,ALTER,INDEX,REFERENCES ON identity.* TO
       NODE_ENV: 'development',
       NEXT_PUBLIC_IDENTITY_API_MODE: 'v2',
       NEXT_PUBLIC_IDENTITY_API_URL: 'http://localhost:4010',
+      NEXT_PUBLIC_DOCUMENT_API_URL: 'http://localhost:4020',
     },
     log.fd,
   );
@@ -266,7 +319,9 @@ GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,ALTER,INDEX,REFERENCES ON identity.* TO
       await browser.close();
     }
   }
-  console.log('Local v2 ready: http://localhost:3960/login / Identity :4010');
+  console.log(
+    'Local v2 ready: http://localhost:3960/login / Identity :4010 / Document :4020',
+  );
   console.log(
     'Administrator: ' +
       loginId +
