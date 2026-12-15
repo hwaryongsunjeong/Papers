@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   createDocumentRequestSchema,
   documentTransitionRequestSchema,
@@ -84,3 +85,19 @@ export async function transitionDocumentV2(
     },
   );
 }
+
+export const deleteDocumentV2 = (id: string, session: AuthSession) =>
+  documentRequest('documents/' + encodeURIComponent(id), z.undefined(), {
+    method: 'DELETE',
+    csrf: session.csrf_token,
+  });
+export const setDocumentStarV2 = (
+  id: string,
+  starred: boolean,
+  session: AuthSession,
+) =>
+  documentRequest(
+    'documents/' + encodeURIComponent(id) + '/star',
+    z.undefined(),
+    { method: starred ? 'PUT' : 'DELETE', csrf: session.csrf_token },
+  );

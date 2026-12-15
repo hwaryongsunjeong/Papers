@@ -2,6 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { authSessionSchema, documentSchema } from '@papers/schemas';
 import {
   createDocumentV2,
+  deleteDocumentV2,
+  setDocumentStarV2,
   readDocumentV2,
   updateDocumentV2,
   listDocumentsV2,
@@ -129,4 +131,27 @@ it('posts workflow versions and trimmed reasons with CSRF, rejecting invalid rea
     transitionDocumentV2(id, 'reject', { version: 3, reason: ' ' }, session),
   ).rejects.toThrow();
   expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+it('uses DELETE for document removal and idempotent PUT/DELETE for personal stars', async () => {
+  const fetch = vi
+    .fn()
+    .mockImplementation(() =>
+      Promise.resolve(new Response(null, { status: 204 })),
+    );
+  vi.stubGlobal('fetch', fetch);
+  expect(await setDocumentStarV2(id, true, session)).toBeUndefined();
+  await setDocumentStarV2(id, false, session);
+  await deleteDocumentV2(id, session);
+  expect(fetch.mock.calls.map((call) => call[1].method)).toEqual([
+    'PUT',
+    'DELETE',
+    'DELETE',
+  ]);
+  expect(fetch.mock.calls[0][0]).toMatch(/\/star$/);
+  expect(fetch.mock.calls[2][0]).toMatch(new RegExp('/documents/' + id + '$'));
+  for (const [, options] of fetch.mock.calls) {
+    expect(options.credentials).toBe('include');
+    expect(options.headers['X-CSRF-Token']).toBe(session.csrf_token);
+  }
 });

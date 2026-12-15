@@ -67,6 +67,15 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
             })),
           ]}
         />
+        {board.authenticated && (
+          <Button
+            variant={board.starredOnly ? 'default' : 'outline'}
+            aria-pressed={board.starredOnly}
+            onClick={() => board.setStarredOnly(!board.starredOnly)}
+          >
+            즐겨찾기만 보기
+          </Button>
+        )}
         <OptionSelect
           label="작성자"
           value={board.author}

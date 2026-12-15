@@ -57,9 +57,17 @@ export function ReportCard({
   );
 }
 export function ExecutiveReports() {
-  const { documents, identity, ready, authenticated, error, retry } =
-    useDepartmentDocuments();
+  const {
+    documents,
+    identity,
+    ready,
+    authenticated,
+    error,
+    retry,
+    starredIds,
+  } = useDepartmentDocuments();
   const router = useRouter();
+  const [starredOnly, setStarredOnly] = useState(false);
   const [query, setQuery] = useState(''),
     [department, setDepartment] = useState('all'),
     [kind, setKind] = useState('all'),
@@ -84,6 +92,7 @@ export function ExecutiveReports() {
   const chosen = reports.find((d) => d.id === selected);
   const shown = reports.filter(
     (d) =>
+      (!starredOnly || starredIds.includes(d.id)) &&
       (department === 'all' || d.department === department) &&
       (kind === 'all' || d.kind === kind) &&
       `${d.title} ${d.author}`
@@ -148,6 +157,15 @@ export function ExecutiveReports() {
                 className="border-0 bg-transparent p-0 shadow-none"
               />
             </label>
+            {authenticated && (
+              <Button
+                variant={starredOnly ? 'default' : 'outline'}
+                aria-pressed={starredOnly}
+                onClick={() => setStarredOnly(!starredOnly)}
+              >
+                즐겨찾기만 보기
+              </Button>
+            )}
             <OptionSelect
               label="부서"
               value={department}

@@ -95,6 +95,9 @@ export function useDepartmentDocuments() {
     documents,
     ready: session ? !query.isPending : ready,
     authenticated: !!session,
+    starredIds: (query.data ?? [])
+      .filter((doc) => doc.starred)
+      .map((doc) => doc.id),
     error: session && query.isError ? query.error.message : '',
     retry: () => void query.refetch(),
     identity,

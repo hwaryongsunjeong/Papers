@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { DocumentPersonalActions } from './DocumentPersonalActions';
 import { DocumentActivity } from './DocumentActivity';
 import { notificationKey } from '../api/feeds-v2';
 import { DocumentWorkflowActions } from './DocumentWorkflowActions';
@@ -303,6 +304,7 @@ export function DocumentV2View({ id }: { id: string }) {
             수정
           </Button>
         )}
+        <DocumentPersonalActions key={doc.id} document={doc} />
         <DocumentWorkflowActions
           key={doc.id}
           document={doc}

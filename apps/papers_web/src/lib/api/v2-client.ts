@@ -19,7 +19,7 @@ export function createV2Client(base: () => string) {
     path: string,
     schema: z.ZodType<T>,
     options: {
-      method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+      method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
       body?: unknown;
       csrf?: string;
       idempotencyKey?: string;
