@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { previewLearning } from '../__fixtures__/previewLearning';
-import { activityBuckets, treemapLayout } from './charts';
+import { activityBuckets } from './charts';
 import { buildCsv, csvColumns, csvFileName } from './csv';
 import { completedLearners, learnersByDay } from './details';
 import {
@@ -120,16 +120,6 @@ describe('차트 계산', () => {
     const b = activityBuckets('week', Array(59).fill(1), 0, cal);
     expect(b).toHaveLength(9);
     expect(b.at(-1)).toMatchObject({ v: 3, part: true, label: '9주*' });
-  });
-  it('트리맵 상자는 영역을 빈틈없이 채운다', () => {
-    const boxes = treemapLayout([
-      { label: 'a', value: 3 },
-      { label: 'b', value: 2 },
-      { label: 'c', value: 1 },
-      { label: 'd', value: 0 },
-    ]);
-    expect(boxes).toHaveLength(3);
-    expect(boxes.reduce((s, b) => s + b.w * b.h, 0)).toBeCloseTo(10_000);
   });
 });
 

@@ -1,10 +1,19 @@
 'use client';
 // 학습 진도 캘린더(한 달씩) + 날짜를 누르면 그날 학습한 학습자 패널(전체 보기만).
+// HTML 유지(ADR-20261212 예외, 2026-12-15 사용자 결정): Recharts에 달력 형태가 없고
+// 날짜 누르기·키보드 이동이 있다. 나중에 Recharts로 바꿀 후보다.
 import { useState, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
 import { heatColor } from '../utils/charts';
 import { num, type LearningCalendar } from '../utils/format';
-import { ChartCard, EmptyNote, Legend, Note, Swatch } from './ChartCard';
+import {
+  ChartCard,
+  EmptyNote,
+  HoverTip,
+  Legend,
+  Note,
+  Swatch,
+} from './ChartCard';
 import { DayPanel } from './DayPanel';
 
 const hatch =
@@ -146,53 +155,56 @@ export function ProgressCalendarCard({
               h = rank(v),
               canPick = pickable && v > 0 && !gap;
             return (
-              <span
+              <HoverTip
                 key={off}
-                {...(canPick
-                  ? {
-                      role: 'button',
-                      tabIndex: 0,
-                      'aria-pressed': shownPick === off,
-                      onClick: () => toggle(off),
-                      onKeyDown: (e: KeyboardEvent) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggle(off);
-                        }
-                      },
-                    }
-                  : {})}
-                data-tip={`${cal.dayWithWeekday(off)} · ${gap ? '수집된 로그 없음' : v ? tip(v, off) + (canPick ? ' · 누르면 학습자 목록' : '') : '학습 기록 없음'}`}
-                className={cn(
-                  'relative grid aspect-square place-items-center rounded-[6px]',
-                  gap ? hatch : !v && 'bg-muted',
-                  h > 0.45 && v > 0 && !gap && 'text-white',
-                  canPick && 'cursor-pointer',
-                  shownPick === off &&
-                    'outline-2 outline-offset-1 outline-foreground',
-                )}
-                style={
-                  !gap && v
-                    ? { background: heatColor(14 + 78 * h, 1) }
-                    : undefined
-                }
+                tip={`${cal.dayWithWeekday(off)} · ${gap ? '수집된 로그 없음' : v ? tip(v, off) + (canPick ? ' · 누르면 학습자 목록' : '') : '학습 기록 없음'}`}
               >
-                <small
+                <span
+                  {...(canPick
+                    ? {
+                        role: 'button',
+                        tabIndex: 0,
+                        'aria-pressed': shownPick === off,
+                        onClick: () => toggle(off),
+                        onKeyDown: (e: KeyboardEvent) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            toggle(off);
+                          }
+                        },
+                      }
+                    : {})}
                   className={cn(
-                    'absolute top-[3px] left-[5px] text-[10px] leading-none',
-                    h > 0.45 && v > 0 && !gap
-                      ? 'opacity-80'
-                      : 'text-muted-foreground',
+                    'relative grid aspect-square place-items-center rounded-[6px]',
+                    gap ? hatch : !v && 'bg-muted',
+                    h > 0.45 && v > 0 && !gap && 'text-white',
+                    canPick && 'cursor-pointer',
+                    shownPick === off &&
+                      'outline-2 outline-offset-1 outline-foreground',
                   )}
+                  style={
+                    !gap && v
+                      ? { background: heatColor(14 + 78 * h, 1) }
+                      : undefined
+                  }
                 >
-                  {cal.dateOf(off).getUTCDate()}
-                </small>
-                {!gap && v > 0 && (
-                  <em className="text-[13px] font-semibold not-italic tabular-nums">
-                    {num(v)}
-                  </em>
-                )}
-              </span>
+                  <small
+                    className={cn(
+                      'absolute top-[3px] left-[5px] text-[10px] leading-none',
+                      h > 0.45 && v > 0 && !gap
+                        ? 'opacity-80'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    {cal.dateOf(off).getUTCDate()}
+                  </small>
+                  {!gap && v > 0 && (
+                    <em className="text-[13px] font-semibold not-italic tabular-nums">
+                      {num(v)}
+                    </em>
+                  )}
+                </span>
+              </HoverTip>
             );
           })}
         </div>

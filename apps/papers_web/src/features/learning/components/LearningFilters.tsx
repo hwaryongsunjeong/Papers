@@ -15,7 +15,7 @@ import {
   LEVEL_NAMES,
   type LearningCalendar,
 } from '../utils/format';
-import { cardBox } from './ChartCard';
+import { cardBox, HoverTip } from './ChartCard';
 import { LearnerCombobox } from './LearnerCombobox';
 
 const ALL = 'all';
@@ -143,14 +143,15 @@ export function LearningFilters({
         <RotateCcw aria-hidden />
         초기화
       </Button>
-      <span
-        tabIndex={0}
-        data-tip={trust.tip}
-        className="inline-flex h-[30px] items-center gap-1.5 rounded-full bg-(--pb-performance-bg) px-2.5 text-xs font-semibold whitespace-nowrap text-(--pb-success) narrow:ml-auto"
-      >
-        <ShieldCheck size={14} aria-hidden />
-        {trust.text}
-      </span>
+      <HoverTip tip={trust.tip}>
+        <span
+          tabIndex={0}
+          className="inline-flex h-[30px] items-center gap-1.5 rounded-full bg-(--pb-performance-bg) px-2.5 text-xs font-semibold whitespace-nowrap text-(--pb-success) narrow:ml-auto"
+        >
+          <ShieldCheck size={14} aria-hidden />
+          {trust.text}
+        </span>
+      </HoverTip>
     </div>
   );
 }

@@ -19,7 +19,6 @@ import type { LearningDocumentRequest } from '../api/documents';
 import { learnersInFilter, learningActionsState } from '../utils/filters';
 import { LEVEL_KEYS, LEVEL_NAMES, num, pct } from '../utils/format';
 import { overviewModel } from '../utils/overview';
-import { ChartTipLayer } from './ChartTip';
 import { EmptyNote, cardBox } from './ChartCard';
 import { LearnerView } from './LearnerView';
 import { LearningFilters } from './LearningFilters';
@@ -99,171 +98,169 @@ export function LearningDashboard() {
   };
 
   return (
-    <ChartTipLayer>
-      <div
-        ref={rootRef}
-        className="@container/learning mx-auto flex w-full max-w-[1320px] flex-col gap-4 break-keep"
-      >
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div>
-            <p className="mb-1.5 flex items-center gap-1.5 text-[13px] text-muted-foreground">
-              서비스팀 <span aria-hidden>/</span>
-              <b className="font-medium text-secondary-foreground">학습 로그</b>
-            </p>
-            <h1>학습 로그 대시보드</h1>
-            <p className="mt-1.5 text-muted-foreground">
-              {data
-                ? `${data.overview.tracks.length}개 트랙 · 콘텐츠 ${num(data.overview.meta.contents)}개 · 학습자 ${num(data.overview.meta.learners)}명 · ${cardPeriod(data.overview.weeks)}`
-                : '학습 로그를 불러오고 있어요…'}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              disabled={off}
-              title={offHint}
-              onClick={() => {
-                if (!state) return;
-                const rows = downloadLearningCsv(state.filter, state.cal);
-                toast.info(
-                  `현재 범위의 로그 ${num(rows)}행을 CSV로 저장했어요. 프리뷰라 가짜 로그예요.`,
-                );
-              }}
-            >
-              <Download aria-hidden />
-              CSV 저장
-            </Button>
-            <Button
-              variant="outline"
-              disabled={off}
-              title={offHint}
-              onClick={() => openDialog('summary')}
-            >
-              <FileStack aria-hidden />
-              통합본 문서
-            </Button>
-            <Button
-              disabled={off}
-              title={offHint}
-              onClick={() => openDialog('parent', f?.learner ?? null)}
-            >
-              <Mail aria-hidden />
-              학부모용 문서 만들기
-            </Button>
-          </div>
+    <div
+      ref={rootRef}
+      className="@container/learning flex w-full self-center max-w-[1320px] flex-col gap-4 break-keep"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <p className="mb-1.5 flex items-center gap-1.5 text-[13px] text-muted-foreground">
+            서비스팀 <span aria-hidden>/</span>
+            <b className="font-medium text-secondary-foreground">학습 로그</b>
+          </p>
+          <h1>학습 로그 대시보드</h1>
+          <p className="mt-1.5 text-muted-foreground">
+            {data
+              ? `${data.overview.tracks.length}개 트랙 · 콘텐츠 ${num(data.overview.meta.contents)}개 · 학습자 ${num(data.overview.meta.learners)}명 · ${cardPeriod(data.overview.weeks)}`
+              : '학습 로그를 불러오고 있어요…'}
+          </p>
         </div>
-
-        {dashboard.isError ? (
-          <section
-            role="alert"
-            className={`${cardBox} grid justify-items-center gap-3 px-6 py-16 text-center`}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            disabled={off}
+            title={offHint}
+            onClick={() => {
+              if (!state) return;
+              const rows = downloadLearningCsv(state.filter, state.cal);
+              toast.info(
+                `현재 범위의 로그 ${num(rows)}행을 CSV로 저장했어요. 프리뷰라 가짜 로그예요.`,
+              );
+            }}
           >
-            <h2>학습 로그를 불러오지 못했어요.</h2>
-            <p className="text-muted-foreground">잠시 후 다시 시도해 주세요.</p>
-            <Button variant="outline" onClick={() => dashboard.refetch()}>
-              다시 시도
-            </Button>
-          </section>
-        ) : !ready || !data || !state || !model ? (
-          <LearningSkeleton />
-        ) : (
-          <>
-            <LearningFilters
-              overview={data.overview}
-              learners={data.learners}
-              filter={state.filter}
-              cal={state.cal}
-              trust={
-                learner
-                  ? {
-                      text: `${learner.id} 기준`,
-                      tip: '모든 차트가 이 학습자의 기록만으로 그려져요.',
-                    }
-                  : {
-                      text: `데이터 신뢰도 ${pct(model.reliability)}`,
-                      tip: `선택 기간에서 문제가 있는 로그 ${num(model.bad)}건을 뺀 비율이에요.`,
-                    }
-              }
-              onChange={state.set}
-            />
-            {empty ? (
-              <section className="grid justify-items-center gap-1.5 rounded-xl border border-dashed border-border bg-card px-6 py-[72px] text-center">
-                <h2>아직 배달된 학습 로그가 없어요.</h2>
-                <p className="text-muted-foreground">
-                  미니 LMS에서 강좌를 들어 보세요.
-                </p>
-              </section>
-            ) : learner ? (
-              details.data ? (
-                <LearnerView
-                  overview={data.overview}
-                  details={details.data}
-                  learner={learner}
-                  filter={state.filter}
-                  cal={state.cal}
-                  onFilter={state.set}
-                />
-              ) : (
-                <section className={`${cardBox} px-6 py-16 text-center`}>
-                  <EmptyNote>
-                    {details.isError
-                      ? '학습자 기록을 불러오지 못했어요. 새로고침해 주세요.'
-                      : '학습자 기록을 불러오고 있어요…'}
-                  </EmptyNote>
-                </section>
-              )
-            ) : (
-              <OverviewView
+            <Download aria-hidden />
+            CSV 저장
+          </Button>
+          <Button
+            variant="outline"
+            disabled={off}
+            title={offHint}
+            onClick={() => openDialog('summary')}
+          >
+            <FileStack aria-hidden />
+            통합본 문서
+          </Button>
+          <Button
+            disabled={off}
+            title={offHint}
+            onClick={() => openDialog('parent', f?.learner ?? null)}
+          >
+            <Mail aria-hidden />
+            학부모용 문서 만들기
+          </Button>
+        </div>
+      </div>
+
+      {dashboard.isError ? (
+        <section
+          role="alert"
+          className={`${cardBox} grid justify-items-center gap-3 px-6 py-16 text-center`}
+        >
+          <h2>학습 로그를 불러오지 못했어요.</h2>
+          <p className="text-muted-foreground">잠시 후 다시 시도해 주세요.</p>
+          <Button variant="outline" onClick={() => dashboard.refetch()}>
+            다시 시도
+          </Button>
+        </section>
+      ) : !ready || !data || !state || !model ? (
+        <LearningSkeleton />
+      ) : (
+        <>
+          <LearningFilters
+            overview={data.overview}
+            learners={data.learners}
+            filter={state.filter}
+            cal={state.cal}
+            trust={
+              learner
+                ? {
+                    text: `${learner.id} 기준`,
+                    tip: '모든 차트가 이 학습자의 기록만으로 그려져요.',
+                  }
+                : {
+                    text: `데이터 신뢰도 ${pct(model.reliability)}`,
+                    tip: `선택 기간에서 문제가 있는 로그 ${num(model.bad)}건을 뺀 비율이에요.`,
+                  }
+            }
+            onChange={state.set}
+          />
+          {empty ? (
+            <section className="grid justify-items-center gap-1.5 rounded-xl border border-dashed border-border bg-card px-6 py-[72px] text-center">
+              <h2>아직 배달된 학습 로그가 없어요.</h2>
+              <p className="text-muted-foreground">
+                미니 LMS에서 강좌를 들어 보세요.
+              </p>
+            </section>
+          ) : learner ? (
+            details.data ? (
+              <LearnerView
                 overview={data.overview}
-                learners={data.learners}
                 details={details.data}
-                detailsFailed={details.isError}
-                model={model}
+                learner={learner}
                 filter={state.filter}
                 cal={state.cal}
-                wide={size.width >= 1000}
-                onPickLearner={pickLearner}
-                onReport={(id) => openDialog('parent', id)}
+                onFilter={state.set}
               />
-            )}
-            <p className="text-xs text-muted-foreground">
-              화면 미리보기 · 모든 숫자와 학습자는 화면 확인용 가짜
-              데이터예요(로그 {num(data.overview.meta.totalLogs)}건, 콘텐츠 단위
-              집계). 문서는 실제로 저장되지 않아요.
-            </p>
-            <SummaryDialog
-              key={'s' + (dialog?.key ?? 0)}
-              open={dialog?.kind === 'summary'}
-              onOpenChange={(open) => !open && setDialog(null)}
-              range={state.cal.rangeText(state.filter.from, state.filter.to)}
-              scope={[
-                f?.learner ?? '전체 학습자',
-                f?.track ?? '전체 강의명',
-                f?.level
-                  ? LEVEL_NAMES[LEVEL_KEYS.indexOf(f.level)]
-                  : '전체 난이도',
-                f?.device ?? '전체 기기',
-              ].join(' · ')}
-              action={action}
-            />
-            <ParentReportDialog
-              key={'p' + (dialog?.key ?? 0)}
-              open={dialog?.kind === 'parent'}
-              onOpenChange={(open) => !open && setDialog(null)}
-              initial={dialog?.learner ?? null}
+            ) : (
+              <section className={`${cardBox} px-6 py-16 text-center`}>
+                <EmptyNote>
+                  {details.isError
+                    ? '학습자 기록을 불러오지 못했어요. 새로고침해 주세요.'
+                    : '학습자 기록을 불러오고 있어요…'}
+                </EmptyNote>
+              </section>
+            )
+          ) : (
+            <OverviewView
               overview={data.overview}
               learners={data.learners}
-              search={(q) =>
-                learnersInFilter(data.learners, data.overview, state.filter, q)
-              }
               details={details.data}
+              detailsFailed={details.isError}
+              model={model}
+              filter={state.filter}
               cal={state.cal}
-              action={action}
+              wide={size.width >= 1000}
+              onPickLearner={pickLearner}
+              onReport={(id) => openDialog('parent', id)}
             />
-          </>
-        )}
-      </div>
-    </ChartTipLayer>
+          )}
+          <p className="text-xs text-muted-foreground">
+            화면 미리보기 · 모든 숫자와 학습자는 화면 확인용 가짜
+            데이터예요(로그 {num(data.overview.meta.totalLogs)}건, 콘텐츠 단위
+            집계). 문서는 실제로 저장되지 않아요.
+          </p>
+          <SummaryDialog
+            key={'s' + (dialog?.key ?? 0)}
+            open={dialog?.kind === 'summary'}
+            onOpenChange={(open) => !open && setDialog(null)}
+            range={state.cal.rangeText(state.filter.from, state.filter.to)}
+            scope={[
+              f?.learner ?? '전체 학습자',
+              f?.track ?? '전체 강의명',
+              f?.level
+                ? LEVEL_NAMES[LEVEL_KEYS.indexOf(f.level)]
+                : '전체 난이도',
+              f?.device ?? '전체 기기',
+            ].join(' · ')}
+            action={action}
+          />
+          <ParentReportDialog
+            key={'p' + (dialog?.key ?? 0)}
+            open={dialog?.kind === 'parent'}
+            onOpenChange={(open) => !open && setDialog(null)}
+            initial={dialog?.learner ?? null}
+            overview={data.overview}
+            learners={data.learners}
+            search={(q) =>
+              learnersInFilter(data.learners, data.overview, state.filter, q)
+            }
+            details={details.data}
+            cal={state.cal}
+            action={action}
+          />
+        </>
+      )}
+    </div>
   );
 }
 

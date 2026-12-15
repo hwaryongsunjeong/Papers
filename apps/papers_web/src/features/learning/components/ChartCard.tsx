@@ -1,5 +1,6 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { Info } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
 // 대시보드 12열 그리드. 화면(본문 컨테이너)이 1000px 아래면 한 줄에 카드 하나.
@@ -90,6 +91,22 @@ export function Note({
   );
 }
 
+/** 차트 밖 요소의 툴팁(shadcn Tooltip). 마우스를 올리거나 키보드로 포커스하면 열린다 */
+export function HoverTip({
+  tip,
+  children,
+}: {
+  tip: string;
+  children: ReactElement;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent className="break-keep">{tip}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 export function InfoIcon({
   tip,
   label = '자세한 설명',
@@ -98,15 +115,16 @@ export function InfoIcon({
   label?: string;
 }) {
   return (
-    <span
-      tabIndex={0}
-      role="img"
-      aria-label={`${label}: ${tip}`}
-      data-tip={tip}
-      className="mr-1.5 inline-grid cursor-help place-items-center rounded-full align-[-3px] text-muted-foreground hover:text-foreground focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-    >
-      <Info size={16} aria-hidden />
-    </span>
+    <HoverTip tip={tip}>
+      <span
+        tabIndex={0}
+        role="img"
+        aria-label={`${label}: ${tip}`}
+        className="mr-1.5 inline-grid cursor-help place-items-center rounded-full align-[-3px] text-muted-foreground hover:text-foreground focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        <Info size={16} aria-hidden />
+      </span>
+    </HoverTip>
   );
 }
 

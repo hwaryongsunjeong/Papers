@@ -4,7 +4,7 @@ import type { CSSProperties, KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
 import { heatColor } from '../utils/charts';
 import { LEVEL_KEYS, LEVEL_NAMES, num } from '../utils/format';
-import { ChartCard, EmptyNote, Note } from './ChartCard';
+import { ChartCard, EmptyNote, HoverTip, Note } from './ChartCard';
 import { fill, track } from './BarCharts';
 
 const heatCell = (h: number): CSSProperties => ({ background: heatColor(h) });
@@ -65,35 +65,41 @@ export function TrackProgressCard({
                       {r.label}
                     </th>
                     <td>
-                      <div
-                        data-tip={`${r.label}: 시작 ${r.started}개 · 완료 ${r.done}개 · 평균 최고 진도 ${r.progress.toFixed(0)}%`}
-                        className="grid grid-cols-[minmax(120px,320px)_auto] items-center gap-3"
+                      <HoverTip
+                        tip={`${r.label}: 시작 ${r.started}개 · 완료 ${r.done}개 · 평균 최고 진도 ${r.progress.toFixed(0)}%`}
                       >
-                        <span className={track}>
-                          <i
-                            className={fill}
-                            style={{ width: `${r.progress}%` }}
-                          />
-                        </span>
-                        <b className="text-[13px] font-semibold whitespace-nowrap">
-                          {r.progress.toFixed(0)}% · {r.done}/{r.started}
-                        </b>
-                      </div>
+                        <div className="grid grid-cols-[minmax(120px,320px)_auto] items-center gap-3">
+                          <span className={track}>
+                            <i
+                              className={fill}
+                              style={{ width: `${r.progress}%` }}
+                            />
+                          </span>
+                          <b className="text-[13px] font-semibold whitespace-nowrap">
+                            {r.progress.toFixed(0)}% · {r.done}/{r.started}
+                          </b>
+                        </div>
+                      </HoverTip>
                     </td>
                     {r.levels.map((c, d) => (
                       <td key={d}>
                         {c.started ? (
-                          <span
-                            {...pressable(() => onPick(r.label, LEVEL_KEYS[d]))}
-                            data-tip={`${r.label} · ${LEVEL_NAMES[d]}: ${c.started}개 중 ${c.done}개 완료 · 누르면 필터`}
-                            className={cn(
-                              'block min-w-[72px] cursor-pointer rounded-md px-1 py-2 text-center text-xs font-semibold',
-                              c.done / c.started > 0.55 && 'text-white',
-                            )}
-                            style={heatCell(c.done / c.started)}
+                          <HoverTip
+                            tip={`${r.label} · ${LEVEL_NAMES[d]}: ${c.started}개 중 ${c.done}개 완료 · 누르면 필터`}
                           >
-                            {c.done}/{c.started}
-                          </span>
+                            <span
+                              {...pressable(() =>
+                                onPick(r.label, LEVEL_KEYS[d]),
+                              )}
+                              className={cn(
+                                'block min-w-[72px] cursor-pointer rounded-md px-1 py-2 text-center text-xs font-semibold',
+                                c.done / c.started > 0.55 && 'text-white',
+                              )}
+                              style={heatCell(c.done / c.started)}
+                            >
+                              {c.done}/{c.started}
+                            </span>
+                          </HoverTip>
                         ) : (
                           <span className="block min-w-[72px] rounded-md bg-muted px-1 py-2 text-center text-xs text-muted-foreground">
                             –
@@ -113,7 +119,11 @@ export function TrackProgressCard({
   );
 }
 
-/** 강의·난이도별 평균 퀴즈 점수 히트맵(55~100점 눈금) */
+/**
+ * 강의·난이도별 평균 퀴즈 점수 히트맵(55~100점 눈금).
+ * HTML 유지(ADR-20261212 예외, 2026-12-15 사용자 결정):
+ * Recharts에 열지도 형태가 없고 칸을 눌러 필터를 건다. 나중에 Recharts로 바꿀 후보다.
+ */
 export function ScoreHeatCard({
   tracks,
   grid,
@@ -163,16 +173,19 @@ export function ScoreHeatCard({
                               –
                             </span>
                           ) : (
-                            <span
-                              data-tip={`${t} · ${LEVEL_NAMES[d]}: 평균 ${c.value.toFixed(1)}점 · 퀴즈 ${num(c.count)}회`}
-                              className={cn(
-                                'block min-w-11 rounded-md px-1 py-1.5 text-center text-xs font-semibold',
-                                h > 0.55 && 'text-white',
-                              )}
-                              style={heatCell(h)}
+                            <HoverTip
+                              tip={`${t} · ${LEVEL_NAMES[d]}: 평균 ${c.value.toFixed(1)}점 · 퀴즈 ${num(c.count)}회`}
                             >
-                              {c.value.toFixed(1)}
-                            </span>
+                              <span
+                                className={cn(
+                                  'block min-w-11 rounded-md px-1 py-1.5 text-center text-xs font-semibold',
+                                  h > 0.55 && 'text-white',
+                                )}
+                                style={heatCell(h)}
+                              >
+                                {c.value.toFixed(1)}
+                              </span>
+                            </HoverTip>
                           )}
                         </td>
                       );
