@@ -26,7 +26,7 @@ data:
   OMOKI_DB_HOST: "papers-mysql.cfq4c68yoljn.ap-northeast-1.rds.amazonaws.com"
   OMOKI_DB_PORT: "3306"
   OMOKI_DB_RAG_USER: "svc_rag"
-  OMOKI_SQS_QUEUE_URL: "https://sqs.ap-northeast-1.amazonaws.com/973042980684/papers-omoki-document-events"
+  OMOKI_SQS_QUEUE_URL: "https://sqs.us-east-1.amazonaws.com/973042980684/papers-omoki-document-events"
   # 내부 서비스 엔드포인트 (Document v8 실서비스 배포 후 실제 주소 확인)
   OMOKI_SERVICE_MODE: "v2"
   OMOKI_IDENTITY_URL: "http://identity.papers.svc.cluster.local:8000"

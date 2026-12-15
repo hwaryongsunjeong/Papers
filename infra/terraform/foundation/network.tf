@@ -1,8 +1,8 @@
 locals {
   network_subnets = {
-    "ap-northeast-1a" = { private = "10.0.0.0/20", public = "10.0.48.0/24", database = "10.0.51.0/24" }
-    "ap-northeast-1c" = { private = "10.0.16.0/20", public = "10.0.49.0/24", database = "10.0.52.0/24" }
-    "ap-northeast-1d" = { private = "10.0.32.0/20", public = "10.0.50.0/24", database = "10.0.53.0/24" }
+    "us-east-1a" = { private = "10.0.0.0/20", public = "10.0.48.0/24", database = "10.0.51.0/24" }
+    "us-east-1b" = { private = "10.0.16.0/20", public = "10.0.49.0/24", database = "10.0.52.0/24" }
+    "us-east-1c" = { private = "10.0.32.0/20", public = "10.0.50.0/24", database = "10.0.53.0/24" }
   }
 }
 
@@ -109,7 +109,7 @@ resource "aws_ssm_parameter" "network" {
     "vpc-id"                 = aws_vpc.main.id
     "private-subnet-ids"     = join(",", [for az in sort(keys(aws_subnet.private)) : aws_subnet.private[az].id])
     "public-subnet-ids"      = join(",", [for az in sort(keys(aws_subnet.public)) : aws_subnet.public[az].id])
-    "public-subnet-1c-id"    = aws_subnet.public["ap-northeast-1c"].id
+    "public-subnet-1c-id"    = aws_subnet.public["us-east-1c"].id
     "private-route-table-id" = aws_route_table.private.id
     "db-subnet-ids"          = join(",", [for az in sort(keys(aws_subnet.database)) : aws_subnet.database[az].id])
   }

@@ -23,11 +23,11 @@ variable "eks_public_access_cidrs" {
 variable "aws_region" {
   description = "이 root가 사용할 AWS 리전. 대상 리전을 변경할 때 검증 기준도 함께 갱신한다."
   type        = string
-  default     = "ap-northeast-1"
+  default     = "us-east-1"
 
   validation {
-    condition     = var.aws_region == "ap-northeast-1"
-    error_message = "현재 승인된 대상 리전은 ap-northeast-1입니다."
+    condition     = var.aws_region == "us-east-1"
+    error_message = "현재 승인된 대상 리전은 us-east-1입니다."
   }
 }
 

@@ -11,9 +11,9 @@ data "aws_ssm_parameter" "db_subnet_ids" {
 
 locals {
   private_subnet_cidrs = [
-    "10.0.0.0/20",  # ap-northeast-1a
-    "10.0.16.0/20", # ap-northeast-1c
-    "10.0.32.0/20", # ap-northeast-1d
+    "10.0.0.0/20",  # us-east-1a
+    "10.0.16.0/20", # us-east-1b
+    "10.0.32.0/20", # us-east-1c
   ]
 }
 

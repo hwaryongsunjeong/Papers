@@ -21,8 +21,8 @@ tempo:
       s3:
         bucket: papers-observability-prod
         prefix: tempo/
-        endpoint: s3.ap-northeast-1.amazonaws.com
-        region: ap-northeast-1
+        endpoint: s3.us-east-1.amazonaws.com
+        region: us-east-1
   resources:
     requests:
       cpu: 50m
