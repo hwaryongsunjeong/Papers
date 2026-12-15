@@ -192,7 +192,7 @@ def collection_name(prefix: str, provider: str, model: str) -> str:
 
 
 def load_settings(values: Mapping[str, str] | None = None, *, require_secrets: bool = True,
-                  require_standin_db: bool = True) -> Settings:
+                  require_db: bool = True, require_standin_db: bool = True) -> Settings:
     """설정을 만든다. require_secrets=False면 키·비밀번호 없이 오프라인 점검을 할 수 있다."""
     values = read_env() if values is None else values
     base_model = _text(values, "OMOKI_LLM_MODEL", DEFAULT_LLM_MODEL)
@@ -221,8 +221,11 @@ def load_settings(values: Mapping[str, str] | None = None, *, require_secrets: b
         cache_dir=_path(values, "OMOKI_EMBEDDING_CACHE_DIR", DEFAULT_EMBEDDING_CACHE_DIR),
     )
     accounts = {
-        schema: DbAccount(schema, _text(values, user_var, default_user),
-                          _secret(values, password_var, require_secrets and (schema == "rag" or require_standin_db)))
+        schema: DbAccount(
+            schema,
+            _text(values, user_var, default_user),
+            _secret(values, password_var, require_secrets and require_db and (schema == "rag" or require_standin_db)),
+        )
         for schema, (user_var, default_user, password_var) in DB_ACCOUNTS.items()
     }
     database = DatabaseSettings(

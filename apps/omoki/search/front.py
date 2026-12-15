@@ -35,14 +35,10 @@ GUARD_OFF = GuardVerdict(status="normal", reason_code="GUARD_OFF")
 
 
 def _check_input(question: str, history: Sequence[HistoryTurn], guard) -> GuardVerdict:
-    verdict = guard.check(question)
-    if verdict.status != "normal":
-        return verdict
-    for turn in history:
-        turn_verdict = guard.check(turn.text)
-        if turn_verdict.status != "normal":
-            return turn_verdict
-    return verdict
+    user_turns = tuple(t for t in history if t.role == "user")
+    if user_turns:
+        return guard.check(question, history=user_turns)
+    return guard.check(question)
 
 
 def screen(question: str, guard, planner, mode: InputGuardMode = "enforce",

@@ -197,6 +197,7 @@ class Evidence(ChunkRef):
     title: Title
     content: Annotated[str, StringConstraints(min_length=1)]
     source_hash: Sha256
+    department_key: Department | None = None
 
 
 class DraftAnswer(Contract):
@@ -226,6 +227,7 @@ class SourceChip(Contract):
     document_id: Id
     version: int = Field(ge=1)
     title: Title
+    department_key: Department | None = None
 
 
 class CheckedResponse(Contract):
@@ -276,6 +278,7 @@ class DocumentText(Contract):
     title: Title
     content: Annotated[str, StringConstraints(min_length=1)]
     content_hash: Sha256
+    department_key: Department | None = None
 
 
 class ContentRequest(Contract):

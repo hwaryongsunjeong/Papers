@@ -194,7 +194,8 @@ class OutputChecker:
                 continue
             seen.add(evidence.document_id)
             title = self.sanitize(evidence.title)
-            chips.append(SourceChip(document_id=evidence.document_id, version=evidence.version, title=title))
+            chips.append(SourceChip(document_id=evidence.document_id, version=evidence.version,
+                                    title=title, department_key=evidence.department_key))
         return CheckedResponse(request_id=auth.request_id, status="answered", text=text, sources=chips)
 
     def _unchecked(self, auth: AuthContext, outcome: RouteOutcome) -> CheckedResponse:
@@ -208,5 +209,6 @@ class OutputChecker:
         for evidence in cited:
             if evidence.document_id not in seen:
                 seen.add(evidence.document_id)
-                chips.append(SourceChip(document_id=evidence.document_id, version=evidence.version, title=evidence.title))
+                chips.append(SourceChip(document_id=evidence.document_id, version=evidence.version,
+                                        title=evidence.title, department_key=evidence.department_key))
         return CheckedResponse(request_id=auth.request_id, status="answered", text=draft.answer.answer, sources=chips)
