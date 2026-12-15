@@ -45,6 +45,7 @@ const blockTypes = new Set([
   'pbColumn',
   'pbDecision',
   'pbStatus',
+  'educationMetric',
 ]);
 // Validate complexity before recursive JSON parsing; reject executable content at the shared boundary.
 export const documentBodySchema = z
