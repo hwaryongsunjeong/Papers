@@ -136,12 +136,12 @@ jobs:
                           "CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
                       )
                       cur.execute(
-                          f"CREATE USER IF NOT EXISTS '{username}'@'%' "
+                          f"CREATE USER IF NOT EXISTS '{username}'@'%%' "
                           "IDENTIFIED BY %s REQUIRE SSL",
                           (password,),
                       )
                       cur.execute(
-                          f"ALTER USER '{username}'@'%' "
+                          f"ALTER USER '{username}'@'%%' "
                           "IDENTIFIED BY %s REQUIRE SSL",
                           (password,),
                       )
