@@ -285,12 +285,18 @@ data "aws_iam_policy_document" "gha_tf_apply" {
       "eks:TagResource",
       "eks:UntagResource",
     ]
+    # 리전 마이그레이션(ap-northeast-1 → us-east-1) 과도기 동안 양 리전 ARN 허용 (PR #C에서 us-east-1 단일 축소).
     resources = [
       "arn:aws:eks:ap-northeast-1:${var.expected_account_id}:cluster/papers",
       "arn:aws:eks:ap-northeast-1:${var.expected_account_id}:nodegroup/papers/*",
       "arn:aws:eks:ap-northeast-1:${var.expected_account_id}:addon/papers/*",
       "arn:aws:eks:ap-northeast-1:${var.expected_account_id}:access-entry/papers/*",
       "arn:aws:eks:ap-northeast-1:${var.expected_account_id}:podidentityassociation/papers/*",
+      "arn:aws:eks:us-east-1:${var.expected_account_id}:cluster/papers",
+      "arn:aws:eks:us-east-1:${var.expected_account_id}:nodegroup/papers/*",
+      "arn:aws:eks:us-east-1:${var.expected_account_id}:addon/papers/*",
+      "arn:aws:eks:us-east-1:${var.expected_account_id}:access-entry/papers/*",
+      "arn:aws:eks:us-east-1:${var.expected_account_id}:podidentityassociation/papers/*",
     ]
   }
 
@@ -324,6 +330,9 @@ data "aws_iam_policy_document" "gha_tf_apply" {
       "arn:aws:ecr:ap-northeast-1:${var.expected_account_id}:repository/papers/*",
       "arn:aws:logs:ap-northeast-1:${var.expected_account_id}:log-group:/aws/eks/papers/*",
       "arn:aws:ssm:ap-northeast-1:${var.expected_account_id}:parameter/papers/*",
+      "arn:aws:ecr:us-east-1:${var.expected_account_id}:repository/papers/*",
+      "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/aws/eks/papers/*",
+      "arn:aws:ssm:us-east-1:${var.expected_account_id}:parameter/papers/*",
     ]
   }
 
@@ -685,15 +694,19 @@ data "aws_iam_policy_document" "gha_tf_destroy" {
   }
 
   statement {
-    sid       = "WriteRecoveryStateParametersOnStop"
-    actions   = ["ssm:PutParameter"]
-    resources = ["arn:aws:ssm:ap-northeast-1:${var.expected_account_id}:parameter/papers/recovery/*"]
+    sid     = "WriteRecoveryStateParametersOnStop"
+    actions = ["ssm:PutParameter"]
+    resources = [
+      "arn:aws:ssm:ap-northeast-1:${var.expected_account_id}:parameter/papers/recovery/*",
+      "arn:aws:ssm:us-east-1:${var.expected_account_id}:parameter/papers/recovery/*",
+    ]
   }
 
   statement {
     sid     = "DenyDestroyingControlPlaneOrBuckets"
     effect  = "Deny"
     actions = ["iam:*", "s3:DeleteBucket", "s3:DeleteObject", "s3:DeleteObjectVersion", "s3:PutObject", "s3:GetObject"]
+    # 리전 마이그레이션 도쿄 foundation destroy를 위해 papers-velero 버킷 차단을 한시 해제 (PR #C에서 원복).
     resources = [
       "arn:aws:iam::${var.expected_account_id}:role/papers-gha-*",
       "arn:aws:iam::${var.expected_account_id}:role/papers-codebuild-*",
@@ -701,7 +714,6 @@ data "aws_iam_policy_document" "gha_tf_destroy" {
       "arn:aws:iam::${var.expected_account_id}:oidc-provider/token.actions.githubusercontent.com",
       local.state_bucket_arn,
       local.plan_bucket_arn,
-      "arn:aws:s3:::papers-velero-${var.expected_account_id}",
       "${local.state_bucket_arn}/bootstrap-*/*",
       "${local.plan_bucket_arn}/*",
     ]
