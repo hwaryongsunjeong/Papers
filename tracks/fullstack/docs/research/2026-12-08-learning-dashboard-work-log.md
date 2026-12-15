@@ -400,3 +400,4 @@ node scripts/build-learning-sample.mjs \
   - 원인(두 가지로 확인): Recharts `Dots.js`는 `dot={false}`여도 선 위 점이 1개면 점을 그리고, 데이터 행의 SVG 속성 이름 필드를 점 요소에 붙인다. 화면 DOM에서 점이 하나뿐인 학습자의 점수 차트 2곳에 `d="51"`이 붙은 `recharts-line-dot`을 찾았다. 점이 여러 개인 학습자에게는 없었다.
   - 고친 방법: 점수 차트 행 필드를 `d`→`day`, `in`→`inRange`로 바꿨다(다른 안: `in`만 바꾸기, 선 점을 함수로 막기). `chartData.test.ts`를 먼저 바꿔 실패(`day`가 undefined)를 본 뒤 통과시켰다.
   - 확인: 학습자 4가지 조건에서 경고 0, 붙은 속성 0. 기간을 좁혀 기간 밖 점이 회색으로 바뀌는 것도 봤다. `/check`는 미실행.
+- **`/check` (12/15):** `cc41c31`(차트 파일 나누기 뒤)와 `91f620e`(점수 차트 경고 수정 뒤)에서 각각 format·lint·typecheck·test(58파일 345개)·build 5개 통과. 위 두 항목의 "`/check`는 미실행"은 그 전 상태다.
