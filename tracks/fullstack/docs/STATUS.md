@@ -1016,3 +1016,4 @@
   - 남는 점: 기간 전에 완료하고 기간 안에 다시 활동한 콘텐츠는 도넛 기준으로 미완료라 90~100% 칸에 들어간다. 가짜 데이터에는 0건이라 화면으로 보지 못했다.
 - 미실행: 이번 변경의 `/check`, `/verify`(빠른 확인으로 `tsc --noEmit` 한 번, Prettier 출력 비교만 함).
 - 다음: `/check`, push, PR 본문 갱신, 새 세션 `/verify`, 리뷰어 재확인, 팀장 squash merge.
+- `/check`(12/15, `6196753`): format·lint·typecheck·test(58파일 351개)·build 5개 통과. 바로 위의 "미실행: `/check`"는 그 전 상태다. 다음: push, PR 본문 갱신, 새 세션 `/verify`, 리뷰어 재확인.
