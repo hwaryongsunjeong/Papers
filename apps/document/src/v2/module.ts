@@ -1,5 +1,6 @@
 import {
   Body,
+  HttpCode,
   Controller,
   Get,
   Param,
@@ -19,6 +20,8 @@ import {
   createDocumentRequestSchema,
   updateDocumentRequestSchema,
   documentsQuerySchema,
+  documentTransitionRequestSchema,
+  rejectDocumentRequestSchema,
 } from '@papers/schemas';
 import { Errors } from '@papers/server';
 import { DocumentsV2 } from './documents.js';
@@ -56,6 +59,40 @@ class DocumentsController {
   }
   @Post() create(@Req() req: Request, @Body() body: unknown) {
     return this.documents.create(req, input(createDocumentRequestSchema, body));
+  }
+  @Post(':id/request-review')
+  @HttpCode(200)
+  requestReview(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.documents.transition(
+      req,
+      input(z.uuid(), id),
+      'request_review',
+      input(documentTransitionRequestSchema, body),
+    );
+  }
+  @Post(':id/approve')
+  @HttpCode(200)
+  approve(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
+    return this.documents.transition(
+      req,
+      input(z.uuid(), id),
+      'approve',
+      input(documentTransitionRequestSchema, body),
+    );
+  }
+  @Post(':id/reject')
+  @HttpCode(200)
+  reject(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
+    return this.documents.transition(
+      req,
+      input(z.uuid(), id),
+      'reject',
+      input(rejectDocumentRequestSchema, body),
+    );
   }
   @Patch(':id') update(
     @Req() req: Request,

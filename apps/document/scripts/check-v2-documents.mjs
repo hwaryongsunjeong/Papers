@@ -154,15 +154,21 @@ try {
   }
   await db.query('CREATE DATABASE document_test');
   await db.query('USE document_test');
-  const migration = await readFile(
-    new URL('../migrations-v2/001_documents.sql', import.meta.url),
-    'utf8',
-  );
-  for (const statement of migration
-    .split(';')
-    .map((s) => s.trim())
-    .filter(Boolean))
-    await db.query(statement);
+  for (const name of (
+    await readdir(new URL('../migrations-v2/', import.meta.url))
+  )
+    .filter((name) => name.endsWith('.sql'))
+    .sort()) {
+    const migration = await readFile(
+      new URL('../migrations-v2/' + name, import.meta.url),
+      'utf8',
+    );
+    for (const statement of migration
+      .split(';')
+      .map((s) => s.trim())
+      .filter(Boolean))
+      await db.query(statement);
+  }
   const password = 'Integration1!';
   const hash = await hashPassword(password);
   const users = {};
@@ -420,6 +426,173 @@ try {
     assert.equal(new Set(ids).size, 5);
   }
   assert.equal((await request('staff', '?cursor=invalid')).status, 400);
+  const workflow = (
+    await request('staff', '', 'POST', {
+      title: 'Workflow',
+      reviewer_id: users.lead,
+      cc_ids: [users.staff],
+    })
+  ).data;
+  const transition = (actor, action, version, reason) =>
+    request(actor, '/' + workflow.id + '/' + action, 'POST', {
+      version,
+      ...(reason === undefined ? {} : { reason }),
+    });
+  assert.equal((await transition('lab', 'request-review', 1)).status, 404);
+  assert.equal((await transition('staff', 'approve', 1)).status, 403);
+  assert.equal(
+    (await transition('lead', 'approve', 1)).data.code,
+    'INVALID_TRANSITION',
+  );
+  assert.equal((await transition('lead', 'reject', 1, ' ')).status, 400);
+  assert.equal(
+    (
+      await request(
+        'staff',
+        '/' + workflow.id + '/request-review',
+        'POST',
+        { version: 1 },
+        false,
+      )
+    ).status,
+    403,
+  );
+  const reviewing = await transition('staff', 'request-review', 1);
+  assert.equal(reviewing.status, 200, JSON.stringify(reviewing.data));
+  assert.equal(reviewing.data.status, 'review');
+  assert.equal(reviewing.data.editable, false);
+  const [reviewNotifications] = await db.query(
+    'SELECT recipient_user_id FROM notification WHERE document_id=?',
+    [workflow.id],
+  );
+  assert.deepEqual(
+    reviewNotifications.map((n) => n.recipient_user_id),
+    [users.lead],
+  );
+  assert.equal(
+    (await transition('staff', 'request-review', 2)).data.code,
+    'INVALID_TRANSITION',
+  );
+  const rejecting = await transition('lead', 'reject', 2, '  보완해 주세요  ');
+  assert.equal(rejecting.status, 200);
+  assert.equal(rejecting.data.rejection_reason, '보완해 주세요');
+  assert.equal(rejecting.data.editable, true);
+  const [rejections] = await db.query(
+    "SELECT text,author_user_id FROM comment WHERE document_id=? AND comment_type='rejection'",
+    [workflow.id],
+  );
+  assert.deepEqual(rejections, [
+    { text: '보완해 주세요', author_user_id: users.lead },
+  ]);
+  const [notices] = await db.query(
+    "SELECT recipient_user_id FROM notification WHERE document_id=? AND type='reject'",
+    [workflow.id],
+  );
+  assert.equal(notices.length, 1);
+  assert.equal(
+    (await transition('staff', 'request-review', 3)).data.rejection_reason,
+    null,
+  );
+  await db.execute(
+    'INSERT INTO identity_auth_test.notification_preference(user_id,review) VALUES (?,0)',
+    [users.staff],
+  );
+  const race = await Promise.all([
+    transition('lead', 'approve', 4),
+    transition('lead', 'reject', 4, '다시 검토'),
+  ]);
+  assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
+  assert.equal(
+    race.find((r) => r.status === 409).data.code,
+    'VERSION_CONFLICT',
+  );
+  const [history] = await db.query(
+    'SELECT * FROM document_status_history WHERE document_id=? ORDER BY id',
+    [workflow.id],
+  );
+  assert.equal(history.length, 4);
+  const [outbox] = await db.query(
+    'SELECT * FROM document_outbox WHERE aggregate_id=?',
+    [workflow.id],
+  );
+  assert.equal(outbox.length, 5);
+  const [noNotice] = await db.query(
+    "SELECT * FROM notification WHERE document_id=? AND type IN ('approve','reject')",
+    [workflow.id],
+  );
+  assert.equal(noNotice.length, 1);
+  await db.execute(
+    'DELETE FROM identity_auth_test.notification_preference WHERE user_id=?',
+    [users.staff],
+  );
+  const self = (await request('lead', '', 'POST', { title: 'Self approval' }))
+    .data;
+  assert.equal(
+    (
+      await request('lead', '/' + self.id + '/request-review', 'POST', {
+        version: 1,
+      })
+    ).status,
+    200,
+  );
+  const approved = await request('lead', '/' + self.id + '/approve', 'POST', {
+    version: 2,
+  });
+  assert.equal(approved.status, 200);
+  assert.equal(approved.data.confirmed_by.id, users.lead);
+  assert.ok(approved.data.confirmed_at);
+  assert.deepEqual(approved.data.actions, []);
+  assert.equal(
+    (
+      await request('admin', '/' + self.id + '/reject', 'POST', {
+        version: 3,
+        reason: 'no',
+      })
+    ).status,
+    403,
+  );
+  const [broadcast] = await db.query(
+    "SELECT recipient_user_id FROM notification WHERE document_id=? AND type='review-request'",
+    [self.id],
+  );
+  assert.deepEqual(
+    broadcast.map((n) => n.recipient_user_id),
+    [users.lead],
+  );
+  const atomic = (
+    await request('staff', '', 'POST', { title: 'Atomic transition' })
+  ).data;
+  await request('staff', '/' + atomic.id + '/request-review', 'POST', {
+    version: 1,
+  });
+  await db.query(
+    "CREATE TRIGGER fail_workflow_event BEFORE INSERT ON document_outbox FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='test rollback'",
+  );
+  try {
+    assert.equal(
+      (
+        await request('lead', '/' + atomic.id + '/reject', 'POST', {
+          version: 2,
+          reason: '롤백',
+        })
+      ).status,
+      503,
+    );
+  } finally {
+    await db.query('DROP TRIGGER fail_workflow_event');
+  }
+  const unchanged = (await request('staff', '/' + atomic.id)).data;
+  assert.equal(unchanged.status, 'review');
+  assert.equal(unchanged.version, 2);
+  assert.equal(unchanged.rejection_reason, null);
+  const [atomicCounts] = await db.query(
+    'SELECT (SELECT COUNT(*) FROM document_status_history WHERE document_id=?) AS history,(SELECT COUNT(*) FROM comment WHERE document_id=?) AS comments,(SELECT COUNT(*) FROM notification WHERE document_id=?) AS notices',
+    [atomic.id, atomic.id, atomic.id],
+  );
+  assert.deepEqual(atomicCounts, [{ history: 1, comments: 0, notices: 1 }]);
+  console.log(
+    'PASS: review/reject/resubmit/approve, permissions, self approval, notification preferences and deduplication, concurrent decisions and rollback of all workflow records.',
+  );
   if (browserModule) {
     const webRoot = new URL('../../papers_web/', import.meta.url);
     const webRequire = createRequire(new URL('package.json', webRoot));
@@ -458,9 +631,10 @@ try {
     );
     const { chromium } = await import(pathToFileURL(browserModule).href);
     browser = await chromium.launch({ headless: true, channel: 'chrome' });
-    const page = await browser.newPage({
+    const staffContext = await browser.newContext({
       viewport: { width: 1440, height: 1000 },
     });
+    const page = await staffContext.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(origin + '/login');
@@ -510,6 +684,112 @@ try {
     assert.equal(
       await page.getByLabel('문서 제목', { exact: true }).inputValue(),
       '보존할 입력',
+    );
+    const staffPage = await page.context().newPage();
+    staffPage.on('pageerror', (e) => errors.push(e.message));
+    await staffPage.goto(documentUrl);
+    await staffPage
+      .getByRole('button', { name: '검토 요청', exact: true })
+      .click();
+    await staffPage
+      .getByRole('dialog')
+      .getByRole('button', { name: '검토 요청', exact: true })
+      .click();
+    await staffPage.getByRole('dialog').waitFor({ state: 'hidden' });
+    assert.equal(
+      await staffPage
+        .getByRole('button', { name: '승인', exact: true })
+        .count(),
+      0,
+    );
+    assert.equal(
+      await staffPage
+        .getByRole('button', { name: '수정', exact: true })
+        .count(),
+      0,
+    );
+    const leadPage = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+    });
+    leadPage.on('pageerror', (e) => errors.push(e.message));
+    await leadPage.goto(origin + '/login');
+    await leadPage.locator('[name=email]').fill('lead@example.com');
+    await leadPage.locator('[name=password]').fill(password);
+    await leadPage.getByRole('button', { name: '로그인', exact: true }).click();
+    await leadPage.waitForURL((url) => !url.pathname.includes('login'));
+    await leadPage.goto(documentUrl);
+    await leadPage.getByRole('button', { name: '반려', exact: true }).click();
+    const rejectDialog = leadPage.getByRole('dialog');
+    await rejectDialog
+      .getByRole('button', { name: '반려', exact: true })
+      .click();
+    await rejectDialog.getByRole('alert').waitFor();
+    await rejectDialog.getByLabel('반려 사유').fill('자료를 보완해 주세요');
+    await leadPage.route('**/v2/documents/*/reject', (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 'IDENTITY_UNAVAILABLE',
+          message: '잠시 후 다시 시도해 주세요.',
+          trace_id: 'test',
+        }),
+      }),
+    );
+    await rejectDialog
+      .getByRole('button', { name: '반려', exact: true })
+      .click();
+    await rejectDialog
+      .getByText('잠시 후 다시 시도해 주세요.', { exact: true })
+      .waitFor();
+    assert.equal(
+      await rejectDialog.getByLabel('반려 사유').inputValue(),
+      '자료를 보완해 주세요',
+    );
+    await leadPage.unroute('**/v2/documents/*/reject');
+    await rejectDialog
+      .getByRole('button', { name: '반려', exact: true })
+      .click();
+    await rejectDialog.waitFor({ state: 'hidden' });
+    await leadPage
+      .getByText('반려 사유: 자료를 보완해 주세요', { exact: true })
+      .waitFor();
+    assert.equal(
+      await leadPage.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      ),
+      false,
+    );
+    await staffPage.reload();
+    await staffPage
+      .getByRole('button', { name: '검토 요청', exact: true })
+      .click();
+    await staffPage
+      .getByRole('dialog')
+      .getByRole('button', { name: '검토 요청', exact: true })
+      .click();
+    await staffPage.getByRole('dialog').waitFor({ state: 'hidden' });
+    await leadPage.reload();
+    await leadPage.getByRole('button', { name: '승인', exact: true }).click();
+    await leadPage
+      .getByRole('dialog')
+      .getByRole('button', { name: '승인', exact: true })
+      .click();
+    await leadPage.getByRole('dialog').waitFor({ state: 'hidden' });
+    await leadPage.reload();
+    await leadPage
+      .getByRole('heading', { name: '다른 사용자 변경', exact: true })
+      .waitFor();
+    assert.equal(
+      await leadPage.getByRole('button', { name: '승인', exact: true }).count(),
+      0,
+    );
+    assert.equal(
+      (await request('staff', '/' + documentId)).data.status,
+      'confirmed',
+    );
+    console.log(
+      'PASS: Chrome staff request, lead rejection validation/retry/input preservation, resubmission, approval/reload and mobile layout.',
     );
     assert.deepEqual(errors, []);
     console.log(

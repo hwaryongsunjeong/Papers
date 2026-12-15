@@ -15,6 +15,7 @@ const peopleSchema = z.object({
       role: identityRoleSchema,
       department_key: departmentKeySchema.nullable(),
       is_active: z.boolean(),
+      notification_preferences: z.object({ review: z.boolean() }),
     }),
   ),
 });
@@ -56,6 +57,14 @@ export class IdentityV2 {
   }
   async people(ids: string[]) {
     if (!ids.length) return [];
+    return this.internalPeople('ids=' + encodeURIComponent(ids.join(',')));
+  }
+  async departmentLeads(department: string) {
+    return this.internalPeople(
+      'department_key=' + encodeURIComponent(department) + '&role=LEAD',
+    );
+  }
+  private async internalPeople(query: string) {
     const base = process.env.IDENTITY_INTERNAL_URL;
     if (!base)
       fail(
@@ -65,14 +74,11 @@ export class IdentityV2 {
       );
     try {
       // No employee cookie on internal calls. Production URL must be protected by mesh mTLS policy.
-      const response = await fetch(
-        base + '/internal/v2/users?ids=' + encodeURIComponent(ids.join(',')),
-        {
-          signal: AbortSignal.timeout(5000),
-          redirect: 'error',
-          cache: 'no-store',
-        },
-      );
+      const response = await fetch(base + '/internal/v2/users?' + query, {
+        signal: AbortSignal.timeout(5000),
+        redirect: 'error',
+        cache: 'no-store',
+      });
       if (!response.ok) throw new Error();
       return peopleSchema.parse(await response.json()).items;
     } catch {

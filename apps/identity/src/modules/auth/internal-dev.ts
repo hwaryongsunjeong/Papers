@@ -29,7 +29,14 @@ export class InternalDevUsers implements OnModuleInit, OnModuleDestroy {
         .min(1)
         .max(100)
         .safeParse(url.searchParams.get('ids')?.split(','));
-      if (!parsed.success) {
+      const department = z
+        .enum(['service', 'lab'])
+        .safeParse(url.searchParams.get('department_key'));
+      const listLeads =
+        department.success &&
+        url.searchParams.get('role') === 'LEAD' &&
+        !url.searchParams.has('ids');
+      if (!parsed.success && !listLeads) {
         res.writeHead(400).end('{}');
         return;
       }
@@ -40,10 +47,13 @@ export class InternalDevUsers implements OnModuleInit, OnModuleDestroy {
           role: string;
           dept_key: string | null;
           is_active: number;
+          comments: number | null;
+          review: number | null;
+          summary: number | null;
         }>(
           this.repository.db,
-          `SELECT id,name,role,dept_key,is_active FROM app_user WHERE id IN (${parsed.data.map(() => '?').join(',')})`,
-          parsed.data,
+          `SELECT u.id,u.name,u.role,u.dept_key,u.is_active,p.comments,p.review,p.summary FROM app_user u LEFT JOIN notification_preference p ON p.user_id=u.id WHERE ${listLeads ? "u.dept_key=? AND u.role='LEAD' AND u.is_active=1" : `u.id IN (${parsed.data!.map(() => '?').join(',')})`}`,
+          listLeads ? [department.data!] : parsed.data!,
         );
         res.end(
           JSON.stringify({
@@ -54,9 +64,10 @@ export class InternalDevUsers implements OnModuleInit, OnModuleDestroy {
               department_key: user.dept_key,
               is_active: !!user.is_active,
               notification_preferences: {
-                comments: true,
-                review: true,
-                summary: false,
+                // DEFAULT: missing preference row uses the product defaults.
+                comments: user.comments === null ? true : !!user.comments,
+                review: user.review === null ? true : !!user.review,
+                summary: user.summary === null ? false : !!user.summary,
               },
             })),
           }),

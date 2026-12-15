@@ -289,7 +289,11 @@ export class DocumentsV2 implements OnModuleDestroy {
         [id, userId, people.find((person) => person.id === userId)!.name],
       );
   }
-  private async event(db: Sql, row: Row, change: 'created' | 'updated') {
+  private async event(
+    db: Sql,
+    row: Row,
+    change: 'created' | 'updated' | 'status_changed',
+  ) {
     await write(
       db,
       'INSERT INTO document_outbox(event_id,event_type,aggregate_id,payload) VALUES (?,?,?,?)',
@@ -418,6 +422,136 @@ export class DocumentsV2 implements OnModuleDestroy {
       ]);
       const updated = await this.read(db, id, user);
       await this.event(db, updated, 'updated');
+      return this.detail(db, updated, user);
+    });
+  }
+  async transition(
+    req: Request,
+    id: string,
+    action: 'request_review' | 'approve' | 'reject',
+    input: { version: number; reason?: string },
+  ) {
+    const user = await this.identity.session(req);
+    await this.read(this.db, id, user);
+    if (
+      user.role === 'ADMIN' ||
+      (action !== 'request_review' && user.role !== 'LEAD')
+    )
+      fail(403, 'FORBIDDEN', '이 상태를 변경할 권한이 없습니다.');
+    return transaction(this.db, async (db) => {
+      const row = await this.read(db, id, user, true);
+      if (row.version !== input.version)
+        fail(
+          409,
+          'VERSION_CONFLICT',
+          '다른 사람이 문서를 변경했습니다. 최신 문서를 확인해 주세요.',
+        );
+      const allowed =
+        action === 'request_review' ? ['draft', 'rejected'] : ['review'];
+      if (row.kind !== 'general' || !allowed.includes(row.status))
+        fail(
+          409,
+          'INVALID_TRANSITION',
+          '현재 문서 상태에서는 이 작업을 할 수 없습니다.',
+        );
+      const next =
+        action === 'request_review'
+          ? 'review'
+          : action === 'approve'
+            ? 'confirmed'
+            : 'rejected';
+      const reason = action === 'reject' ? input.reason! : null;
+      const cc = await rows<{ id: string }>(
+        db,
+        'SELECT cc_user_id AS id FROM document_cc WHERE document_id=?',
+        [id],
+      );
+      const recipientIds = [
+        ...new Set([row.author_user_id, ...cc.map((person) => person.id)]),
+      ];
+      // Resolve people through Identity, never by reading its database. A failure rolls back the transition.
+      let people: Awaited<ReturnType<IdentityV2['people']>> = [];
+      if (action === 'request_review') {
+        people = row.reviewer_user_id
+          ? await this.identity.people([row.reviewer_user_id])
+          : await this.identity.departmentLeads(row.dept_key);
+        if (
+          row.reviewer_user_id &&
+          !people.some(
+            (person) =>
+              person.id === row.reviewer_user_id &&
+              person.is_active &&
+              person.role === 'LEAD' &&
+              person.department_key === row.dept_key,
+          )
+        )
+          fail(
+            400,
+            'INVALID_REVIEWER',
+            '지정된 리뷰어가 더 이상 검토할 수 없습니다. 리뷰어를 변경해 주세요.',
+          );
+        people = people.filter((person) => person.role === 'LEAD');
+      } else {
+        for (let offset = 0; offset < recipientIds.length; offset += 100)
+          people.push(
+            ...(await this.identity.people(
+              recipientIds.slice(offset, offset + 100),
+            )),
+          );
+      }
+      await write(
+        db,
+        `UPDATE document SET status=?,rejection_reason=?,confirmer_user_id=?,confirmer_name=?,confirmed_at=${action === 'approve' ? 'UTC_TIMESTAMP(3)' : 'NULL'},version=version+1,updated_at=UTC_TIMESTAMP(3) WHERE id=?`,
+        [
+          next,
+          reason,
+          action === 'approve' ? user.id : null,
+          action === 'approve' ? user.name : null,
+          id,
+        ],
+      );
+      await write(
+        db,
+        'INSERT INTO document_status_history(document_id,prev_status,new_status,actor_user_id,actor_name,rejection_reason) VALUES (?,?,?,?,?,?)',
+        [id, row.status, next, user.id, user.name, reason],
+      );
+      if (action === 'reject') {
+        const role =
+          user.id === row.author_user_id
+            ? 'author'
+            : user.id === row.reviewer_user_id
+              ? 'reviewer'
+              : cc.some((person) => person.id === user.id)
+                ? 'cc'
+                : null;
+        await write(
+          db,
+          "INSERT INTO comment(document_id,author_user_id,author_name,author_role_in_doc,text,comment_type) VALUES (?,?,?,?,?,'rejection')",
+          [id, user.id, user.name, role, reason],
+        );
+      }
+      for (const person of new Map(
+        people.map((person) => [person.id, person]),
+      ).values()) {
+        if (
+          !person.is_active ||
+          person.department_key !== row.dept_key ||
+          !person.notification_preferences.review
+        )
+          continue;
+        await write(
+          db,
+          'INSERT INTO notification(recipient_user_id,document_id,document_title,type) VALUES (?,?,?,?)',
+          [
+            person.id,
+            id,
+            row.title,
+            action === 'request_review' ? 'review-request' : action,
+          ],
+        );
+      }
+      const updated = await this.read(db, id, user);
+      await this.event(db, updated, 'status_changed');
       return this.detail(db, updated, user);
     });
   }
