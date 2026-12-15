@@ -81,19 +81,22 @@ describe('차트 데이터(Recharts에 넘기는 행)', () => {
     const joined = scoreRows(points, false);
     expect(joined.map((r) => r.line)).toEqual([null, 80, 90, 60]);
     const broken = scoreRows(points, true);
-    expect(broken.map((r) => [r.d, r.line])).toEqual([
+    expect(broken.map((r) => [r.day, r.line])).toEqual([
       [0, null],
       [2, 80],
       [3, 90],
       [4.5, null],
       [6, 60],
     ]);
-    expect(broken.filter((r) => r.v != null).map((r) => r.in)).toEqual([
+    expect(broken.filter((r) => r.v != null).map((r) => r.inRange)).toEqual([
       false,
       true,
       true,
       true,
     ]);
+    // Recharts는 점이 하나뿐인 선에 점을 그리며 SVG 속성 이름과 같은 필드(d, in)를 요소에 붙인다
+    expect(broken.flatMap((r) => Object.keys(r))).not.toContain('in');
+    expect(broken.flatMap((r) => Object.keys(r))).not.toContain('d');
   });
 
   it('주차별 완료율은 시작 조합이 없는 주를 비워 선을 끊고, 일부만 있는 주를 표시한다', () => {

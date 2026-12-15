@@ -68,7 +68,7 @@ export function ScoreChart({
         <CartesianGrid vertical={false} stroke={C.line} />
         <XAxis
           type="number"
-          dataKey="d"
+          dataKey="day"
           domain={[0, days]}
           ticks={cal.weeks.map((_, i) => i * 7)}
           tickFormatter={(d: number) =>
@@ -134,7 +134,7 @@ export function ScoreChart({
               cx={props.cx}
               cy={props.cy}
               r={dot}
-              fill={props.payload?.in ? C.brand : C.quiet}
+              fill={props.payload?.inRange ? C.brand : C.quiet}
               stroke={C.card}
               strokeWidth={dot < 5 ? 1 : 2}
             />

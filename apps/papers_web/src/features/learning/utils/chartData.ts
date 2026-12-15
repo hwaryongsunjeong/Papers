@@ -76,10 +76,11 @@ export function funnelRows(funnel: readonly number[]) {
   });
 }
 
+// 필드 이름은 SVG 속성(d, in 등)과 겹치지 않게 둔다. Recharts가 점 요소에 그대로 붙인다
 export type ScoreRow = {
-  d: number;
+  day: number;
   v: number | null;
-  in: boolean;
+  inRange: boolean;
   /** 선으로 잇는 값. 기간 밖 점과 끊는 자리는 null */
   line: number | null;
   tip: Tip | null;
@@ -92,16 +93,16 @@ export function scoreRows(points: readonly ScorePoint[], brk: boolean) {
   for (const p of sorted) {
     if (brk && p.in && prevIn && p.d - prevIn.d > 1)
       out.push({
-        d: (prevIn.d + p.d) / 2,
+        day: (prevIn.d + p.d) / 2,
         v: null,
-        in: false,
+        inRange: false,
         line: null,
         tip: null,
       });
     out.push({
-      d: p.d,
+      day: p.d,
       v: p.v,
-      in: p.in,
+      inRange: p.in,
       line: p.in ? p.v : null,
       tip: splitTip(p.tip),
     });
