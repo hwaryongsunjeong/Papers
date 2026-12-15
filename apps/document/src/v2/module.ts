@@ -1,5 +1,6 @@
 import {
   Body,
+  Delete,
   HttpCode,
   Controller,
   Get,
@@ -25,9 +26,12 @@ import {
   documentFeedQuerySchema,
   notificationsQuerySchema,
   documentRecordIdSchema,
+  createDocumentCommentRequestSchema,
+  updateDocumentCommentRequestSchema,
 } from '@papers/schemas';
 import { Errors } from '@papers/server';
 import { DocumentsV2 } from './documents.js';
+import { DocumentCommentsV2 } from './comments.js';
 import { DocumentFeedsV2 } from './feeds.js';
 import { IdentityV2 } from './identity.js';
 function input<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -57,6 +61,7 @@ class DocumentsController {
   constructor(
     private readonly documents: DocumentsV2,
     private readonly feeds: DocumentFeedsV2,
+    private readonly commentsService: DocumentCommentsV2,
   ) {}
   @Get() list(@Req() req: Request, @Query() query: unknown) {
     return this.documents.list(req, input(documentsQuerySchema, query));
@@ -86,6 +91,17 @@ class DocumentsController {
       input(z.uuid(), id),
       'comments',
       input(documentFeedQuerySchema, query),
+    );
+  }
+  @Post(':id/comments') createComment(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.commentsService.create(
+      req,
+      input(z.uuid(), id),
+      input(createDocumentCommentRequestSchema, body),
     );
   }
   @Post() create(@Req() req: Request, @Body() body: unknown) {
@@ -137,6 +153,27 @@ class DocumentsController {
     );
   }
 }
+@Controller('v2/comments')
+class CommentsController {
+  constructor(private readonly comments: DocumentCommentsV2) {}
+  @Patch(':id') update(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.comments.change(
+      req,
+      input(documentRecordIdSchema, id),
+      input(updateDocumentCommentRequestSchema, body).text,
+    );
+  }
+  @Delete(':id') @HttpCode(204) remove(
+    @Req() req: Request,
+    @Param('id') id: string,
+  ) {
+    return this.comments.change(req, input(documentRecordIdSchema, id));
+  }
+}
 @Controller('v2/notifications')
 class NotificationsController {
   constructor(private readonly feeds: DocumentFeedsV2) {}
@@ -157,7 +194,11 @@ class NotificationsController {
   }
 }
 @Module({
-  controllers: [DocumentsController, NotificationsController],
-  providers: [IdentityV2, DocumentsV2, DocumentFeedsV2],
+  controllers: [
+    DocumentsController,
+    NotificationsController,
+    CommentsController,
+  ],
+  providers: [IdentityV2, DocumentsV2, DocumentFeedsV2, DocumentCommentsV2],
 })
 export class DocumentV2Module {}

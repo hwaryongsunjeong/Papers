@@ -94,10 +94,11 @@ export class DocumentFeedsV2 {
       parent_comment_id: string | null;
       comment_type: string;
       edited_at: string | null;
+      deleted_at: string | null;
     };
     const found = await rows<FeedRow>(
       this.documents.db,
-      `SELECT f.*,CAST(f.id AS CHAR) AS id${kind === 'comments' ? ',CAST(f.parent_comment_id AS CHAR) AS parent_comment_id' : ''} FROM ${table} f JOIN document d ON d.id=f.document_id WHERE f.document_id=? AND d.deleted_at IS NULL AND ${visible.sql}${point ? ' AND f.id<?' : ''} ORDER BY f.id DESC LIMIT ${query.limit + 1}`,
+      `SELECT f.*,CAST(f.id AS CHAR) AS id${kind === 'comments' ? ',CAST(f.parent_comment_id AS CHAR) AS parent_comment_id' : ''} FROM ${table} f JOIN document d ON d.id=f.document_id WHERE f.document_id=? AND d.deleted_at IS NULL AND ${visible.sql}${kind === 'comments' ? ' AND (f.deleted_at IS NULL OR EXISTS(SELECT 1 FROM comment reply WHERE reply.parent_comment_id=f.id AND reply.deleted_at IS NULL))' : ''}${point ? ' AND f.id<?' : ''} ORDER BY f.id DESC LIMIT ${query.limit + 1}`,
       [id, ...visible.args, ...(point ? [point] : [])],
     );
     const result = page(found, query.limit, fingerprint);
@@ -119,7 +120,8 @@ export class DocumentFeedsV2 {
         document_id: id,
         author: { id: row.author_user_id, name: row.author_name },
         author_role: row.author_role_in_doc,
-        text: row.text,
+        text: row.deleted_at ? '삭제된 댓글입니다.' : row.text,
+        deleted: !!row.deleted_at,
         parent_id: row.parent_comment_id,
         comment_type: row.comment_type,
         edited_at: row.edited_at ? time(row.edited_at) : null,

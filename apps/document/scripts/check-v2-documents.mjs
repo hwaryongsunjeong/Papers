@@ -51,6 +51,7 @@ let web,
   server,
   db,
   started = false;
+let failed = false;
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function freePort() {
   const probe = createServer();
@@ -803,6 +804,211 @@ try {
   console.log(
     'PASS: history/comment pagination and visibility, bigint comment/reply IDs, notification ownership/visibility/count/filter, idempotent read and read-all with CSRF.',
   );
+  const commentDoc = (
+    await request('staff', '', 'POST', {
+      title: '댓글 통합 검증',
+      reviewer_id: users.lead,
+      cc_ids: [users.staff],
+    })
+  ).data;
+  const commentPath = '/' + commentDoc.id + '/comments';
+  assert.equal(
+    (await request('lab', commentPath, 'POST', { text: '불가' })).status,
+    404,
+  );
+  assert.equal(
+    (await request('anonymous', commentPath, 'POST', { text: '불가' })).status,
+    401,
+  );
+  assert.equal(
+    (await request('staff', commentPath, 'POST', { text: 'CSRF' }, false))
+      .status,
+    403,
+  );
+  assert.equal(
+    (
+      await request('staff', commentPath, 'POST', {
+        text: ' ',
+        author_id: users.lead,
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (await request('staff', commentPath, 'POST', { text: 'a'.repeat(4001) }))
+      .status,
+    400,
+  );
+  assert.equal(
+    (
+      await request('admin', '/' + self.id + '/comments', 'POST', {
+        text: '불가',
+      })
+    ).status,
+    403,
+  );
+  await db.execute(
+    'INSERT INTO identity_auth_test.notification_preference(user_id,comments) VALUES (?,0)',
+    [users.staff],
+  );
+  const createdComment = await request('lead', commentPath, 'POST', {
+    text: ' 첫 댓글 ',
+  });
+  assert.equal(createdComment.status, 201);
+  assert.equal(createdComment.data.text, '첫 댓글');
+  assert.equal(createdComment.data.author_role, 'reviewer');
+  assert.ok(BigInt(createdComment.data.id) > 9007199254740993n);
+  const commentId = createdComment.data.id;
+  const [commentNotices] = await db.query(
+    "SELECT recipient_user_id FROM notification WHERE document_id=? AND type='comment'",
+    [commentDoc.id],
+  );
+  assert.deepEqual(
+    commentNotices.map((n) => n.recipient_user_id),
+    [users.lead],
+  );
+  await db.execute(
+    'DELETE FROM identity_auth_test.notification_preference WHERE user_id=?',
+    [users.staff],
+  );
+  assert.equal(
+    (
+      await request('staff', '/v2/comments/' + commentId, 'PATCH', {
+        text: '남의 댓글',
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await request('lab', '/v2/comments/' + commentId, 'DELETE')).status,
+    404,
+  );
+  const editedComment = await request(
+    'lead',
+    '/v2/comments/' + commentId,
+    'PATCH',
+    { text: '수정 댓글' },
+  );
+  assert.equal(editedComment.status, 200);
+  assert.ok(editedComment.data.edited_at);
+  assert.equal(
+    (
+      await request('lead', commentPath, 'POST', {
+        text: '작성자 아님',
+        parent_id: commentId,
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await request('staff', commentPath, 'POST', {
+        text: '다른 문서',
+        parent_id: hugeId,
+      })
+    ).status,
+    404,
+  );
+  const replyRace = await Promise.all([
+    request('staff', commentPath, 'POST', {
+      text: '답글 A',
+      parent_id: commentId,
+    }),
+    request('staff', commentPath, 'POST', {
+      text: '답글 B',
+      parent_id: commentId,
+    }),
+  ]);
+  assert.deepEqual(replyRace.map((r) => r.status).sort(), [201, 409]);
+  assert.equal(
+    replyRace.find((r) => r.status === 409).data.code,
+    'REPLY_LIMIT',
+  );
+  const reply = replyRace.find((r) => r.status === 201).data;
+  assert.equal(
+    (
+      await request('staff', commentPath, 'POST', {
+        text: '중첩 답글',
+        parent_id: reply.id,
+      })
+    ).data.code,
+    'INVALID_PARENT',
+  );
+  assert.equal(
+    (await request('staff', '/v2/comments/' + commentId, 'DELETE')).status,
+    403,
+  );
+  assert.equal(
+    (await request('lead', '/v2/comments/' + commentId, 'DELETE')).status,
+    204,
+  );
+  assert.equal(
+    (await request('lead', '/v2/comments/' + commentId, 'DELETE')).status,
+    204,
+  );
+  const deletedParent = (await request('staff', commentPath)).data.items.find(
+    (c) => c.id === commentId,
+  );
+  assert.equal(deletedParent.deleted, true);
+  assert.equal(deletedParent.text, '삭제된 댓글입니다.');
+  assert.equal(
+    (
+      await request('lead', '/v2/comments/' + commentId, 'PATCH', {
+        text: '복원',
+      })
+    ).status,
+    404,
+  );
+  assert.equal(
+    (await request('staff', '/v2/comments/' + reply.id, 'DELETE')).status,
+    204,
+  );
+  assert.equal((await request('staff', commentPath)).data.items.length, 0);
+  const rejectionRows = (
+    await request('lead', '/' + workflow.id + '/comments')
+  ).data.items.filter((c) => c.comment_type === 'rejection');
+  assert.equal(
+    (await request('lead', '/v2/comments/' + rejectionRows[0].id, 'DELETE'))
+      .status,
+    403,
+  );
+  const [beforeDecision] = await db.query(
+    'SELECT rejection_reason FROM document WHERE id=?',
+    [workflow.id],
+  );
+  assert.equal(
+    (
+      await request('lead', '/v2/comments/' + rejectionRows[0].id, 'PATCH', {
+        text: '수정된 코멘트',
+      })
+    ).status,
+    200,
+  );
+  const [afterDecision] = await db.query(
+    'SELECT rejection_reason FROM document WHERE id=?',
+    [workflow.id],
+  );
+  assert.deepEqual(afterDecision, beforeDecision);
+  await db.query(
+    "CREATE TRIGGER fail_comment_notice BEFORE INSERT ON notification FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='test rollback'",
+  );
+  try {
+    assert.equal(
+      (
+        await request('staff', commentPath, 'POST', {
+          text: '알림과 함께 롤백',
+        })
+      ).status,
+      503,
+    );
+  } finally {
+    await db.query('DROP TRIGGER fail_comment_notice');
+  }
+  assert.equal((await request('staff', commentPath)).data.items.length, 0);
+  assert.equal((await request('staff', '/' + commentDoc.id)).data.version, 1);
+  console.log(
+    'PASS: comment create/edit/delete ownership, big IDs, atomic notifications/preferences, one author reply under concurrency, nested reply rejection, parent tombstone and protected rejection comments.',
+  );
   if (browserModule) {
     const webRoot = new URL('../../papers_web/', import.meta.url);
     const webRequire = createRequire(new URL('package.json', webRoot));
@@ -841,264 +1047,450 @@ try {
     );
     const { chromium } = await import(pathToFileURL(browserModule).href);
     browser = await chromium.launch({ headless: true, channel: 'chrome' });
-    const staffContext = await browser.newContext({
-      viewport: { width: 1440, height: 1000 },
-    });
-    const page = await staffContext.newPage();
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(origin + '/login');
-    await page.locator('[name=email]').fill('staff@example.com');
-    await page.locator('[name=password]').fill(password);
-    await page.getByRole('button', { name: '로그인', exact: true }).click();
-    await page.waitForURL((url) => !url.pathname.includes('login'));
-    await page.goto(origin + '/departments/service/board');
-    await page.getByRole('button', { name: '새 문서', exact: true }).click();
-    await page
-      .getByRole('dialog')
-      .getByLabel('문서 제목')
-      .fill('브라우저 문서');
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: '문서 만들기', exact: true })
-      .click();
-    await page.waitForURL('**/documents/*');
-    const documentUrl = page.url();
-    await page.getByRole('button', { name: '수정', exact: true }).click();
-    await page
-      .getByLabel('문서 제목', { exact: true })
-      .fill('브라우저 수정 문서');
-    await page.getByRole('button', { name: '저장', exact: true }).click();
-    await page.getByText('저장됨', { exact: true }).waitFor();
-    await page.reload();
-    await page
-      .getByRole('heading', { name: '브라우저 수정 문서', exact: true })
-      .waitFor();
-    await page.getByRole('button', { name: '수정', exact: true }).click();
-    await page.getByLabel('문서 제목', { exact: true }).fill('보존할 입력');
-    const documentId = documentUrl.split('/').at(-1);
-    const current = (await request('staff', '/' + documentId)).data;
-    assert.equal(
-      (
-        await request('lead', '/' + documentId, 'PATCH', {
-          title: '다른 사용자 변경',
-          version: current.version,
-        })
-      ).status,
-      200,
-    );
-    await page.getByRole('button', { name: '저장', exact: true }).click();
-    await page
-      .getByRole('button', { name: '최신 문서 불러오기', exact: true })
-      .waitFor();
-    assert.equal(
-      await page.getByLabel('문서 제목', { exact: true }).inputValue(),
-      '보존할 입력',
-    );
-    const staffPage = await page.context().newPage();
-    staffPage.on('pageerror', (e) => errors.push(e.message));
-    await staffPage.goto(documentUrl);
-    await staffPage
-      .getByRole('button', { name: '검토 요청', exact: true })
-      .click();
-    await staffPage
-      .getByRole('dialog')
-      .getByRole('button', { name: '검토 요청', exact: true })
-      .click();
-    await staffPage.getByRole('dialog').waitFor({ state: 'hidden' });
-    assert.equal(
-      await staffPage
-        .getByRole('button', { name: '승인', exact: true })
-        .count(),
-      0,
-    );
-    assert.equal(
-      await staffPage
-        .getByRole('button', { name: '수정', exact: true })
-        .count(),
-      0,
-    );
-    const leadPage = await browser.newPage({
-      viewport: { width: 390, height: 844 },
-    });
-    leadPage.on('pageerror', (e) => errors.push(e.message));
-    await leadPage.goto(origin + '/login');
-    await leadPage.locator('[name=email]').fill('lead@example.com');
-    await leadPage.locator('[name=password]').fill(password);
-    await leadPage.getByRole('button', { name: '로그인', exact: true }).click();
-    await leadPage.waitForURL((url) => !url.pathname.includes('login'));
-    await leadPage.goto(documentUrl);
-    await leadPage.getByRole('button', { name: '반려', exact: true }).click();
-    const rejectDialog = leadPage.getByRole('dialog');
-    await rejectDialog
-      .getByRole('button', { name: '반려', exact: true })
-      .click();
-    await rejectDialog.getByRole('alert').waitFor();
-    await rejectDialog.getByLabel('반려 사유').fill('자료를 보완해 주세요');
-    await leadPage.route('**/v2/documents/*/reject', (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          code: 'IDENTITY_UNAVAILABLE',
-          message: '잠시 후 다시 시도해 주세요.',
-          trace_id: 'test',
-        }),
-      }),
-    );
-    await rejectDialog
-      .getByRole('button', { name: '반려', exact: true })
-      .click();
-    await rejectDialog
-      .getByText('잠시 후 다시 시도해 주세요.', { exact: true })
-      .waitFor();
-    assert.equal(
-      await rejectDialog.getByLabel('반려 사유').inputValue(),
-      '자료를 보완해 주세요',
-    );
-    await leadPage.unroute('**/v2/documents/*/reject');
-    await rejectDialog
-      .getByRole('button', { name: '반려', exact: true })
-      .click();
-    await rejectDialog.waitFor({ state: 'hidden' });
-    await leadPage
-      .getByText('반려 사유: 자료를 보완해 주세요', { exact: true })
-      .waitFor();
-    assert.equal(
-      await leadPage.evaluate(
-        () => document.documentElement.scrollWidth > innerWidth,
-      ),
-      false,
-    );
-    await staffPage.reload();
-    await staffPage
-      .getByRole('button', { name: '검토 요청', exact: true })
-      .click();
-    await staffPage
-      .getByRole('dialog')
-      .getByRole('button', { name: '검토 요청', exact: true })
-      .click();
-    await staffPage.getByRole('dialog').waitFor({ state: 'hidden' });
-    await leadPage.reload();
-    await leadPage.getByRole('button', { name: '승인', exact: true }).click();
-    await leadPage
-      .getByRole('dialog')
-      .getByRole('button', { name: '승인', exact: true })
-      .click();
-    await leadPage.getByRole('dialog').waitFor({ state: 'hidden' });
-    await leadPage.reload();
-    await leadPage
-      .getByRole('heading', { name: '다른 사용자 변경', exact: true })
-      .waitFor();
-    assert.equal(
-      await leadPage.getByRole('button', { name: '승인', exact: true }).count(),
-      0,
-    );
-    assert.equal(
-      (await request('staff', '/' + documentId)).data.status,
-      'confirmed',
-    );
-    console.log(
-      'PASS: Chrome staff request, lead rejection validation/retry/input preservation, resubmission, approval/reload and mobile layout.',
-    );
-    const historyRegion = leadPage.getByRole('region', {
-      name: '상태 이력',
-      exact: true,
-    });
-    await historyRegion
-      .getByText('자료를 보완해 주세요', { exact: true })
-      .waitFor();
-    assert.equal(await historyRegion.getByRole('listitem').count(), 4);
-    for (let i = 0; i < 21; i++)
-      await db.execute(
-        "INSERT INTO comment(document_id,author_user_id,author_name,text,comment_type) VALUES (?,?,'직원',?,'general')",
-        [documentId, users.staff, '조회 댓글 ' + i],
+    async function verifyCommentUI(leadPage, staffPage, documentUrl) {
+      await leadPage.goto(documentUrl, {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      const leadComments = leadPage.getByRole('region', {
+        name: '댓글',
+        exact: true,
+      });
+      await leadComments
+        .getByLabel('새 댓글', { exact: true })
+        .fill('브라우저 댓글');
+      await leadPage.route('**/v2/documents/*/comments', (route) =>
+        route.request().method() === 'POST'
+          ? route.fulfill({
+              status: 503,
+              contentType: 'application/json',
+              body: JSON.stringify({
+                code: 'SERVICE_UNAVAILABLE',
+                message: '댓글 저장 오류',
+                trace_id: 'test',
+              }),
+            })
+          : route.continue(),
       );
-    await leadPage.reload();
-    const commentRegion = leadPage.getByRole('region', {
-      name: '댓글',
-      exact: true,
-    });
-    await commentRegion.getByText('조회 댓글 20', { exact: true }).waitFor();
-    assert.equal(await commentRegion.getByRole('listitem').count(), 20);
-    await commentRegion
-      .getByRole('button', { name: '더 보기', exact: true })
-      .click();
-    await commentRegion
-      .getByText('자료를 보완해 주세요', { exact: true })
-      .waitFor();
-    assert.equal(await commentRegion.getByRole('listitem').count(), 22);
-    assert.equal(
-      await leadPage.evaluate(
-        () => document.documentElement.scrollWidth > innerWidth,
-      ),
-      false,
-    );
-    await staffPage.goto(origin + '/notifications');
-    await staffPage
-      .getByRole('list', { name: '알림 목록' })
-      .getByRole('link', { name: '다른 사용자 변경', exact: true })
-      .first()
-      .waitFor();
-    const readResponse = staffPage.waitForResponse(
-      (r) => r.url().endsWith('/read') && r.request().method() === 'POST',
-    );
-    await staffPage
-      .getByRole('button', { name: '읽음 표시: 다른 사용자 변경', exact: true })
-      .first()
-      .click();
-    assert.equal((await readResponse).status(), 204);
-    await staffPage
-      .getByText('읽음으로 표시했어요.', { exact: true })
-      .waitFor();
-    await staffPage
-      .getByRole('button', { name: '모두 읽음으로 표시', exact: true })
-      .click();
-    await staffPage.getByText('안 읽은 알림 0건', { exact: true }).waitFor();
-    await staffPage.reload();
-    await staffPage.getByText('안 읽은 알림 0건', { exact: true }).waitFor();
-    await staffPage
-      .getByRole('button', { name: '안 읽음', exact: true })
-      .click();
-    await staffPage.getByText('알림이 없어요.', { exact: true }).waitFor();
-    await staffPage.getByRole('button', { name: '알림', exact: true }).click();
-    const notificationPanel = staffPage.getByRole('region', {
-      name: '알림',
-      exact: true,
-    });
-    await notificationPanel.getByText('읽지 않음 0', { exact: true }).waitFor();
-    await notificationPanel
-      .getByRole('link', { name: '다른 사용자 변경', exact: true })
-      .first()
-      .waitFor();
-    await staffPage
-      .getByRole('button', { name: '알림 패널 닫기', exact: true })
-      .click();
-    await staffPage.route('**/v2/notifications?*', (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          code: 'SERVICE_UNAVAILABLE',
-          message: '조회 서버 오류',
-          trace_id: 'test',
+      await leadComments
+        .getByRole('button', { name: '댓글 등록', exact: true })
+        .click();
+      await leadComments.getByText('댓글 저장 오류', { exact: true }).waitFor();
+      assert.equal(
+        await leadComments.getByLabel('새 댓글', { exact: true }).inputValue(),
+        '브라우저 댓글',
+      );
+      await leadPage.unroute('**/v2/documents/*/comments');
+      await leadComments
+        .getByRole('button', { name: '댓글 등록', exact: true })
+        .click();
+      const parentRow = leadComments
+        .getByRole('listitem')
+        .filter({ has: leadPage.getByText('브라우저 댓글', { exact: true }) });
+      await parentRow.waitFor();
+      await parentRow
+        .getByRole('button', { name: '수정', exact: true })
+        .click();
+      await leadComments
+        .getByLabel('댓글 수정 내용', { exact: true })
+        .fill('브라우저 수정 댓글');
+      await leadComments
+        .getByRole('button', { name: '수정 저장', exact: true })
+        .click();
+      await leadComments
+        .getByText('브라우저 수정 댓글', { exact: true })
+        .waitFor();
+      await staffPage.goto(documentUrl, {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      const staffComments = staffPage.getByRole('region', {
+        name: '댓글',
+        exact: true,
+      });
+      const staffParent = staffComments.getByRole('listitem').filter({
+        has: staffPage.getByText('브라우저 수정 댓글', { exact: true }),
+      });
+      await staffParent.waitFor();
+      assert.equal(
+        await staffParent
+          .getByRole('button', { name: '수정', exact: true })
+          .count(),
+        0,
+      );
+      await staffParent
+        .getByRole('button', { name: '답글 작성', exact: true })
+        .click();
+      await staffParent
+        .getByLabel('답글 내용', { exact: true })
+        .fill('브라우저 답글');
+      await staffParent
+        .getByRole('button', { name: '답글 등록', exact: true })
+        .click();
+      await staffComments.getByText('브라우저 답글', { exact: true }).waitFor();
+      await leadPage.reload();
+      const ownParent = leadComments.getByRole('listitem').filter({
+        has: leadPage.getByText('브라우저 수정 댓글', { exact: true }),
+      });
+      await ownParent
+        .getByRole('button', { name: '삭제', exact: true })
+        .click();
+      await leadPage
+        .getByRole('dialog')
+        .getByRole('button', { name: '삭제', exact: true })
+        .click();
+      await leadPage.getByRole('dialog').waitFor({ state: 'hidden' });
+      await leadComments
+        .getByText('삭제된 댓글입니다.', { exact: true })
+        .waitFor();
+      await leadComments.getByText('브라우저 답글', { exact: true }).waitFor();
+      await staffPage.reload();
+      const ownReply = staffComments
+        .getByRole('listitem')
+        .filter({ has: staffPage.getByText('브라우저 답글', { exact: true }) });
+      await ownReply.getByRole('button', { name: '삭제', exact: true }).click();
+      await staffPage
+        .getByRole('dialog')
+        .getByRole('button', { name: '삭제', exact: true })
+        .click();
+      await staffPage.getByRole('dialog').waitFor({ state: 'hidden' });
+      await staffComments
+        .getByText('브라우저 답글', { exact: true })
+        .waitFor({ state: 'hidden' });
+      assert.equal(
+        await staffComments
+          .getByText('삭제된 댓글입니다.', { exact: true })
+          .count(),
+        0,
+      );
+      assert.equal(
+        await leadPage.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth,
+        ),
+        false,
+      );
+      console.log(
+        'PASS: Chrome comment failure/input preservation, create/edit, author reply, parent deletion preserving reply, reply deletion and mobile layout.',
+      );
+    }
+    if (process.env.DOCUMENT_TEST_FOCUS === 'comments') {
+      const focusedErrors = [];
+      const leadPage = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+      });
+      const staffPage = await browser.newPage({
+        viewport: { width: 1440, height: 1000 },
+      });
+      for (const [page, name] of [
+        [leadPage, 'lead'],
+        [staffPage, 'staff'],
+      ]) {
+        page.on('pageerror', (error) => focusedErrors.push(error.message));
+        await page.goto(origin + '/login', {
+          waitUntil: 'domcontentloaded',
+          timeout: 60000,
+        });
+        await page.locator('[name=email]').fill(name + '@example.com');
+        await page.locator('[name=password]').fill(password);
+        await page.getByRole('button', { name: '로그인', exact: true }).click();
+        await page.waitForURL((url) => !url.pathname.includes('login'));
+      }
+      await verifyCommentUI(
+        leadPage,
+        staffPage,
+        origin + '/documents/' + commentDoc.id,
+      );
+      assert.deepEqual(focusedErrors, []);
+    } else {
+      const staffContext = await browser.newContext({
+        viewport: { width: 1440, height: 1000 },
+      });
+      const page = await staffContext.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto(origin + '/login', {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      await page.locator('[name=email]').fill('staff@example.com');
+      await page.locator('[name=password]').fill(password);
+      await page.getByRole('button', { name: '로그인', exact: true }).click();
+      await page.waitForURL((url) => !url.pathname.includes('login'));
+      await page.goto(origin + '/departments/service/board', {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      await page.getByRole('button', { name: '새 문서', exact: true }).click();
+      await page
+        .getByRole('dialog')
+        .getByLabel('문서 제목')
+        .fill('브라우저 문서');
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: '문서 만들기', exact: true })
+        .click();
+      await page.waitForURL('**/documents/*');
+      const documentUrl = page.url();
+      await page.getByRole('button', { name: '수정', exact: true }).click();
+      await page
+        .getByLabel('문서 제목', { exact: true })
+        .fill('브라우저 수정 문서');
+      await page.getByRole('button', { name: '저장', exact: true }).click();
+      await page.getByText('저장됨', { exact: true }).waitFor();
+      await page.reload();
+      await page
+        .getByRole('heading', { name: '브라우저 수정 문서', exact: true })
+        .waitFor();
+      await page.getByRole('button', { name: '수정', exact: true }).click();
+      await page.getByLabel('문서 제목', { exact: true }).fill('보존할 입력');
+      const documentId = documentUrl.split('/').at(-1);
+      const current = (await request('staff', '/' + documentId)).data;
+      assert.equal(
+        (
+          await request('lead', '/' + documentId, 'PATCH', {
+            title: '다른 사용자 변경',
+            version: current.version,
+          })
+        ).status,
+        200,
+      );
+      await page.getByRole('button', { name: '저장', exact: true }).click();
+      await page
+        .getByRole('button', { name: '최신 문서 불러오기', exact: true })
+        .waitFor();
+      assert.equal(
+        await page.getByLabel('문서 제목', { exact: true }).inputValue(),
+        '보존할 입력',
+      );
+      const staffPage = await page.context().newPage();
+      staffPage.on('pageerror', (e) => errors.push(e.message));
+      await staffPage.goto(documentUrl, {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      await staffPage
+        .getByRole('button', { name: '검토 요청', exact: true })
+        .click();
+      await staffPage
+        .getByRole('dialog')
+        .getByRole('button', { name: '검토 요청', exact: true })
+        .click();
+      await staffPage.getByRole('dialog').waitFor({ state: 'hidden' });
+      assert.equal(
+        await staffPage
+          .getByRole('button', { name: '승인', exact: true })
+          .count(),
+        0,
+      );
+      assert.equal(
+        await staffPage
+          .getByRole('button', { name: '수정', exact: true })
+          .count(),
+        0,
+      );
+      const leadPage = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+      });
+      leadPage.on('pageerror', (e) => errors.push(e.message));
+      await leadPage.goto(origin + '/login', {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      await leadPage.locator('[name=email]').fill('lead@example.com');
+      await leadPage.locator('[name=password]').fill(password);
+      await leadPage
+        .getByRole('button', { name: '로그인', exact: true })
+        .click();
+      await leadPage.waitForURL((url) => !url.pathname.includes('login'));
+      await leadPage.goto(documentUrl, {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      await leadPage.getByRole('button', { name: '반려', exact: true }).click();
+      const rejectDialog = leadPage.getByRole('dialog');
+      await rejectDialog
+        .getByRole('button', { name: '반려', exact: true })
+        .click();
+      await rejectDialog.getByRole('alert').waitFor();
+      await rejectDialog.getByLabel('반려 사유').fill('자료를 보완해 주세요');
+      await leadPage.route('**/v2/documents/*/reject', (route) =>
+        route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            code: 'IDENTITY_UNAVAILABLE',
+            message: '잠시 후 다시 시도해 주세요.',
+            trace_id: 'test',
+          }),
         }),
-      }),
-    );
-    await staffPage.reload();
-    await staffPage.getByText('조회 서버 오류', { exact: true }).waitFor();
-    await staffPage.unroute('**/v2/notifications?*');
-    await staffPage
-      .getByRole('button', { name: '다시 불러오기', exact: true })
-      .click();
-    await staffPage.getByText('안 읽은 알림 0건', { exact: true }).waitFor();
-    console.log(
-      'PASS: Chrome history, paginated comments, mobile layout, notifications, read persistence, unread filter, tool panel cache and error recovery.',
-    );
-    assert.deepEqual(errors, []);
-    console.log(
-      'PASS: Chrome login, create, edit, save, reload and conflict draft preservation.',
-    );
+      );
+      await rejectDialog
+        .getByRole('button', { name: '반려', exact: true })
+        .click();
+      await rejectDialog
+        .getByText('잠시 후 다시 시도해 주세요.', { exact: true })
+        .waitFor();
+      assert.equal(
+        await rejectDialog.getByLabel('반려 사유').inputValue(),
+        '자료를 보완해 주세요',
+      );
+      await leadPage.unroute('**/v2/documents/*/reject');
+      await rejectDialog
+        .getByRole('button', { name: '반려', exact: true })
+        .click();
+      await rejectDialog.waitFor({ state: 'hidden' });
+      await leadPage
+        .getByText('반려 사유: 자료를 보완해 주세요', { exact: true })
+        .waitFor();
+      assert.equal(
+        await leadPage.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth,
+        ),
+        false,
+      );
+      await staffPage.reload();
+      await staffPage
+        .getByRole('button', { name: '검토 요청', exact: true })
+        .click();
+      await staffPage
+        .getByRole('dialog')
+        .getByRole('button', { name: '검토 요청', exact: true })
+        .click();
+      await staffPage.getByRole('dialog').waitFor({ state: 'hidden' });
+      await leadPage.reload();
+      await leadPage.getByRole('button', { name: '승인', exact: true }).click();
+      await leadPage
+        .getByRole('dialog')
+        .getByRole('button', { name: '승인', exact: true })
+        .click();
+      await leadPage.getByRole('dialog').waitFor({ state: 'hidden' });
+      await leadPage.reload();
+      await leadPage
+        .getByRole('heading', { name: '다른 사용자 변경', exact: true })
+        .waitFor();
+      assert.equal(
+        await leadPage
+          .getByRole('button', { name: '승인', exact: true })
+          .count(),
+        0,
+      );
+      assert.equal(
+        (await request('staff', '/' + documentId)).data.status,
+        'confirmed',
+      );
+      console.log(
+        'PASS: Chrome staff request, lead rejection validation/retry/input preservation, resubmission, approval/reload and mobile layout.',
+      );
+      const historyRegion = leadPage.getByRole('region', {
+        name: '상태 이력',
+        exact: true,
+      });
+      await historyRegion
+        .getByText('자료를 보완해 주세요', { exact: true })
+        .waitFor();
+      assert.equal(await historyRegion.getByRole('listitem').count(), 4);
+      for (let i = 0; i < 21; i++)
+        await db.execute(
+          "INSERT INTO comment(document_id,author_user_id,author_name,text,comment_type) VALUES (?,?,'직원',?,'general')",
+          [documentId, users.staff, '조회 댓글 ' + i],
+        );
+      await leadPage.reload();
+      const commentRegion = leadPage.getByRole('region', {
+        name: '댓글',
+        exact: true,
+      });
+      await commentRegion.getByText('조회 댓글 20', { exact: true }).waitFor();
+      assert.equal(await commentRegion.getByRole('listitem').count(), 20);
+      await commentRegion
+        .getByRole('button', { name: '더 보기', exact: true })
+        .click();
+      await commentRegion
+        .getByText('자료를 보완해 주세요', { exact: true })
+        .waitFor();
+      assert.equal(await commentRegion.getByRole('listitem').count(), 22);
+      assert.equal(
+        await leadPage.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth,
+        ),
+        false,
+      );
+      await staffPage.goto(origin + '/notifications', {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      });
+      await staffPage
+        .getByRole('list', { name: '알림 목록' })
+        .getByRole('link', { name: '다른 사용자 변경', exact: true })
+        .first()
+        .waitFor();
+      const readResponse = staffPage.waitForResponse(
+        (r) => r.url().endsWith('/read') && r.request().method() === 'POST',
+      );
+      await staffPage
+        .getByRole('button', {
+          name: '읽음 표시: 다른 사용자 변경',
+          exact: true,
+        })
+        .first()
+        .click();
+      assert.equal((await readResponse).status(), 204);
+      await staffPage
+        .getByText('읽음으로 표시했어요.', { exact: true })
+        .waitFor();
+      await staffPage
+        .getByRole('button', { name: '모두 읽음으로 표시', exact: true })
+        .click();
+      await staffPage.getByText('안 읽은 알림 0건', { exact: true }).waitFor();
+      await staffPage.reload();
+      await staffPage.getByText('안 읽은 알림 0건', { exact: true }).waitFor();
+      await staffPage
+        .getByRole('button', { name: '안 읽음', exact: true })
+        .click();
+      await staffPage.getByText('알림이 없어요.', { exact: true }).waitFor();
+      await staffPage
+        .getByRole('button', { name: '알림', exact: true })
+        .click();
+      const notificationPanel = staffPage.getByRole('region', {
+        name: '알림',
+        exact: true,
+      });
+      await notificationPanel
+        .getByText('읽지 않음 0', { exact: true })
+        .waitFor();
+      await notificationPanel
+        .getByRole('link', { name: '다른 사용자 변경', exact: true })
+        .first()
+        .waitFor();
+      await staffPage
+        .getByRole('button', { name: '알림 패널 닫기', exact: true })
+        .click();
+      await staffPage.route('**/v2/notifications?*', (route) =>
+        route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            code: 'SERVICE_UNAVAILABLE',
+            message: '조회 서버 오류',
+            trace_id: 'test',
+          }),
+        }),
+      );
+      await staffPage.reload();
+      await staffPage.getByText('조회 서버 오류', { exact: true }).waitFor();
+      await staffPage.unroute('**/v2/notifications?*');
+      await staffPage
+        .getByRole('button', { name: '다시 불러오기', exact: true })
+        .click();
+      await staffPage.getByText('안 읽은 알림 0건', { exact: true }).waitFor();
+      console.log(
+        'PASS: Chrome history, paginated comments, mobile layout, notifications, read persistence, unread filter, tool panel cache and error recovery.',
+      );
+      await verifyCommentUI(leadPage, staffPage, documentUrl);
+      assert.deepEqual(errors, []);
+      console.log(
+        'PASS: Chrome login, create, edit, save, reload and conflict draft preservation.',
+      );
+    }
   }
   await db.execute(
     'UPDATE identity_auth_test.app_user SET must_change_password=1 WHERE id=?',
@@ -1118,6 +1510,15 @@ try {
   console.log(
     'PASS: real MySQL + Identity + Document CRUD, CSRF, reference validation, department/admin permissions, version conflict, outbox atomicity, pagination, disabled account and fail-closed authentication.',
   );
+} catch (error) {
+  failed = true;
+  console.error(
+    'Integration failed:',
+    error instanceof Error
+      ? error.message.replaceAll(dbPassword, '[redacted]')
+      : 'unknown error',
+  );
+  throw error;
 } finally {
   if (browser) await browser.close();
   for (const child of [web, documentServer, server])
@@ -1127,5 +1528,12 @@ try {
       await stopped;
     }
   if (db) await db.end();
-  if (started) await exec('docker', ['stop', container]);
+  if (started) {
+    try {
+      await exec('docker', ['stop', container], { timeout: 60000 });
+    } catch (error) {
+      if (!failed) throw error;
+      console.error('Test container cleanup failed: ' + container);
+    }
+  }
 }

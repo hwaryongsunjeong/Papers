@@ -15,7 +15,10 @@ const peopleSchema = z.object({
       role: identityRoleSchema,
       department_key: departmentKeySchema.nullable(),
       is_active: z.boolean(),
-      notification_preferences: z.object({ review: z.boolean() }),
+      notification_preferences: z.object({
+        review: z.boolean(),
+        comments: z.boolean(),
+      }),
     }),
   ),
 });
