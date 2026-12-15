@@ -80,7 +80,8 @@ SSR 웹은 별도 배포한다. 업무 서비스는 Identity·Document·오목�
 
 | 영역 | 경로 | 스택 | 상태 |
 |---|---|---|---|
-| SSR 웹 | `apps/papers_web` | Next.js, vanilla-extract, TanStack Query, React 기본 상태, 차트는 shadcn chart(Recharts, [ADR-20261212](../tracks/fullstack/docs/adr/ADR-20261212-shadcn-chart-recharts.md)) | `[확정]` |
+| SSR 웹 | `apps/papers_web` | Next.js 16(App Router)·React 19. 스타일은 Tailwind CSS v4와 shadcn/ui(`radix-ui`)([ADR-103](../tracks/fullstack/docs/adr/ADR-103-tailwind-shadcn.md)), 아이콘은 lucide-react([ADR-103](../tracks/fullstack/docs/adr/ADR-103-lucide.md)), 모션은 GSAP과 Radix 열림·닫힘용 tw-animate-css([ADR-103](../tracks/fullstack/docs/adr/ADR-103-gsap-ui-motion.md)), 차트는 shadcn chart(Recharts, [ADR-20261212](../tracks/fullstack/docs/adr/ADR-20261212-shadcn-chart-recharts.md)) | `[확정]` |
+| 웹 상태·검증 | `apps/papers_web` | 서버에서 받는 데이터는 TanStack Query(`queryOptions`, 사용자별 키, 쓰기는 `useApiMutation`). 한 화면 안의 상태는 React 기본 상태(`useState`·`useReducer`). 여러 화면이 함께 쓰는 UI 상태와 브라우저 저장소 접근은 Zustand로 한곳에 모은다. Context는 값 주입에만 쓴다. API 응답은 zod로 검사한다([ADR-20261208](../tracks/fullstack/docs/adr/ADR-20261208-web-foundation.md)) | `[확정]` |
 | 블록 에디터 | `apps/papers_web` | BlockNote 코어, XL 패키지 금지 | `[확정]` |
 | Identity·Document API | `apps/identity`, `apps/document` | NestJS (기존 TS 백엔드 기준) | `[확정]` |
 | TS 공통 | `apps/*`, `packages/*` 내 TS 프로젝트 | pnpm, TypeScript ~6.0.3, Vitest, Prettier (`singleQuote`, `trailingComma: all`) | `[확정]` |
@@ -90,7 +91,8 @@ SSR 웹은 별도 배포한다. 업무 서비스는 Identity·Document·오목�
 | 오목이 임베딩·가드레일 | `apps/omoki`, `infra/` | OpenAI Embeddings API, GPU Spot의 오목이 vLLM과 가드레일 페르소나. 세부 구성은 보안·인프라가 설계 | `[설계 필요]` |
 | 인프라·배포 | `infra/`, `.github/` | AWS 도쿄(`ap-northeast-1`)·EKS, Terraform·CodeBuild, CloudFront VPC origin·사설 NLB·Istio Ingress Gateway, Istio Ambient mTLS, GitHub Actions·ECR·Argo CD, GPU Spot 노드 관리용 Karpenter. KEDA는 필요한 경우 선택 적용. 배포 소스는 `main` | `[확정]` |
 | 관측 | `infra/`, 각 서비스 | OpenTelemetry, Prometheus, Grafana, Alloy, Loki, Tempo | `[확정]` |
-| 미니 LMS | `apps/lms_web`, `apps/lms_api` | 프레임워크·저장소는 기획서가 정하지 않음. 리포지토리 기존 TS 스택(pnpm, Next.js 또는 NestJS)을 따르되 새 기술 도입은 ADR + 팀장 승인 | `[설계 필요]` |
+| 미니 LMS 웹 | `apps/lms_web` | papers_web과 같은 Next.js 16·React 19, Tailwind CSS v4, lucide-react. 새 라이브러리 없음([ADR-20261211](../tracks/fullstack/docs/adr/ADR-20261211-lms-web-stack.md)) | `[확정]` |
+| 미니 LMS API | `apps/lms_api` | 프레임워크·저장소는 기획서가 정하지 않음. 리포지토리 기존 TS 스택(pnpm, NestJS)을 따르되 새 기술 도입은 ADR + 팀장 승인 | `[설계 필요]` |
 | 내보내기·학부모 메일 워커 | `doc_export` (NestJS 비동기 워커) | SQS 소비(`@ssut/nestjs-sqs` 등) + 예약 스케줄러(`@nestjs/schedule`), PDF/CSV S3 업로드, SES 발송 및 재시도·DLQ. `apps/document` 멀티 엔트리포인트 vs 별도 앱 구조와 세부 계약은 설계 필요 | `[설계 필요]` |
 | AI LAB 모델 연동 | `apps/ailab` | YAML 모델 설정과 vLLM/Kubernetes 교체 기본안. 실험 실행·지표·서비스 승격 세부는 AI 담당이 설계. Kubeflow·KServe는 제외 | `[설계 필요]` |
 | 오목이 구현 | `apps/omoki` | 서비스 프레임워크, 임베딩 모델·차원과 서빙 런타임 | `[설계 필요]` |
@@ -99,6 +101,20 @@ SSR 웹은 별도 배포한다. 업무 서비스는 Identity·Document·오목�
 v8 전환에 따라 이전 회사·스페이스·대표·관리자 다중 역할 모델(`policy_version=2`, 정책 v1.3)은 새 부서·3역할 모델로 대체할 예정이다. DB 스키마와 공개 API 계약이 바뀌므로 구현 전에 ADR과 팀장 승인이 필요하다 `[설계 필요]` — 상세는 [v8 전환 현황](product/v8-transition.md).
 
 [기존 메모리 저장소 ADR](../tracks/fullstack/docs/adr/ADR-12-in-memory-storage.md)은 초기 프로토타입 기록이다. 서비스 대상 저장소는 위 표를 따르고, [BlockNote ADR](../tracks/fullstack/docs/adr/ADR-12-block-editor.md)의 편집 원본 저장 모델은 새 계약에서 재검토한다. PII 마스킹, 이중 리스크 스코어링, LLM-judge·메타평가의 유지 범위·소유권 및 문서·목차 요약 담당은 `[설계 필요]`로 둔다.
+
+## 디자인 작업 스킬
+
+화면을 만들거나 다듬을 때 쓰는 Claude 스킬이다. 스킬은 작업 도구일 뿐이고, 결과물은 위 기술 스택과 기존 디자인 언어를 따른다. `[확정]`
+
+| 스킬 | 언제 쓰나 |
+|---|---|
+| `unslop` | 화면에서 AI가 만든 티(인사말 제목, 느낌표, 영문 대문자 라벨, 장식 그라데이션·빛 번짐, 들쭉날쭉한 여백 등)를 찾아 고칠 때. 디자인이 잡힌 화면은 "가벼운 수정" 모드로 점검에서 나온 것만 고친다 |
+| `ui-ux-pro-max` | 새 화면·컴포넌트의 색·글꼴·레이아웃·간격을 정하거나 디자인 시스템 토큰을 정리할 때 |
+| `web-design-guidelines` | 만든 화면을 접근성·사용성 기준으로 점검할 때(키보드 초점, 대비, 폼, 동작 피드백 등) |
+
+- **우선순위:** 사용자의 지시 → 기존 디자인 언어(`--pb-*` 토큰, shadcn 컴포넌트, GSAP 모션, 와인색 브랜드, 기존 화면 구조) → 스킬의 제안. 스킬이 기존 디자인과 다른 색·글꼴·레이아웃을 제안하면 따르지 않는다.
+- **새 기술:** 스킬이 SPEC에 없는 라이브러리·폰트·이미지 생성 서비스를 쓰자고 하면 ADR과 팀장 승인을 거친다.
+- **쓰지 않는 스킬:** `taste-skill`, `frontend-design`은 기존 디자인 언어와 다른 스타일을 새로 만드는 쪽이라 이 프로젝트에서는 쓰지 않는다.
 
 ## 검사 명령
 
