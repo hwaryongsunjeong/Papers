@@ -94,6 +94,22 @@ data "aws_iam_policy_document" "operator_data_plane" {
     ]
   }
 
+  statement {
+    sid = "ManagePapersSecretsManager"
+    actions = [
+      "secretsmanager:CreateSecret",
+      "secretsmanager:PutSecretValue",
+      "secretsmanager:UpdateSecret",
+      "secretsmanager:GetSecretValue",
+      "secretsmanager:DescribeSecret",
+      "secretsmanager:TagResource",
+      "secretsmanager:UntagResource",
+    ]
+    resources = [
+      "arn:aws:secretsmanager:ap-northeast-1:${var.expected_account_id}:secret:papers/*",
+    ]
+  }
+
   # Terraform state·plan·Velero 백업 버킷은 실수 방지를 위해 쓰기·삭제를 명시적으로 차단한다.
   statement {
     sid    = "ProtectInfraAndBackupBuckets"
