@@ -22,9 +22,13 @@ import {
   documentsQuerySchema,
   documentTransitionRequestSchema,
   rejectDocumentRequestSchema,
+  documentFeedQuerySchema,
+  notificationsQuerySchema,
+  documentRecordIdSchema,
 } from '@papers/schemas';
 import { Errors } from '@papers/server';
 import { DocumentsV2 } from './documents.js';
+import { DocumentFeedsV2 } from './feeds.js';
 import { IdentityV2 } from './identity.js';
 function input<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
@@ -50,12 +54,39 @@ export class DocumentErrors extends Errors {
 }
 @Controller('v2/documents')
 class DocumentsController {
-  constructor(private readonly documents: DocumentsV2) {}
+  constructor(
+    private readonly documents: DocumentsV2,
+    private readonly feeds: DocumentFeedsV2,
+  ) {}
   @Get() list(@Req() req: Request, @Query() query: unknown) {
     return this.documents.list(req, input(documentsQuerySchema, query));
   }
   @Get(':id') get(@Req() req: Request, @Param('id') id: string) {
     return this.documents.get(req, input(z.uuid(), id));
+  }
+  @Get(':id/history') history(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Query() query: unknown,
+  ) {
+    return this.feeds.documentFeed(
+      req,
+      input(z.uuid(), id),
+      'history',
+      input(documentFeedQuerySchema, query),
+    );
+  }
+  @Get(':id/comments') comments(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Query() query: unknown,
+  ) {
+    return this.feeds.documentFeed(
+      req,
+      input(z.uuid(), id),
+      'comments',
+      input(documentFeedQuerySchema, query),
+    );
   }
   @Post() create(@Req() req: Request, @Body() body: unknown) {
     return this.documents.create(req, input(createDocumentRequestSchema, body));
@@ -106,8 +137,27 @@ class DocumentsController {
     );
   }
 }
+@Controller('v2/notifications')
+class NotificationsController {
+  constructor(private readonly feeds: DocumentFeedsV2) {}
+  @Get() list(@Req() req: Request, @Query() query: unknown) {
+    return this.feeds.notifications(
+      req,
+      input(notificationsQuerySchema, query),
+    );
+  }
+  @Post('read-all') @HttpCode(204) readAll(@Req() req: Request) {
+    return this.feeds.markRead(req);
+  }
+  @Post(':id/read') @HttpCode(204) read(
+    @Req() req: Request,
+    @Param('id') id: string,
+  ) {
+    return this.feeds.markRead(req, input(documentRecordIdSchema, id));
+  }
+}
 @Module({
-  controllers: [DocumentsController],
-  providers: [IdentityV2, DocumentsV2],
+  controllers: [DocumentsController, NotificationsController],
+  providers: [IdentityV2, DocumentsV2, DocumentFeedsV2],
 })
 export class DocumentV2Module {}

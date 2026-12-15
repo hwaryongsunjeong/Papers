@@ -12,6 +12,9 @@ import {
   authErrorSchema,
   documentSchema,
   documentsResponseSchema,
+  documentHistoryResponseSchema,
+  documentCommentsResponseSchema,
+  documentNotificationsResponseSchema,
 } from '@papers/schemas';
 import { hashPassword } from '../../identity/dist/auth.js';
 
@@ -261,22 +264,25 @@ try {
   }
   async function request(name, path = '', method = 'GET', body, csrf = true) {
     const session = sessions[name];
-    const response = await fetch(documentBase + '/v2/documents' + path, {
-      method,
-      headers: {
-        Origin: origin,
-        'Content-Type': 'application/json',
-        ...(session
-          ? {
-              Cookie: session.cookie,
-              ...(csrf ? { 'X-CSRF-Token': session.csrf_token } : {}),
-            }
-          : {}),
+    const response = await fetch(
+      documentBase + (path.startsWith('/v2/') ? path : '/v2/documents' + path),
+      {
+        method,
+        headers: {
+          Origin: origin,
+          'Content-Type': 'application/json',
+          ...(session
+            ? {
+                Cookie: session.cookie,
+                ...(csrf ? { 'X-CSRF-Token': session.csrf_token } : {}),
+              }
+            : {}),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(10000),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(10000),
-    });
-    const data = await response.json();
+    );
+    const data = response.status === 204 ? undefined : await response.json();
     if (!response.ok) authErrorSchema.parse(data);
     return { status: response.status, data };
   }
@@ -593,6 +599,210 @@ try {
   console.log(
     'PASS: review/reject/resubmit/approve, permissions, self approval, notification preferences and deduplication, concurrent decisions and rollback of all workflow records.',
   );
+  for (const feed of ['history', 'comments']) {
+    assert.equal(
+      (await request('lab', '/' + atomic.id + '/' + feed)).status,
+      404,
+    );
+    assert.equal(
+      (await request('admin', '/' + atomic.id + '/' + feed)).status,
+      404,
+    );
+    assert.equal(
+      (await request('anonymous', '/' + atomic.id + '/' + feed)).status,
+      401,
+    );
+    assert.equal(
+      (await request('staff', '/' + atomic.id + '/' + feed + '?limit=101'))
+        .status,
+      400,
+    );
+  }
+  const firstHistory = documentHistoryResponseSchema.parse(
+    (await request('staff', '/' + workflow.id + '/history?limit=2')).data,
+  );
+  assert.equal(firstHistory.items.length, 2);
+  assert.ok(firstHistory.next_cursor);
+  const nextHistory = documentHistoryResponseSchema.parse(
+    (
+      await request(
+        'staff',
+        '/' +
+          workflow.id +
+          '/history?limit=2&cursor=' +
+          encodeURIComponent(firstHistory.next_cursor),
+      )
+    ).data,
+  );
+  assert.equal(nextHistory.items.length, 2);
+  assert.equal(nextHistory.next_cursor, null);
+  assert.equal(nextHistory.items[0].reason, '보완해 주세요');
+  assert.equal(nextHistory.items[0].actor.id, users.lead);
+  assert.equal(
+    (
+      await request(
+        'lead',
+        '/' +
+          workflow.id +
+          '/history?cursor=' +
+          encodeURIComponent(firstHistory.next_cursor),
+      )
+    ).data.code,
+    'INVALID_CURSOR',
+  );
+  assert.equal(
+    (
+      await request(
+        'staff',
+        '/' +
+          workflow.id +
+          '/comments?cursor=' +
+          encodeURIComponent(firstHistory.next_cursor),
+      )
+    ).data.code,
+    'INVALID_CURSOR',
+  );
+  const hugeId = '9007199254740993';
+  await db.execute(
+    "INSERT INTO comment(id,document_id,author_user_id,author_name,author_role_in_doc,text,comment_type) VALUES (?,?,?,'직원','author','일반 댓글 <script>는 텍스트입니다','general')",
+    [hugeId, workflow.id, users.staff],
+  );
+  await db.execute(
+    "INSERT INTO comment(document_id,author_user_id,author_name,author_role_in_doc,text,parent_comment_id,comment_type,edited_at) VALUES (?,?,'직원','author','작성자 답글',?,'general',UTC_TIMESTAMP(3))",
+    [workflow.id, users.staff, hugeId],
+  );
+  const firstComments = documentCommentsResponseSchema.parse(
+    (await request('staff', '/' + workflow.id + '/comments?limit=1')).data,
+  );
+  assert.equal(firstComments.items[0].parent_id, hugeId);
+  assert.ok(firstComments.items[0].edited_at);
+  const nextComments = documentCommentsResponseSchema.parse(
+    (
+      await request(
+        'staff',
+        '/' +
+          workflow.id +
+          '/comments?limit=1&cursor=' +
+          encodeURIComponent(firstComments.next_cursor),
+      )
+    ).data,
+  );
+  assert.equal(nextComments.items[0].id, hugeId);
+  assert.equal(
+    (await request('admin', '/' + self.id + '/history')).status,
+    200,
+  );
+  const noticesBefore = documentNotificationsResponseSchema.parse(
+    (await request('lead', '/v2/notifications?limit=1')).data,
+  );
+  assert.ok(noticesBefore.unread_count > 1);
+  assert.equal(noticesBefore.items.length, 1);
+  const noticeId = noticesBefore.items[0].id;
+  assert.equal(
+    (await request('staff', '/v2/notifications/' + noticeId + '/read', 'POST'))
+      .status,
+    404,
+  );
+  assert.equal(
+    (
+      await request(
+        'lead',
+        '/v2/notifications/' + noticeId + '/read',
+        'POST',
+        undefined,
+        false,
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await request('lead', '/v2/notifications/' + noticeId + '/read', 'POST'))
+      .status,
+    204,
+  );
+  assert.equal(
+    (await request('lead', '/v2/notifications/' + noticeId + '/read', 'POST'))
+      .status,
+    204,
+  );
+  const noticesAfter = (await request('lead', '/v2/notifications')).data;
+  assert.equal(noticesAfter.unread_count, noticesBefore.unread_count - 1);
+  assert.ok(noticesAfter.items.find((n) => n.id === noticeId).read);
+  const unreadNotices = (await request('lead', '/v2/notifications?unread=true'))
+    .data;
+  assert.ok(unreadNotices.items.every((n) => !n.read));
+  assert.equal(
+    (
+      await request(
+        'lead',
+        '/v2/notifications?unread=true&cursor=' +
+          encodeURIComponent(noticesBefore.next_cursor),
+      )
+    ).data.code,
+    'INVALID_CURSOR',
+  );
+  const noticeNext = (
+    await request(
+      'lead',
+      '/v2/notifications?limit=1&cursor=' +
+        encodeURIComponent(noticesBefore.next_cursor),
+    )
+  ).data;
+  assert.notEqual(noticeNext.items[0].id, noticeId);
+  const hiddenDoc = (
+    await request('lab', '', 'POST', { title: '숨겨진 알림 제목' })
+  ).data;
+  await db.execute(
+    "INSERT INTO notification(recipient_user_id,document_id,document_title,type) VALUES (?,?,'숨겨진 알림 제목','comment')",
+    [users.lead, hiddenDoc.id],
+  );
+  const [hiddenRows] = await db.query(
+    'SELECT CAST(id AS CHAR) AS id FROM notification WHERE document_id=?',
+    [hiddenDoc.id],
+  );
+  assert.equal(
+    (await request('lead', '/v2/notifications')).data.unread_count,
+    noticesAfter.unread_count,
+  );
+  assert.ok(
+    !(await request('lead', '/v2/notifications')).data.items.some(
+      (n) => n.document.id === hiddenDoc.id,
+    ),
+  );
+  assert.equal(
+    (
+      await request(
+        'lead',
+        '/v2/notifications/' + hiddenRows[0].id + '/read',
+        'POST',
+      )
+    ).status,
+    404,
+  );
+  assert.equal(
+    (await request('lead', '/v2/notifications/read-all', 'POST')).status,
+    204,
+  );
+  assert.equal(
+    (await request('lead', '/v2/notifications?unread=true')).data.unread_count,
+    0,
+  );
+  const [hiddenUnread] = await db.query(
+    'SELECT read_at FROM notification WHERE document_id=?',
+    [hiddenDoc.id],
+  );
+  assert.equal(hiddenUnread[0].read_at, null);
+  await db.execute(
+    'UPDATE document SET deleted_at=UTC_TIMESTAMP(3) WHERE id=?',
+    [hiddenDoc.id],
+  );
+  assert.equal(
+    (await request('lab', '/' + hiddenDoc.id + '/history')).status,
+    404,
+  );
+  console.log(
+    'PASS: history/comment pagination and visibility, bigint comment/reply IDs, notification ownership/visibility/count/filter, idempotent read and read-all with CSRF.',
+  );
   if (browserModule) {
     const webRoot = new URL('../../papers_web/', import.meta.url);
     const webRequire = createRequire(new URL('package.json', webRoot));
@@ -790,6 +1000,100 @@ try {
     );
     console.log(
       'PASS: Chrome staff request, lead rejection validation/retry/input preservation, resubmission, approval/reload and mobile layout.',
+    );
+    const historyRegion = leadPage.getByRole('region', {
+      name: '상태 이력',
+      exact: true,
+    });
+    await historyRegion
+      .getByText('자료를 보완해 주세요', { exact: true })
+      .waitFor();
+    assert.equal(await historyRegion.getByRole('listitem').count(), 4);
+    for (let i = 0; i < 21; i++)
+      await db.execute(
+        "INSERT INTO comment(document_id,author_user_id,author_name,text,comment_type) VALUES (?,?,'직원',?,'general')",
+        [documentId, users.staff, '조회 댓글 ' + i],
+      );
+    await leadPage.reload();
+    const commentRegion = leadPage.getByRole('region', {
+      name: '댓글',
+      exact: true,
+    });
+    await commentRegion.getByText('조회 댓글 20', { exact: true }).waitFor();
+    assert.equal(await commentRegion.getByRole('listitem').count(), 20);
+    await commentRegion
+      .getByRole('button', { name: '더 보기', exact: true })
+      .click();
+    await commentRegion
+      .getByText('자료를 보완해 주세요', { exact: true })
+      .waitFor();
+    assert.equal(await commentRegion.getByRole('listitem').count(), 22);
+    assert.equal(
+      await leadPage.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      ),
+      false,
+    );
+    await staffPage.goto(origin + '/notifications');
+    await staffPage
+      .getByRole('list', { name: '알림 목록' })
+      .getByRole('link', { name: '다른 사용자 변경', exact: true })
+      .first()
+      .waitFor();
+    const readResponse = staffPage.waitForResponse(
+      (r) => r.url().endsWith('/read') && r.request().method() === 'POST',
+    );
+    await staffPage
+      .getByRole('button', { name: '읽음 표시: 다른 사용자 변경', exact: true })
+      .first()
+      .click();
+    assert.equal((await readResponse).status(), 204);
+    await staffPage
+      .getByText('읽음으로 표시했어요.', { exact: true })
+      .waitFor();
+    await staffPage
+      .getByRole('button', { name: '모두 읽음으로 표시', exact: true })
+      .click();
+    await staffPage.getByText('안 읽은 알림 0건', { exact: true }).waitFor();
+    await staffPage.reload();
+    await staffPage.getByText('안 읽은 알림 0건', { exact: true }).waitFor();
+    await staffPage
+      .getByRole('button', { name: '안 읽음', exact: true })
+      .click();
+    await staffPage.getByText('알림이 없어요.', { exact: true }).waitFor();
+    await staffPage.getByRole('button', { name: '알림', exact: true }).click();
+    const notificationPanel = staffPage.getByRole('region', {
+      name: '알림',
+      exact: true,
+    });
+    await notificationPanel.getByText('읽지 않음 0', { exact: true }).waitFor();
+    await notificationPanel
+      .getByRole('link', { name: '다른 사용자 변경', exact: true })
+      .first()
+      .waitFor();
+    await staffPage
+      .getByRole('button', { name: '알림 패널 닫기', exact: true })
+      .click();
+    await staffPage.route('**/v2/notifications?*', (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 'SERVICE_UNAVAILABLE',
+          message: '조회 서버 오류',
+          trace_id: 'test',
+        }),
+      }),
+    );
+    await staffPage.reload();
+    await staffPage.getByText('조회 서버 오류', { exact: true }).waitFor();
+    await staffPage.unroute('**/v2/notifications?*');
+    await staffPage
+      .getByRole('button', { name: '다시 불러오기', exact: true })
+      .click();
+    await staffPage.getByText('안 읽은 알림 0건', { exact: true }).waitFor();
+    console.log(
+      'PASS: Chrome history, paginated comments, mobile layout, notifications, read persistence, unread filter, tool panel cache and error recovery.',
     );
     assert.deepEqual(errors, []);
     console.log(
