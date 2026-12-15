@@ -46,9 +46,13 @@ export function ReportPreview({
             주차별 학습
           </small>
           <Columns
+            name="주차별 학습 이벤트"
             bins={weekEvents}
             label={(i) => String(i + 1)}
-            tip={(n, i) => `${i + 1}주차: 이벤트 ${num(n)}건`}
+            tip={(n, i) => ({
+              title: `${i + 1}주차`,
+              rows: [{ label: '이벤트', value: `${num(n)}건` }],
+            })}
             highlight={() => true}
             showValue={() => false}
             minHeight={90}

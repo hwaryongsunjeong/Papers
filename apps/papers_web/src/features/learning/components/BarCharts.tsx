@@ -1,9 +1,18 @@
 'use client';
-// 막대형 카드: 행동 유형, 멈춘 진도, 점수 분포, 학습 단계.
-
-import { cn } from '@/lib/utils';
-
-import { num, pct } from '../utils/format';
+// 막대형 카드: 행동 유형, 멈춘 진도, 점수 분포, 학습 단계 (shadcn chart + Recharts, ADR-20261212).
+import { Bar, BarChart, Cell, LabelList, XAxis, YAxis } from 'recharts';
+import {
+  ChartContainer,
+  ChartTooltip,
+  type ChartConfig,
+} from '@/components/ui';
+import {
+  columnRows,
+  funnelRows,
+  typeBarRows,
+  type Tip,
+} from '../utils/chartData';
+import { num } from '../utils/format';
 import {
   ChartCard,
   EmptyNote,
@@ -12,39 +21,22 @@ import {
   Swatch,
   type Span,
 } from './ChartCard';
+import {
+  C,
+  chartBox,
+  rightLabel,
+  strongTick,
+  tick,
+  tipContent,
+} from './ChartFigure';
 
-/** 진도 막대 바탕·채움(강의별 진도율 카드와 함께 쓴다) */
+/** 진도 막대 바탕·채움(강의별 진도율 카드와 함께 쓴다. 차트가 아닌 진행률 표시) */
 export const track = 'h-2 overflow-hidden rounded-[4px] bg-muted';
 export const fill = 'block h-full rounded-[4px] bg-primary';
 
-/** 가로 막대 목록 [이름 | 막대 | 값] */
-function BarRows({
-  rows,
-  cols,
-}: {
-  rows: { label: string; width: number; value: string; tip: string }[];
-  cols: string;
-}) {
-  return (
-    <div className="grid gap-3">
-      {rows.map((r) => (
-        <div
-          key={r.label}
-          data-tip={r.tip}
-          className={cn('grid items-center gap-2.5 text-[13px]', cols)}
-        >
-          <span>{r.label}</span>
-          <span className={track}>
-            <i className={fill} style={{ width: `${r.width}%` }} />
-          </span>
-          <b className="text-right font-semibold whitespace-nowrap tabular-nums">
-            {r.value}
-          </b>
-        </div>
-      ))}
-    </div>
-  );
-}
+const countConfig = {
+  value: { label: '건수', color: 'var(--chart-1)' },
+} satisfies ChartConfig;
 
 export function TypeBarsCard({
   rows,
@@ -55,23 +47,50 @@ export function TypeBarsCard({
   desc: string;
   note: string;
 }) {
-  const total = rows.reduce((s, r) => s + r.value, 0),
-    max = Math.max(1, ...rows.map((r) => r.value));
+  const data = typeBarRows(rows);
   return (
     <ChartCard id="types" span={4} title="학습 행동 유형별 분포" desc={desc}>
-      {!total ? (
+      {!data.length ? (
         <EmptyNote>이 범위에는 학습 기록이 없어요.</EmptyNote>
       ) : (
         <>
-          <BarRows
-            cols="grid-cols-[72px_minmax(0,1fr)_112px]"
-            rows={rows.map((r) => ({
-              label: r.label,
-              width: (r.value / max) * 100,
-              value: `${num(r.value)}건 · ${pct(r.value / total, 0)}`,
-              tip: `${r.label}: ${num(r.value)}건 · 전체의 ${pct(r.value / total)}`,
-            }))}
-          />
+          <ChartContainer
+            config={countConfig}
+            className="aspect-auto w-full"
+            style={{ height: data.length * 34 }}
+            aria-label={`학습 행동 유형별 건수: ${data.map((d) => `${d.label} ${d.text}`).join(', ')}`}
+          >
+            <BarChart
+              data={data}
+              layout="vertical"
+              margin={{ top: 0, right: 112, bottom: 0, left: 0 }}
+              barCategoryGap={10}
+              accessibilityLayer
+            >
+              <XAxis type="number" hide domain={[0, 'dataMax']} />
+              <YAxis
+                type="category"
+                dataKey="label"
+                width={72}
+                tickLine={false}
+                axisLine={false}
+                tick={{ ...tick, fontSize: 13, fill: C.ink }}
+              />
+              <ChartTooltip cursor={false} content={tipContent} />
+              <Bar
+                dataKey="value"
+                fill="var(--color-value)"
+                radius={4}
+                background={{ fill: C.soft, radius: 4 }}
+                isAnimationActive={false}
+              >
+                <LabelList
+                  dataKey="text"
+                  content={rightLabel(data.map((d) => d.text))}
+                />
+              </Bar>
+            </BarChart>
+          </ChartContainer>
           <Note text={note} />
         </>
       )}
@@ -79,7 +98,7 @@ export function TypeBarsCard({
   );
 }
 
-/** 세로 막대 10칸(진도 10% 구간, 점수 5점 구간 등) */
+/** 세로 막대 칸(진도 10% 구간, 점수 5점 구간 등) */
 export function Columns({
   bins,
   label,
@@ -87,50 +106,82 @@ export function Columns({
   highlight,
   showValue,
   minHeight = 190,
+  name = '칸별 값',
 }: {
   bins: number[];
   label: (i: number) => string;
-  tip: (n: number, i: number) => string;
+  tip: (n: number, i: number) => Tip;
   highlight: (i: number) => boolean;
   showValue: (n: number, i: number) => boolean;
   minHeight?: number;
+  /** 화면 낭독기용 차트 이름 */
+  name?: string;
 }) {
-  const max = Math.max(1, ...bins);
+  const data = columnRows(bins, { label, tip, highlight, showValue });
   return (
-    <div
-      className="grid flex-1 auto-cols-[minmax(0,1fr)] grid-flow-col gap-1"
+    <ChartContainer
+      config={countConfig}
+      className={chartBox}
       style={{ minHeight }}
+      aria-label={`${name}: ${data.map((d) => `${d.label} ${num(d.value)}`).join(', ')}`}
     >
-      {bins.map((n, i) => (
-        <div
-          key={i}
-          data-tip={tip(n, i)}
-          className="grid grid-rows-[18px_1fr_auto] items-end justify-items-center gap-1.5"
+      <BarChart
+        data={data}
+        margin={{ top: 20, right: 0, bottom: 0, left: 0 }}
+        barCategoryGap={4}
+        accessibilityLayer
+      >
+        <XAxis
+          dataKey="label"
+          tickLine={false}
+          axisLine={false}
+          tick={tick}
+          interval={0}
+        />
+        <YAxis hide domain={[0, (max: number) => Math.max(1, max)]} />
+        <ChartTooltip cursor={{ fill: C.soft }} content={tipContent} />
+        <Bar
+          dataKey="value"
+          radius={[4, 4, 2, 2]}
+          maxBarSize={30}
+          minPointSize={2}
+          isAnimationActive={false}
         >
-          <em className="text-xs font-semibold not-italic tabular-nums">
-            {showValue(n, i) ? (
-              n ? (
-                num(n)
+          {data.map((d) => (
+            <Cell
+              key={d.key}
+              fill={d.highlight ? 'var(--color-value)' : C.quiet}
+            />
+          ))}
+          <LabelList
+            dataKey="value"
+            content={(props) => {
+              const { x = 0, y = 0, width = 0, index = 0 } = props as {
+                x?: number;
+                y?: number;
+                width?: number;
+                index?: number;
+              };
+              const d = data[index];
+              const cx = Number(x) + Number(width) / 2;
+              if (!d || d.mark === 'none') return null;
+              return d.mark === 'dot' ? (
+                <circle cx={cx} cy={Number(y) - 8} r={1.5} fill={C.quiet} />
               ) : (
-                <b className="mb-[7px] block size-[3px] rounded-full bg-zinc-300" />
-              )
-            ) : (
-              ''
-            )}
-          </em>
-          <i
-            className={cn(
-              'block min-h-0.5 w-[min(100%,30px)] rounded-t-[4px] rounded-b-[2px]',
-              highlight(i) ? 'bg-primary' : 'bg-zinc-300',
-            )}
-            style={{ height: `${(n / max) * 100}%` }}
+                <text
+                  x={cx}
+                  y={Number(y) - 6}
+                  textAnchor="middle"
+                  style={{ ...strongTick, fill: C.ink }}
+                >
+                  {num(d.value)}
+                </text>
+              );
+            }}
           />
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {label(i)}
-          </span>
-        </div>
-      ))}
-    </div>
+        </Bar>
+      </BarChart>
+    </ChartContainer>
   );
 }
 
@@ -159,11 +210,13 @@ export function StalledCard({
       ) : (
         <>
           <Columns
+            name="최고 진도 구간별 미완료"
             bins={bins}
             label={(i) => String(i * 10)}
-            tip={(n, i) =>
-              `최고 진도 ${i * 10}~${i === 9 ? 99 : i * 10 + 9}%: ${num(n)}${unit}`
-            }
+            tip={(n, i) => ({
+              title: `최고 진도 ${i * 10}~${i === 9 ? 99 : i * 10 + 9}%`,
+              rows: [{ label: '미완료', value: `${num(n)}${unit}` }],
+            })}
             highlight={(i) => i >= 8}
             showValue={(n, i) => !!everyValue || i >= 8 || n === max}
           />
@@ -202,11 +255,13 @@ export function ScoreDistCard({
         <EmptyNote>이 범위에 제출한 퀴즈가 없어요.</EmptyNote>
       ) : (
         <Columns
+          name="5점 구간별 퀴즈 제출 횟수"
           bins={bins}
           label={(i) => String(55 + i * 5)}
-          tip={(n, i) =>
-            `${55 + i * 5}~${i === 9 ? 100 : 59 + i * 5}점: ${n}회`
-          }
+          tip={(n, i) => ({
+            title: `${55 + i * 5}~${i === 9 ? 100 : 59 + i * 5}점`,
+            rows: [{ label: '제출', value: `${n}회` }],
+          })}
           highlight={() => false}
           showValue={() => true}
         />
@@ -215,9 +270,12 @@ export function ScoreDistCard({
   );
 }
 
-const FUNNEL = ['강의 시작', '영상 시작', '퀴즈 제출', '강의 완료'];
+const shareConfig = {
+  share: { label: '시작 대비', color: 'var(--chart-1)' },
+} satisfies ChartConfig;
+
 export function FunnelCard({ funnel }: { funnel: readonly number[] }) {
-  const base = funnel[0];
+  const data = funnelRows(funnel);
   return (
     <ChartCard
       id="funnel"
@@ -225,33 +283,47 @@ export function FunnelCard({ funnel }: { funnel: readonly number[] }) {
       title="학습 단계 흐름"
       desc="단계에 도달한 콘텐츠 수"
     >
-      {!base ? (
+      {!funnel[0] ? (
         <EmptyNote>이 학습자가 시작한 콘텐츠가 없어요.</EmptyNote>
       ) : (
         <>
-          <div className="grid gap-3">
-            {FUNNEL.map((name, i) => {
-              const share = Math.round((funnel[i] / base) * 100);
-              return (
-                <div
-                  key={name}
-                  data-tip={`${name}: ${funnel[i]}개 콘텐츠 · 시작한 콘텐츠의 ${share}%`}
-                  className="grid grid-cols-[70px_1fr_120px] items-center gap-2.5 text-[13px]"
-                >
-                  <span>{name}</span>
-                  <span className="h-3.5 overflow-hidden rounded-[7px] bg-muted">
-                    <i
-                      className="block h-full rounded-[7px] bg-primary"
-                      style={{ width: `${share}%` }}
-                    />
-                  </span>
-                  <b className="text-right font-semibold">
-                    {funnel[i]}개 · {share}%
-                  </b>
-                </div>
-              );
-            })}
-          </div>
+          <ChartContainer
+            config={shareConfig}
+            className="aspect-auto w-full"
+            style={{ height: data.length * 38 }}
+            aria-label={`학습 단계별 콘텐츠 수: ${data.map((d) => `${d.name} ${d.text}`).join(', ')}`}
+          >
+            <BarChart
+              data={data}
+              layout="vertical"
+              margin={{ top: 0, right: 120, bottom: 0, left: 0 }}
+              barCategoryGap={10}
+              accessibilityLayer
+            >
+              <XAxis type="number" hide domain={[0, 100]} />
+              <YAxis
+                type="category"
+                dataKey="name"
+                width={70}
+                tickLine={false}
+                axisLine={false}
+                tick={{ ...tick, fontSize: 13, fill: C.ink }}
+              />
+              <ChartTooltip cursor={false} content={tipContent} />
+              <Bar
+                dataKey="share"
+                fill="var(--color-share)"
+                radius={7}
+                background={{ fill: C.soft, radius: 7 }}
+                isAnimationActive={false}
+              >
+                <LabelList
+                  dataKey="text"
+                  content={rightLabel(data.map((d) => d.text))}
+                />
+              </Bar>
+            </BarChart>
+          </ChartContainer>
           <Note text="단계마다 그 이벤트가 한 번이라도 있는 콘텐츠 수예요. 순서는 따지지 않고, 퍼센트는 시작한 콘텐츠 대비예요. 전체 기간 기준이며 필터는 적용되지 않아요." />
         </>
       )}

@@ -1,8 +1,16 @@
+'use client';
+import { Area, AreaChart, YAxis } from 'recharts';
+import { ChartContainer, type ChartConfig } from '@/components/ui';
 import { cn } from '@/lib/utils';
+import { sparkRows } from '../utils/chartData';
 import type { Delta, Insight, Kpi } from '../utils/overview';
-import { chartColors } from '../utils/charts';
 import { cardBox } from './ChartCard';
 
+const sparkConfig = {
+  v: { label: '추이', color: 'var(--chart-1)' },
+} satisfies ChartConfig;
+
+/** KPI 카드의 작은 추이선(축 없음). 빈 값은 건너뛰고 잇는다 */
 function Sparkline({
   values,
   label,
@@ -10,40 +18,37 @@ function Sparkline({
   values: (number | null)[];
   label: string;
 }) {
-  const v = values.map((x) => (x == null || !Number.isFinite(x) ? null : x));
-  const ok = v.filter((x): x is number => x != null);
-  if (ok.length < 2) return null;
-  const lo = Math.min(...ok),
-    r = Math.max(...ok) - lo || 1,
-    n = v.length - 1;
-  const pts = v.flatMap((y, i) =>
-    y == null ? [] : [[(i / n) * 100, 34 - ((y - lo) / r) * 28]],
-  );
-  const line = pts
-    .map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1))
-    .join(' ');
+  const data = sparkRows(values);
+  if (!data.length) return null;
   return (
-    <svg
-      viewBox="0 0 100 40"
-      preserveAspectRatio="none"
-      role="img"
+    <ChartContainer
+      config={sparkConfig}
+      className="col-start-2 row-span-2 row-start-2 aspect-auto h-10 w-[88px] self-end"
+      initialDimension={{ width: 88, height: 40 }}
       aria-label={label}
-      className="col-start-2 row-span-2 row-start-2 h-10 w-[88px] self-end"
+      role="img"
     >
-      <path
-        d={`${line} L${pts.at(-1)![0]} 40 L${pts[0][0]} 40Z`}
-        fill={chartColors.brand}
-        opacity={0.08}
-      />
-      <path
-        d={line}
-        fill="none"
-        stroke={chartColors.brand}
-        strokeWidth={1.75}
-        vectorEffect="non-scaling-stroke"
-        strokeLinejoin="round"
-      />
-    </svg>
+      <AreaChart
+        data={data}
+        margin={{ top: 6, right: 1, bottom: 0, left: 1 }}
+      >
+        <YAxis hide domain={['dataMin', 'dataMax']} />
+        <Area
+          dataKey="v"
+          type="linear"
+          stroke="var(--color-v)"
+          strokeWidth={1.75}
+          strokeLinejoin="round"
+          fill="var(--color-v)"
+          fillOpacity={0.08}
+          baseValue="dataMin"
+          connectNulls
+          dot={false}
+          activeDot={false}
+          isAnimationActive={false}
+        />
+      </AreaChart>
+    </ChartContainer>
   );
 }
 
