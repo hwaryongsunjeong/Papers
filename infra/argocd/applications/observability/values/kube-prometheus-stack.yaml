@@ -58,6 +58,10 @@ prometheus:
 
 grafana:
   enabled: true
+  admin:
+    existingSecret: grafana-admin-secret
+    userKey: admin-user
+    passwordKey: admin-password
   service:
     type: ClusterIP
   grafana.ini:
