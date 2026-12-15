@@ -52,7 +52,7 @@ data "aws_iam_policy_document" "operator_data_plane" {
       "sqs:GetQueueAttributes",
       "sqs:GetQueueUrl",
     ]
-    resources = ["arn:aws:sqs:ap-northeast-1:${var.expected_account_id}:papers-*"]
+    resources = ["arn:aws:sqs:us-east-1:${var.expected_account_id}:papers-*"]
   }
 
   statement {
@@ -62,13 +62,13 @@ data "aws_iam_policy_document" "operator_data_plane" {
       "sns:GetTopicAttributes",
       "sns:ListSubscriptionsByTopic",
     ]
-    resources = ["arn:aws:sns:ap-northeast-1:${var.expected_account_id}:papers-*"]
+    resources = ["arn:aws:sns:us-east-1:${var.expected_account_id}:papers-*"]
   }
 
   statement {
     sid       = "ConnectPapersRdsIamAuth"
     actions   = ["rds-db:connect"]
-    resources = ["arn:aws:rds-db:ap-northeast-1:${var.expected_account_id}:dbuser:*/papers*"]
+    resources = ["arn:aws:rds-db:us-east-1:${var.expected_account_id}:dbuser:*/papers*"]
   }
 
   statement {
@@ -106,7 +106,7 @@ data "aws_iam_policy_document" "operator_data_plane" {
       "secretsmanager:UntagResource",
     ]
     resources = [
-      "arn:aws:secretsmanager:ap-northeast-1:${var.expected_account_id}:secret:papers/*",
+      "arn:aws:secretsmanager:us-east-1:${var.expected_account_id}:secret:papers/*",
     ]
   }
 
