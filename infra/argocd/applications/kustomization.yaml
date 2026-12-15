@@ -12,4 +12,3 @@ resources:
   - observability
   - llm-gateway/application.yaml
   - omoki/application.yaml
-  - db-schema-v8/application.yaml
