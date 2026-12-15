@@ -360,3 +360,23 @@ node scripts/build-learning-sample.mjs \
 
 - `[확정]` 항목과 충돌하는 것은 없다. 다른 것은 모두 기본값 항목이다.
 - 기본값과 다른 항목을 맞출지, PR에 기록만 할지는 사용자가 정한다.
+
+### 12/15 SPEC·계약·폴더 구조 대조와 범위 변경
+
+기준: main `5ae1345`(PR #109로 SPEC 웹 스택 행이 실제 기준으로 바뀐 뒤)의 SPEC, 계약(`contracts/`), 데이터 사전, 웹 폴더 구조 문서. 사용자가 준 작업 지시서("기존 코드가 기준과 다르면 기준에 맞춰 고친다. 기준과 다른 방식을 새로 만들지 않는다.")를 따른다.
+
+- **범위 변경 (사용자 결정, 12/15):** 12/14의 "옮기는 데 꼭 필요한 것만"을 바꿔, 차트 Recharts 전환까지 PR #57에 넣는다(2안). 1안(차트는 머지 뒤 별도 PR)은 기준과 다른 방식을 main에 새로 들이게 되어 지시서와 맞지 않는다.
+- **맞는 것:** 폴더 구성, 서버 조회(`privateQueryOptions`·사용자별 키·`schema` 검사), 한 화면 안의 상태는 `useState`(SPEC `[확정]`이라 Zustand는 쓰지 않는다), `localStorage` 직접 사용 없음, 컴포넌트의 `api()` 직접 호출 없음, `utils/`의 React import 없음, `@/components/ui` 묶음 import, Tailwind·lucide.
+- **PR #57에서 고칠 것**
+  - A·B 차트 13개를 shadcn chart(Recharts)와 공용 `TipBox`로 바꾼다(ADR-20261212). Recharts로 그리기 어려운 차트는 차트마다 이유를 적어 사용자가 SVG 유지 여부를 정한다.
+  - C 역할 `CEO` → `ADMIN`
+  - D 화면 경로(팀원 협의 P1)
+  - E 계약 안내 주석이 옛 OpenAPI 파일을 가리킴
+  - F 색 값 `#faf7f7`
+- **main 반영 (사용자 결정, 12/15):** PR 브랜치에서 `git pull origin main`(merge)로 가져왔다(커밋 `48e529f`). 충돌 1개(`dashboard/learning/page.tsx`)는 main 쪽 redirect를 그대로 받았다. 학생 로그 화면(`departments/[key]/learning-logs/students`)을 대시보드로 바꿨다(커밋 `825e111`, 협의 문서 A안). 팀원 파일이라 이것만 따로 커밋해 팀원이 반대하면 되돌릴 수 있다.
+- **차트 전환 설계 (사용자 결정, 12/15):** 위의 "13개"는 KPI 추이선·열지도·진행률 막대를 빠뜨리고 센 수라 그림 요소 16개로 다시 셌다. 16개 중 12개는 Recharts로 바꾼다. 학습 진도 캘린더와 강의·난이도별 열지도 2개는 Recharts에 달력·열지도 형태가 없고 칸 클릭·키보드 이동이 있어 HTML로 남긴다(ADR-20261212 예외). **나중에 Recharts로 바꿀 후보**로 코드 주석·트랙 STATUS·PR 본문에 남긴다. 단순 진행률 막대 3곳은 main처럼 HTML로 둔다. 자체 툴팁(`ChartTipLayer`)은 지우고, 차트는 `ChartTooltip`과 공용 `TipBox`, 차트 밖은 shadcn `Tooltip`을 쓴다.
+- **계약 PR로 따로 갈 것 (`[설계 필요]`, PR #57에 넣지 않음):** G 기간 필터(계약은 `d7`·`d30`·`term`, 화면은 주차 범위), H 대시보드 응답 모양, I 스키마 위치(`@papers/schemas`)·snake_case, J 프리뷰 쓰기의 `useApiMutation`(세션 CSRF가 없으면 요청 전에 막힌다).
+- **전환 뒤 화면 확인 (12/15):**
+  - 가운데 정렬: `ChartTipLayer` 감싸개를 지우자 대시보드가 공통 레이아웃 `main`의 직계 자식이 되어 `[&>*]:mx-0`에 `mx-auto`가 막혔다. 다른 화면들과 같은 `self-center`로 바꿨다(사용자 결정 가안). 공통 레이아웃은 고치지 않았다.
+  - 트리맵: 비율·이름·색은 같고 상자 배치만 Recharts 방식으로 달라졌다(1~4위가 2×2에서 세로 두 열로). 그대로 받아들인다(사용자 결정 가안).
+  - 레이더 맨 위 강의 이름과 눈금 `100`이 겹친다. 해상도별 화면 확인 때 전후 비교 뒤 정한다.
