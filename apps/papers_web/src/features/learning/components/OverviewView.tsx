@@ -17,7 +17,8 @@ import {
 import { learnersInFilter, type LearningFilter } from '../utils/filters';
 import { num, pct, type LearningCalendar } from '../utils/format';
 import { dimensionOf, type OverviewModel } from '../utils/overview';
-import { StalledCard, TypeBarsCard } from './BarCharts';
+import { ActivityChart } from './ActivityChart';
+import { TypeBarsCard } from './BarCharts';
 import {
   ChartCard,
   ChartGrid,
@@ -26,9 +27,10 @@ import {
   Segmented,
   cardBox,
 } from './ChartCard';
+import { StalledCard } from './ColumnCharts';
 import { CompletionListsCard, DataQualityCard } from './CompletionLists';
 import { InsightStrip, KpiRow } from './KpiCards';
-import { ActivityChart, ScoreChart } from './LineCharts';
+import { ScoreChart } from './LineCharts';
 import { ProgressCalendarCard } from './ProgressCalendar';
 import { RateChart } from './RateChart';
 import { DonutCard, TreemapCard } from './PartCharts';

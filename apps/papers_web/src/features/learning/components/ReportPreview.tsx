@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import type { LearnerSummary, LearningOverview } from '../schemas/learning';
 import { num, pct, todayLabel, type LearningCalendar } from '../utils/format';
 
-import { Columns } from './BarCharts';
+import { Columns } from './ColumnCharts';
 
 export function ReportPreview({
   a,

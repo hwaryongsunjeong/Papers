@@ -18,12 +18,8 @@ import {
 } from '../utils/format';
 import { learnerModel } from '../utils/learner';
 import { dimensionOf } from '../utils/overview';
-import {
-  FunnelCard,
-  ScoreDistCard,
-  StalledCard,
-  TypeBarsCard,
-} from './BarCharts';
+import { ActivityChart } from './ActivityChart';
+import { FunnelCard, TypeBarsCard } from './BarCharts';
 import {
   ChartCard,
   ChartGrid,
@@ -32,10 +28,11 @@ import {
   Segmented,
   cardBox,
 } from './ChartCard';
+import { ScoreDistCard, StalledCard } from './ColumnCharts';
 import { ContentTableCard } from './ContentTable';
 import { InsightStrip, KpiRow } from './KpiCards';
 import { Avatar } from './LearnerCombobox';
-import { ActivityChart, ScoreChart } from './LineCharts';
+import { ScoreChart } from './LineCharts';
 import { ProgressCalendarCard } from './ProgressCalendar';
 import { ScoreHeatCard, TrackProgressCard } from './ProgressCards';
 import { DonutCard, TreemapCard } from './PartCharts';
