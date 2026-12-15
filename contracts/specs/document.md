@@ -20,21 +20,25 @@
 | 댓글 | `GET` · `POST /v2/documents/{id}/comments`, `PATCH` · `DELETE /v2/comments/{comment_id}` | 댓글·답글 | 뷰어 |
 | 라이브러리 | `GET` · `POST /v2/library-items`, `GET` · `PATCH` · `DELETE /v2/library-items/{id}` | 템플릿·블록 | 템플릿, 블록 |
 | | `PUT` · `DELETE /v2/library-items/{id}/favorite`, `POST /v2/library-items/{id}/uses`, `GET /v2/me/library/recent` | 즐겨찾기·최근 사용 | 템플릿, 블록, 에디터 |
+| | `GET /v2/activities` | 부서 최근 활동(상태 변경·댓글) | 홈 팀 업무 데스크 "최근 활동" |
+| | `GET /v2/reports/summary` | 확정 보고 현황(종류별 수, 이번 주, 최신) | 관리자 홈 |
 | 알림 | `GET /v2/notifications`, `POST /v2/notifications/{id}/read`, `POST /v2/notifications/read-all` | 알림 | 알림 |
 | 캘린더 | `GET` · `POST /v2/calendars`, `PATCH` · `DELETE /v2/calendars/{id}` | 캘린더 | 홈 캘린더 |
 | | `GET` · `POST /v2/calendar-events`, `PATCH` · `DELETE /v2/calendar-events/{id}` | 일정·반복·설비 예약 | 홈 캘린더 |
 | | `GET /v2/facilities` | 설비 목록 | 일정 만들기 |
+| | `GET /v2/me/calendar-member-favorites`, `PUT` · `DELETE /v2/me/calendar-member-favorites/{email}` | 구성원 일정 즐겨찾기 | 캘린더 "구성원 일정" |
 | 업무 노트 | `GET /v2/me/checklists/{note_slug}`, `PUT /v2/me/checklists/{note_slug}/items/{item_key}` | 체크리스트 상태 | 업무 노트 |
 | 대시보드 | `GET /v2/dashboards/learning`, `GET /v2/dashboards/learning/logs` | 학습 로그 대시보드 | 학생 로그(미구현) |
 | | `GET /v2/dashboards/courses`, `GET /v2/dashboards/courses/{track_id}` | 강좌 로그 목록·과목 분석 | 강좌 로그 |
 | 개선 기록 | `GET` · `POST /v2/tracks/{track_id}/improvements`, `PATCH /v2/improvements/{id}` | 개선 기록 | 강좌 로그 |
 | 정형 보고서 | `POST /v2/reports/learning-summary` · `/parent` | 통합본·학부모용 만들기 | 학생 로그(미구현) |
 | | `PUT /v2/course-report-drafts`, `POST /v2/course-report-drafts/{draft_id}/document` | 과목 분석 초안·문서로 만들기 | 강좌 로그 리포트 미리보기 |
-| | `GET /v2/lab-reports/{request_id}` | AI Lab 보고서 생성 확인 | AI LAB 보고서 작성하기 |
+| | `GET /v2/lab-reports/{request_id}`, `POST /v2/lab-reports/{request_id}/cancel` | AI Lab 보고서 생성 상태·취소 | AI LAB 보고서 작성하기 |
 | 내보내기 | `POST /v2/exports`, `GET /v2/exports/{id}` | PDF·CSV | 뷰어, 학생 로그 |
 | 학부모 메일 | `GET /v2/documents/{id}/mail-preview`, `POST /v2/documents/{id}/mail-requests` | 발송 확인·요청 | 학부모용 문서 뷰어 |
 | | `GET /v2/mail-requests`, `GET /v2/mail-requests/{id}` | 발송 이력 | 학부모용 문서 뷰어 |
 | 내부 | `GET /internal/v2/documents/{id}/index-content`, `GET /internal/v2/documents`, `POST /internal/v2/documents/readable` | 오목이 색인·권한 확인 | — |
+| | `POST /internal/v2/lab-reports/status` | AI Lab이 새 실행 전에 보고서 생성 상태 확인 | — |
 
 모든 사용자 API는 쿠키로 Identity `/v2/auth/me`를 확인한 뒤 동작한다(공통 규칙 4장).
 
@@ -249,6 +253,21 @@ type Notification = {
 - `POST /v2/notifications/{id}/read` → `204`, `POST /v2/notifications/read-all` → `204`
 - 알림은 Document 안의 일(상태 변경·댓글)로만 생긴다. 이메일·푸시는 없다. `기획`
 
+## 최근 활동과 보고 현황
+
+### GET /v2/activities — 부서 최근 활동
+
+- 쿼리: `department_key`(필수, 자기 부서만), `cursor`, `limit`
+- 성공 `200`: `{ items: { type: 'status_changed' | 'comment', document: { id, title }, actor: UserRef, to_status: DocumentStatus | null, comment_excerpt: string | null, created_at }[], next_cursor }` (최근 순)
+- 상태 이력과 댓글에서 만든다. 볼 수 없는 문서의 활동은 빠진다. `제안`
+
+### GET /v2/reports/summary — 확정 보고 현황 (관리자)
+
+- 성공 `200`: `{ by_kind: { kind: DocumentKind, count: number }[], this_week: number, latest: DocumentSummary | null, latest_lab_report: { id, title, report_data: ReportData } | null }`
+- 관리자만. 확정 문서만 센다. `제안`
+
+> **이유:** 홈의 "최근 활동"과 관리자 홈의 통계는 지금 화면이 문서 전체를 받아 브라우저에서 계산한다. 목록 API는 페이지로 끊어 주므로 같은 계산을 할 수 없다. 서버가 한 번에 계산해 준다.
+
 ## 캘린더
 
 일정의 공개 범위는 **캘린더 종류**가 정한다. 일정마다 따로 고르지 않는다. `확정`(2026-12-14 팀 결정)
@@ -293,6 +312,8 @@ type CalendarEvent = {
 - `PATCH /v2/calendar-events/{id}?apply=this|series` `{ ..., version }` → `200`. `calendar_id`를 바꾸면 공개 범위도 새 캘린더를 따른다
 - `DELETE /v2/calendar-events/{id}?apply=this|series` → `204`
 - `GET /v2/facilities` → `{ items: { id, name }[] }`
+- `GET /v2/calendar-events`에 `attendee_email` 쿼리를 더하면 그 사람이 참석자로 적힌 일정 중 **내가 볼 수 있는 것만** 준다(구성원 일정 보기).
+- 구성원 일정 즐겨찾기: `GET /v2/me/calendar-member-favorites` → `{ items: { email, created_at }[] }`, `PUT` · `DELETE /v2/me/calendar-member-favorites/{email}` → `204`. 본인 것만. `제안`
 - 설비 시간이 겹치면(반복 일정의 각 회차 포함) `409 FACILITY_BUSY`. 응답에는 겹치는 시간만 주고 상대 일정의 제목·캘린더는 주지 않는다. `확정`(설비 겹침 금지)
 - `end_at < start_at`이면 `400 INVALID_INPUT`.
 - 볼 수 없는 일정·캘린더는 `404 EVENT_NOT_FOUND`·`404 CALENDAR_NOT_FOUND`(있다는 것도 숨긴다).
@@ -317,7 +338,9 @@ type CalendarEvent = {
 대시보드 숫자는 LMS 메시지로 받은 사본과 집계 테이블에서 읽는다(CQRS 2단계). LMS를 부르지 않는다. `확정`
 
 - 공통 쿼리: `period` = `d7` · `d30`(기본) · `term`. 응답에 `period: { kind, from, to }`와 `refreshed_at`(그 기간의 마지막 집계 갱신 시각)을 넣는다. `확정`
-- `term`의 범위(학기 시작·끝)는 `[설계 필요]`.
+- 집계는 **매일 09:00(KST)에 전날까지**의 데이터로 다시 한다. 늦게 도착한 이벤트가 이미 집계한 기간에 들어가면 다음 집계에서 그 기간을 다시 계산한다. `확정`(2026-12-15 사용자 결정)
+- `d7`·`d30`은 전날로 끝나는 최근 7일·30일이다. `term`의 범위(학기 시작·끝)는 설정으로 두며 값은 `[설계 필요]`.
+- **영상 30초 구간 판정:** 일시 정지를 뺀 그 구간의 재생 시간이 구간 길이 이상이면 "본 것", 모자라면 "이탈"이다. 배속을 반영한 영상 시간으로 센다(30초 구간을 2배속으로 15초에 다 보면 본 것). `확정`(2026-12-15 사용자 결정) 같은 구간을 다시 보거나 건너뛴 시간의 중복 처리는 `[설계 필요]`.
 
 > **이유**
 > - 기획서는 "기간 필터"를 두고, 지금 강좌 로그 화면은 "최근 30일 · 매일 09:00 집계"를 보여 준다. 기간을 정해진 몇 가지로 두면 매일 미리 집계해 둘 수 있다. 임의 날짜 범위를 받으면 볼 때마다 사본 전체를 다시 계산해야 한다.
@@ -366,7 +389,7 @@ type CalendarEvent = {
   ```ts
   type CourseAnalysis = {
     period; refreshed_at;
-    track: { track_id, title, category_id, category_name, difficulty };
+    track: { track_id, title, category_id, category_name, difficulty, instructor_name: string | null };
     started: number; completed: number;
     sections: { section_id, title, content_ids: string[] }[];      // 학습 순서
     contents: { content_id, content_type: 'video' | 'quiz', title, duration_sec: number | null,
@@ -385,9 +408,9 @@ type CalendarEvent = {
     base: { label: string; completion_rate: number };   // 같은 분류 평균 또는 전체 평균
   };
   ```
-- `reviews[].completed`(작성자가 완강했는지)는 Document가 학습 로그 사본으로 계산한다.
+- `reviews[].completed`는 수강평을 처음 쓴 순간의 완강 여부(`completed_at_review`, LMS가 보냄)다. 나중에 완강해도 바뀌지 않는다. `확정`(2026-12-15 사용자 결정)
 - 신호 판정·개선 포인트 문장 템플릿은 화면과 보고서 생성이 같은 계산 코드(`packages/`로 옮김)를 쓴다. `확정`
-- 강사 이름은 주지 않는다. 기획서 v8이 과목 분석 리포트의 `instructor`를 정리하기로 했고, 강좌 사본은 강사 정보를 받지 않는다. 지금 강좌 로그 화면·리포트에 남은 강사 이름은 화면에서 뺄 작업이다. `기획`
+- 강사 이름(`instructor_name`)은 강좌 정보의 일부로 준다. LMS 기준 정보 메시지로 받은 강좌 사본에서 읽고, 과목 분석 리포트에는 만든 때의 값을 고정한다. 원본에 없으면 `null`. `확정`(2026-12-15 사용자 결정)
 
 > **이유**
 > - 화면이 이미 이 모양으로 만들어져 있어서 API가 같은 모양을 주면 더미 데이터를 API 호출로 바꾸기만 하면 된다.
@@ -484,12 +507,36 @@ type ParentReportData = {             // lms_parent
 
 ### GET /v2/lab-reports/{request_id} — AI Lab 보고서 생성 확인
 
-- 성공 `200`: `{ status: 'pending' } | { status: 'created', document_id: string }`
+- 성공 `200`
+  ```ts
+  {
+    request_id: string;
+    status: 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled';
+    document_id: string | null;      // completed일 때
+    attempt_count: number;
+    last_error_code: string | null;  // failed일 때
+  }
+  ```
+  - `pending`: Document가 아직 요청 이벤트를 받지 못함(행 없음). 처리 중으로 본다
+  - `failed`: 화면은 "다시 시도"(AI Lab `POST /v1/runs/{run_id}/reports/{request_id}/retry`)와 "취소"를 보여 준다
+  - `확정`(2026-12-15 사용자 결정)
 - 화면은 AI Lab `POST /v1/runs/{run_id}/reports`가 준 `request_id`로 1초 간격, 최대 30초 확인한다. 30초가 지나면 "보고서를 만드는 중이에요. 칸반에서 확인해 주세요"를 보여 준다. `확정`
 - 문서는 `ailab.report.requested`를 받아 `request_id`당 하나만 만든다. `확정`(인프라 아키텍처)
 - LAB팀이 아니면 `403 FORBIDDEN`.
 
-> **이유:** 보고서 데이터는 이벤트로 오므로 요청 직후에는 문서가 아직 없을 수 있다. 문서를 실제로 만드는 Document에 물으면 AI Lab이 문서 ID를 알 필요가 없다. 모르는 `request_id`도 `pending`으로 답한다(이벤트가 아직 안 왔을 수 있다).
+### POST /v2/lab-reports/{request_id}/cancel — 보고서 생성 취소
+
+- 요청자 본인만. 성공 `200`: 위와 같은 모양(`status: 'cancelled'`)
+- `completed`면 `409 REPORT_ALREADY_CREATED`. 이벤트가 아직 안 왔으면(`pending`) `cancelled` 행을 먼저 만들어 나중에 온 이벤트도 무시한다
+- 실패한 보고서를 포기하고 새 실행을 시작하려 할 때 쓴다(AI Lab은 보고서가 처리 중·실패면 새 실행을 막는다). `확정`(2026-12-15 사용자 결정)
+
+### POST /internal/v2/lab-reports/status — 생성 상태 묶음 확인
+
+- 누가: AI Lab(새 실행을 시작하기 전)
+- 보내는 값: `{ request_ids: string[] }` (최대 4개)
+- 성공 `200`: `{ items: { request_id, status }[] }`. 행이 없으면 `pending`
+
+> **이유:** 보고서 데이터는 이벤트로 오므로 요청 직후에는 문서가 아직 없을 수 있다. 문서를 실제로 만드는 Document가 생성 상태를 가지면 AI Lab이 문서 ID나 상태를 복제하지 않아도 된다. 모르는 `request_id`도 `pending`으로 답한다(이벤트가 아직 안 왔을 수 있다). 실패한 보고서가 남은 채 새 실행이 이전 실행을 지우면 보고서 데이터가 사라지므로, 처리 중·실패 요청이 있으면 새 실행을 막는다.
 
 ## 내보내기
 
@@ -541,7 +588,8 @@ type MailRequest = {
   id: string; document_id: string; learner_user_id: string;
   mode: 'manual' | 'scheduled'; scheduled_at: string | null;
   status: 'requested' | 'scheduled' | 'checking_consent' | 'sending' | 'sent'
-        | 'blocked_no_consent' | 'deferred' | 'failed';
+        | 'blocked_no_consent' | 'deferred' | 'failed' | 'result_unknown';
+  delivery_status: 'unknown' | 'delivered' | 'bounced';   // sent 뒤 실제 도착·반송
   recipient_email_masked: string;
   requested_by: UserRef; created_at: string; completed_at: string | null;
   attempts: { attempt_no: number; consent_result: 'granted' | 'denied' | 'unavailable';
@@ -557,6 +605,8 @@ type MailRequest = {
 > - **요청 때 사본으로, 발송 직전 원본으로 확인한다:** 요청 때 사본으로 확인하면 사용자가 바로 결과를 안다. 예약 발송은 그사이 동의가 바뀔 수 있어서 발송 직전에 LMS 원본으로 다시 확인한다(기획서 `확정`).
 > - **확인 불가는 `deferred`:** LMS가 잠시 멈췄다고 "동의 없음"으로 처리하면 안 된다(기획서 `확정`). 제한된 횟수만 다시 시도하고 넘으면 `failed`.
 > - **시도마다 기록하는 이유:** 동의 결과·실패 코드·SES 메시지 ID를 시도 단위로 남겨야 "왜 안 갔는지"를 설명할 수 있다.
+> - **`sent`와 `delivery_status`를 나누는 이유:** SES가 접수한 것과 학부모 메일함에 도착한 것은 다르다. 접수만으로 "보냈어요"라고 단정하지 않는다.
+> - **`result_unknown`을 자동으로 다시 보내지 않는 이유:** 실제로는 이미 갔을 수 있다. 학부모 메일은 두 번 가면 되돌릴 수 없다. `확정`(2026-12-15 사용자 결정)
 
 ## 내부 API (오목이용)
 
@@ -581,7 +631,7 @@ type MailRequest = {
 
 - API는 없다. `document.export.requested`, `document.mail.requested`를 소비한다.
 - `document` 스키마의 내보내기 작업·메일 요청·발송 시도 기록을 직접 갱신한다. Inbox 소비자 이름은 `DocExport_Worker`. `확정`(인프라 아키텍처)
-- 메일: 예약 시각이 되면 `checking_consent` → LMS `/internal/v1/learners/{user_id}/guardian-consent`로 확인 → 동의 없으면 `blocked_no_consent` → 있으면 `sending` → SES → `sent`. 확인 불가·일시 오류는 `deferred`로 두고 다시 시도한다. 재시도 횟수·간격은 `[설계 필요]`.
+- 메일: 1분마다 예약 시각이 된 요청을 선점(잠금·선점 토큰·만료)한다 → `checking_consent` → LMS `/internal/v1/learners/{user_id}/guardian-consent`로 확인 → 동의 없으면 `blocked_no_consent` → 있으면 `sending` → SES → `sent`(SES 접수). 확인 불가·일시 오류는 `deferred`로 두고 다시 시도한다. SES 결과를 알 수 없으면 `result_unknown`으로 두고 자동으로 다시 보내지 않는다. `확정`(2026-12-15 사용자 결정) 재시도 횟수·간격은 `[설계 필요]`.
 
 ## 이 서비스가 주고받는 이벤트
 
@@ -596,6 +646,7 @@ type MailRequest = {
 
 1. **예약 메일 취소.** 학부모 메일 화면이 아직 없다. 화면을 만들 때 예약 취소 버튼을 둘지 정하고, 두면 `canceled` 상태와 `POST /v2/mail-requests/{id}/cancel`을 더한다. (풀스택)
 2. **예약 메일 실패 알림.** 알림 종류에 메일 실패가 없다. 발송 이력 화면에서만 볼지, 알림 종류를 더할지. (풀스택)
-3. **`term` 기간 범위와 집계 시각.** 학기 시작·끝, 매일 집계 시각(화면은 09:00). (풀스택)
-4. **문서 복구·영구 삭제.** (풀스택)
-5. **메일 중복 발송 방지와 결과 불명 복구.** 동시 소비의 요청 선점과 SES 접수 후 `sent` 저장 전에 중단된 시도의 처리 정책. [이벤트 명세](events.md)의 같은 항목을 따른다. (풀스택·인프라)
+3. **`term` 기간 범위.** 학기 시작·끝 설정 값(매일 09:00 집계는 확정). (풀스택)
+4. **문서 영구 삭제·보존 기간.** 지우기는 논리 삭제이고 복구 화면은 없다(확정). 영구 삭제 시점을 정한다. (풀스택)
+5. **메일 결과 수집.** 선점과 `result_unknown`은 확정. SES 도착·반송 알림 수집과 `result_unknown` 확인 절차. [이벤트 명세](events.md)의 같은 항목을 따른다. (풀스택·인프라)
+6. **영상 구간 판정 세부.** 다시 보기·건너뛰기로 겹친 재생 시간을 어떻게 셀지. (풀스택·AI)
