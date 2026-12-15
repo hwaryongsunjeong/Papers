@@ -1,4 +1,7 @@
 'use client';
+import { useQuery } from '@tanstack/react-query';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
+import { libraryKey, listLibrary } from '@/features/catalog/api/library-v2';
 import { usePreviewIdentity } from '../hooks/usePreviewIdentity';
 import { templatesForDepartment } from '@/features/catalog/utils/educationSeed';
 import { templateDocument } from '@/features/editor/utils/editorContent';
@@ -28,6 +31,12 @@ export function CreateDepartmentDocument({
   ) => void | Promise<void>;
 }) {
   const { identity } = usePreviewIdentity();
+  const session = useAuthenticatedIdentity();
+  const templates = useQuery({
+    queryKey: [...libraryKey, session?.user.id, 'create'],
+    enabled: !!session && open,
+    queryFn: ({ signal }) => listLibrary('item_type=template', signal),
+  });
   const [templateId, setTemplateId] = useState('');
   const [title, setTitle] = useState('');
   const [error, setError] = useState('');
@@ -63,7 +72,7 @@ export function CreateDepartmentDocument({
             try {
               await onCreate(
                 result.data.title,
-                templateId ? templateDocument(templateId).body : '',
+                templateId && !session ? templateDocument(templateId).body : '',
                 templateId || undefined,
               );
             } catch (error) {
@@ -98,15 +107,27 @@ export function CreateDepartmentDocument({
               onValueChange={(value) => setTemplateId(value)}
             >
               <option value="">빈 문서</option>
-              {templatesForDepartment(identity.department ?? 'service').map(
-                (t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.scope} · {t.name}
-                  </option>
-                ),
-              )}
+              {(session
+                ? (templates.data?.items ?? [])
+                : templatesForDepartment(identity.department ?? 'service')
+              ).map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.scope} · {t.name}
+                </option>
+              ))}
             </FormSelect>
           </label>
+          {session && templates.isPending && (
+            <p role="status">양식을 불러오는 중…</p>
+          )}
+          {session && templates.isError && (
+            <p role="alert">
+              {templates.error.message}
+              <Button type="button" onClick={() => void templates.refetch()}>
+                양식 다시 불러오기
+              </Button>
+            </p>
+          )}
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

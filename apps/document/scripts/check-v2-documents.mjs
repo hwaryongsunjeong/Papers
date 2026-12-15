@@ -1730,6 +1730,7 @@ try {
               body: JSON.stringify({
                 code: 'SERVICE_UNAVAILABLE',
                 message: '저장 연결 오류',
+                trace_id: 'test',
               }),
             })
           : route.continue(),
@@ -1780,7 +1781,28 @@ try {
       await page
         .getByRole('button', { name: '문서에 블록 추가', exact: true })
         .click();
+      await page.getByText('1,240명', { exact: true }).first().waitFor();
+      assert.deepEqual(
+        (await page.getByRole('alert').allTextContents()).filter((text) =>
+          text.trim(),
+        ),
+        [],
+      );
+      const savedLibraryDoc = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'PATCH' &&
+          response.url().includes('/v2/documents/'),
+      );
       await page.getByRole('button', { name: '저장', exact: true }).click();
+      const savedLibraryResponse = await savedLibraryDoc;
+      assert.equal(savedLibraryResponse.status(), 200);
+      assert.ok(
+        JSON.stringify((await savedLibraryResponse.json()).body).includes(
+          '1,240명',
+        ),
+      );
+      await page.getByRole('status').filter({ hasText: '저장됨' }).waitFor();
+      await page.reload();
       await page.getByText('1,240명', { exact: true }).first().waitFor();
       await page.goto(origin + '/departments/service/documents/templates', {
         waitUntil: 'domcontentloaded',

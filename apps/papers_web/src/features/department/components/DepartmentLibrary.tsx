@@ -1,4 +1,5 @@
 'use client';
+import { LibraryV2 } from '@/features/catalog/components/LibraryV2';
 import { toast } from '@/store/toast-store';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { StatusPanel } from '@/components/common/StatusPanel';
@@ -25,6 +26,13 @@ export function DepartmentLibrary({
         restricted
         title="내 부서의 양식을 이용해 주세요"
         description="이 부서의 양식을 사용할 권한이 없어요. 소속 부서의 템플릿과 블록은 왼쪽 문서 메뉴에서 확인할 수 있어요."
+      />
+    );
+  if (repository.authenticated)
+    return (
+      <LibraryV2
+        key={kind}
+        kind={kind === 'templates' ? 'template' : 'block'}
       />
     );
   return (

@@ -1,4 +1,5 @@
 'use client';
+import { libraryKey } from '@/features/catalog/api/library-v2';
 import { z } from 'zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
@@ -111,12 +112,15 @@ export function useDepartmentDocuments() {
         const blocks =
           extra?.sections?.flatMap((section) => section.blocks) ??
           legacyBlocks(body);
-        // Local catalog templates are copied as content; their preview IDs are not server library IDs.
+        // Authenticated template IDs are validated and copied by Document.
         const doc = await createDocumentV2(
-          { title, body: documentBodySchema.parse(blocks) },
+          extra?.templateId
+            ? { title, template_id: extra.templateId }
+            : { title, body: documentBodySchema.parse(blocks) },
           session,
         );
         client.setQueryData(documentDetailKey(doc.id), doc);
+        void client.invalidateQueries({ queryKey: libraryKey });
         void client.invalidateQueries({ queryKey: documentListKey });
         return doc.id;
       }

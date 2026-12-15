@@ -1,5 +1,8 @@
 'use client';
 import Link from 'next/link';
+import { editorDocumentBody } from '@/features/editor/utils/documentBody';
+import { LibraryV2 } from '@/features/catalog/components/LibraryV2';
+import type { EditorActions } from '@/features/editor/components/RichEditor';
 import { DocumentPersonalActions } from './DocumentPersonalActions';
 import { DocumentActivity } from './DocumentActivity';
 import { notificationKey } from '../api/feeds-v2';
@@ -7,7 +10,6 @@ import { DocumentWorkflowActions } from './DocumentWorkflowActions';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  documentBodySchema,
   updateDocumentRequestSchema,
   type DocumentDetail,
   type DocumentBlock,
@@ -59,6 +61,8 @@ function DocumentDraft({
   reload: () => void;
 }) {
   const session = useAuthenticatedIdentity()!;
+  const editorActions = useRef<EditorActions | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [base, setBase] = useState(initial);
   const [title, setTitle] = useState(initial.title);
   const [priority, setPriority] = useState(initial.priority);
@@ -188,21 +192,44 @@ function DocumentDraft({
             </FormSelect>
           </label>
         </div>
+        <Button
+          variant="outline"
+          disabled={busy || conflict}
+          onClick={() => setLibraryOpen(!libraryOpen)}
+        >
+          블록 라이브러리
+        </Button>
+        {libraryOpen && !busy && !conflict && (
+          <LibraryV2
+            kind="block"
+            onInsert={(inserted) => {
+              editorActions.current?.insert(inserted as EditorBlock[]);
+              setLibraryOpen(false);
+            }}
+          />
+        )}
         <div id="document-toolbar" />
         <DynamicEditor
+          actionsRef={editorActions}
           {...content(blocks)}
           editable={!busy && !conflict}
           toolbar={!conflict}
           onChange={(change) => {
-            const result = documentBodySchema.safeParse(
-              change.sections?.flatMap((section) => section.blocks) ?? [],
-            );
-            if (!result.success) {
-              setError(result.error.issues[0].message);
+            try {
+              setBlocks(
+                editorDocumentBody(
+                  change.sections?.flatMap((section) => section.blocks) ?? [],
+                ),
+              );
+              return true;
+            } catch (error) {
+              setError(
+                error instanceof Error
+                  ? error.message
+                  : '본문을 확인해 주세요.',
+              );
               return false;
             }
-            setBlocks(result.data);
-            return true;
           }}
         />
       </article>

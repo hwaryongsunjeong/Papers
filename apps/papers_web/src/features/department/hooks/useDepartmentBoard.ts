@@ -105,7 +105,12 @@ export function useDepartmentBoard(department: DepartmentKey) {
         title,
         body,
         templateId
-          ? { sections: templateDocument(templateId).sections, templateId }
+          ? {
+              sections: repository.authenticated
+                ? undefined
+                : templateDocument(templateId).sections,
+              templateId,
+            }
           : undefined,
       );
       if (id) {
