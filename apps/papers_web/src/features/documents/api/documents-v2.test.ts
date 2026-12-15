@@ -5,6 +5,7 @@ import {
   readDocumentV2,
   updateDocumentV2,
   listDocumentsV2,
+  transitionDocumentV2,
 } from './documents-v2';
 const id = 'fe1d9080-4b4d-47ea-a38b-cea6a038f628';
 const session = authSessionSchema.parse({
@@ -96,4 +97,36 @@ it('loads subsequent pages with the returned cursor and abort signal', async () 
   vi.stubGlobal('fetch', fetch);
   expect(await listDocumentsV2(new AbortController().signal)).toHaveLength(1);
   expect(fetch.mock.calls[1][0]).toContain('cursor=next%2Fcursor');
+});
+
+it('posts workflow versions and trimmed reasons with CSRF, rejecting invalid reasons before fetch', async () => {
+  const fetch = vi
+    .fn()
+    .mockImplementation(() => Promise.resolve(Response.json(document)));
+  vi.stubGlobal('fetch', fetch);
+  await transitionDocumentV2(id, 'request_review', { version: 1 }, session);
+  await transitionDocumentV2(id, 'approve', { version: 2 }, session);
+  await transitionDocumentV2(
+    id,
+    'reject',
+    { version: 3, reason: ' 보완 필요 ' },
+    session,
+  );
+  expect(fetch.mock.calls.map((call) => call[0].split('/').at(-1))).toEqual([
+    'request-review',
+    'approve',
+    'reject',
+  ]);
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({
+    version: 3,
+    reason: '보완 필요',
+  });
+  for (const [, options] of fetch.mock.calls) {
+    expect(options.method).toBe('POST');
+    expect(options.headers['X-CSRF-Token']).toBe(session.csrf_token);
+  }
+  await expect(
+    transitionDocumentV2(id, 'reject', { version: 3, reason: ' ' }, session),
+  ).rejects.toThrow();
+  expect(fetch).toHaveBeenCalledTimes(3);
 });

@@ -1,5 +1,7 @@
 import {
   createDocumentRequestSchema,
+  documentTransitionRequestSchema,
+  rejectDocumentRequestSchema,
   updateDocumentRequestSchema,
   documentSchema,
   documentsResponseSchema,
@@ -58,3 +60,27 @@ export const updateDocumentV2 = (
 export const documentListKey = ['private', 'documents', 'v2'] as const;
 export const documentDetailKey = (id: string) =>
   ['private', 'document', 'v2', id] as const;
+
+export async function transitionDocumentV2(
+  id: string,
+  action: 'request_review' | 'approve' | 'reject',
+  input: { version: number; reason?: string },
+  session: AuthSession,
+) {
+  const body =
+    action === 'reject'
+      ? rejectDocumentRequestSchema.parse(input)
+      : documentTransitionRequestSchema.parse(input);
+  return documentRequest(
+    'documents/' +
+      encodeURIComponent(id) +
+      '/' +
+      (action === 'request_review' ? 'request-review' : action),
+    documentSchema,
+    {
+      method: 'POST',
+      csrf: session.csrf_token,
+      body,
+    },
+  );
+}

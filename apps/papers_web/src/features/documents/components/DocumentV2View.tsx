@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { DocumentWorkflowActions } from './DocumentWorkflowActions';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -296,6 +297,12 @@ export function DocumentV2View({ id }: { id: string }) {
             수정
           </Button>
         )}
+        <DocumentWorkflowActions
+          key={doc.id}
+          document={doc}
+          onChanged={saved}
+          reload={() => query.refetch()}
+        />
       </header>
       <article className="rounded-2xl bg-white p-5 shadow-sm sm:p-10">
         <h1 className="mb-3 text-2xl font-bold sm:text-3xl">{doc.title}</h1>
