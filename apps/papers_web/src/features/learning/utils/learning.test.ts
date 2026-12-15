@@ -327,5 +327,51 @@ describe('필터 범위 일치', () => {
       const f = F(p);
       expect(count(learnerView(f).kpis[0].value)).toBe(csv(f).length);
     }
+    const g = F({ learner: 'learner110', device: 'Android' });
+    expect(learnersInFilter(dashboard.learners, ov, g)).toHaveLength(137);
+    expect(
+      learnersInFilter(dashboard.learners, ov, effectiveFilter(g)),
+    ).toHaveLength(150);
+  });
+
+  it('멈춘 지점은 기간 안 미완료 콘텐츠를 기간 끝 진도로 센다', () => {
+    const firstDone = new Map<string, string>();
+    for (const r of raw.logs)
+      if (r.event_name === 'course_complete') {
+        const key = r.user_id + '|' + r.content_id;
+        const day = r.event_time.slice(0, 10);
+        if (!firstDone.has(key) || day < firstDone.get(key)!)
+          firstDone.set(key, day);
+      }
+    for (const learner of ['learner005', 'learner110', 'learner018'])
+      for (const [from, to] of [
+        [0, 0],
+        [1, 3],
+        [0, 8],
+      ]) {
+        const f = F({ learner, from, to });
+        const model = learnerView(f);
+        const [start, end] = [cal.weeks[from].start, cal.weeks[to].end];
+        const bins = Array(10).fill(0);
+        for (const c of model.contents) {
+          const key = learner + '|' + c.id;
+          const day = firstDone.get(key);
+          if (day && day >= start && day <= end) continue;
+          const upTo = raw.logs.filter(
+            (r) =>
+              r.user_id + '|' + r.content_id === key &&
+              r.event_time.slice(0, 10) <= end,
+          );
+          const p = Math.min(
+            100,
+            Math.max(0, ...upTo.map((r) => r.progress_status)),
+          );
+          bins[Math.min(9, Math.floor(p / 10))] += 1;
+        }
+        expect(model.stalled.bins).toEqual(bins);
+        expect(model.stalled.incomplete).toBe(
+          model.donut.total - model.donut.done,
+        );
+      }
   });
 });

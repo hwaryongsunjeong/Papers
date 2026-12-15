@@ -5,6 +5,7 @@ import { Button, OptionSelect } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import type { LearnerSummary, LearningOverview } from '../schemas/learning';
 import {
+  effectiveFilter,
   isDefaultFilter,
   learnersInFilter,
   type LearningFilter,
@@ -38,6 +39,8 @@ export function LearningFilters({
   trust: { text: string; tip: string };
   onChange: (change: Partial<LearningFilter>) => void;
 }) {
+  // 후보 목록도 화면·CSV와 같은 필터를 쓴다(학습자를 고르면 기기는 전체)
+  const ef = effectiveFilter(filter);
   const weekOptions = cal.weeks.map((_, i) => ({
     value: String(i),
     label: `${i + 1}주차 · ${cal.weekLabel(i)}`,
@@ -77,8 +80,8 @@ export function LearningFilters({
     >
       <div className="w-full narrow:w-auto">
         <LearnerCombobox
-          learners={learnersInFilter(learners, overview, filter)}
-          search={(q) => learnersInFilter(learners, overview, filter, q)}
+          learners={learnersInFilter(learners, overview, ef)}
+          search={(q) => learnersInFilter(learners, overview, ef, q)}
           value={filter.learner}
           onChange={(learner) => onChange({ learner })}
         />

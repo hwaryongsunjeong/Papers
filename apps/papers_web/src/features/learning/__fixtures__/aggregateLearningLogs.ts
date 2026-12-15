@@ -303,7 +303,7 @@ function buildLearnerDetails(
       funnel: [0, 0, 0, 0],
     });
   const daily = new Map<string, Map<number, [number, number, number]>>();
-  const contentDaily = new Map<string, Map<string, number>>();
+  const contentDaily = new Map<string, Map<string, [number, number]>>();
   const dayEntry = (user: string, day: number) => {
     const map = daily.get(user) ?? daily.set(user, new Map()).get(user)!;
     return map.get(day) ?? map.set(day, [0, 0, 0]).get(day)!;
@@ -319,7 +319,9 @@ function buildLearnerDetails(
       contentDaily.get(log.user_id) ??
       contentDaily.set(log.user_id, new Map()).get(log.user_id)!;
     const ck = off + '|' + contentNo(log.content_id);
-    cd.set(ck, (cd.get(ck) ?? 0) + 1);
+    const cv = cd.get(ck) ?? cd.set(ck, [0, 0]).get(ck)!;
+    cv[0] += 1;
+    cv[1] = Math.max(cv[1], log.progress_status);
     if (log.score !== null) {
       d.scores.push([off, log.score, contentNo(log.content_id)]);
       dayEntry(log.user_id, off)[2] += 1;
@@ -354,9 +356,10 @@ function buildLearnerDetails(
       .map(([o, [e, c, q]]) => [o, e, c, q]);
   for (const [user, map] of contentDaily)
     of(user).contentDaily = [...map.entries()]
-      .map(([key, events]) => {
+      .map(([key, [events, progress]]) => {
         const [o, c] = key.split('|').map(Number);
-        return [o, c, events] as [number, number, number];
+        const p = round1(Math.min(100, progress));
+        return [o, c, events, p] as [number, number, number, number];
       })
       .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   for (const d of Object.values(learners))

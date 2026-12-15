@@ -300,9 +300,18 @@ export function learnerModel(
     })
     .filter((r) => r.started)
     .sort((p, q) => q.started - p.started);
+  // 멈춘 지점: 기간 안에 완료하지 않은 콘텐츠를 기간 끝까지의 최고 진도로 센다(도넛과 같은 기준)
+  const open = cs.filter((c) => !isDone(c));
   const stalled = Array(10).fill(0);
-  for (const c of cs)
-    if (c[1] < 3) stalled[Math.min(9, Math.floor(c[2] / 10))] += 1;
+  for (const c of open) {
+    const p = Math.max(
+      0,
+      ...rec.contentDaily
+        .filter((e) => e[1] === c[0] && cal.weekOfDay(e[0]) <= f.to)
+        .map((e) => e[3]),
+    );
+    stalled[Math.min(9, Math.floor(p / 10))] += 1;
+  }
   const dist = Array(10).fill(0);
   for (const s of scores)
     dist[Math.max(0, Math.min(9, Math.floor((s[1] - 55) / 5)))] += 1;
@@ -334,7 +343,7 @@ export function learnerModel(
     dayScores,
     scatter,
     progress,
-    stalled: { bins: stalled, incomplete: cs.filter((c) => c[1] < 3).length },
+    stalled: { bins: stalled, incomplete: open.length },
     funnel: rec.funnel,
     trend,
     dist: { bins: dist, count: scores.length },

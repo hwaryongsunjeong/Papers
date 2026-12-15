@@ -278,7 +278,7 @@ export function LearningDashboard() {
             overview={data.overview}
             learners={data.learners}
             search={(q) =>
-              learnersInFilter(data.learners, data.overview, state.filter, q)
+              learnersInFilter(data.learners, data.overview, ef!, q)
             }
             details={details.data}
             cal={state.cal}
