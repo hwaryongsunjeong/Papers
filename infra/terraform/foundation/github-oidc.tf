@@ -1,24 +1,12 @@
-# GitHub Actions OIDC Provider는 AWS 글로벌 단일 리소스이므로 foundation destroy 시 삭제하지 않고
-# state에서 분리한 뒤 data source로 참조한다.
-removed {
-  from = aws_iam_openid_connect_provider.github
-
-  lifecycle {
-    destroy = false
-  }
-}
-
-data "aws_iam_openid_connect_provider" "github" {
-  arn = "arn:aws:iam::${var.expected_account_id}:oidc-provider/token.actions.githubusercontent.com"
-}
-
+# GitHub Actions OIDC Provider는 AWS 글로벌 단일 리소스이며 destroy 역할의 explicit Deny로 보호된다.
+# data source 조회 대신 결정적 ARN 문자열을 직접 참조한다.
 data "aws_iam_policy_document" "github_web_ecr_trust" {
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
 
     principals {
       type        = "Federated"
-      identifiers = [data.aws_iam_openid_connect_provider.github.arn]
+      identifiers = ["arn:aws:iam::${var.expected_account_id}:oidc-provider/token.actions.githubusercontent.com"]
     }
 
     condition {
