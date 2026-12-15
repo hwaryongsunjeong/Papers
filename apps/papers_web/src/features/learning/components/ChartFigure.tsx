@@ -53,3 +53,29 @@ export const rightLabel = (texts: readonly string[]) =>
       </text>
     );
   };
+
+/**
+ * 가로 막대 차트 틀: 한 행 33px(글자 한 줄 21px + 행 사이 12px, 진도 막대 카드와 같다).
+ * 맨 위·아래 행의 바깥 6px은 -my-1.5로 당겨 카드 여백을 그대로 둔다.
+ */
+export const barRowsBox = 'aspect-auto -my-1.5 w-full';
+export const barRowsHeight = (rows: number) => rows * 33;
+
+/** 가로 막대의 항목 이름을 차트 왼쪽 끝에 맞춘다. <YAxis tick={leftLabel} /> */
+export function leftLabel(props: unknown) {
+  const { y = 0, payload } = props as {
+    y?: number;
+    payload?: { value?: string };
+  };
+  return (
+    <text
+      x={0}
+      y={y}
+      dy="0.355em"
+      textAnchor="start"
+      style={{ ...tick, fontSize: 13, fill: C.ink }}
+    >
+      {payload?.value}
+    </text>
+  );
+}

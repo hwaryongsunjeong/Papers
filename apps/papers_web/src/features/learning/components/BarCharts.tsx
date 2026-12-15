@@ -22,8 +22,11 @@ import {
   type Span,
 } from './ChartCard';
 import {
+  barRowsBox,
+  barRowsHeight,
   C,
   chartBox,
+  leftLabel,
   rightLabel,
   strongTick,
   tick,
@@ -56,30 +59,30 @@ export function TypeBarsCard({
         <>
           <ChartContainer
             config={countConfig}
-            className="aspect-auto w-full"
-            style={{ height: data.length * 34 }}
+            className={barRowsBox}
+            style={{ height: barRowsHeight(data.length) }}
             aria-label={`학습 행동 유형별 건수: ${data.map((d) => `${d.label} ${d.text}`).join(', ')}`}
           >
             <BarChart
               data={data}
               layout="vertical"
-              margin={{ top: 0, right: 112, bottom: 0, left: 0 }}
-              barCategoryGap={10}
+              margin={{ top: 0, right: 122, bottom: 0, left: 0 }}
               accessibilityLayer
             >
               <XAxis type="number" hide domain={[0, 'dataMax']} />
               <YAxis
                 type="category"
                 dataKey="label"
-                width={72}
+                width={82}
                 tickLine={false}
                 axisLine={false}
-                tick={{ ...tick, fontSize: 13, fill: C.ink }}
+                tick={leftLabel}
               />
               <ChartTooltip cursor={false} content={tipContent} />
               <Bar
                 dataKey="value"
                 fill="var(--color-value)"
+                barSize={8}
                 radius={4}
                 background={{ fill: C.soft, radius: 4 }}
                 isAnimationActive={false}
@@ -289,30 +292,30 @@ export function FunnelCard({ funnel }: { funnel: readonly number[] }) {
         <>
           <ChartContainer
             config={shareConfig}
-            className="aspect-auto w-full"
-            style={{ height: data.length * 38 }}
+            className={barRowsBox}
+            style={{ height: barRowsHeight(data.length) }}
             aria-label={`학습 단계별 콘텐츠 수: ${data.map((d) => `${d.name} ${d.text}`).join(', ')}`}
           >
             <BarChart
               data={data}
               layout="vertical"
-              margin={{ top: 0, right: 120, bottom: 0, left: 0 }}
-              barCategoryGap={10}
+              margin={{ top: 0, right: 130, bottom: 0, left: 0 }}
               accessibilityLayer
             >
               <XAxis type="number" hide domain={[0, 100]} />
               <YAxis
                 type="category"
                 dataKey="name"
-                width={70}
+                width={80}
                 tickLine={false}
                 axisLine={false}
-                tick={{ ...tick, fontSize: 13, fill: C.ink }}
+                tick={leftLabel}
               />
               <ChartTooltip cursor={false} content={tipContent} />
               <Bar
                 dataKey="share"
                 fill="var(--color-share)"
+                barSize={14}
                 radius={7}
                 background={{ fill: C.soft, radius: 7 }}
                 isAnimationActive={false}
