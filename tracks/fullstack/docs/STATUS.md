@@ -507,6 +507,7 @@
 - 저장소 화면(`/dashboard/learning`, `features/learning/components`, `styles/learning-dashboard.css`)은 오전에 만든 첫 구현 그대로다. 공유 페이지의 새 구성(학습자 선택, 학습 달력, 주별 완료, KPI 카드 없음)은 아직 옮기지 않았다. `model/preview.ts`에 가짜 학습자 5명과 가짜 CSV 행이 남아 있고 단위 테스트(`dashboard.test.ts`)도 첫 구현 기준이다. 디자인이 아직 바뀌는 중이라 확정 후 옮긴다.
 - 실행한 것: 데이터 생성 스크립트 실행과 합계 검증(일별 완료 합 = 완료에 도달한 학습자·콘텐츠 쌍, 학습자별 합계 일관), 공유 페이지 스크립트를 가짜 DOM에서 실데이터로 돌려 오류 확인. 하지 않은 것: format·lint·typecheck·test·build 전체(`/check`로 별도), 브라우저에서 눈으로 확인, 저장소 화면의 로컬 실행. 로컬 서버에서 이 페이지가 멈추는 문제는 원인을 찾지 못했다.
 - 주의: `apps/papers_web/AGENTS.md`는 `next dev`가 만드는 미추적 파일이라 그대로 뒀다. 커밋에 포함할지는 `/finish` 때 정한다.
+- 12/15 덧붙임: 이 공유 페이지는 지금 팀에 공유되어 있지 않고 만든 사람만 열 수 있다(12/15 확인). PR #57 머지 뒤 삭제한다. 저장소 화면은 가짜 데이터만 쓴다.
 
 ## 2026-12-07 v7 화면 A묶음: 공통 기반 (`/seq`)
 
@@ -975,3 +976,9 @@
 - 실행한 테스트(대상만): `chartData`·`learning` 28개, `useLearningDashboard` 9개 통과. 미실행: `/check`(format·lint·typecheck·전체 test·build), `/verify`.
 - 계약 PR로 따로(`[설계 필요]`): 기간 필터 값, 대시보드 응답 모양, 스키마 위치·snake_case, 프리뷰 쓰기의 `useApiMutation`.
 - 다음: PR 본문 갱신, `/check`, push, 새 세션에서 `/verify`.
+- `/check`(12/15, `e3167ac`): format·lint·typecheck·test(58파일 345개)·build 5개 통과. 바로 위의 "미실행"은 그 전 상태다.
+- 3차 `/verify`(head `1a86e76`): Critical·High 없음. M1 300줄 넘는 차트 파일 2개는 `BarCharts.tsx`의 세로 막대 칸 차트(`Columns`·`StalledCard`·`ScoreDistCard`)를 `ColumnCharts.tsx`로, `LineCharts.tsx`의 활동량 차트를 `ActivityChart.tsx`로 나눠 고쳤다. 코드 내용은 그대로이고 `countConfig`만 export했다. L1은 이 항목에, L2는 12/08 항목에 덧붙였다.
+- 확인: learning 컴포넌트 중 가장 긴 파일 272줄(`wc -l`, `scripts/refactor-metrics.mjs`의 300줄 초과 목록에 learning 없음). 옮긴 코드는 나누기 전과 줄 단위로 같다(import·export 제외). 대상 테스트 learning 5파일 56개 통과. 개발 서버에서 전체·학습자 보기 렌더 확인.
+- 새로 본 것: 퀴즈 기록이 있는 학습자 보기에서 콘솔 경고 1건(점수 데이터의 `in` 값이 화면 요소 속성으로 넘어간다는 React 경고). 나누기 전(`9500c01`)에도 같다. 차트 전환 전(`8c8d848`)에도 있었는지는 확인하지 않았다. 처리 방식은 사용자 결정 대기.
+- 미실행: 이번 변경의 `/check`, `/verify`.
+- 다음: `/check`, push, PR 본문 갱신, 새 세션에서 `/verify`.
