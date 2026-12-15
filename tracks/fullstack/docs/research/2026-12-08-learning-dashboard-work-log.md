@@ -412,3 +412,4 @@ node scripts/build-learning-sample.mjs \
   - 테스트 먼저: `utils/learning.test.ts`에 회귀 테스트 5개를 더하고 버튼 테스트 3개의 기대값을 바꿨다. 도우미 함수가 없어 TypeError로 실패하던 3개는 빈 함수를 먼저 넣어 값 비교 실패(45 vs 10, 13 vs 8, 8 vs 0)를 확인했다.
   - 고친 뒤: learning 테스트 61개 통과, 화면에서 리뷰 조건 숫자 확인. `LearningDashboard.tsx`가 310줄이 되어 범위 로그 수 계산을 `utils/learner.ts`의 `rangeLogCount`로 옮겨 300줄로 맞췄다. `/check`는 미실행.
 - **`/check` format 실패 (12/15, `86207d7`):** Prettier는 한글을 1칸으로 세는데 손으로 서식을 맞출 때 2칸으로 계산해 3개 파일 줄바꿈이 달랐다. Prettier 출력은 화면에만 내어 비교했고 파일은 손으로 고쳤다. `LearningDashboard.tsx`는 구조분해를 `acts` 객체로 바꿔 300줄 안(298줄)에 맞췄다.
+- **`/check` 재실행 (12/15, `9e9f384`):** format·lint·typecheck·test(58파일 350개)·build 5개 통과.

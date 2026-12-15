@@ -1005,3 +1005,4 @@
 - 미실행: 이번 변경의 `/check`, `/verify`.
 - 다음: `/check`, push, PR 본문·리뷰 답글, 새 세션 `/verify`, 리뷰어 재확인.
 - `/check`(12/15, `86207d7`): lint·typecheck·test(58파일 350개)·build 통과, **format 실패**(3개 파일, 손으로 맞춘 서식이 Prettier와 다름). 사용자 결정대로 손으로 고쳤다(`prettier --write` 미사용). `LearningDashboard.tsx`는 Prettier 모양이면 302줄이라 버튼 상태를 `acts` 객체로 읽게 바꿔 298줄로 맞췄다. 동작 변화 없음: learning 테스트 61개 통과, 화면에서 리뷰 조건(1주차 고급 10명, learner001 1주차 버튼, 통합본 로그 건수) 다시 확인. 다음: `/check` 재실행.
+- `/check`(12/15, `9e9f384`): format·lint·typecheck·test(58파일 350개)·build 5개 통과. 다음: push, PR 본문·리뷰 답글, 새 세션 `/verify`, 리뷰어 재확인.
