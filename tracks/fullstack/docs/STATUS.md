@@ -2,6 +2,12 @@
 
 # fullstack STATUS
 
+## 2026-12-15 Papers 웹 오류 화면
+
+- `feat/fullstack/custom-error-pages`에서 `Missing`의 기본 404 화면을 유지하고 `app/error.tsx`에서 500 화면을 표시한다.
+- `public/500.html`은 스타일과 그림을 포함한 단일 파일이다. 인프라의 오류 응답 설정은 변경하지 않았다.
+- `apps/papers_web`에서 `node_modules/.bin/vitest run src/features/marketing/components/Missing.test.tsx` 3건 통과. 전체 검사는 실행하지 않았다.
+
 ## 2026-12-14 관리자(ADMIN) 이름, 리뷰어 규칙, 템플릿 삭제
 
 - 브랜치 `feat/fullstack/admin-role-reviewer-template-delete`(작업 폴더 `../pb-admin`, 커밋 전).
