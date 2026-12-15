@@ -46,7 +46,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
           role-to-assume: arn:aws:iam::973042980684:role/papers-github-web-ecr
-          aws-region: ap-northeast-1
+          aws-region: us-east-1
       - uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Build and publish ARM image
@@ -57,7 +57,7 @@ jobs:
           file: apps/lms_web/Dockerfile
           platforms: linux/arm64
           push: true
-          tags: 973042980684.dkr.ecr.ap-northeast-1.amazonaws.com/papers/lms-web:${{ github.sha }}
+          tags: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-web:${{ github.sha }}
           cache-from: type=gha,scope=lms-web-publish
           cache-to: type=gha,mode=max,scope=lms-web-publish
       - name: Record digest
@@ -71,14 +71,14 @@ jobs:
         run: |
           set -euo pipefail
           manifest="infra/argocd/applications/lms-web/resources/deployment.yaml"
-          new_image="973042980684.dkr.ecr.ap-northeast-1.amazonaws.com/papers/lms-web:${IMAGE_TAG}"
+          new_image="973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-web:${IMAGE_TAG}"
 
           # 빌드 중 main에 다른 커밋이 올라왔을 수 있으므로 최신 main으로 rebase 후 이미지 태그만 갱신한다.
           git fetch origin main
           git checkout main
           git reset --hard origin/main
 
-          sed -i -E "s|(image: 973042980684\.dkr\.ecr\.ap-northeast-1\.amazonaws\.com/papers/lms-web:).*|\1${IMAGE_TAG}|" "$manifest"
+          sed -i -E "s|(image: 973042980684\.dkr\.ecr\.us-east-1\.amazonaws\.com/papers/lms-web:).*|\1${IMAGE_TAG}|" "$manifest"
           if git diff --quiet -- "$manifest"; then
             echo "Deployment manifest already uses ${new_image}; skipping commit."
             exit 0
