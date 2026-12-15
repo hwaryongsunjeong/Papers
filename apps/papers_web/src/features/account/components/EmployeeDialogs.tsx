@@ -1,4 +1,5 @@
 'use client';
+import { useEffect, useRef } from 'react';
 import { Copy } from 'lucide-react';
 import {
   FormSelect,
@@ -14,6 +15,22 @@ import { employeeSchema } from '../hooks/useEmployeeDirectory';
 import type { EmployeeDialogsState } from '../hooks/useEmployeeDialogs';
 const selectClass =
   'h-11 rounded-xl border border-input bg-background px-3 text-sm';
+function FormError({ message }: { message: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    ref.current?.focus();
+  }, [message]);
+  return (
+    <p
+      ref={ref}
+      tabIndex={-1}
+      role="alert"
+      className="text-sm text-destructive"
+    >
+      {message}
+    </p>
+  );
+}
 export function EmployeeDialogs({
   directory,
   creating,
@@ -26,7 +43,8 @@ export function EmployeeDialogs({
   setError,
   copied,
   setCopied,
-  finish,
+  busy,
+  submit,
 }: EmployeeDialogsState) {
   return (
     <>
@@ -39,6 +57,7 @@ export function EmployeeDialogs({
           </DialogHeader>
           <form
             className="space-y-4"
+            aria-busy={busy}
             onSubmit={(e) => {
               e.preventDefault();
               const data = new FormData(e.currentTarget);
@@ -54,69 +73,58 @@ export function EmployeeDialogs({
                 setError('이름과 이메일 주소를 확인해 주세요.');
                 return;
               }
-              if (
-                directory.employees.some(
-                  (item) =>
-                    item.loginId.toLowerCase() ===
-                    parsed.data.loginId.toLowerCase(),
-                )
-              ) {
-                setError('이미 사용 중인 아이디예요.');
-                return;
-              }
-              if (!directory.save([...directory.employees, parsed.data])) {
-                setError('저장하지 못했어요. 다시 시도해 주세요.');
-                return;
-              }
-              setCreating(false);
-              finish(parsed.data.name);
+              void submit(parsed.data, 'create');
             }}
           >
-            <label className="grid gap-2 text-sm">
-              이름
-              <Input name="name" required maxLength={40} autoComplete="off" />
-            </label>
-            <label className="grid gap-2 text-sm">
-              로그인 이메일
-              <Input
-                name="loginId"
-                type="email"
-                placeholder="name@company.com"
-                required
-                maxLength={80}
-                autoComplete="off"
-              />
-            </label>
-            <div className="grid grid-cols-2 gap-3">
+            <fieldset
+              disabled={busy}
+              className="m-0 min-w-0 space-y-4 border-0 p-0"
+            >
               <label className="grid gap-2 text-sm">
-                역할
-                <FormSelect name="role" className={selectClass}>
-                  <option value="STAFF">직원</option>
-                  <option value="LEAD">팀장</option>
-                </FormSelect>
+                이름
+                <Input name="name" required maxLength={40} autoComplete="off" />
               </label>
               <label className="grid gap-2 text-sm">
-                부서
-                <FormSelect name="department" className={selectClass}>
-                  <option value="service">서비스팀</option>
-                  <option value="lab">LAB팀</option>
-                </FormSelect>
+                로그인 이메일
+                <Input
+                  name="loginId"
+                  type="email"
+                  placeholder="name@company.com"
+                  required
+                  maxLength={80}
+                  autoComplete="off"
+                />
               </label>
-            </div>
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
+              <div className="grid grid-cols-2 gap-3">
+                <label className="grid gap-2 text-sm">
+                  역할
+                  <FormSelect name="role" className={selectClass}>
+                    <option value="STAFF">직원</option>
+                    <option value="LEAD">팀장</option>
+                  </FormSelect>
+                </label>
+                <label className="grid gap-2 text-sm">
+                  부서
+                  <FormSelect name="department" className={selectClass}>
+                    <option value="service">서비스팀</option>
+                    <option value="lab">LAB팀</option>
+                  </FormSelect>
+                </label>
+              </div>
+            </fieldset>
+            {error && <FormError message={error} />}
             <div className="flex justify-end gap-2">
               <Button
                 type="button"
+                disabled={busy}
                 variant="outline"
                 onClick={() => setCreating(false)}
               >
                 닫기
               </Button>
-              <Button type="submit">계정 생성</Button>
+              <Button type="submit" disabled={busy}>
+                {busy ? '생성 중…' : '계정 생성'}
+              </Button>
             </div>
           </form>
         </DialogContent>
@@ -133,23 +141,27 @@ export function EmployeeDialogs({
               {reset?.name}님의 비밀번호를 초기화할까요?
             </DialogTitle>
             <DialogDescription>
-              실제 연동 시 기존 로그인 세션이 종료되고 다음 로그인에서 비밀번호
-              변경을 요청합니다.
+              {directory.authenticated
+                ? '기존 로그인 세션이 모두 종료되고 다음 로그인에서 비밀번호 변경을 요청합니다.'
+                : '미리보기입니다. 실제 계정의 비밀번호는 변경하지 않습니다.'}
             </DialogDescription>
           </DialogHeader>
+          {error && <FormError message={error} />}
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setReset(null)}>
+            <Button
+              disabled={busy}
+              variant="outline"
+              onClick={() => setReset(null)}
+            >
               취소
             </Button>
             <Button
+              disabled={busy}
               onClick={() => {
-                if (reset && directory.allowed) {
-                  finish(reset.name);
-                  setReset(null);
-                }
+                if (reset) void submit(reset, 'reset');
               }}
             >
-              초기화
+              {busy ? '초기화 중…' : '초기화'}
             </Button>
           </div>
         </DialogContent>
@@ -164,28 +176,33 @@ export function EmployeeDialogs({
           <DialogHeader>
             <DialogTitle>{result?.name}님의 임시 비밀번호</DialogTitle>
             <DialogDescription>
-              시연용 비밀번호입니다. 이 창을 닫으면 다시 표시하지 않으며
-              저장하지 않습니다.
+              {result?.password === null
+                ? '이미 처리된 요청입니다. 임시 비밀번호는 다시 표시할 수 없습니다. 목록에서 비밀번호 초기화를 새로 요청해 주세요.'
+                : directory.authenticated
+                  ? '이 창을 닫으면 다시 표시할 수 없습니다. 직원에게 안전하게 전달해 주세요. 첫 로그인에서 비밀번호를 변경해야 합니다.'
+                  : '시연용 비밀번호입니다. 실제 로그인에는 사용할 수 없습니다.'}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-muted p-4">
-            <code className="break-all text-lg">{result?.password}</code>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="임시 비밀번호 복사"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(result?.password ?? '');
-                  setCopied(true);
-                } catch {
-                  setCopied(false);
-                }
-              }}
-            >
-              <Copy size={16} />
-            </Button>
-          </div>
+          {result?.password && (
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-muted p-4">
+              <code className="break-all text-lg">{result?.password}</code>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="임시 비밀번호 복사"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(result?.password ?? '');
+                    setCopied(true);
+                  } catch {
+                    setCopied(false);
+                  }
+                }}
+              >
+                <Copy size={16} />
+              </Button>
+            </div>
+          )}
           {copied && (
             <p role="status" className="text-sm text-muted-foreground">
               복사했어요.

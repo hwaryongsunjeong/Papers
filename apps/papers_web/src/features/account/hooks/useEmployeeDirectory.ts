@@ -1,5 +1,14 @@
 'use client';
 import { z } from 'zod';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { createUserRequestSchema } from '@papers/schemas';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
+import {
+  listEmployeesV2,
+  createUserV2,
+  resetPasswordV2,
+  updateUserV2,
+} from '../api/users-v2';
 import { useStored } from '@/features/workspace/hooks/useStored';
 import { usePreviewIdentity } from '@/features/department/hooks/usePreviewIdentity';
 const storedEmployeeSchema = z.object({
@@ -14,13 +23,13 @@ const storedEmployeeSchema = z.object({
   role: z.enum(['STAFF', 'LEAD']),
   department: z.enum(['service', 'lab']),
   active: z.boolean(),
+  version: z.number().int().positive().default(1),
 });
 export const employeeSchema = storedEmployeeSchema.extend({
-  loginId: z
-    .string()
-    .trim()
-    .email('올바른 이메일 주소를 입력해 주세요.')
-    .max(80),
+  name: createUserRequestSchema.shape.name,
+  loginId: createUserRequestSchema.shape.login_id,
+  role: createUserRequestSchema.shape.role,
+  department: createUserRequestSchema.shape.department_key,
 });
 export type Employee = z.infer<typeof employeeSchema>;
 const seed: Employee[] = [
@@ -31,6 +40,7 @@ const seed: Employee[] = [
     role: 'STAFF',
     department: 'service',
     active: true,
+    version: 1,
   },
   {
     id: 'lead-service',
@@ -39,6 +49,7 @@ const seed: Employee[] = [
     role: 'LEAD',
     department: 'service',
     active: true,
+    version: 1,
   },
   {
     id: 'staff-lab',
@@ -47,16 +58,111 @@ const seed: Employee[] = [
     role: 'STAFF',
     department: 'lab',
     active: true,
+    version: 1,
   },
 ];
 export function useEmployeeDirectory() {
   const { identity } = usePreviewIdentity();
+  const session = useAuthenticatedIdentity();
+  const client = useQueryClient();
+  const queryKey = ['private', 'employees', session?.user.id];
+  const query = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => listEmployeesV2(signal),
+    enabled: session?.user.role === 'ADMIN',
+    retry: false,
+  });
   const [raw, save] = useStored<unknown>('v8-employees', seed);
   const result = z.array(storedEmployeeSchema).safeParse(raw);
-  const employees = result.success ? result.data : seed;
+  const employees: Employee[] = session
+    ? (query.data ?? []).flatMap((user) =>
+        user.role === 'ADMIN'
+          ? []
+          : [
+              {
+                id: user.id,
+                name: user.name,
+                loginId: user.login_id,
+                role: user.role,
+                department: user.department_key,
+                active: user.is_active,
+                version: user.version,
+              },
+            ],
+      )
+    : result.success
+      ? result.data
+      : seed;
+  const previewPassword = () =>
+    `Pv!${crypto.randomUUID().replaceAll('-', '').slice(0, 8)}9`;
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey });
+  };
   return {
     employees,
     allowed: identity.role === 'ADMIN',
-    save: (next: Employee[]) => identity.role === 'ADMIN' && save(next),
+    authenticated: !!session,
+    loading: !!session && query.isPending,
+    loadError: session && query.isError ? query.error.message : '',
+    refresh,
+    async update(
+      employee: Employee,
+      changes: { name?: string; is_active?: boolean },
+    ) {
+      if (session) {
+        try {
+          await updateUserV2(
+            employee.id,
+            { ...changes, version: employee.version },
+            session,
+          );
+        } finally {
+          refresh();
+        }
+        return;
+      }
+      if (
+        identity.role !== 'ADMIN' ||
+        !save(
+          employees.map((item) =>
+            item.id === employee.id
+              ? {
+                  ...item,
+                  name: changes.name ?? item.name,
+                  active: changes.is_active ?? item.active,
+                  version: item.version + 1,
+                }
+              : item,
+          ),
+        )
+      )
+        throw new Error('저장하지 못했어요.');
+    },
+    async create(employee: Employee, key: string) {
+      if (session) {
+        const input = createUserRequestSchema.parse({
+          name: employee.name,
+          login_id: employee.loginId,
+          role: employee.role,
+          department_key: employee.department,
+        });
+        const response = await createUserV2(input, session, key);
+        refresh();
+        return response.temporary_password;
+      }
+      if (identity.role !== 'ADMIN' || !save([...employees, employee]))
+        throw new Error('저장하지 못했어요.');
+      return previewPassword();
+    },
+    async resetPassword(employee: Employee, key: string) {
+      if (session) {
+        const response = await resetPasswordV2(employee.id, session, key);
+        refresh();
+        return response.temporary_password;
+      }
+      if (identity.role !== 'ADMIN')
+        throw new Error('관리자만 사용할 수 있어요.');
+      return previewPassword();
+    },
   };
 }
