@@ -23,7 +23,7 @@ data:
   # Qdrant · RDS (rag 스키마 전용) · SQS
   OMOKI_QDRANT_URL: "http://qdrant.omoki.svc.cluster.local:6333"
   OMOKI_QDRANT_COLLECTION: "omoki_v8__openai_text_embedding_3_small"
-  OMOKI_DB_HOST: "papers-mysql.cfq4c68yoljn.ap-northeast-1.rds.amazonaws.com"
+  OMOKI_DB_HOST: "papers-mysql.capqaqw2al4l.us-east-1.rds.amazonaws.com"
   OMOKI_DB_PORT: "3306"
   OMOKI_DB_RAG_USER: "svc_rag"
   OMOKI_SQS_QUEUE_URL: "https://sqs.us-east-1.amazonaws.com/973042980684/papers-omoki-document-events"

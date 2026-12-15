@@ -48,7 +48,7 @@ data "aws_iam_policy_document" "gha_runner_trust" {
     condition {
       test     = "ArnEquals"
       variable = "aws:SourceArn"
-      values   = ["arn:aws:codebuild:ap-northeast-1:${var.expected_account_id}:project/papers-gha-runner"]
+      values   = ["arn:aws:codebuild:us-east-1:${var.expected_account_id}:project/papers-gha-runner"]
     }
   }
 }
@@ -95,7 +95,7 @@ data "aws_iam_policy_document" "gha_runner_vpc" {
   statement {
     sid       = "GrantCodeBuildEniPermission"
     actions   = ["ec2:CreateNetworkInterfacePermission"]
-    resources = ["arn:aws:ec2:ap-northeast-1:${var.expected_account_id}:network-interface/*"]
+    resources = ["arn:aws:ec2:us-east-1:${var.expected_account_id}:network-interface/*"]
 
     condition {
       test     = "StringEquals"
@@ -106,7 +106,7 @@ data "aws_iam_policy_document" "gha_runner_vpc" {
     condition {
       test     = "ArnEquals"
       variable = "ec2:Subnet"
-      values   = [for subnet_id in local.effective_vpc_config.subnet_ids : "arn:aws:ec2:ap-northeast-1:${var.expected_account_id}:subnet/${subnet_id}"]
+      values   = [for subnet_id in local.effective_vpc_config.subnet_ids : "arn:aws:ec2:us-east-1:${var.expected_account_id}:subnet/${subnet_id}"]
     }
   }
 }
