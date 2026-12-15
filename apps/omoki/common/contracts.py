@@ -228,6 +228,7 @@ class SourceChip(Contract):
     version: int = Field(ge=1)
     title: Title
     department_key: Department | None = None
+    snippet: str = ""
 
 
 class CheckedResponse(Contract):
@@ -380,6 +381,18 @@ class DocumentChangedEvent(WireContract):
     payload: DocumentChanged
 
 
+class ReadableDocument(WireContract):
+    """Document POST /internal/v2/documents/readable 응답 항목."""
+    id: Id
+    title: Title
+    version: int = Field(ge=1)
+
+
+class ReadableResponse(WireContract):
+    """Document POST /internal/v2/documents/readable 응답."""
+    readable: list[ReadableDocument] = Field(default_factory=list)
+
+
 class IndexContent(WireContract):
     """Document GET /internal/v2/documents/{id}/index-content 응답. 권한으로 걸러지지 않은 원문이다."""
     id: Id
@@ -387,17 +400,25 @@ class IndexContent(WireContract):
     department_key: Department
     kind: DocumentKind
     status: DocumentStatus
-    approved: bool
+    approved: bool | None = None
     title: Title
     text: str
     updated_at: UtcTimestamp
+    deleted: bool | None = None
     deleted_at: UtcTimestamp | None = None
 
     @model_validator(mode="after")
     def approved_matches_status(self):
-        if self.approved != (self.status == APPROVED_STATUS):
+        expected = self.status == APPROVED_STATUS
+        if self.approved is None:
+            object.__setattr__(self, "approved", expected)
+        elif self.approved != expected:
             raise ValueError("approved must match status")
         return self
+
+    @property
+    def is_deleted(self) -> bool:
+        return bool(self.deleted) or self.deleted_at is not None
 
 
 class DocumentListItem(WireContract):
@@ -406,9 +427,20 @@ class DocumentListItem(WireContract):
     version: int = Field(ge=1)
     department_key: Department
     status: DocumentStatus
-    approved: bool
+    approved: bool | None = None
     updated_at: UtcTimestamp
+    deleted: bool | None = None
     deleted_at: UtcTimestamp | None = None
+
+    @model_validator(mode="after")
+    def normalize_approved(self):
+        if self.approved is None:
+            object.__setattr__(self, "approved", self.status == APPROVED_STATUS)
+        return self
+
+    @property
+    def is_deleted(self) -> bool:
+        return bool(self.deleted) or self.deleted_at is not None
 
 
 class DocumentListPage(WireContract):

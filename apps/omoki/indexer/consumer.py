@@ -101,7 +101,7 @@ class Indexer:
             if current:
                 self.state.mark_removed(document_id, current.last_received_version)
             return "skipped"
-        deleted = content.deleted_at is not None
+        deleted = content.is_deleted
         indexed = current.last_indexed_version if current else None
         if indexed is not None and content.version <= indexed:
             # Document가 이미 색인한 것보다 새 버전을 주지 않았다. 색인은 그대로 두고 상태만 되돌린다.

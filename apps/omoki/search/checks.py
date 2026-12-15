@@ -194,8 +194,10 @@ class OutputChecker:
                 continue
             seen.add(evidence.document_id)
             title = self.sanitize(evidence.title)
+            raw_snippet = _excerpt(evidence.content)
+            snippet = self.sanitize(raw_snippet) if raw_snippet else ""
             chips.append(SourceChip(document_id=evidence.document_id, version=evidence.version,
-                                    title=title, department_key=evidence.department_key))
+                                    title=title, department_key=evidence.department_key, snippet=snippet))
         return CheckedResponse(request_id=auth.request_id, status="answered", text=text, sources=chips)
 
     def _unchecked(self, auth: AuthContext, outcome: RouteOutcome) -> CheckedResponse:
@@ -210,5 +212,16 @@ class OutputChecker:
             if evidence.document_id not in seen:
                 seen.add(evidence.document_id)
                 chips.append(SourceChip(document_id=evidence.document_id, version=evidence.version,
-                                        title=evidence.title, department_key=evidence.department_key))
+                                        title=evidence.title, department_key=evidence.department_key,
+                                        snippet=_excerpt(evidence.content)))
         return CheckedResponse(request_id=auth.request_id, status="answered", text=draft.answer.answer, sources=chips)
+
+
+MAX_SNIPPET_CHARS = 200
+
+
+def _excerpt(text: str, limit: int = MAX_SNIPPET_CHARS) -> str:
+    collapsed = " ".join(text.split())
+    if len(collapsed) <= limit:
+        return collapsed
+    return collapsed[:limit - 1].rstrip() + "…"
