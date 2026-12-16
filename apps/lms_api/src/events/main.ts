@@ -30,9 +30,11 @@ async function main() {
           message_type: {
             DataType: 'String',
             StringValue:
-              event.type === 'lms.learning_log.recorded'
-                ? 'learning_log'
-                : 'learning_detail',
+              event.type === 'lms.reference.updated'
+                ? 'reference'
+                : event.type === 'lms.learning_log.recorded'
+                  ? 'learning_log'
+                  : 'learning_detail',
           },
         },
       }),

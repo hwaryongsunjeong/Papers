@@ -127,6 +127,9 @@ try {
   await db.query("CREATE USER 'lms_reader'@'%' IDENTIFIED BY ?", [password]);
   await db.query("GRANT SELECT ON lms_test.* TO 'lms_reader'@'%'");
   for (const table of [
+    'guardian_consent',
+    'guardian_consent_history',
+    'lms_reference_state',
     'learning_lock',
     'enrollment',
     'completion',
@@ -316,10 +319,12 @@ try {
     'PASS: learner masking/consent, 404, isolation, empty enrollment, floor progress, retained completion, seed preservation',
   );
   await checkLearning({ db, base });
+  const { checkConsent } = await import('./check-consent.mjs');
   if (process.env.LMS_TEST_EVENT_DELIVERY) {
     const { checkDelivery } = await import('./check-delivery.mjs');
-    await checkDelivery({ db, env });
+    await checkDelivery({ db, env, base });
   }
+  await checkConsent({ db, base, env, start, port, wait });
   if (process.env.LMS_TEST_PLAYWRIGHT_MODULE) {
     const { chromium } = await import(process.env.LMS_TEST_PLAYWRIGHT_MODULE);
     const webPort = await port();
@@ -512,6 +517,8 @@ try {
       .getByRole('heading', { name: '커리큘럼', exact: true })
       .waitFor();
     await checkLearningBrowser({ page, origin, db });
+    const { checkConsentBrowser } = await import('./check-consent-browser.mjs');
+    await checkConsentBrowser({ page, origin, db });
     assert.deepEqual(errors, []);
     console.log(
       'PASS: Chrome mobile/desktop API catalog, filters, detail, reload/back, empty/404, stopped-server retry recovery, no overflow/page errors',

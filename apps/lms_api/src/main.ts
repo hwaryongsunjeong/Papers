@@ -19,6 +19,7 @@ import { NestFactory } from '@nestjs/core';
 import { parse } from '@papers/server';
 import {
   lmsIdSchema,
+  lmsConsentChangeSchema,
   lmsTrackQuerySchema,
   lmsEventSchema,
   lmsQuizSubmitSchema,
@@ -110,6 +111,17 @@ class CatalogController {
     if (input.user_id !== parse(lmsIdSchema, user))
       fail(400, 'LEARNER_MISMATCH', '학습자가 일치하지 않습니다.');
     return this.learning.record(input);
+  }
+  @Post('v1/learners/:id/consent') @HttpCode(200) consent(
+    @Param('id') id: string,
+    @Req() req: Request,
+    @Body() body: unknown,
+  ) {
+    writeOrigin(req);
+    return this.learners.changeConsent(
+      parse(lmsIdSchema, id),
+      parse(lmsConsentChangeSchema, body),
+    );
   }
   @Get('v1/learners') learnersList() {
     return this.learners.list();

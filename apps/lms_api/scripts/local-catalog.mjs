@@ -122,7 +122,7 @@ async function main() {
       HOST: '127.0.0.1',
       PORT: '4030',
     };
-    for (const script of ['migrate', 'seed']) {
+    for (const script of ['migrate', 'seed', 'sync-reference-main']) {
       const result = spawnSync(
         process.execPath,
         [`apps/lms_api/dist/${script}.js`],
@@ -135,6 +135,9 @@ async function main() {
     }
     sql(
       `REVOKE ALL PRIVILEGES ON lms.* FROM '${user}'@'%'; GRANT SELECT ON lms.* TO '${user}'@'%'; ${[
+        'guardian_consent',
+        'guardian_consent_history',
+        'lms_reference_state',
         'learning_lock',
         'enrollment',
         'completion',

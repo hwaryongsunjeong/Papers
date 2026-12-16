@@ -42,7 +42,7 @@ async function stop(child) {
   child.kill('SIGTERM');
   await done;
 }
-export async function checkDelivery({ db, env }) {
+export async function checkDelivery({ db, env, base }) {
   const name = 'papers-delivery-' + randomBytes(5).toString('hex');
   let started = false;
   const children = [],
@@ -158,7 +158,10 @@ export async function checkDelivery({ db, env }) {
           Endpoint: q.arn,
           Attributes: {
             RawMessageDelivery: 'true',
-            FilterPolicy: JSON.stringify({ message_type: [type] }),
+            FilterPolicy: JSON.stringify({
+              message_type:
+                type === 'learning_log' ? [type, 'reference'] : [type],
+            }),
           },
         }),
       );
@@ -194,6 +197,7 @@ export async function checkDelivery({ db, env }) {
       env.LMS_DB_PASSWORD,
     ]);
     for (const table of [
+      'document_lms_reference',
       'document_inbox',
       'document_learning_log',
       'document_learning_detail',
@@ -510,6 +514,17 @@ export async function checkDelivery({ db, env }) {
     console.log(
       'PASS: actual LMS records -> worker SNS publish -> filtered SQS queues -> Document worker commit/ack; detail-first, source/event dedup, rollback, retry/backoff, lease recovery, invalid-version DLQ and same-ID recovery; isolated LocalStack, not AWS deployment',
     );
+    const { checkReferenceDelivery } =
+      await import('./check-reference-delivery.mjs');
+    await checkReferenceDelivery({
+      db,
+      env,
+      base,
+      receiver,
+      child,
+      stop,
+      wait,
+    });
   } finally {
     for (const c of children) await stop(c);
     for (const p of pools) await p.end();

@@ -16,7 +16,9 @@
     "seed:generate": "node scripts/build-seed.cjs",
     "start:publisher": "node dist/events/main.js",
     "outbox:retry": "node dist/events/retry.js",
-    "test:delivery": "LMS_TEST_EVENT_DELIVERY=1 node scripts/check-catalog.mjs"
+    "test:delivery": "LMS_TEST_EVENT_DELIVERY=1 node scripts/check-catalog.mjs",
+    "sync:references": "node dist/sync-reference-main.js",
+    "start:internal": "node dist/internal-main.js"
   },
   "dependencies": {
     "@aws-sdk/client-sns": "^3.1191.0",

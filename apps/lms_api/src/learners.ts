@@ -1,15 +1,22 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
-import { database, fail, rows, transaction } from '@papers/server';
-import { lmsLearnerSchema, lmsEnrollmentsSchema } from '@papers/schemas';
+import { database, fail, rows, write, transaction } from '@papers/server';
+import {
+  lmsLearnerSchema,
+  lmsEnrollmentsSchema,
+  lmsCurrentConsentSchema,
+  type LmsConsentChange,
+} from '@papers/schemas';
 
+import { enqueueLearner, lockConsent } from './reference.js';
 type LearnerRow = {
+  version: number;
   user_id: string;
   name: string;
   guardian_email: string;
   consent_flag: number;
   consent_updated_at: string;
 };
-const learnerSelect = `SELECT l.user_id,l.name,g.guardian_email,g.consent_flag,g.consent_updated_at FROM learner l JOIN guardian_consent g ON g.user_id=l.user_id`;
+const learnerSelect = `SELECT l.user_id,l.name,g.guardian_email,g.consent_flag,g.consent_updated_at,g.version FROM learner l JOIN guardian_consent g ON g.user_id=l.user_id`;
 export function utc(value: string) {
   return new Date(value.replace(' ', 'T') + 'Z').toISOString();
 }
@@ -24,6 +31,7 @@ function profile(row: LearnerRow) {
     guardian_email_masked: maskGuardianEmail(row.guardian_email),
     consent: {
       granted: Boolean(row.consent_flag),
+      version: row.version,
       updated_at: utc(row.consent_updated_at),
     },
   });
@@ -49,6 +57,74 @@ export class Learners implements OnModuleDestroy {
     );
     if (!row) fail(404, 'LEARNER_NOT_FOUND', '학습자를 찾을 수 없습니다.');
     return profile(row);
+  }
+  async currentConsent(id: string) {
+    const [r] = await rows<LearnerRow>(
+      this.db,
+      learnerSelect + ' WHERE l.user_id=?',
+      [id],
+    );
+    if (!r) fail(404, 'LEARNER_NOT_FOUND', '학습자를 찾을 수 없습니다.');
+    return lmsCurrentConsentSchema.parse({
+      user_id: id,
+      guardian_email: r.guardian_email,
+      granted: Boolean(r.consent_flag),
+      version: r.version,
+      updated_at: utc(r.consent_updated_at),
+    });
+  }
+  async changeConsent(id: string, input: LmsConsentChange) {
+    return transaction(this.db, async (tx) => {
+      const current = await lockConsent(tx, id);
+      if (!current)
+        fail(404, 'LEARNER_NOT_FOUND', '학습자를 찾을 수 없습니다.');
+      const [previous] = await rows<{
+        user_id: string;
+        granted: number;
+        expected_version: number;
+      }>(
+        tx,
+        'SELECT user_id,granted,expected_version FROM guardian_consent_history WHERE request_id=?',
+        [input.request_id],
+      );
+      if (previous) {
+        if (
+          previous.user_id !== id ||
+          Boolean(previous.granted) !== input.granted ||
+          previous.expected_version !== input.expected_version
+        )
+          fail(409, 'REQUEST_CONFLICT', '같은 요청 ID의 내용이 다릅니다.');
+        return profile(current);
+      }
+      if (current.version !== input.expected_version)
+        fail(
+          409,
+          'CONSENT_CONFLICT',
+          '동의 정보가 변경되었습니다. 최신 정보를 불러온 뒤 다시 시도해 주세요.',
+        );
+      await write(
+        tx,
+        'UPDATE guardian_consent SET consent_flag=?,version=version+1,consent_updated_at=UTC_TIMESTAMP(3) WHERE user_id=?',
+        [input.granted, id],
+      );
+      await write(
+        tx,
+        `INSERT INTO guardian_consent_history(request_id,user_id,granted,previous_granted,expected_version,version,changed_at) SELECT ?,user_id,consent_flag,?,?,version,consent_updated_at FROM guardian_consent WHERE user_id=?`,
+        [
+          input.request_id,
+          Boolean(current.consent_flag),
+          input.expected_version,
+          id,
+        ],
+      );
+      await enqueueLearner(tx, id);
+      const [saved] = await rows<LearnerRow>(
+        tx,
+        learnerSelect + ' WHERE l.user_id=?',
+        [id],
+      );
+      return profile(saved);
+    });
   }
   async enrollments(id: string) {
     return transaction(this.db, async (tx) => {
