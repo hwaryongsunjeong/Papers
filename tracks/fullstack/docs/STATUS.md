@@ -2,6 +2,12 @@
 
 # fullstack STATUS
 
+## 2026-12-16 Document 후속 누적 작업 push·PR
+
+- 사용자 요청으로 `feat/fullstack/work-note-checklists`를 origin에 푸시하고 main 대상 [PR #157](https://github.com/hwaryongsunjeong/Papers/pull/157)을 생성했다. Document Outbox·학습 집계/보고서 API·홈/캘린더 API와 프론트·개인 체크리스트까지 포함한다.
+- #142/#143/#147/#151이 미머지 상태여서 해당 LMS·AWS 연결 변경도 포함하는 누적 PR임을 본문에 명시했다. 기존 PR을 닫거나 머지하지 않았다. 최신 origin/main과 merge-tree 기준 충돌은 없으며, main 병합/병합 결과 검증은 실행하지 않았다.
+- 기존 단계별 검증 결과와 대역/실제 RDS·AWS 검증 범위를 구분해 기재했다. 이번 push/PR 단계에서 전체 검사를 다시 실행하지 않았다. 010~013 운영 마이그레이션·API/웹/워커 배포는 여전히 후속이다. 머지·배포는 수행하지 않았다.
+
 ## 2026-12-16 업무 가이드 개인 체크리스트 저장
 
 - 사용자 후속 작업 요청에 따라 명세에 남아 있던 업무 노트 체크리스트 저장을 `feat/fullstack/work-note-checklists`에서 진행했다. [설계](adr/ADR-20261216-work-note-checklists.md), [API·배포·검증](../../../apps/document/WORK_NOTES_API.md).
