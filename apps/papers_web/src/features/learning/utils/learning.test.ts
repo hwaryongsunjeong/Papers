@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  previewLearning,
-  previewLogRows,
-} from '../__fixtures__/previewLearning';
+import { previewLearning } from '../__fixtures__/previewLearning';
 import { kpiCellBorders } from '../components/KpiCards';
 import { learningCsvRows } from '../hooks/useLearningActions';
 import { activityBuckets } from './charts';
