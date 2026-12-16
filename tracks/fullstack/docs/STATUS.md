@@ -1247,3 +1247,8 @@
 - 미실행: 이번 변경의 `/check`, `/verify`(빠른 확인으로 `tsc --noEmit`, Prettier 출력 비교만). 병합 상태의 `/check` format은 main의 `users-v2.test.ts` 때문에 실패할 것으로 예상된다.
 - 다음: `/check`, push(병합과 H1 수정을 함께), PR 본문 갱신, 새 세션 `/verify`, 리뷰어 답글, 리뷰어 재확인, 팀장 squash merge.
 - `/check`(12/16, `ecdcba6`, main 병합 상태): lint·typecheck·test(67파일 387개)·build 통과, **format 실패(exit 1)**. 실패 파일은 `src/features/account/api/users-v2.test.ts` 하나이고 main과 내용이 같으며 main 버전도 Prettier 출력과 다르다(이 PR과 무관, 다른 사람 파일이라 고치지 않음). 다음: push(병합과 H1 수정 함께), PR 본문 갱신, 새 세션 `/verify`.
+- push(12/16, `be3ac75`, main 병합과 H1 수정 함께)와 PR 본문 v11(8차 `/verify` 반영 절, 12/16 테스트와 format 실패 설명)을 사용자 확인 뒤 올렸다.
+- 9차 `/verify`(새 세션, head `be3ac75`): Critical·High 없음, Low 1건. H1 수정 확인(고치기 전 코드에서 새 테스트 7개 중 6개 실패, 검증자 화면 렌더에서 서비스팀은 "연결하고 있어요", 대표·LAB팀은 차단 화면). 검사는 lint·typecheck·test(387개)·build 통과, format은 main의 `users-v2.test.ts`만 실패.
+- 9차 L1: 학습 화면의 상태 안내 두 개("권한 없음", "연결하고 있어요")가 대시보드 루트 밖에서 그려지고 공통 `StatusPanel`에도 `break-keep`이 없어 한국어가 단어 중간에서 줄바꿈될 수 있다(검증자·구현자 모두 화면으로는 확인하지 못함, 기능·데이터 영향 없음).
+- 9차 L1 처리(사용자 결정 다안): 이번 PR에서는 고치지 않고 머지 뒤 처리 목록에 넣으며, PR 본문과 리뷰어 답글에 밝힌다. 머지 뒤에는 공통 `StatusPanel`에 `break-keep`을 넣는 작은 별도 PR(팀장 승인, 같은 패널을 쓰는 다른 화면 19곳 함께 확인)을 제안한다. 다른 안은 학습 화면 안에서 감싸기(가안: 정렬이 틀어질 위험, 300줄 제한, 재검증 필요), 지금 공통 PR(나안)이었다. 선택 기준은 "문제 발생 최소화"였다.
+- 다음: PR 본문 갱신(L1 미룸), 리뷰어 답글(재리뷰 1~3, 7차 L1, 8차 H1·main 병합, 도넛 차이, 9차 결과), 리뷰어 재확인, 팀장 squash merge.
