@@ -22,7 +22,7 @@ type State = {
 };
 const Context = createContext<State | null>(null);
 export function LearnerProvider({ children }: { children: ReactNode }) {
-  const profiles = useCatalog('learners', getLearners);
+  const profiles = useCatalog('learners', getLearners, true);
   const [saved, setSaved] = useLearnerSelection();
   const selected =
     profiles.data?.items.find((item) => item.user_id === saved) ??

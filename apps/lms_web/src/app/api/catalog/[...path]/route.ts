@@ -77,7 +77,7 @@ export async function POST(
     path.length !== 3 ||
     path[0] !== 'learners' ||
     !/^[a-zA-Z0-9_-]{1,20}$/.test(path[1]) ||
-    !['events', 'quiz-submissions'].includes(path[2])
+    !['events', 'quiz-submissions', 'consent'].includes(path[2])
   )
     return NextResponse.json(
       { message: '요청 경로를 확인해 주세요.' },
@@ -123,7 +123,7 @@ export async function POST(
     });
   } catch {
     return NextResponse.json(
-      { message: '학습 기록을 저장하지 못했습니다. 다시 시도해 주세요.' },
+      { message: '변경 사항을 저장하지 못했습니다. 다시 시도해 주세요.' },
       { status: 503 },
     );
   }
