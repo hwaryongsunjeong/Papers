@@ -6,7 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/part-of: papers
 data:
-  # 가드·Planner: LiteLLM 게이트웨이 -> vllm-guard (4B)
+  # 가드·Planner: LiteLLM 게이트웨이 -> vllm-shared (Qwen3-14B-FP8)
   OMOKI_GUARD_BASE_URL: "http://llm-gateway.ailab.svc.cluster.local:4000/v1"
   OMOKI_GUARD_MODEL: "omoki-guardrail"
   OMOKI_PLANNER_MODEL: "omoki-planner"
