@@ -115,10 +115,15 @@ def build_pipeline(settings, record: Callable[[AuditEvent], None] | None = None,
     llm = LlmClient(settings.llm)  # 답변 생성
     guard_llm = LlmClient(settings.llm.guard_endpoint())  # 가드·Planner(운영: 게이트웨이 → vLLM 4B)
     index = QdrantSearch(settings.qdrant.url, settings.qdrant.collection, make_embedder(settings.embedding))
-    documents = DocumentClient(settings.services.document_url, mode=settings.services.mode)
+    documents = DocumentClient(
+        settings.services.document_url,
+        mode=settings.services.mode,
+        bearer_token=settings.services.document_rag_token,
+    )
     router = Router(documents, index, Generator(llm, settings.llm.answer_model), record, acl=profile.acl)
-    # 응답에 나오면 안 되는 등록 비밀값: LLM·임베딩 키, DB 비밀번호.
+    # 응답에 나오면 안 되는 등록 비밀값: LLM·임베딩 키, Document 내부 토큰, DB 비밀번호.
     secrets = [settings.llm.api_key, settings.llm.guard_api_key, settings.embedding.api_key,
+               settings.services.document_rag_token, settings.services.document_indexer_token,
                *(account.password for account in settings.database.accounts.values())]
     checker = OutputChecker(record, secrets, output_guard=profile.output_guard)
     return Pipeline(IdentityClient(settings.services.identity_url, mode=settings.services.mode),

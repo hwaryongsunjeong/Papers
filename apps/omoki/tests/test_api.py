@@ -233,6 +233,22 @@ class ApiTest(unittest.TestCase):
         self.assertTrue(v2_content.approved)
         self.assertFalse(v2_content.is_deleted)
 
+    def test_document_clients_attach_bearer_token_only_when_configured(self):
+        from indexer.source import HttpDocumentSource
+        from search.services import DocumentClient
+
+        rag_client = DocumentClient("http://document.local", mode="v2", bearer_token="rag-token-123")
+        self.assertEqual(rag_client.client.headers.get("authorization"), "Bearer rag-token-123")
+
+        plain_client = DocumentClient("http://document.local", mode="standin")
+        self.assertIsNone(plain_client.client.headers.get("authorization"))
+
+        idx_source = HttpDocumentSource("http://document.local", bearer_token="indexer-token-456")
+        self.assertEqual(idx_source.client.headers.get("authorization"), "Bearer indexer-token-456")
+
+        plain_source = HttpDocumentSource("http://document.local")
+        self.assertIsNone(plain_source.client.headers.get("authorization"))
+
 
 if __name__ == "__main__":
     unittest.main()
