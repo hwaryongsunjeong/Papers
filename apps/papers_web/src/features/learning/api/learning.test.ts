@@ -1,6 +1,9 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { departmentDocumentSchema } from '@/features/department/schemas/board';
+import { previewLearning } from '../__fixtures__/previewLearning';
+import { parseFilter } from '../utils/filters';
+import { calendarOf } from '../utils/format';
 import { buildParentReport, buildSummaryReport } from '../utils/reports';
 import {
   documentCreatedMessage,
@@ -83,30 +86,29 @@ describe('프리뷰 상태', () => {
 
 describe('문서 만들기(프리뷰)', () => {
   const now = new Date(2026, 11, 14, 9);
-  const logs = [
-    {
-      event_time: '2026-12-01T09:00:00',
-      user_id: 'learner001',
-      content_id: 'c1',
-      event_name: 'quiz_submit',
-      progress_status: 100,
-      score: 80,
-    },
-  ];
-  const contents = [{ content_id: 'c1', track_name: '수학' }];
+  const { dashboard, details } = previewLearning();
+  const cal = calendarOf(dashboard.overview);
   const summary = buildSummaryReport({
-    logs,
-    contents,
-    range: { from: '2026-12-01', to: '2026-12-07' },
-    scope: '전체',
+    overview: dashboard.overview,
+    learners: dashboard.learners,
+    details,
+    filter: parseFilter(
+      new URLSearchParams(),
+      dashboard.overview,
+      dashboard.learners,
+    ),
+    cal,
     now,
   });
   const parent = (consent: boolean) =>
     buildParentReport({
-      logs,
-      contents,
-      learnerId: 'learner001',
-      consent,
+      overview: dashboard.overview,
+      learner: {
+        ...dashboard.learners.find((a) => a.id === 'learner001')!,
+        consent,
+      },
+      details,
+      cal,
       now,
     });
 

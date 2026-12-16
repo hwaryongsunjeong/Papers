@@ -89,7 +89,10 @@ export function ParentReportDocument({ report }: { report: ParentReport }) {
               `${c.started}개`,
               `${c.completed}개`,
               <span key="p" className="inline-flex items-center gap-2">
-                <ProgressBar value={c.avgProgress} label={c.track} />
+                <ProgressBar
+                  value={c.avgProgress}
+                  label={`${c.track} 평균 진도`}
+                />
                 {c.avgProgress}%
               </span>,
             ])}

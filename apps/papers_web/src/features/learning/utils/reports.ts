@@ -1,7 +1,34 @@
 // 학습 로그 정형 문서(통합본 `lms_summary`·학부모용 `lms_parent`)의 스냅샷.
 // 기획서 v8: Document가 학습 로그 사본으로 만들고, 문서는 생성 즉시 확정·수정 불가다.
-// 프리뷰에서는 CSV 저장과 같은 범위의 가짜 원본 로그로 계산한다. 문서에는 이 스냅샷만 저장해 다시 그린다.
+// 대시보드가 받은 데이터(집계·학습자 요약·학습자 상세)와 화면 계산(overviewModel·learnerModel)으로 만든다.
+// 그래서 문서 숫자는 만든 시점의 대시보드 화면 숫자와 같고, 서버 API가 연결돼도 그대로 동작한다.
 import { z } from 'zod';
+import type {
+  LearnerDetails,
+  LearnerSummary,
+  LearningOverview,
+} from '../schemas/learning';
+import { contentMeta, doneIn, type Dims } from './details';
+import {
+  effectiveFilter,
+  learnersInFilter,
+  type LearningFilter,
+} from './filters';
+import {
+  LEVEL_KEYS,
+  LEVEL_NAMES,
+  mean,
+  sum,
+  type LearningCalendar,
+} from './format';
+import { learnerModel } from './learner';
+import {
+  dimensionOf,
+  metricIndex,
+  overviewModel,
+  type Insight,
+  type Kpi,
+} from './overview';
 
 const n = z.number();
 const day = z.string(); // 'YYYY-MM-DD'
@@ -13,33 +40,40 @@ export const summaryReportSchema = z.object({
   range,
   /** 화면 필터를 글로 쓴 범위(학습자 · 강의 · 난이도 · 기기) */
   scope: z.string(),
-  totals: z.object({
-    learners: n,
-    events: n,
-    videos: n,
-    quizzes: n,
-    avgScore: n.nullable(),
-  }),
+  /** 만든 대시보드 보기: 전체 학습자 또는 학습자 한 명 */
+  view: z.enum(['overview', 'learner']),
+  /** 대시보드 핵심 지표 카드(화면 문구 그대로) */
+  kpis: z.array(
+    z.object({
+      label: z.string(),
+      value: z.string(),
+      unit: z.string(),
+      foot: z.string(),
+      delta: z.string().nullable(),
+    }),
+  ),
+  /** 대시보드 핵심 발견 문장과 그 제목(기준 기간 포함) */
+  insightsTitle: z.string(),
+  insights: z.array(
+    z.object({ label: z.string(), text: z.string(), detail: z.string() }),
+  ),
+  /** 강의별 완료. 시작·완료는 학습자·콘텐츠 쌍 수(대시보드 완료율과 같은 기준) */
+  tracks: z.array(
+    z.object({ track: z.string(), learners: n, started: n, completed: n }),
+  ),
   /** 학습자별 표. 이름 대신 익명 ID만 쓴다 */
   learners: z.array(
     z.object({
       id: z.string(),
       events: n,
-      videos: n,
+      started: n,
+      completed: n,
       quizzes: n,
       avgScore: n.nullable(),
     }),
   ),
-  /** 강의별 진도 요약. 시작·완료는 학습자·콘텐츠 쌍 수 */
-  tracks: z.array(
-    z.object({
-      track: z.string(),
-      learners: n,
-      started: n,
-      completed: n,
-      avgProgress: n,
-    }),
-  ),
+  /** 표를 읽을 때 알아야 할 계산 한계 */
+  notes: z.array(z.string()),
 });
 
 export const parentReportSchema = z.object({
@@ -72,161 +106,219 @@ export type SummaryReport = z.infer<typeof summaryReportSchema>;
 export type ParentReport = z.infer<typeof parentReportSchema>;
 export type LearningReport = z.infer<typeof learningReportSchema>;
 
-/** 계산에 쓰는 로그 항목(가짜 원본 로그의 일부 열) */
-type LogRow = {
-  event_time: string;
-  user_id: string;
-  content_id: string;
-  event_name: string;
-  progress_status: number;
-  score: number | null;
-};
-type ContentRow = { content_id: string; track_name: string };
+const round1 = (v: number | null) =>
+  v == null ? null : Math.round(v * 10) / 10;
+const isoDay = (cal: LearningCalendar, off: number) =>
+  cal.dateOf(off).toISOString().slice(0, 10);
 
-const round1 = (v: number) => Math.round(v * 10) / 10;
-const average = (values: number[]) =>
-  values.length
-    ? round1(values.reduce((a, b) => a + b, 0) / values.length)
-    : null;
-const scoresOf = (rows: LogRow[]) =>
-  rows.flatMap((r) =>
-    r.event_name === 'quiz_submit' && r.score != null ? [r.score] : [],
-  );
+/** 화면 필터를 글로 쓴 범위 */
+export function scopeText(filter: LearningFilter) {
+  const f = effectiveFilter(filter);
+  return [
+    f.learner ?? '전체 학습자',
+    f.track ?? '전체 강의명',
+    f.level ? LEVEL_NAMES[LEVEL_KEYS.indexOf(f.level)] : '전체 난이도',
+    f.device ?? '전체 기기',
+  ].join(' · ');
+}
 
-/** 강의(트랙) 순서는 콘텐츠 목록에 처음 나온 순서 */
-function trackOrder(contents: readonly ContentRow[]) {
-  const order = [...new Set(contents.map((c) => c.track_name))];
-  return {
-    order,
-    of: new Map(contents.map((c) => [c.content_id, c.track_name])),
+/**
+ * 학습자 한 명의 선택 범위 기록. 시작·완료는 완료 목록(completedLearners)과 같은 기준이다.
+ * 퀴즈는 학습자 상세에 기기가 없어 기기 필터를 적용하지 않는다(notes에 밝힌다).
+ */
+function learnerRow(
+  details: LearnerDetails,
+  id: string,
+  f: LearningFilter,
+  dm: Dims,
+  cal: LearningCalendar,
+) {
+  const rec = details.learners[id];
+  const row = { id, events: 0, started: 0, completed: 0, quizzes: 0 };
+  if (!rec) return { ...row, avgScore: null };
+  const inRange = (d: number) =>
+    cal.weekOfDay(d) >= f.from && cal.weekOfDay(d) <= f.to;
+  const fits = (content: number) => {
+    const m = contentMeta(details, content);
+    return (
+      (dm.track < 0 || m[2] === dm.track) && (dm.level < 0 || m[1] === dm.level)
+    );
   };
-}
-
-/** 쌍(학습자·콘텐츠 또는 콘텐츠)마다 최고 진도와 완료 여부 */
-function pairs(rows: LogRow[], key: (r: LogRow) => string) {
-  const map = new Map<string, { progress: number; done: boolean }>();
-  for (const r of rows) {
-    const p = map.get(key(r)) ?? { progress: 0, done: false };
-    p.progress = Math.max(p.progress, r.progress_status);
-    if (r.event_name === 'course_complete') p.done = true;
-    map.set(key(r), p);
+  row.events = sum(
+    rec.contentDaily
+      .filter(
+        (e) =>
+          inRange(e[0]) && fits(e[1]) && (dm.device < 0 || e[4] === dm.device),
+      )
+      .map((e) => e[2]),
+  );
+  const onDevice =
+    dm.device < 0
+      ? null
+      : new Set(
+          rec.contentDaily
+            .filter((e) => e[4] === dm.device && inRange(e[0]))
+            .map((e) => e[1]),
+        );
+  for (const c of rec.contents) {
+    if (cal.weekOfDay(c[4]) < f.from || cal.weekOfDay(c[3]) > f.to) continue;
+    if (!fits(c[0]) || (onDevice && !onDevice.has(c[0]))) continue;
+    row.started += 1;
+    if (doneIn(c, f, cal) && (!onDevice || c[7] === dm.device))
+      row.completed += 1;
   }
-  return [...map.values()];
+  const scores = rec.scores
+    .filter((s) => inRange(s[0]) && fits(s[2]))
+    .map((s) => s[1]);
+  row.quizzes = scores.length;
+  return { ...row, avgScore: round1(mean(scores)) };
 }
 
-function trackRows(rows: LogRow[], contents: readonly ContentRow[]) {
-  const { order, of } = trackOrder(contents);
-  return order.flatMap((track) => {
-    const mine = rows.filter((r) => of.get(r.content_id) === track);
-    if (!mine.length) return [];
-    return [{ track, rows: mine }];
+/** 전체 보기의 강의별 완료: 집계 칸의 시작 쌍·완료 쌍(대시보드 완료율·도넛과 같은 값) */
+function overviewTracks(
+  ov: LearningOverview,
+  learners: readonly LearnerSummary[],
+  f: LearningFilter,
+  dm: Dims,
+) {
+  const pairs = metricIndex('pairs'),
+    done = metricIndex('reachComplete');
+  return ov.tracks.flatMap((track, t) => {
+    if (dm.track >= 0 && dm.track !== t) return [];
+    const cells = ov.cells.filter(
+      (c) =>
+        c[0] >= f.from &&
+        c[0] <= f.to &&
+        c[1] === t &&
+        (dm.level < 0 || c[2] === dm.level) &&
+        (dm.device < 0 || c[3] === dm.device),
+    );
+    const started = sum(cells.map((c) => c[pairs]));
+    if (!started) return [];
+    return [
+      {
+        track,
+        learners: learnersInFilter(learners, ov, { ...f, track }).length,
+        started,
+        completed: sum(cells.map((c) => c[done])),
+      },
+    ];
   });
 }
 
-// DEFAULT: 기획서 v8 통합본 기본 구성(기간 · 학습자별 표 · 강의별 진도 요약). 학습자는 ID 순.
+const kpisOf = (kpis: readonly Kpi[]) =>
+  kpis.map((k) => ({
+    label: k.label,
+    value: k.value,
+    unit: k.unit,
+    foot: k.foot,
+    delta: k.delta?.text ?? null,
+  }));
+const insightsOf = (insights: readonly Insight[]) =>
+  insights.map((i) => ({
+    label: i.label,
+    text: i.lead + i.em + i.tail,
+    detail: i.detail,
+  }));
+
+// DEFAULT: 기획서 v8 통합본 기본 구성(표지 · 기간 · 학습자별 표 · 강좌별 진도 요약)에
+// 대시보드 핵심 지표·핵심 발견을 더한다(사용자 결정 12/16). 학습자는 ID 순.
 export function buildSummaryReport({
-  logs,
-  contents,
-  range,
-  scope,
+  overview: ov,
+  learners,
+  details,
+  filter,
+  cal,
   now = new Date(),
 }: {
-  logs: readonly LogRow[];
-  contents: readonly ContentRow[];
-  range: { from: string; to: string };
-  scope: string;
+  overview: LearningOverview;
+  learners: readonly LearnerSummary[];
+  details: LearnerDetails;
+  filter: LearningFilter;
+  cal: LearningCalendar;
   now?: Date;
 }): SummaryReport {
-  const rows = [...logs];
-  const byLearner = new Map<string, LogRow[]>();
-  for (const r of rows)
-    byLearner.set(r.user_id, [...(byLearner.get(r.user_id) ?? []), r]);
-  const learners = [...byLearner.keys()].sort().map((id) => {
-    const mine = byLearner.get(id)!;
-    return {
-      id,
-      events: mine.length,
-      videos: mine.filter((r) => r.event_name === 'video_start').length,
-      quizzes: mine.filter((r) => r.event_name === 'quiz_submit').length,
-      avgScore: average(scoresOf(mine)),
-    };
-  });
-  const tracks = trackRows(rows, contents).map(({ track, rows: mine }) => {
-    const ps = pairs(mine, (r) => r.user_id + '|' + r.content_id);
-    return {
-      track,
-      learners: new Set(mine.map((r) => r.user_id)).size,
-      started: ps.length,
-      completed: ps.filter((p) => p.done).length,
-      avgProgress: Math.round(average(ps.map((p) => p.progress)) ?? 0),
-    };
-  });
-  return {
-    kind: 'lms_summary',
+  const f = effectiveFilter(filter);
+  const dm = dimensionOf(ov, f);
+  const one = f.learner ? learners.find((a) => a.id === f.learner) : undefined;
+  const base = {
+    kind: 'lms_summary' as const,
     generatedAt: now.toISOString(),
-    range,
-    scope,
-    totals: {
-      learners: learners.length,
-      events: rows.length,
-      videos: rows.filter((r) => r.event_name === 'video_start').length,
-      quizzes: rows.filter((r) => r.event_name === 'quiz_submit').length,
-      avgScore: average(scoresOf(rows)),
-    },
-    learners,
-    tracks,
+    range: { from: cal.weeks[f.from].start, to: cal.weeks[f.to].end },
+    scope: scopeText(f),
+    notes:
+      dm.device >= 0
+        ? [
+            '학습자별 퀴즈 제출·평균에는 기기 필터를 적용하지 않았어요(학습자 기록에 퀴즈를 낸 기기가 없어요).',
+          ]
+        : [],
+  };
+  if (one) {
+    const m = learnerModel(ov, details, one, f, dm, cal);
+    return {
+      ...base,
+      view: 'learner',
+      kpis: kpisOf(m.kpis),
+      insightsTitle: '이 학습자의 발견 (전체 기간)',
+      insights: insightsOf(m.insights),
+      tracks: m.progress.map((p) => ({
+        track: p.label,
+        learners: 1,
+        started: p.started,
+        completed: p.done,
+      })),
+      learners: [learnerRow(details, one.id, f, dm, cal)],
+    };
+  }
+  const m = overviewModel(ov, learners, f, cal);
+  return {
+    ...base,
+    view: 'overview',
+    kpis: kpisOf(m.kpis),
+    insightsTitle: '핵심 발견 (전체 기간)',
+    insights: insightsOf(m.insights),
+    tracks: overviewTracks(ov, learners, f, dm),
+    learners: learnersInFilter(learners, ov, f)
+      .map((a) => a.id)
+      .sort()
+      .map((id) => learnerRow(details, id, f, dm, cal)),
   };
 }
 
-// DEFAULT: 기획서 v8 학부모용 기본 구성. 기간은 그 학습자의 첫 기록일 ~ 마지막 기록일(지금 미리보기와 같음).
+// DEFAULT: 기획서 v8 학부모용 기본 구성. 기간은 그 학습자의 첫 기록일 ~ 마지막 기록일(전체 기간).
 export function buildParentReport({
-  logs,
-  contents,
-  learnerId,
-  consent,
+  overview: ov,
+  learner: a,
+  details,
+  cal,
   now = new Date(),
 }: {
-  logs: readonly LogRow[];
-  contents: readonly ContentRow[];
-  learnerId: string;
-  consent: boolean;
+  overview: LearningOverview;
+  learner: LearnerSummary;
+  details: LearnerDetails;
+  cal: LearningCalendar;
   now?: Date;
 }): ParentReport {
-  const rows = logs
-    .filter((r) => r.user_id === learnerId)
-    .sort((a, b) => a.event_time.localeCompare(b.event_time));
-  const { of } = trackOrder(contents);
-  const courses = trackRows(rows, contents)
-    .map(({ track, rows: mine }) => {
-      const ps = pairs(mine, (r) => r.content_id);
-      return {
-        track,
-        started: ps.length,
-        completed: ps.filter((p) => p.done).length,
-        avgProgress: Math.round(average(ps.map((p) => p.progress)) ?? 0),
-      };
-    })
-    .sort((a, b) => b.started - a.started || a.track.localeCompare(b.track));
-  const scores = rows.flatMap((r) =>
-    r.event_name === 'quiz_submit' && r.score != null
-      ? [
-          {
-            date: r.event_time.slice(0, 10),
-            track: of.get(r.content_id) ?? '',
-            score: r.score,
-          },
-        ]
-      : [],
+  const courses = a.tracks.map((t) => ({
+    track: ov.tracks[t.track] ?? '',
+    started: t.started,
+    completed: t.completed,
+    avgProgress: t.progress,
+  }));
+  const scores = (details.learners[a.id]?.scores ?? []).map(
+    ([d, score, content]) => ({
+      date: isoDay(cal, d),
+      track: ov.tracks[contentMeta(details, content)[2]] ?? '',
+      score,
+    }),
   );
-  const avgScore = average(scores.map((s) => s.score));
-  const from = rows[0]?.event_time.slice(0, 10) ?? '';
-  const to = rows.at(-1)?.event_time.slice(0, 10) ?? '';
-  const started = courses.reduce((s, c) => s + c.started, 0);
-  const completed = courses.reduce((s, c) => s + c.completed, 0);
+  const avgScore = round1(mean(scores.map((s) => s.score)));
+  const from = isoDay(cal, a.firstDay);
+  const to = isoDay(cal, a.lastDay);
   const dot = (iso: string) => iso.replaceAll('-', '.');
   // DEFAULT: 한 줄 요약 문장 틀
   const summary =
-    `${learnerId} 학습자는 ${dot(from)}부터 ${dot(to)}까지 콘텐츠 ${started}개를 학습했고 ${completed}개를 완료했어요.` +
+    `${a.id} 학습자는 ${dot(from)}부터 ${dot(to)}까지 콘텐츠 ${a.started}개를 학습했고 ${a.completed}개를 완료했어요.` +
     (courses[0] ? ` 가장 많이 학습한 강의는 ${courses[0].track}예요.` : '') +
     (avgScore != null
       ? ` 퀴즈 평균은 ${avgScore.toFixed(1)}점이에요.`
@@ -234,8 +326,8 @@ export function buildParentReport({
   return {
     kind: 'lms_parent',
     generatedAt: now.toISOString(),
-    learnerId,
-    consent,
+    learnerId: a.id,
+    consent: a.consent,
     range: { from, to },
     courses,
     scores,

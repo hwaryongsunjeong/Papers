@@ -6,10 +6,7 @@ import { StatusPanel } from '@/components/common/StatusPanel';
 import { useEnter } from '@/lib/motion/use-enter';
 import { toast } from '@/store/toast-store';
 import { useElementSize } from '../hooks/useElementSize';
-import {
-  downloadLearningCsv,
-  summarySnapshot,
-} from '../hooks/useLearningActions';
+import { downloadLearningCsv } from '../hooks/useLearningActions';
 import {
   useLearningData,
   useLearningFilter,
@@ -20,9 +17,10 @@ import {
   learnersInFilter,
   learningActionsState,
 } from '../utils/filters';
-import { LEVEL_KEYS, LEVEL_NAMES, num, pct } from '../utils/format';
+import { num, pct } from '../utils/format';
 import { rangeLogCount } from '../utils/learner';
 import { overviewModel } from '../utils/overview';
+import { buildSummaryReport } from '../utils/reports';
 import { EmptyNote, cardBox } from './ChartCard';
 import { DashboardHeader } from './DashboardHeader';
 import { LearnerView } from './LearnerView';
@@ -67,6 +65,21 @@ export function LearningDashboard() {
         ? overviewModel(data.overview, data.learners, state.filter, state.cal)
         : null,
     [data, state],
+  );
+  // 통합본: 열 때 그 시점의 대시보드 데이터·필터로 스냅샷을 만든다(학습자 상세가 오면 다시 만든다).
+  // 만들면 이 값이 그대로 저장된다. 의존값은 상태 그대로 둔다(과목 분석 리포트 미리보기와 같은 방식)
+  const summaryReport = useMemo(
+    () =>
+      dialog?.kind === 'summary' && data && state && details.data
+        ? buildSummaryReport({
+            overview: data.overview,
+            learners: data.learners,
+            details: details.data,
+            filter: state.filter,
+            cal: state.cal,
+          })
+        : null,
+    [dialog, data, state, details.data],
   );
 
   // 프리뷰 신원으로 화면만 가른다. 실제 권한은 서버 API가 검사해야 한다(계약 필요 문서).
@@ -116,12 +129,6 @@ export function LearningDashboard() {
       toast.error('선택한 범위에 학습 로그가 없어 통합본을 만들 수 없어요.');
     return acts.off;
   };
-  const scopeText = [
-    ef?.learner ?? '전체 학습자',
-    ef?.track ?? '전체 강의명',
-    ef?.level ? LEVEL_NAMES[LEVEL_KEYS.indexOf(ef.level)] : '전체 난이도',
-    ef?.device ?? '전체 기기',
-  ].join(' · ');
   const openDialog = (kind: 'summary' | 'parent', id: string | null = null) =>
     setDialog({ kind, learner: id, key: Date.now() });
   const pickLearner = (id: string) => {
@@ -236,15 +243,18 @@ export function LearningDashboard() {
             open={dialog?.kind === 'summary'}
             onOpenChange={(open) => !open && setDialog(null)}
             logs={logs ?? 0}
+            loading={!details.data}
             blocked={summaryBlocked}
-            build={() => summarySnapshot(state.filter, state.cal, scopeText)}
+            report={summaryReport}
           />
           <ParentReportDialog
             key={'p' + (dialog?.key ?? 0)}
             open={dialog?.kind === 'parent'}
             onOpenChange={(open) => !open && setDialog(null)}
             initial={dialog?.learner ?? null}
+            overview={data.overview}
             learners={data.learners}
+            details={details.data}
             search={(q) =>
               learnersInFilter(data.learners, data.overview, ef!, q)
             }

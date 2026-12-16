@@ -3,7 +3,7 @@
 // 서버 계약이 없어 프리뷰에서는 부서 문서 저장소(브라우저 저장)에 확정 문서로 넣는다(과목 분석 리포트와 같은 방식).
 import type { DepartmentDocument } from '@/features/department/schemas/board';
 import type { PreviewIdentity } from '@/features/department/utils/identity';
-import { num, todayLabel } from '../utils/format';
+import { num, sum, todayLabel } from '../utils/format';
 import type { LearningReport } from '../utils/reports';
 
 // DEFAULT: 기획서 v8 문서 제목 규칙.
@@ -20,7 +20,7 @@ const dot = (iso: string) => iso.replaceAll('-', '.');
 /** 칸반 카드·보고함·검색에 쓰는 한 줄 요약(문서 본문) */
 export const learningDocumentBody = (report: LearningReport) =>
   report.kind === 'lms_summary'
-    ? `${dot(report.range.from)} ~ ${dot(report.range.to)} · ${report.scope} · 학습자 ${num(report.totals.learners)}명 · 학습 기록 ${num(report.totals.events)}건`
+    ? `${dot(report.range.from)} ~ ${dot(report.range.to)} · ${report.scope} · 학습자 ${num(report.learners.length)}명 · 학습 기록 ${num(sum(report.learners.map((l) => l.events)))}건`
     : report.summary;
 
 /** 문서를 만든 뒤 띄우는 안내. 학부모용인데 동의가 없으면 전송이 막혔다고 덧붙인다. */

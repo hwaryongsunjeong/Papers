@@ -610,109 +610,131 @@ describe('지표 띠 칸 구분선 (/verify M1)', () => {
   });
 });
 
-describe('정형 문서 스냅샷 (통합본·학부모용)', () => {
-  const week1 = { startDate: '2025-01-01', endDate: '2025-01-07' };
-  const contentTrack = new Map(
-    raw.contents.map((c) => [c.content_id, c.track_name]),
-  );
-  const rowsOf = (learner: string | null) =>
-    previewLogRows({
-      ...week1,
-      device: null,
-      learner,
-      track: null,
-      level: null,
+describe('정형 문서 스냅샷 (대시보드 기준: 통합본·학부모용)', () => {
+  const now = new Date('2026-12-16T00:00:00Z');
+  const summaryOf = (filter: LearningFilter) =>
+    buildSummaryReport({
+      overview: ov,
+      learners: dashboard.learners,
+      details,
+      filter,
+      cal,
+      now,
     });
+  const iso = (off: number) => cal.dateOf(off).toISOString().slice(0, 10);
 
-  it('통합본: 학습자별 표는 범위 로그 건수를 그대로 센다', () => {
-    const rows = rowsOf(null);
-    const report = buildSummaryReport({
-      logs: rows,
-      contents: raw.contents,
-      range: { from: week1.startDate, to: week1.endDate },
-      scope: '전체',
-      now: new Date('2026-12-16T00:00:00Z'),
+  it('통합본(전체 보기): 핵심 지표·핵심 발견은 대시보드 화면 값 그대로', () => {
+    const f = { ...all, from: 1, to: 3 };
+    const report = summaryOf(f);
+    const model = overviewModel(ov, dashboard.learners, f, cal);
+    expect(report.view).toBe('overview');
+    expect(report.range).toEqual({
+      from: cal.weeks[1].start,
+      to: cal.weeks[3].end,
     });
-    const ids = [...new Set(rows.map((r) => r.user_id))].sort();
-    expect(report.learners.map((l) => l.id)).toEqual(ids);
-    expect(sum(report.learners.map((l) => l.events))).toBe(rows.length);
-    expect(sum(report.learners.map((l) => l.videos))).toBe(
-      rows.filter((r) => r.event_name === 'video_start').length,
+    expect(report.kpis).toEqual(
+      model.kpis.map((k) => ({
+        label: k.label,
+        value: k.value,
+        unit: k.unit,
+        foot: k.foot,
+        delta: k.delta?.text ?? null,
+      })),
     );
-    expect(sum(report.learners.map((l) => l.quizzes))).toBe(
-      rows.filter((r) => r.event_name === 'quiz_submit').length,
+    expect(report.insights).toEqual(
+      model.insights.map((i) => ({
+        label: i.label,
+        text: i.lead + i.em + i.tail,
+        detail: i.detail,
+      })),
     );
-    // 한 학습자의 평균 점수를 원본에서 직접 센다
-    const one = report.learners.find((l) => l.quizzes > 0)!;
-    const scores = rows
-      .filter((r) => r.user_id === one.id && r.score != null)
-      .map((r) => r.score!);
-    expect(one.avgScore).toBe(
+    expect(report.insightsTitle).toBe('핵심 발견 (전체 기간)');
+  });
+
+  it.each<[string, Partial<LearningFilter>]>([
+    ['전체', {}],
+    ['2~4주차', { from: 1, to: 3 }],
+    ['1주차 · 첫 강의', { from: 0, to: 0, track: ov.tracks[0] }],
+    ['기초 · Web', { level: 'basic', device: 'Web' }],
+  ])('통합본(%s): 표의 합계가 대시보드 숫자와 같다', (_, change) => {
+    const f = { ...all, ...change };
+    const report = summaryOf(f);
+    const model = overviewModel(ov, dashboard.learners, f, cal);
+    // 학습자별 표 = 활동 학습자 KPI의 학습자, 학습 기록 합 = 학습 이벤트 KPI
+    expect(report.learners.map((l) => l.id)).toEqual(
+      learnersInFilter(dashboard.learners, ov, f)
+        .map((a) => a.id)
+        .sort(),
+    );
+    expect(sum(report.learners.map((l) => l.events))).toBe(model.events);
+    // 강의별 표의 시작·완료 합 = 완료율 KPI(도넛)의 분모·분자
+    expect(sum(report.tracks.map((t) => t.started))).toBe(model.donut.total);
+    expect(sum(report.tracks.map((t) => t.completed))).toBe(model.donut.done);
+    // 학습자별 시작·완료는 완료 목록과 같은 기준
+    const done = completedLearners(
+      details,
+      dashboard.learners,
+      f,
+      dimensionOf(ov, f),
+      cal,
+    );
+    for (const r of done) {
+      const row = report.learners.find((l) => l.id === r.id);
+      expect([row?.started, row?.completed]).toEqual([r.started, r.done]);
+    }
+  });
+
+  it('통합본(학습자 보기): 학습자 보기의 핵심 지표·발견과 그 학습자 한 줄', () => {
+    const f = { ...all, learner: 'learner110' };
+    const report = summaryOf(f);
+    const a = dashboard.learners.find((x) => x.id === 'learner110')!;
+    const ef = effectiveFilter(f);
+    const m = learnerModel(ov, details, a, ef, dimensionOf(ov, ef), cal);
+    expect(report.view).toBe('learner');
+    expect(report.kpis.map((k) => k.value)).toEqual(m.kpis.map((k) => k.value));
+    expect(report.insights.map((i) => i.label)).toEqual(
+      m.insights.map((i) => i.label),
+    );
+    expect(report.insightsTitle).toBe('이 학습자의 발견 (전체 기간)');
+    expect(report.learners).toHaveLength(1);
+    expect(report.learners[0].events).toBe(
+      learnerRangeEvents(details, ef, dimensionOf(ov, ef), cal),
+    );
+    expect(sum(report.tracks.map((t) => t.started))).toBe(m.donut.total);
+    expect(sum(report.tracks.map((t) => t.completed))).toBe(m.donut.done);
+  });
+
+  it('학부모용: 학습자 요약·상세로 만들고 원본 로그 필드는 넣지 않는다', () => {
+    const a = dashboard.learners.find((x) => x.id === 'learner110')!;
+    const rec = details.learners['learner110'];
+    const report = buildParentReport({
+      overview: ov,
+      learner: a,
+      details,
+      cal,
+      now,
+    });
+    expect(report.courses).toEqual(
+      a.tracks.map((t) => ({
+        track: ov.tracks[t.track],
+        started: t.started,
+        completed: t.completed,
+        avgProgress: t.progress,
+      })),
+    );
+    expect(report.scores).toHaveLength(rec.scores.length);
+    const [day, score, content] = rec.scores[0];
+    expect(report.scores[0]).toEqual({
+      date: iso(day),
+      track: ov.tracks[details.contents[String(content)][2]],
+      score,
+    });
+    const scores = rec.scores.map((x) => x[1]);
+    expect(report.avgScore).toBe(
       Math.round((sum(scores) / scores.length) * 10) / 10,
     );
-    expect(report.totals).toMatchObject({
-      learners: ids.length,
-      events: rows.length,
-    });
-  });
-
-  it('통합본: 강의별 진도 요약은 학습자·콘텐츠 쌍으로 센다', () => {
-    const rows = rowsOf(null);
-    const report = buildSummaryReport({
-      logs: rows,
-      contents: raw.contents,
-      range: { from: week1.startDate, to: week1.endDate },
-      scope: '전체',
-    });
-    const track = report.tracks[0];
-    const mine = rows.filter(
-      (r) => contentTrack.get(r.content_id) === track.track,
-    );
-    const pairs = new Set(mine.map((r) => r.user_id + '|' + r.content_id));
-    const done = new Set(
-      mine
-        .filter((r) => r.event_name === 'course_complete')
-        .map((r) => r.user_id + '|' + r.content_id),
-    );
-    expect(track.learners).toBe(new Set(mine.map((r) => r.user_id)).size);
-    expect(track.started).toBe(pairs.size);
-    expect(track.completed).toBe(done.size);
-    expect(sum(report.tracks.map((t) => t.started))).toBe(
-      new Set(rows.map((r) => r.user_id + '|' + r.content_id)).size,
-    );
-  });
-
-  it('학부모용: 퀴즈 점수 목록·평균과 강의별 진도, 원본 로그 필드는 넣지 않는다', () => {
-    const rows = previewLogRows({
-      startDate: '2025-01-01',
-      endDate: '2025-12-31',
-      device: null,
-      learner: 'learner110',
-      track: null,
-      level: null,
-    });
-    const report = buildParentReport({
-      logs: rows,
-      contents: raw.contents,
-      learnerId: 'learner110',
-      consent: true,
-    });
-    const quiz = rows.filter(
-      (r) => r.event_name === 'quiz_submit' && r.score != null,
-    );
-    expect(report.scores).toHaveLength(quiz.length);
-    expect(report.avgScore).toBe(
-      Math.round((sum(quiz.map((r) => r.score!)) / quiz.length) * 10) / 10,
-    );
-    expect(sum(report.courses.map((c) => c.started))).toBe(
-      new Set(rows.map((r) => r.content_id)).size,
-    );
-    expect(report.range.from).toBe(
-      rows
-        .map((r) => r.event_time)
-        .sort()[0]
-        .slice(0, 10),
-    );
+    expect(report.range).toEqual({ from: iso(a.firstDay), to: iso(a.lastDay) });
+    expect(report.consent).toBe(a.consent);
     expect(report.summary).toContain('learner110');
     const json = JSON.stringify(report);
     for (const field of ['log_id', 'device_os', 'CONTENT_', 'batch_id'])

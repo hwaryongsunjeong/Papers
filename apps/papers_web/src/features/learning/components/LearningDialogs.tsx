@@ -5,13 +5,14 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { FileCheck2, Info } from 'lucide-react';
 import { Button, Input } from '@/components/ui';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import type { LearnerSummary } from '../schemas/learning';
-import {
-  parentSnapshot,
-  useCreateLearningReport,
-} from '../hooks/useLearningActions';
+import type {
+  LearnerDetails,
+  LearnerSummary,
+  LearningOverview,
+} from '../schemas/learning';
+import { useCreateLearningReport } from '../hooks/useLearningActions';
 import { ACTIVITY_NAMES, num, type LearningCalendar } from '../utils/format';
-import type { SummaryReport } from '../utils/reports';
+import { buildParentReport, type SummaryReport } from '../utils/reports';
 import { ParentReportDocument } from './ParentReportDocument';
 import { SummaryReportDocument } from './SummaryReportDocument';
 
@@ -23,6 +24,14 @@ function Paper({ children }: { children: ReactNode }) {
         {children}
       </div>
     </div>
+  );
+}
+
+function Waiting({ children }: { children: ReactNode }) {
+  return (
+    <p className="m-0 rounded-xl bg-[#f7f7f9] p-4 text-sm text-muted-foreground">
+      {children}
+    </p>
   );
 }
 
@@ -55,20 +64,23 @@ export function SummaryDialog({
   open,
   onOpenChange,
   logs,
+  loading,
   blocked,
-  build,
+  report: built,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** 범위 안 학습 로그 수. 0이면 만들 수 없다 */
   logs: number;
+  /** 학습자 상세 기록을 아직 받는 중이면 true(통합본 학습자별 표에 필요) */
+  loading: boolean;
   /** 만들기를 누를 때 다시 확인한 결과(범위에 로그가 없으면 true) */
   blocked: () => boolean;
-  build: () => SummaryReport;
+  /** 대시보드 화면 데이터로 만든 스냅샷. 만들면 이 값이 그대로 저장된다 */
+  report: SummaryReport | null;
 }) {
   const create = useCreateLearningReport();
-  // 열 때 한 번 그 시점 숫자로 스냅샷을 만든다(대화상자는 열 때마다 새로 그린다). 만들면 이 값이 그대로 저장된다
-  const [report] = useState(() => (open && logs ? build() : null));
+  const report = logs ? built : null;
   return (
     <WorkspaceDialog
       open={open}
@@ -81,10 +93,12 @@ export function SummaryDialog({
           <Paper>
             <SummaryReportDocument report={report} />
           </Paper>
+        ) : loading ? (
+          <Waiting>학습자 기록을 불러오고 있어요…</Waiting>
         ) : (
-          <p className="m-0 rounded-xl bg-[#f7f7f9] p-4 text-sm text-muted-foreground">
+          <Waiting>
             선택한 범위에 학습 로그가 없어 통합본을 만들 수 없어요.
-          </p>
+          </Waiting>
         )}
       </div>
       <Footer
@@ -107,7 +121,9 @@ export function ParentReportDialog({
   open,
   onOpenChange,
   initial,
+  overview,
   learners,
+  details,
   search,
   cal,
 }: {
@@ -115,7 +131,10 @@ export function ParentReportDialog({
   onOpenChange: (open: boolean) => void;
   /** 열 때 미리 골라 둘 학습자 */
   initial: string | null;
+  overview: LearningOverview;
   learners: readonly LearnerSummary[];
+  /** 학습자 상세 기록(퀴즈 점수). 아직 받는 중이면 undefined */
+  details: LearnerDetails | undefined;
   search: (q: string) => readonly LearnerSummary[];
   cal: LearningCalendar;
 }) {
@@ -130,11 +149,14 @@ export function ParentReportDialog({
     picked && !found.some((a) => a.id === picked.id)
       ? [picked, ...found]
       : found;
-  // 고를 때마다 그 학습자의 스냅샷을 만든다. 의존값은 상태·props 그대로 둔다(과목 분석 리포트 미리보기와 같은 방식)
+  // 고를 때마다 대시보드 데이터(학습자 요약·상세)로 스냅샷을 만든다.
+  // 의존값은 상태·props 그대로 둔다(과목 분석 리포트 미리보기와 같은 방식)
   const report = useMemo(() => {
     const learner = learners.find((x) => x.id === pickedId);
-    return open && learner ? parentSnapshot(learner.id, learner.consent) : null;
-  }, [open, pickedId, learners]);
+    return open && learner && details
+      ? buildParentReport({ overview, learner, details, cal })
+      : null;
+  }, [open, pickedId, learners, details, overview, cal]);
   return (
     <WorkspaceDialog
       open={open}
@@ -206,10 +228,10 @@ export function ParentReportDialog({
             <Paper>
               <ParentReportDocument report={report} />
             </Paper>
+          ) : picked && !details ? (
+            <Waiting>학습자 기록을 불러오고 있어요…</Waiting>
           ) : (
-            <p className="m-0 rounded-xl bg-[#f7f7f9] p-4 text-sm text-muted-foreground">
-              학습자를 고르면 리포트를 미리 보여 드려요.
-            </p>
+            <Waiting>학습자를 고르면 리포트를 미리 보여 드려요.</Waiting>
           )}
         </div>
       </div>

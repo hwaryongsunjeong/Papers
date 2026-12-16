@@ -137,7 +137,7 @@ export function ReportTable({
   );
 }
 
-/** 진도 막대(0~100) */
+/** 비율 막대(0~100). label은 스크린리더용 이름(예: "수학 평균 진도") */
 export function ProgressBar({
   value,
   label,
@@ -148,7 +148,7 @@ export function ProgressBar({
   return (
     <span
       role="img"
-      aria-label={`${label} 평균 진도 ${value}%`}
+      aria-label={`${label} ${value}%`}
       className="inline-block h-2 w-24 overflow-hidden rounded-[4px] bg-[#ececf0] align-middle"
     >
       <i
