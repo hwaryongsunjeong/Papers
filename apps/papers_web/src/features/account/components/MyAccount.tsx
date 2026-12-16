@@ -1,4 +1,5 @@
 'use client';
+import { ProfileV2 } from './ProfileV2';
 import { NotificationPreferencesV2 } from './NotificationPreferencesV2';
 import { useSyncExternalStore } from 'react';
 import { useProduct } from '@/providers/ProductProvider';
@@ -26,14 +27,20 @@ export function MyAccount({ settings = false }: { settings?: boolean }) {
         <h1 className="text-2xl font-bold">
           {settings ? '계정 설정' : '내 계정'}
         </h1>
-        <p>{authenticated.user.name}</p>
-        <p>{authenticated.user.login_id}</p>
+        <p>계정 이름: {authenticated.user.name}</p>
+        <p className="break-all">
+          로그인 이메일: {authenticated.user.login_id}
+        </p>
         <Button asChild>
           <Link href="/change-password">비밀번호 변경</Link>
         </Button>
+        <ProfileV2
+          key={'profile:' + authenticated.user.id}
+          session={authenticated}
+        />
         {settings && (
           <NotificationPreferencesV2
-            key={authenticated.user.id}
+            key={'notifications:' + authenticated.user.id}
             session={authenticated}
           />
         )}
