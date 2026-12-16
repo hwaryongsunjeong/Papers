@@ -13,9 +13,17 @@ export class InternalDevUsers implements OnModuleInit, OnModuleDestroy {
   private server?: Server;
   constructor(private readonly repository: AuthRepository) {}
   async onModuleInit() {
-    if (process.env.IDENTITY_INTERNAL_DEV_MODE !== 'loopback') return;
-    if (process.env.NODE_ENV === 'production')
+    const devLoopback = process.env.IDENTITY_INTERNAL_DEV_MODE === 'loopback';
+    const meshIstio = process.env.IDENTITY_INTERNAL_MESH_MODE === 'istio';
+    if (!devLoopback && !meshIstio) return;
+    if (devLoopback && process.env.NODE_ENV === 'production')
       throw new Error('Loopback internal adapter is development-only.');
+    const listenHost = meshIstio ? '0.0.0.0' : '127.0.0.1';
+    const listenPort = Number(
+      meshIstio
+        ? (process.env.IDENTITY_INTERNAL_PORT ?? 4011)
+        : (process.env.IDENTITY_INTERNAL_DEV_PORT ?? 4011),
+    );
     this.server = createServer(async (req, res) => {
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Type', 'application/json');
@@ -78,11 +86,7 @@ export class InternalDevUsers implements OnModuleInit, OnModuleDestroy {
     });
     await new Promise<void>((resolve, reject) => {
       this.server!.once('error', reject);
-      this.server!.listen(
-        Number(process.env.IDENTITY_INTERNAL_DEV_PORT ?? 4011),
-        '127.0.0.1',
-        resolve,
-      );
+      this.server!.listen(listenPort, listenHost, resolve);
     });
   }
   async onModuleDestroy() {

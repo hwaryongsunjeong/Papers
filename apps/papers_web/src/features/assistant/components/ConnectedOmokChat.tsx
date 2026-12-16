@@ -1,17 +1,144 @@
 'use client';
-import { assistantClassNames } from '@/features/assistant/components/assistantStyles';
 
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUp, FileText, X } from 'lucide-react';
+
+import { assistantClassNames } from '@/features/assistant/components/assistantStyles';
+import { OmokProfileSheet } from '@/features/assistant/components/OmokProfileSheet';
+import { OmokThinking } from '@/features/assistant/components/OmokThinking';
 import { homeClassNames } from '@/features/home/components/homeStyles';
 
-import Link from 'next/link';
+const thinking = [
+  '오목이가 서가를 살펴보고 있어요..',
+  '권한과 문서 출처를 확인하는 중이에요..',
+  '오목이가 답변을 적고 있어요..',
+];
 
-import { useState } from 'react';
-import { ArrowUpRight, House, X } from 'lucide-react';
+const MAX_HISTORY_TURNS = 10;
 
-import { OmokProfileSheet } from '@/features/assistant/components/OmokProfileSheet';
+type Citation = {
+  document_id: string;
+  document_version: number;
+  title: string;
+  snippet: string;
+  department_key: 'service' | 'lab' | null;
+};
+
+type ChatMessageResponse = {
+  answer?: string;
+  guardrail_result?: 'passed' | 'blocked';
+  blocked?: { reason?: string; message?: string } | null;
+  citations?: Citation[];
+  error?: { code?: string; message?: string };
+};
+
+type Message = {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  citations?: Citation[];
+};
+
+function departmentLabel(key: Citation['department_key']): string {
+  if (key === 'service') return '서비스팀';
+  if (key === 'lab') return 'LAB팀';
+  return '문서';
+}
 
 export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [draft, setDraft] = useState('');
+  const [pending, setPending] = useState(false);
+  const [phase, setPhase] = useState(0);
   const [profile, setProfile] = useState(false);
+  const [error, setError] = useState('');
+  const list = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    list.current?.scrollTo({
+      top: list.current.scrollHeight,
+      behavior: 'smooth',
+    });
+  }, [messages.length, pending]);
+
+  useEffect(() => {
+    if (!pending) return;
+    const interval = setInterval(
+      () => setPhase((n) => (n + 1) % thinking.length),
+      1600,
+    );
+    return () => clearInterval(interval);
+  }, [pending]);
+
+  async function send() {
+    const question = draft.trim();
+    if (!question || pending) return;
+
+    const history = messages
+      .slice(-MAX_HISTORY_TURNS)
+      .map((item) => ({ role: item.role, text: item.text }));
+
+    setDraft('');
+    setError('');
+    setPhase(0);
+    setMessages((current) => [
+      ...current,
+      { id: crypto.randomUUID(), role: 'user', text: question },
+    ]);
+    setPending(true);
+
+    try {
+      const response = await fetch('/api/omoki/v1/chat/messages', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question, history }),
+      });
+
+      const body = (await response
+        .json()
+        .catch(() => null)) as ChatMessageResponse | null;
+
+      if (response.status === 401) {
+        setError('로그인이 필요해요. 다시 로그인한 뒤 물어봐 주세요.');
+        return;
+      }
+      if (response.status === 429) {
+        setError('요청이 잠시 몰렸어요. 1분 뒤에 다시 물어봐 주세요.');
+        return;
+      }
+      if (!response.ok || !body) {
+        setError(
+          body?.error?.message ||
+            '오목이 서버에 잠시 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.',
+        );
+        return;
+      }
+
+      const replyText =
+        body.answer?.trim() ||
+        body.blocked?.message?.trim() ||
+        '답변을 만들지 못했어요. 질문을 조금 다르게 물어봐 주세요.';
+      const citations = Array.isArray(body.citations) ? body.citations : [];
+
+      setMessages((current) => [
+        ...current,
+        {
+          id: crypto.randomUUID(),
+          role: 'assistant',
+          text: replyText,
+          citations,
+        },
+      ]);
+    } catch {
+      setError(
+        '오목이 서버에 연결할 수 없어요. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.',
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
     <div
       className={assistantClassNames('omokPanelChat')}
@@ -30,15 +157,15 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
         <header>
           <button
             className={assistantClassNames('floatingOmokChatIdentity')}
-            onClick={() => setProfile(true)}
-            aria-label="오목이 프로필 보기"
+            onClick={() => setProfile(!profile)}
+            aria-label={profile ? '대화로 돌아가기' : '오목이 프로필 보기'}
           >
             <span
               className={assistantClassNames(homeClassNames('omokAvatar'))}
             />
             <span>
               <h2>오목이</h2>
-              <small>문서와 동료를 연결하는 작은 도우미</small>
+              <small>권한에 맞는 문서를 찾아 답해요</small>
             </span>
           </button>
           <button
@@ -51,51 +178,98 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
           </button>
         </header>
         <div
-          className={assistantClassNames(
-            'floatingOmokMessages omokConnectedBody',
-          )}
+          ref={list}
+          className={assistantClassNames('floatingOmokMessages')}
+          role="log"
+          aria-live="polite"
         >
-          <div className={assistantClassNames('omokConnectedWelcome')}>
-            <span
-              className={assistantClassNames(homeClassNames('omokAvatar'))}
-            />
-            <span className={assistantClassNames('omokServiceBadge')}>
-              AI 답변 준비 중
-            </span>
-            <h2>
-              필요한 문서부터
-              <br />
-              함께 찾아볼까요?
-            </h2>
-            <p>
-              오목이의 AI 답변은 아직 연결되지 않았어요.
-              <br />
-              업무 홈에서 팀의 문서를 확인해 주세요.
-            </p>
-          </div>
-          <Link
-            className={assistantClassNames('omokSearchAction')}
-            href="/"
-            onClick={onClose}
-          >
-            <span className={assistantClassNames('omokSearchIcon')}>
-              <House size={20} />
-            </span>
-            <span>
-              <strong>업무 홈으로</strong>
-              <small>진행 중인 문서와 팀의 확정 문서 확인</small>
-            </span>
-            <ArrowUpRight size={18} />
-          </Link>
-          <div className={assistantClassNames('omokSearchTips')}>
-            <strong>문서를 확인하는 방법</strong>
-            <p>칸반 보드에서 제목으로 문서를 찾거나 상태별로 확인하세요.</p>
-            <p>내 계정에 허용된 문서와 정보만 표시돼요.</p>
-          </div>
+          {!messages.length && (
+            <div className={assistantClassNames('floatingOmokWelcome')}>
+              <span
+                className={assistantClassNames(homeClassNames('omokAvatar'))}
+              />
+              <h2>
+                안녕하세요.
+                <br />
+                무엇을 도와드릴까요?
+              </h2>
+              <p>내 권한으로 볼 수 있는 문서를 찾아 근거와 함께 답해 드려요.</p>
+            </div>
+          )}
+          {messages.map((message) => (
+            <div
+              key={message.id}
+              className={assistantClassNames(
+                'floatingOmokMessage ' + message.role,
+              )}
+            >
+              {message.role === 'assistant' && (
+                <span
+                  className={assistantClassNames(homeClassNames('omokAvatar'))}
+                />
+              )}
+              <div className="flex min-w-0 flex-col gap-2">
+                <p>{message.text}</p>
+                {message.citations && message.citations.length > 0 && (
+                  <div className="flex flex-col gap-1.5 pt-1">
+                    {message.citations.map((citation) => (
+                      <div
+                        key={`${citation.document_id}:${citation.document_version}`}
+                        className="rounded-lg border border-black/10 bg-white/80 px-2.5 py-2 text-xs text-zinc-700"
+                      >
+                        <div className="flex items-center gap-1.5 font-medium text-zinc-900">
+                          <FileText size={13} className="shrink-0" />
+                          <span className="truncate">{citation.title}</span>
+                          <span className="ml-auto shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-600">
+                            {departmentLabel(citation.department_key)}
+                          </span>
+                        </div>
+                        {citation.snippet && (
+                          <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-600">
+                            {citation.snippet}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+          {pending && <OmokThinking message={thinking[phase]} />}
         </div>
-        <footer className={assistantClassNames('omokConnectedFooter')}>
-          <span className={assistantClassNames('omokServiceDot')} />
-          AI 답변 연결 전에는 질문을 전송하지 않아요.
+        {error && (
+          <p role="alert" className="px-4 py-2 text-xs text-red-600">
+            {error}
+          </p>
+        )}
+        <footer>
+          <div className={assistantClassNames('floatingOmokComposer')}>
+            <textarea
+              aria-label="오목이에게 메시지"
+              placeholder="궁금한 문서를 물어보세요"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === 'Enter' &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                ) {
+                  e.preventDefault();
+                  void send();
+                }
+              }}
+            />
+            <button
+              type="button"
+              aria-label="메시지 전송"
+              disabled={!draft.trim() || pending}
+              onClick={() => void send()}
+            >
+              <ArrowUp size={17} />
+            </button>
+          </div>
         </footer>
       </div>
       {profile && <OmokProfileSheet onClose={() => setProfile(false)} />}

@@ -143,6 +143,29 @@ class GuardEndpointTest(unittest.TestCase):
         self.assertEqual(settings.database.accounts["identity"].password, "")
         self.assertEqual(settings.database.accounts["document"].password, "")
 
+    def test_document_internal_bearer_tokens_and_repr_hiding(self):
+        settings = load_settings(
+            {
+                "OMOKI_DOCUMENT_RAG_TOKEN": "rag-secret-token-32chars-xxxxxxxx",
+                "OMOKI_DOCUMENT_INDEXER_TOKEN": "idx-secret-token-32chars-yyyyyyyy",
+            },
+            require_secrets=False,
+        )
+        self.assertEqual(settings.services.document_rag_token, "rag-secret-token-32chars-xxxxxxxx")
+        self.assertEqual(settings.services.document_indexer_token, "idx-secret-token-32chars-yyyyyyyy")
+        self.assertNotIn("rag-secret-token", repr(settings.services))
+        self.assertNotIn("idx-secret-token", repr(settings.services))
+
+        fallback = load_settings(
+            {
+                "DOCUMENT_RAG_TOKEN": "fallback-rag-token",
+                "DOCUMENT_INDEXER_TOKEN": "fallback-idx-token",
+            },
+            require_secrets=False,
+        )
+        self.assertEqual(fallback.services.document_rag_token, "fallback-rag-token")
+        self.assertEqual(fallback.services.document_indexer_token, "fallback-idx-token")
+
 
 if __name__ == "__main__":
     unittest.main()

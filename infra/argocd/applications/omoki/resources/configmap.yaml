@@ -27,10 +27,10 @@ data:
   OMOKI_DB_PORT: "3306"
   OMOKI_DB_RAG_USER: "svc_rag"
   OMOKI_SQS_QUEUE_URL: "https://sqs.us-east-1.amazonaws.com/973042980684/papers-omoki-document-events"
-  # 내부 서비스 엔드포인트 (Document v8 실서비스 배포 후 실제 주소 확인)
+  # 내부 서비스 엔드포인트 (identity:4010, document-internal:4021)
   OMOKI_SERVICE_MODE: "v2"
-  OMOKI_IDENTITY_URL: "http://identity.papers.svc.cluster.local:8000"
-  OMOKI_DOCUMENT_URL: "http://document.papers.svc.cluster.local:8000"
+  OMOKI_IDENTITY_URL: "http://identity.papers.svc.cluster.local:4010"
+  OMOKI_DOCUMENT_URL: "http://document-internal.papers.svc.cluster.local:4021"
   OMOKI_API_HOST: "0.0.0.0"
   OMOKI_API_PORT: "8000"
   OMOKI_ALLOW_USER_HEADER: "false"

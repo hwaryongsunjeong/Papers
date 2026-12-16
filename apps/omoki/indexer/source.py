@@ -31,9 +31,11 @@ class QueueMessage:
 
 
 class HttpDocumentSource:
-    def __init__(self, base_url: str, timeout: float = 5.0):
+    def __init__(self, base_url: str, timeout: float = 5.0, bearer_token: str = ""):
         self.base_url = base_url
-        self.client = httpx.Client(timeout=timeout)  # 재사용: 호출마다 만들면 약 200ms가 든다
+        token = bearer_token.strip()
+        headers = {"Authorization": f"Bearer {token}"} if token else None
+        self.client = httpx.Client(timeout=timeout, headers=headers)  # 재사용: 호출마다 만들면 약 200ms가 든다
 
     def _send(self, method: str, path: str, payload: dict | None = None, ok=(200,)) -> httpx.Response:
         try:

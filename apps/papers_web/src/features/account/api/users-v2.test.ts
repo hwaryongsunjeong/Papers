@@ -65,18 +65,16 @@ it('maps duplicate account errors and normalizes the shared create payload', asy
 });
 
 it('uses PATCH with a version and preserves stale-write errors for the dialog', async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(
-      Response.json(
-        {
-          code: 'VERSION_CONFLICT',
-          message: '다시 불러와 주세요.',
-          trace_id: 'trace',
-        },
-        { status: 409 },
-      ),
-    );
+  const fetch = vi.fn().mockResolvedValue(
+    Response.json(
+      {
+        code: 'VERSION_CONFLICT',
+        message: '다시 불러와 주세요.',
+        trace_id: 'trace',
+      },
+      { status: 409 },
+    ),
+  );
   vi.stubGlobal('fetch', fetch);
   await expect(
     updateUserV2(session.user.id, { name: '변경', version: 4 }, session),

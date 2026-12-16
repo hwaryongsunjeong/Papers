@@ -1,0 +1,148 @@
+'use client';
+// 가로 막대 카드: 행동 유형, 학습 단계 (shadcn chart + Recharts, ADR-20261212).
+import { Bar, BarChart, LabelList, XAxis, YAxis } from 'recharts';
+import {
+  ChartContainer,
+  ChartTooltip,
+  type ChartConfig,
+} from '@/components/ui';
+import { funnelRows, typeBarRows } from '../utils/chartData';
+import { ChartCard, EmptyNote, Note } from './ChartCard';
+import {
+  barRowsBox,
+  barRowsHeight,
+  C,
+  leftLabel,
+  rightLabel,
+  tipContent,
+} from './ChartFigure';
+
+/** 진도 막대 바탕·채움(강의별 진도율 카드와 함께 쓴다. 차트가 아닌 진행률 표시) */
+export const track = 'h-2 overflow-hidden rounded-[4px] bg-muted';
+export const fill = 'block h-full rounded-[4px] bg-primary';
+
+/** 건수 막대 색(세로 막대 칸 차트와 함께 쓴다) */
+export const countConfig = {
+  value: { label: '건수', color: 'var(--chart-1)' },
+} satisfies ChartConfig;
+
+export function TypeBarsCard({
+  rows,
+  desc,
+  note,
+}: {
+  rows: { label: string; value: number }[];
+  desc: string;
+  note: string;
+}) {
+  const data = typeBarRows(rows);
+  return (
+    <ChartCard id="types" span={4} title="학습 행동 유형별 분포" desc={desc}>
+      {!data.length ? (
+        <EmptyNote>이 범위에는 학습 기록이 없어요.</EmptyNote>
+      ) : (
+        <>
+          <ChartContainer
+            config={countConfig}
+            className={barRowsBox}
+            style={{ height: barRowsHeight(data.length) }}
+            aria-label={`학습 행동 유형별 건수: ${data.map((d) => `${d.label} ${d.text}`).join(', ')}`}
+          >
+            <BarChart
+              data={data}
+              layout="vertical"
+              margin={{ top: 0, right: 122, bottom: 0, left: 0 }}
+              accessibilityLayer
+            >
+              <XAxis type="number" hide domain={[0, 'dataMax']} />
+              <YAxis
+                type="category"
+                dataKey="label"
+                width={82}
+                tickLine={false}
+                axisLine={false}
+                tick={leftLabel}
+              />
+              <ChartTooltip cursor={false} content={tipContent} />
+              <Bar
+                dataKey="value"
+                fill="var(--color-value)"
+                barSize={8}
+                radius={4}
+                background={{ fill: C.soft, radius: 4 }}
+                isAnimationActive={false}
+              >
+                <LabelList
+                  dataKey="text"
+                  content={rightLabel(data.map((d) => d.text))}
+                />
+              </Bar>
+            </BarChart>
+          </ChartContainer>
+          <Note text={note} />
+        </>
+      )}
+    </ChartCard>
+  );
+}
+
+const shareConfig = {
+  share: { label: '시작 대비', color: 'var(--chart-1)' },
+} satisfies ChartConfig;
+
+export function FunnelCard({ funnel }: { funnel: readonly number[] }) {
+  const data = funnelRows(funnel);
+  return (
+    <ChartCard
+      id="funnel"
+      span={7}
+      title="학습 단계 흐름"
+      desc="단계에 도달한 콘텐츠 수"
+    >
+      {!funnel[0] ? (
+        <EmptyNote>이 학습자가 시작한 콘텐츠가 없어요.</EmptyNote>
+      ) : (
+        <>
+          <ChartContainer
+            config={shareConfig}
+            className={barRowsBox}
+            style={{ height: barRowsHeight(data.length) }}
+            aria-label={`학습 단계별 콘텐츠 수: ${data.map((d) => `${d.name} ${d.text}`).join(', ')}`}
+          >
+            <BarChart
+              data={data}
+              layout="vertical"
+              margin={{ top: 0, right: 130, bottom: 0, left: 0 }}
+              accessibilityLayer
+            >
+              <XAxis type="number" hide domain={[0, 100]} />
+              <YAxis
+                type="category"
+                dataKey="name"
+                width={80}
+                tickLine={false}
+                axisLine={false}
+                tick={leftLabel}
+              />
+              <ChartTooltip cursor={false} content={tipContent} />
+              <Bar
+                dataKey="share"
+                fill="var(--color-share)"
+                barSize={14}
+                radius={7}
+                background={{ fill: C.soft, radius: 7 }}
+                isAnimationActive={false}
+              >
+                <LabelList
+                  dataKey="text"
+                  content={rightLabel(data.map((d) => d.text))}
+                />
+              </Bar>
+            </BarChart>
+          </ChartContainer>
+          <Note text="단계마다 그 이벤트가 한 번이라도 있는 콘텐츠 수예요. 순서는 따지지 않고, 퍼센트는 시작한 콘텐츠 대비예요. 전체 기간 기준이며 필터는 적용되지 않아요." />
+        </>
+      )}
+    </ChartCard>
+  );
+}
