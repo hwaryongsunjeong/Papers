@@ -2,6 +2,15 @@
 
 # fullstack STATUS
 
+## 2026-12-16 Document 홈·캘린더 프론트 연결
+
+- 사용자 요청으로 `feat/fullstack/home-calendar-frontend`에서 선행 홈·캘린더 API를 Papers 웹에 연결했다. 직원 홈 최근 활동 탭, 관리자 보고 현황의 종류별 수·이번 주·최신 보고, 전체 캘린더·홈 달력·우측 패널이 공유 Zod 응답과 인증 세션을 사용한다.
+- 일정 생성·수정·삭제, 반복 생성 및 this/series 변경, 캘린더 생성·이름/색 수정·삭제, 실제 설비 선택, 참석자 이메일 저장, 구성원 즐겨찾기를 연결했다. CSRF·version 전달, 사용자/역할/부서별 캐시, 쓰기 후 여러 화면 재조회, 권한별 버튼, 폼 보존과 재시도를 처리했다. 문서 변경·댓글 저장 후 홈 조회도 무효화한다.
+- API 실패 시 프리뷰/빈 목록/0건으로 대체하지 않는다. 실제 시설 목록이 비어 있으면 가짜 회의실을 표시하지 않는다. 실서비스 참석 응답 버튼·비공개 예약을 제외한 빈 시간 단정은 제거했다. 초대 메일·참석 응답 전용 API는 이번 범위가 아니다.
+- 검증: 프론트 68개 파일/394개 테스트, 타입 검사, 변경 파일 ESLint·포맷, Next 프로덕션 빌드 통과. 새 7개 테스트는 공유 계약/CSRF/수정 필드 보존/반복/삭제/설비 충돌/월 경계를 확인한다. Chrome 브라우저에서 CRUD·반복/버전·오류 시 입력 보존·설정·즐겨찾기·직원/팀장 버튼 차이·활동/집계 장애 복구·390px 화면을 검증했다.
+- 브라우저 검증은 v2 응답 주입 방식이며 실제 운영 API/DB를 변경하지 않았다. 재현 스크립트는 `apps/papers_web/scripts/check-home-calendar.mjs`, 실행 방법·범위는 [API 인계](../../../apps/document/CALENDAR_HOME_API.md). 선행 실제 MySQL/HTTP 검증과 구분한다.
+- 이번 범위는 구현·검증·커밋이다. push/PR/배포는 수행하지 않았다. 운영 이용에는 012 마이그레이션 및 새 Document/Papers 웹 배포가 필요하다.
+
 ## 2026-12-16 Document 홈 조회·캘린더 API
 
 - 사용자 요청으로 `feat/fullstack/document-calendar-home-api`에서 부서 최근 활동·관리자 확정 보고 현황·캘린더 관련 14개 HTTP 메서드/경로를 구현했다. 선행 학습 보고서 브랜치 위의 후속이다. [ADR](adr/ADR-20261216-document-calendar-home.md), [API·운영 인계](../../../apps/document/CALENDAR_HOME_API.md).

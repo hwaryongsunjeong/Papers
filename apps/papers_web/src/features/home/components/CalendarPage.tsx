@@ -1,4 +1,6 @@
 'use client';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
+import { CalendarLoadState } from './CalendarLoadState';
 import { pageLayouts } from '@/components/common/pageLayouts';
 import { useState } from 'react';
 import { Plus, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -18,16 +20,27 @@ import { CalendarEventChip } from './CalendarEventChip';
 import { dateKey } from '../utils/calendarData';
 import { daysFrom, weekStart, eventStart } from '../utils/calendarLayout';
 export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
+  const session = useAuthenticatedIdentity();
+  return (
+    <CalendarPageContent
+      key={`${session?.user.id}-${session?.user.role}-${session?.user.department_key}`}
+      {...props}
+    />
+  );
+}
+function CalendarPageContent(props: Parameters<typeof useCalendar>[0]) {
   const model = useCalendar(props);
   const [view, setView] = useState('month'),
     [query, setQuery] = useState(''),
     [member, setMember] = useState(''),
     [hidden, setHidden] = useState<string[]>([]);
-  const [calendars, setCalendars] = useLocalCalendars();
-  const [favorites, setFavorites] = useStored<string[]>(
+  const [localCalendars, setCalendars] = useLocalCalendars();
+  const [localFavorites, setFavorites] = useStored<string[]>(
     'v8-calendar-favorites',
     [],
   );
+  const calendars = model.remote ? model.calendars : localCalendars;
+  const favorites = model.remote ? model.favorites : localFavorites;
   const [calendarDraft, setCalendarDraft] = useState<LocalCalendar | null>(
       null,
     ),
@@ -78,11 +91,15 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
       <section data-workspace data-calendar className={pageLayouts.calendar}>
         <header className="flex flex-wrap items-center justify-between gap-3">
           <PageTitle>캘린더</PageTitle>
-          <Button onClick={() => model.create()}>
+          <Button
+            disabled={model.loading || !!model.loadError || model.busy}
+            onClick={() => model.create()}
+          >
             <Plus size={16} />
             일정 추가
           </Button>
         </header>
+        <CalendarLoadState {...model} />
         <div className={pageLayouts.calendarColumns}>
           <CalendarFilters
             model={model}
@@ -153,7 +170,7 @@ export function CalendarPage(props: Parameters<typeof useCalendar>[0]) {
             {query || member ? (
               <div className="space-y-3 p-5">
                 <p className="mb-4 text-xs text-muted-foreground">
-                  검색 결과 {events.length}건
+                  현재 표시 기간 검색 결과 {events.length}건
                 </p>
                 {events
                   .sort(

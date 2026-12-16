@@ -1,4 +1,8 @@
 'use client';
+import { useQuery } from '@tanstack/react-query';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
+import { getReportSummary, homeKey } from '../api/home-v2';
+import { Button } from '@/components/ui';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -41,21 +45,50 @@ const card = 'rounded-2xl bg-[#f7f7f9] p-5';
 export function ExecutiveHome() {
   // 렌더마다 시각이 바뀌지 않게 화면을 연 시각으로 이번 주를 센다
   const [openedAt] = useState(() => Date.now());
-  const { documents, identity } = useDepartmentDocuments();
+  const {
+    documents,
+    identity,
+    ready,
+    error: documentsError,
+    retry: retryDocuments,
+  } = useDepartmentDocuments();
+  const session = useAuthenticatedIdentity();
+  const summary = useQuery({
+    queryKey: [...homeKey, 'reports', session?.user.id],
+    queryFn: ({ signal }) => getReportSummary(signal),
+    enabled: session?.user.role === 'ADMIN',
+    retry: false,
+  });
   const [profile] = useStored(
     `v8-profile-${identity.role}-${identity.department}`,
     { name: roleName.ADMIN },
   );
-  const name = profile.name || roleName.ADMIN;
+  const name = session?.user.name || profile.name || roleName.ADMIN;
   const reports =
     identity.role === 'ADMIN'
       ? documents
           .filter((d) => d.status === '확정')
           .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       : [];
-  const latest = reports[0];
-  const latestLab = reports.find((d) => d.kind === 'lab_report');
-  const snapshot = latestLab ? readLabSnapshot(latestLab) : null;
+  const latestWire = summary.data?.latest;
+  const latest = session
+    ? latestWire
+      ? {
+          id: latestWire.id,
+          title: latestWire.title,
+          department: latestWire.department_key,
+          updatedAt: latestWire.updated_at,
+          author: latestWire.author.name,
+          body: '',
+          kind: latestWire.kind,
+          status: '확정' as const,
+          reason: '',
+        }
+      : undefined
+    : reports[0];
+  const previewLab = reports.find((d) => d.kind === 'lab_report');
+  const latestLab = session ? summary.data?.latest_lab_report : previewLab;
+  const snapshot = !session && previewLab ? readLabSnapshot(previewLab) : null;
   const ranking = (snapshot?.models ?? [])
     .map((m) => ({
       name: m.name.split(' · ')[0],
@@ -68,20 +101,23 @@ export function ExecutiveHome() {
     .map(([kind, label]) => ({
       kind,
       label,
-      value: reports.filter((d) => d.kind === kind).length,
+      value: session
+        ? (summary.data?.by_kind.find((k) => k.kind === kind)?.count ?? 0)
+        : reports.filter((d) => d.kind === kind).length,
     }))
     .filter((k) => k.value > 0);
   const weekAgo = openedAt - 7 * 24 * 60 * 60 * 1000;
-  const thisWeek = reports.filter(
-    (d) => new Date(d.updatedAt).getTime() >= weekAgo,
-  ).length;
+  const total = kinds.reduce((sum, k) => sum + k.value, 0);
+  const thisWeek = session
+    ? (summary.data?.this_week ?? 0)
+    : reports.filter((d) => new Date(d.updatedAt).getTime() >= weekAgo).length;
   const todayLabel = new Date().toLocaleDateString('ko-KR', {
     month: 'long',
     day: 'numeric',
     weekday: 'long',
   });
   const stats = [
-    { label: '확정된 보고', value: reports.length, Icon: FileCheck2 },
+    { label: '확정된 보고', value: total, Icon: FileCheck2 },
     {
       label: departmentName.service,
       value: reports.filter((d) => d.department === 'service').length,
@@ -94,11 +130,38 @@ export function ExecutiveHome() {
     },
     {
       label: '자동 생성 보고',
-      value: reports.filter((d) => d.kind !== 'general').length,
+      value: kinds
+        .filter((k) => k.kind !== 'general')
+        .reduce((sum, k) => sum + k.value, 0),
       Icon: Layers3,
     },
   ];
 
+  if (
+    session &&
+    (summary.isError || documentsError || summary.isPending || !ready)
+  )
+    return (
+      <section className={pageLayouts.employeeHome}>
+        <h1 className="text-3xl font-bold">오늘의 보고</h1>
+        {summary.isError || documentsError ? (
+          <div role="alert">
+            {summary.error?.message || documentsError}
+            <Button
+              onClick={() => {
+                void summary.refetch();
+                void retryDocuments();
+              }}
+              variant="outline"
+            >
+              다시 시도
+            </Button>
+          </div>
+        ) : (
+          <p role="status">보고 현황을 불러오는 중…</p>
+        )}
+      </section>
+    );
   return (
     <div
       data-workspace
@@ -213,7 +276,7 @@ export function ExecutiveHome() {
                 </h2>
                 <p className="mt-1 mb-0 text-xs text-muted-foreground">
                   {latestLab
-                    ? `${latestLab.title} · 모의 평가`
+                    ? `${latestLab.title}${session ? '' : ' · 모의 평가'}`
                     : 'AI LAB 평가 보고서가 도착하면 모델별 결과를 보여 드려요.'}
                 </p>
               </div>
@@ -316,7 +379,7 @@ export function ExecutiveHome() {
             <h2 id="kinds-title" className="m-0 mb-3 text-base font-semibold">
               보고 구성
             </h2>
-            {reports.length ? (
+            {total ? (
               <>
                 <div
                   className="flex h-2.5 overflow-hidden rounded-full bg-white"
@@ -326,7 +389,7 @@ export function ExecutiveHome() {
                     <span
                       key={k.kind}
                       className={kindColor[k.kind]}
-                      style={{ width: `${(k.value / reports.length) * 100}%` }}
+                      style={{ width: `${(k.value / total) * 100}%` }}
                     />
                   ))}
                 </div>

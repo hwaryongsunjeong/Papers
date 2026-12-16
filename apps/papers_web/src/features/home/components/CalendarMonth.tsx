@@ -14,15 +14,12 @@ import {
 import type { CalendarState } from '../hooks/useCalendar';
 export function CalendarMonth(model: CalendarState) {
   const {
-    product,
     month,
     setMonth,
     selected,
     select,
     filters,
     setFilters,
-    setDraft,
-    setError,
     shown,
     today,
   } = model;
@@ -82,18 +79,8 @@ export function CalendarMonth(model: CalendarState) {
             </button>
           ))}
           <Button
-            onClick={() => {
-              setError('');
-              setDraft({
-                id: crypto.randomUUID(),
-                date: selected,
-                time: '09:00',
-                title: '',
-                kind: 'team',
-                space: '',
-                spaceId: product?.space?.id ?? product?.spaces[0]?.id,
-              });
-            }}
+            disabled={model.loading || !!model.loadError || model.busy}
+            onClick={() => model.create()}
           >
             <Plus size={14} />
             일정 추가

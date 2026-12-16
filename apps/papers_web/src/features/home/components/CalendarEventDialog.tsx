@@ -56,7 +56,9 @@ export function CalendarEventDialog(
       >
         <DialogHeader className="shrink-0">
           <DialogTitle className="text-2xl">
-            {events.some((e) => e.id === draft?.id) ? '일정 수정' : '새 일정'}
+            {draft?.version || events.some((e) => e.id === draft?.id)
+              ? '일정 수정'
+              : '새 일정'}
           </DialogTitle>
         </DialogHeader>
         {draft && (
@@ -77,7 +79,7 @@ export function CalendarEventDialog(
                   <Input
                     required
                     autoFocus
-                    maxLength={200}
+                    maxLength={300}
                     value={draft.title}
                     onChange={(e) => patch({ title: e.target.value })}
                     placeholder="일정 제목을 입력하세요"
@@ -236,24 +238,47 @@ export function CalendarEventDialog(
                         설비 예약
                         <FormSelect
                           aria-label="설비 예약"
-                          value={draft.resource || 'none'}
+                          value={
+                            (model.remote
+                              ? draft.facilityId
+                              : draft.resource) || 'none'
+                          }
                           onValueChange={(resource) =>
                             patch({
-                              resource: resource === 'none' ? '' : resource,
+                              ...(model.remote
+                                ? {
+                                    facilityId:
+                                      resource === 'none'
+                                        ? undefined
+                                        : resource,
+                                    resource: model.facilities.find(
+                                      (f) => f.id === resource,
+                                    )?.name,
+                                  }
+                                : {
+                                    resource:
+                                      resource === 'none' ? '' : resource,
+                                  }),
                             })
                           }
                         >
                           <option value="none">선택 안 함</option>
-                          {[
-                            '회의실 A',
-                            '회의실 B',
-                            '온라인 수업 스튜디오',
-                            '공용 프로젝터',
-                          ].map((r) => (
-                            <option key={r} value={r}>
-                              {r}
-                            </option>
-                          ))}
+                          {model.remote
+                            ? model.facilities.map((f) => (
+                                <option key={f.id} value={f.id}>
+                                  {f.name}
+                                </option>
+                              ))
+                            : [
+                                '회의실 A',
+                                '회의실 B',
+                                '온라인 수업 스튜디오',
+                                '공용 프로젝터',
+                              ].map((r) => (
+                                <option key={r} value={r}>
+                                  {r}
+                                </option>
+                              ))}
                         </FormSelect>
                       </label>
                     </div>
@@ -281,69 +306,88 @@ export function CalendarEventDialog(
                       />
                     </label>
                     <div className="grid grid-cols-2 gap-4">
-                      {!events.some((e) => e.id === draft.id) && (
-                        <label className="grid gap-2 text-xs font-medium">
-                          반복
-                          <FormSelect
-                            aria-label="반복"
-                            value={draft.repeat ?? 'none'}
-                            onValueChange={(repeat) =>
-                              patch({
-                                repeat: repeat as CalendarEvent['repeat'],
-                              })
+                      {!draft.version &&
+                        !events.some((e) => e.id === draft.id) && (
+                          <label className="grid gap-2 text-xs font-medium">
+                            반복
+                            <FormSelect
+                              aria-label="반복"
+                              value={draft.repeat ?? 'none'}
+                              onValueChange={(repeat) =>
+                                patch({
+                                  repeat: repeat as CalendarEvent['repeat'],
+                                })
+                              }
+                            >
+                              <option value="none">반복 안 함</option>
+                              <option value="daily">매일</option>
+                              <option value="weekly">매주</option>
+                              <option value="monthly">매월</option>
+                            </FormSelect>
+                          </label>
+                        )}
+                    </div>
+                    {!draft.version &&
+                      draft.repeat &&
+                      draft.repeat !== 'none' && (
+                        <label className="flex items-center gap-3 text-xs">
+                          반복 횟수
+                          <Input
+                            type="number"
+                            min={1}
+                            max={52}
+                            className="w-24"
+                            value={draft.repeatCount ?? 4}
+                            onChange={(e) =>
+                              patch({ repeatCount: Number(e.target.value) })
                             }
-                          >
-                            <option value="none">반복 안 함</option>
-                            <option value="daily">매일</option>
-                            <option value="weekly">매주</option>
-                            <option value="monthly">매월</option>
-                          </FormSelect>
+                          />
                         </label>
                       )}
-                    </div>
-                    {draft.repeat && draft.repeat !== 'none' && (
-                      <label className="flex items-center gap-3 text-xs">
-                        반복 횟수
-                        <Input
-                          type="number"
-                          min={1}
-                          max={52}
-                          className="w-24"
-                          value={draft.repeatCount ?? 4}
-                          onChange={(e) =>
-                            patch({ repeatCount: Number(e.target.value) })
-                          }
-                        />
-                      </label>
-                    )}
-                    {(draft.attendees?.some(Boolean) || draft.resource) && (
-                      <div
-                        className={`rounded-lg p-3 text-xs ${conflicts.length ? 'bg-amber-50 text-amber-900' : 'bg-emerald-50 text-emerald-800'}`}
-                      >
-                        <p>
-                          {conflicts.length
-                            ? `겹치는 일정 ${conflicts.length}건이 있어요.`
-                            : '등록된 일정과 겹치지 않아요.'}
-                        </p>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="mt-1 px-0"
-                          onClick={() => {
-                            const next = nextAvailable(draft, events);
-                            if (next) setDraft(next);
-                            else
-                              model.setError(
-                                '다음 2주 안에 가능한 시간이 없어요.',
-                              );
-                          }}
+                    {!model.remote &&
+                      (draft.attendees?.some(Boolean) || draft.resource) && (
+                        <div
+                          className={`rounded-lg p-3 text-xs ${conflicts.length ? 'bg-amber-50 text-amber-900' : 'bg-emerald-50 text-emerald-800'}`}
                         >
-                          다음 빈 시간 찾기
-                        </Button>
-                      </div>
-                    )}
+                          <p>
+                            {conflicts.length
+                              ? `겹치는 일정 ${conflicts.length}건이 있어요.`
+                              : '등록된 일정과 겹치지 않아요.'}
+                          </p>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="mt-1 px-0"
+                            onClick={() => {
+                              const next = nextAvailable(draft, events);
+                              if (next) setDraft(next);
+                              else
+                                model.setError(
+                                  '다음 2주 안에 가능한 시간이 없어요.',
+                                );
+                            }}
+                          >
+                            다음 빈 시간 찾기
+                          </Button>
+                        </div>
+                      )}
                   </>
+                )}
+                {model.remote && draft.version && draft.seriesId && (
+                  <label className="grid gap-2 text-xs font-medium">
+                    변경 범위
+                    <FormSelect
+                      aria-label="변경 범위"
+                      value={draft.apply ?? 'this'}
+                      onValueChange={(apply) =>
+                        patch({ apply: apply as 'this' | 'series' })
+                      }
+                    >
+                      <option value="this">이 일정만</option>
+                      <option value="series">반복 일정 전체 (수정·삭제)</option>
+                    </FormSelect>
+                  </label>
                 )}
                 {error && (
                   <p role="alert" className="text-sm text-destructive">
@@ -353,7 +397,7 @@ export function CalendarEventDialog(
               </div>
             </fieldset>
             <div className="flex shrink-0 justify-end gap-2 border-t border-border/60 pt-4">
-              {events.some((e) => e.id === draft.id) && (
+              {(draft.version || events.some((e) => e.id === draft.id)) && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -378,7 +422,8 @@ export function CalendarEventDialog(
             </div>
             {!editable && (
               <p className="mt-4 text-xs text-muted-foreground">
-                일정 작성자 또는 관리자만 수정할 수 있어요.
+                개인 일정은 작성자만, 팀 일정은 작성자 또는 같은 부서 팀장만
+                수정할 수 있어요.
               </p>
             )}
           </form>

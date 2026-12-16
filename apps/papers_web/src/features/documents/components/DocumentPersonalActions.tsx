@@ -1,4 +1,5 @@
 'use client';
+import { homeKey } from '@/features/home/api/home-v2';
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -58,6 +59,7 @@ export function DocumentPersonalActions({
               (current) => (current ? { ...current, starred: next } : current),
             );
             void client.invalidateQueries({ queryKey: documentListKey });
+            void client.invalidateQueries({ queryKey: homeKey });
             void client.invalidateQueries({
               queryKey: documentDetailKey(doc.id),
             });
@@ -149,6 +151,7 @@ export function DocumentPersonalActions({
                     queryKey: ['private', 'document-feed', 'v2', doc.id],
                   });
                   void client.invalidateQueries({ queryKey: documentListKey });
+                  void client.invalidateQueries({ queryKey: homeKey });
                   void client.invalidateQueries({ queryKey: notificationKey });
                 } catch (error) {
                   setError(

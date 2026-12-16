@@ -1,4 +1,5 @@
 'use client';
+import { homeKey } from '@/features/home/api/home-v2';
 import Link from 'next/link';
 import { editorDocumentBody } from '@/features/editor/utils/documentBody';
 import { LibraryV2 } from '@/features/catalog/components/LibraryV2';
@@ -271,6 +272,7 @@ export function DocumentV2View({ id }: { id: string }) {
   const saved = (doc: DocumentDetail) => {
     client.setQueryData(documentDetailKey(id), doc);
     void client.invalidateQueries({ queryKey: documentListKey });
+    void client.invalidateQueries({ queryKey: homeKey });
     void client.invalidateQueries({
       queryKey: ['private', 'document-feed', 'v2', id],
     });

@@ -1,4 +1,5 @@
 'use client';
+import { homeKey } from '@/features/home/api/home-v2';
 import { useId, useRef, useState } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -260,6 +261,7 @@ export function DocumentCommentsV2({
     await Promise.all([
       client.invalidateQueries({ queryKey: documentFeedKey(id, 'comments') }),
       client.invalidateQueries({ queryKey: notificationKey }),
+      client.invalidateQueries({ queryKey: homeKey }),
     ]);
     setMessage('댓글을 반영했어요.');
   };

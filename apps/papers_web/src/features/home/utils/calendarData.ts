@@ -17,6 +17,12 @@ export type CalendarEvent = {
   calendarId?: string;
   attendees?: string[];
   resource?: string;
+  facilityId?: string;
+  attendeeResponses?: Record<
+    string,
+    'accepted' | 'declined' | 'tentative' | null
+  >;
+  apply?: 'this' | 'series';
   repeat?: 'none' | 'daily' | 'weekly' | 'monthly';
   repeatCount?: number;
   seriesId?: string;

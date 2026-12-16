@@ -6,6 +6,9 @@ export type LocalCalendar = {
   name: string;
   color: string;
   scope: CalendarScope;
+  builtIn?: boolean;
+  ownerId?: string;
+  editable?: boolean;
 };
 export const initialCalendars: LocalCalendar[] = [
   { id: 'team', name: '팀 일정', color: '#419d8b', scope: 'team' },

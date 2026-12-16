@@ -73,3 +73,13 @@ ID는 UUID, color는 `#RRGGBB`. 기본 캘린더는 최초 목록 조회 때 생
 - 런타임에 calendar 관련 테이블 CRUD, facility SELECT, 기존 문서·이력·댓글 SELECT가 필요하다. DDL/설비 관리 권한은 별도다.
 - `node apps/document/scripts/check-calendar-home.mjs`: 빌드 후 DB 환경을 안전하게 주입한다. 랜덤 접두어 임시 테이블만 사용한다. 실제 MySQL/HTTP와 Identity HTTP 대역으로 권한·CSRF·동시 예약·원자성·활동 커서·관리자 집계를 확인하며 임시 테이블을 정리한다.
 - 프론트 연결·배포·실제 이메일 초대·외부 캘린더 동기화는 포함하지 않는다.
+
+## Papers 웹 연결 (2026-12-16)
+
+- 로그인한 직원 홈 `팀 업무 데스크 → 최근 활동`은 `/v2/activities`를 사용한다. 관리자 홈은 `/v2/reports/summary`의 종류별 수·이번 주·최신 보고를 사용하며 부서별 수/목록은 기존 문서 전체 페이지 조회 결과를 사용한다. 요약 API에 없는 AI 평가 수치를 만들어 표시하지 않는다.
+- `/calendar`, 홈 미니 달력, 우측 캘린더 패널은 사용자별 공유 Query 캐시와 v2 응답을 사용한다. 로컬 저장은 프리뷰/기존 legacy 모드에만 남아 있다. 월·주·일 화면의 경계 날짜까지 조회하며 현재 기간 안에서 검색/참석자 필터를 적용한다.
+- 일정 CRUD, 생성 시 반복, 기존 반복의 this/series 변경·삭제, 개인/팀 캘린더 설정, 참석자 이메일 저장, 실제 설비 선택, 구성원 즐겨찾기를 연결했다. 변경 시 CSRF와 기존 일정 version을 전달한다. 실패 시 폼을 유지하고 성공 시 다른 달/패널 쿼리까지 무효화한다.
+- 다른 직원의 팀 일정은 직원에게 수정·삭제 버튼을 숨기고 같은 부서 팀장에게 허용한다. 서버 권한 검증이 최종 기준이다. 개인 일정은 본인만 접근한다. 팀 캘린더 숨김은 비활성화한다. 초대 메일·참석 응답 전용 API는 없으므로 실서비스 화면에 응답 처리 버튼을 표시하지 않는다.
+- API 오류를 빈 목록/0건으로 바꾸지 않고 오류와 재시도를 표시한다. 설비 충돌은 비공개 예약까지 검사하는 서버 결과를 사용한다. 화면에 없는 다른 사람 예약으로 빈 시간을 단정하지 않는다.
+- 브라우저 검증: `CALENDAR_TEST_PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs CALENDAR_TEST_WEB_ORIGIN=http://localhost:4311 node apps/papers_web/scripts/check-home-calendar.mjs`. Chrome과 실행 중인 웹이 필요하다. v2 응답을 주입해 CRUD·CSRF·반복/버전·권한 UI·실패/복구·관리자 집계·모바일을 검사하며 실제 DB/운영 API를 변경하지 않는다.
+- 프론트 연결은 운영 배포와 별개다. 운영에서는 012 마이그레이션 적용과 새 Document API·Papers 웹 배포가 선행되어야 한다.
