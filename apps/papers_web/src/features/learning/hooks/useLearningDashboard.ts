@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useProduct } from '@/providers/ProductProvider';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
 import { usePreviewIdentity } from '@/features/department/hooks/usePreviewIdentity';
 import {
   LEARNING_API_READY,
@@ -27,8 +28,18 @@ const previewStates: PreviewState[] = ['loading', 'error', 'empty'];
  */
 export function useLearningScope() {
   const product = useProduct();
+  const session = useAuthenticatedIdentity();
   const { identity, ready } = usePreviewIdentity();
   const params = useSearchParams();
+  // 기획서 v8: 학습 로그 대시보드는 서비스팀 전용이고 대표는 쓰지 않는다.
+  // 로그인 세션이 있으면 identity는 세션의 역할·부서다.
+  const allowed =
+    identity.role !== 'ADMIN' && identity.department === 'service';
+  // 로그인 세션(실서비스)은 프리뷰 데이터로 돌아가지 않는다(?preview= 값도 쓰지 않는다)
+  if (session) {
+    const scope: LearningScope = { mode: 'server', userId: session.user.id };
+    return { scope, ready: true, allowed, available: LEARNING_API_READY };
+  }
   if (product) {
     const scope: LearningScope = {
       mode: 'server',
@@ -42,9 +53,6 @@ export function useLearningScope() {
     identity: `${identity.role}:${identity.department}`,
     state: raw && previewStates.includes(raw) ? raw : 'ready',
   };
-  // 기획서 v8: 학습 로그 대시보드는 서비스팀 전용이고 대표는 쓰지 않는다.
-  const allowed =
-    identity.role !== 'ADMIN' && identity.department === 'service';
   return { scope, ready, allowed, available: true };
 }
 
