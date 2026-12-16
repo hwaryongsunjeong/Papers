@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: document-config
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document
+    app.kubernetes.io/part-of: papers
+data:
+  NODE_ENV: "production"
+  HOST: "0.0.0.0"
+  PORT: "4020"
+  DOCUMENT_INTERNAL_HOST: "0.0.0.0"
+  DOCUMENT_INTERNAL_PORT: "4021"
+  WEB_ORIGIN: "https://paperbird.cloud"
+  IDENTITY_URL: "http://identity.papers.svc.cluster.local:4010"
+  IDENTITY_INTERNAL_URL: "http://identity.papers.svc.cluster.local:4011"
+  DOCUMENT_DB_HOST: "papers-mysql.capqaqw2al4l.us-east-1.rds.amazonaws.com"
+  DOCUMENT_DB_PORT: "3306"
+  DOCUMENT_DB_NAME: "document"
+  DOCUMENT_DB_USER: "svc_document"
