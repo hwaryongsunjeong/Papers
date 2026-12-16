@@ -17,6 +17,7 @@ COPY common ./common
 COPY datasets ./datasets
 COPY db ./db
 COPY eval ./eval
+COPY outbox ./outbox
 COPY runner ./runner
 
 RUN chown -R 10001:10001 /app

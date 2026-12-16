@@ -56,6 +56,9 @@ class Settings:
     allow_user_header: bool = False
     api_host: str = "0.0.0.0"
     api_port: int = 8000
+    aws_region: str = "us-east-1"
+    sns_topic_arn: str = ""
+    outbox_poll_interval_sec: float = 2.0
 
 
 def _read_env(env_file: Path = ENV_FILE) -> dict[str, str]:
@@ -138,4 +141,7 @@ def load_settings(values: Mapping[str, str] | None = None) -> Settings:
         allow_user_header=_bool(env, "AILAB_ALLOW_USER_HEADER", False),
         api_host=_str(env, "AILAB_API_HOST", "0.0.0.0"),
         api_port=_int(env, "AILAB_API_PORT", 8000),
+        aws_region=_str(env, "AILAB_AWS_REGION", _str(env, "AWS_REGION", "us-east-1")),
+        sns_topic_arn=_str(env, "AILAB_SNS_TOPIC_ARN", ""),
+        outbox_poll_interval_sec=float(_str(env, "AILAB_OUTBOX_POLL_INTERVAL_SEC", "2.0")),
     )

@@ -12,8 +12,9 @@ import sqlite3
 import ssl
 import threading
 import uuid
+from collections.abc import Callable
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -199,6 +200,10 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
+def utc_after_hours(hours: int) -> str:
+    return (datetime.now(timezone.utc) + timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+
 def _mysql_dt(iso: str | None) -> str | None:
     if not iso:
         return None
@@ -217,6 +222,18 @@ def _iso_str(val: Any) -> str | None:
 
 
 class RunAlreadyRunningError(Exception):
+    pass
+
+
+class ReportInProgressError(Exception):
+    pass
+
+
+class IdempotencyConflictError(Exception):
+    pass
+
+
+class ReportStatusUnavailableError(Exception):
     pass
 
 
@@ -446,10 +463,14 @@ class AiLabRepository:
         rps: int,
         context_mode: str,
         is_simulation: bool,
+        idempotency_key: str | None = None,
+        request_hash: str | None = None,
+        report_status_checker: Callable[[list[str]], dict[str, str]] | None = None,
     ) -> dict[str, Any]:
         run_id = str(uuid.uuid4())
         iso = utc_now()
         now = self._dt(iso)
+        expires = self._dt(utc_after_hours(24))
         with self._tx() as cur:
             # 사용자별 잠금(lab_owner_lock) 보장
             cur.execute(
@@ -465,12 +486,62 @@ class AiLabRepository:
                 cur.execute("SELECT created_by FROM lab_owner_lock WHERE created_by = %s FOR UPDATE", (user_id,))
                 cur.fetchone()
 
+            if idempotency_key and request_hash:
+                cur.execute(
+                    self._sql(
+                        "SELECT request_hash, status, response_reference, expires_at "
+                        "FROM idempotency_record "
+                        "WHERE actor_user_id = %s AND operation = 'POST /v1/runs' AND idempotency_key = %s"
+                    ),
+                    (user_id, idempotency_key),
+                )
+                idem = self._row(cur.fetchone())
+                if idem:
+                    exp_iso = _iso_str(idem["expires_at"]) or ""
+                    if exp_iso > iso:
+                        if idem["request_hash"] != request_hash:
+                            raise IdempotencyConflictError("같은 Idempotency-Key에 다른 요청 본문이 전달되었어요.")
+                        if idem["response_reference"]:
+                            return {
+                                "run_id": idem["response_reference"],
+                                "slots": [],
+                                "started_at": iso,
+                                "idempotent_replay": True,
+                            }
+                    else:
+                        cur.execute(
+                            self._sql(
+                                "DELETE FROM idempotency_record "
+                                "WHERE actor_user_id = %s AND operation = 'POST /v1/runs' AND idempotency_key = %s"
+                            ),
+                            (user_id, idempotency_key),
+                        )
+
             cur.execute(self._sql("SELECT id, status FROM lab_run WHERE created_by = %s"), (user_id,))
             existing = self._row(cur.fetchone())
             if existing:
                 if existing["status"] == "running":
                     raise RunAlreadyRunningError("이미 실행 중인 실험이 있어요.")
                 old_run_id = existing["id"]
+                if report_status_checker is not None:
+                    cur.execute(
+                        self._sql("SELECT id FROM report_request WHERE lab_run_id = %s"),
+                        (old_run_id,),
+                    )
+                    req_ids = [r["id"] for r in self._rows(cur.fetchall())]
+                    if req_ids:
+                        try:
+                            statuses = report_status_checker(req_ids)
+                        except Exception:
+                            raise ReportInProgressError(
+                                "보고서 생성 상태를 확인할 수 없어 새 실행을 시작할 수 없어요."
+                            ) from None
+                        for rid in req_ids:
+                            st = statuses.get(rid)
+                            if st not in ("completed", "cancelled"):
+                                raise ReportInProgressError(
+                                    "처리 중이거나 미확정된 보고서 요청이 있어 새 실행을 시작할 수 없어요."
+                                )
                 cur.execute(self._sql("SELECT id FROM lab_run_slot WHERE lab_run_id = %s"), (old_run_id,))
                 slot_ids = [r["id"] for r in self._rows(cur.fetchall())]
                 if slot_ids:
@@ -516,7 +587,18 @@ class AiLabRepository:
                     (slot_id, run_id, order, mid, now, now),
                 )
                 slots.append({"id": slot_id, "slot_order": order, "candidate_model_id": mid})
-        return {"run_id": run_id, "slots": slots, "started_at": iso}
+
+            if idempotency_key and request_hash:
+                cur.execute(
+                    self._sql(
+                        "INSERT INTO idempotency_record "
+                        "(actor_user_id, operation, idempotency_key, request_hash, status, "
+                        "response_status, response_reference, created_at, updated_at, expires_at) "
+                        "VALUES (%s, 'POST /v1/runs', %s, %s, 'completed', 201, %s, %s, %s, %s)"
+                    ),
+                    (user_id, idempotency_key, request_hash, run_id, now, now, expires),
+                )
+        return {"run_id": run_id, "slots": slots, "started_at": iso, "idempotent_replay": False}
 
     def get_run_for_user(self, user_id: str, run_id: str | None = None) -> dict[str, Any] | None:
         with self._tx() as cur:
@@ -842,13 +924,31 @@ class AiLabRepository:
                 }
                 for r in self._rows(cur.fetchall())
             ]
+            cur.execute(
+                self._sql(
+                    "SELECT model_loading_sec, warmup_sec FROM model_load_record "
+                    "WHERE slot_id = %s ORDER BY load_attempt_no DESC LIMIT 1"
+                ),
+                (s["id"],),
+            )
+            load_row = self._row(cur.fetchone())
+            loading = (
+                {
+                    "model_loading_sec": float(load_row["model_loading_sec"]),
+                    "warmup_sec": float(load_row["warmup_sec"]),
+                }
+                if load_row
+                else None
+            )
             slot_summaries.append(
                 {
                     "slot": int(s["slot_order"]),
                     "display_name": s["display_name"],
                     "model_id": s.get("exec_model_id") or "",
+                    "model_revision": s.get("exec_model_revision") or "",
+                    "loading": loading,
                     "metrics": metrics,
-                    "representative_responses": samples,
+                    "samples": samples,
                 }
             )
         return {
@@ -868,7 +968,7 @@ class AiLabRepository:
                 "simulation": bool(run["is_simulation"]),
             },
             "author_name": author_name,
-            "slots": slot_summaries,
+            "models": slot_summaries,
         }
 
     def create_report_request(
@@ -878,6 +978,7 @@ class AiLabRepository:
         scope: str,
         user_id: str,
         author_name: str,
+        traceparent: str | None = None,
     ) -> tuple[dict[str, Any], bool]:
         iso = utc_now()
         now = self._dt(iso)
@@ -920,10 +1021,10 @@ class AiLabRepository:
                     "(event_id, event_type, envelope_version, occurred_at, producer, traceparent, "
                     "aggregate_type, aggregate_id, payload, aggregate_version, source_updated_at, "
                     "publish_status, publish_attempts, published_at, created_at) "
-                    "VALUES (%s, 'ailab.report.requested', 1, %s, 'ailab', NULL, 'report_request', %s, %s, 1, %s, "
+                    "VALUES (%s, 'ailab.report.requested', 1, %s, 'ailab', %s, 'report_request', %s, %s, 1, %s, "
                     "'pending', 0, NULL, %s)"
                 ),
-                (event_id, now, req_id, json.dumps(payload, ensure_ascii=False), now, now),
+                (event_id, now, traceparent, req_id, json.dumps(payload, ensure_ascii=False), now, now),
             )
         return {"request_id": req_id, "scope": scope, "created_at": iso}, True
 
@@ -944,7 +1045,14 @@ class AiLabRepository:
                 for r in self._rows(cur.fetchall())
             ]
 
-    def retry_report_request(self, *, run: dict[str, Any], request_id: str, user_id: str) -> dict[str, Any] | None:
+    def retry_report_request(
+        self,
+        *,
+        run: dict[str, Any],
+        request_id: str,
+        user_id: str,
+        traceparent: str | None = None,
+    ) -> dict[str, Any] | None:
         iso = utc_now()
         now = self._dt(iso)
         with self._tx() as cur:
@@ -973,10 +1081,10 @@ class AiLabRepository:
                     "(event_id, event_type, envelope_version, occurred_at, producer, traceparent, "
                     "aggregate_type, aggregate_id, payload, aggregate_version, source_updated_at, "
                     "publish_status, publish_attempts, published_at, created_at) "
-                    "VALUES (%s, 'ailab.report.requested', 1, %s, 'ailab', NULL, 'report_request', %s, %s, 1, %s, "
+                    "VALUES (%s, 'ailab.report.requested', 1, %s, 'ailab', %s, 'report_request', %s, %s, 1, %s, "
                     "'pending', 0, NULL, %s)"
                 ),
-                (event_id, now, request_id, json.dumps(payload, ensure_ascii=False), now, now),
+                (event_id, now, traceparent, request_id, json.dumps(payload, ensure_ascii=False), now, now),
             )
         return {"request_id": request_id}
 
@@ -984,13 +1092,36 @@ class AiLabRepository:
         with self._tx() as cur:
             cur.execute(
                 self._sql(
-                    "SELECT event_id, event_type, envelope_version, occurred_at, producer, payload "
+                    "SELECT event_id, event_type, envelope_version, occurred_at, producer, traceparent, "
+                    "aggregate_type, aggregate_id, payload, publish_attempts "
                     "FROM ailab_outbox WHERE publish_status = 'pending' ORDER BY created_at ASC LIMIT %s"
                 ),
                 (limit,),
             )
             rows = self._rows(cur.fetchall())
             for r in rows:
+                r["occurred_at"] = _iso_str(r["occurred_at"])
                 if isinstance(r["payload"], str):
                     r["payload"] = json.loads(r["payload"])
             return rows
+
+    def mark_outbox_published(self, event_id: str) -> None:
+        now = self._dt(utc_now())
+        with self._tx() as cur:
+            cur.execute(
+                self._sql(
+                    "UPDATE ailab_outbox "
+                    "SET publish_status = 'published', publish_attempts = publish_attempts + 1, published_at = %s "
+                    "WHERE event_id = %s"
+                ),
+                (now, event_id),
+            )
+
+    def record_outbox_failure(self, event_id: str) -> None:
+        with self._tx() as cur:
+            cur.execute(
+                self._sql(
+                    "UPDATE ailab_outbox SET publish_attempts = publish_attempts + 1 WHERE event_id = %s"
+                ),
+                (event_id,),
+            )

@@ -1,6 +1,18 @@
 # AI STATUS
 
-## 현재 상태
+## 현재 상태 (2026-12-16)
+
+- 브랜치 `feat/ai/ailab-v1-service`에 `origin/main` 최신(`us-east-1` 리전 이전 포함)을 반영하고, AI Lab v1 백엔드(`apps/ailab`) 계약 정합성·Outbox 발행을 보완했다(`/check` 실행 대기).
+  - **DDL 정합성 확인**: `us-east-1` RDS에 적용된 `ailab` 11개 테이블과 `apps/ailab/db/repository.py`의 테이블·컬럼 일치 확인.
+  - **계약 보완 (`POST /v1/runs`, 보고서)**:
+    - `Idempotency-Key`(UUID) 중복 요청 재반환 및 본문 불일치 `409 IDEMPOTENCY_CONFLICT` 처리 추가.
+    - 새 실행 시작 전 Document `POST /internal/v2/lab-reports/status` fail-closed 확인 추가(미수신·`processing`·`failed`·통신 장애 시 `409 REPORT_IN_PROGRESS`).
+    - 보고서 Outbox 페이로드 `LabReportData`를 `contracts/specs/events.md` 형식(`models`, `samples`, `model_revision`, `loading`) 및 `traceparent` 전파에 맞춤.
+  - **Outbox → SNS 발행 워커 (`apps/ailab/outbox/publisher.py`)**: `ailab_outbox` `pending` 행을 `contracts/common-rules.md` §10 공통 봉투 + SNS 속성(`type`, `version`)으로 `papers-ailab-events` 토픽에 발행하고 `published` 전환·실패 시 재시도 카운트 증가 구현(`requirements-prod.txt`에 `boto3` 추가, `Dockerfile` 반영).
+  - **단위 테스트 보강**: `apps/ailab/tests/test_ailab.py`에 `Idempotency-Key`, `409 REPORT_IN_PROGRESS`(fail-closed), Outbox SNS 발행·재시도 테스트 추가.
+  - 미실행: `/check` 단위 테스트·문법 검사, 실제 `us-east-1` RDS/SNS 연동 검증, PR 리뷰·머지.
+
+## 이전 상태
 
 - `tracks/ml`과 ABSA 범위를 폐기하고 AI 팀 문서·정책 경로를 `tracks/ai`로 정리했다.
 - AI Lab은 바둑이에 사용할 후보 모델을 비교하고 결과를 보고서로 남긴다.
@@ -8,8 +20,8 @@
 
 ## 다음 작업
 
-- 평가 데이터·지표·모델 선정 기준을 정한다.
-- 후보 모델 교체와 실험 실행에 사용할 도구를 검토한다. YAML 중심으로 구성하고 필요한 실행 코드는 도구 선택 후 정한다.
-- 풀스택·인프라와 실험 결과 및 Document 보고서 연동 계약을 합의한다.
+- `/check`로 `apps/ailab` 단위 테스트·문법 검사를 실행하고 `feat/ai/ailab-v1-service` PR을 마무리한다.
+- 시연용 후보 모델 3종(Llama · Qwen · Gemma) 체급 확정 및 `candidate_model` 시드·평가 CSV(함정 45문항 포함)·채점기(Judge) 구성을 마무리한다.
+- 풀스택·인프라와 `papers_web` `/ai-lab` 화면 연동, `apps/ailab` EKS 배포, `vllm-ailab` GPU 스왑 구조를 연결한다.
 
 상세 제품 결정은 [SPEC](../../../docs/SPEC.md)을 따른다.

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 
 import httpx
@@ -13,8 +15,9 @@ from api.app import create_app, make_actor_resolver
 from common.config import DbSettings
 from common.contracts import Actor
 from common.csv_parser import CsvValidationError, PromptItem, parse_prompt_csv
-from db.repository import AiLabRepository
+from db.repository import AiLabRepository, ReportStatusUnavailableError
 from eval.metrics import evaluate_single_row
+from outbox.publisher import OutboxPublisher
 from runner.adapters import SimulationRunner
 from runner.executor import RunExecutor
 
@@ -186,7 +189,7 @@ class AiLabApiTest(unittest.TestCase):
         self.assertEqual(len(outbox), 1)
         self.assertEqual(outbox[0]["event_type"], "ailab.report.requested")
         self.assertEqual(outbox[0]["payload"]["request_id"], req_id)
-        self.assertLessEqual(len(outbox[0]["payload"]["report_data"]["slots"][0]["representative_responses"]), 3)
+        self.assertLessEqual(len(outbox[0]["payload"]["report_data"]["models"][0]["samples"]), 3)
 
         # 보고서 재시도: Document 상태 completed -> 409, failed -> 202
         self.doc_statuses[req_id] = "completed"
@@ -199,7 +202,26 @@ class AiLabApiTest(unittest.TestCase):
         self.assertEqual(ok_retry.status_code, 202)
         self.assertEqual(len(self.repo.list_pending_outbox()), 2)
 
-        # 새 실행 시작 시 이전 실행 교체(사용자당 최근 1건)
+        # 보고서 상태가 failed/processing/미수신이면 새 실행 차단 (409 REPORT_IN_PROGRESS)
+        blocked_failed = self.client.post(
+            "/v1/runs",
+            headers=self.lab_headers,
+            json={"dataset_id": ds_id, "model_ids": [models[0], models[1], models[2]]},
+        )
+        self.assertEqual(blocked_failed.status_code, 409)
+        self.assertEqual(blocked_failed.json()["error"]["code"], "REPORT_IN_PROGRESS")
+
+        self.doc_statuses[req_id] = "processing"
+        blocked_proc = self.client.post(
+            "/v1/runs",
+            headers=self.lab_headers,
+            json={"dataset_id": ds_id, "model_ids": [models[0], models[1], models[2]]},
+        )
+        self.assertEqual(blocked_proc.status_code, 409)
+        self.assertEqual(blocked_proc.json()["error"]["code"], "REPORT_IN_PROGRESS")
+
+        # 보고서 완료 확정 후 새 실행 시작 시 이전 실행 교체(사용자당 최근 1건)
+        self.doc_statuses[req_id] = "completed"
         run2 = self.client.post(
             "/v1/runs",
             headers=self.lab_headers,
@@ -208,6 +230,103 @@ class AiLabApiTest(unittest.TestCase):
         self.assertEqual(run2.status_code, 201)
         self.assertNotEqual(run2.json()["run_id"], run_id)
         self.assertEqual(self.client.get(f"/v1/runs/{run_id}/results", headers=self.lab_headers).status_code, 404)
+
+    def test_idempotency_key_and_fail_closed_report_status(self):
+        ds_id = self.client.get("/v1/datasets", headers=self.lab_headers).json()["items"][0]["dataset_id"]
+        models = [m["candidate_model_id"] for m in self.client.get("/v1/models", headers=self.lab_headers).json()["items"]]
+        body = {"dataset_id": ds_id, "model_ids": [models[0], models[1], models[2]]}
+
+        # 잘못된 UUID 헤더 -> 400
+        bad_key = self.client.post("/v1/runs", headers={**self.lab_headers, "Idempotency-Key": "not-a-uuid"}, json=body)
+        self.assertEqual(bad_key.status_code, 400)
+
+        # 같은 Idempotency-Key + 같은 본문 -> 동일 run_id 재반환
+        idem_key = str(uuid.uuid4())
+        r1 = self.client.post("/v1/runs", headers={**self.lab_headers, "Idempotency-Key": idem_key}, json=body)
+        self.assertEqual(r1.status_code, 201)
+        r2 = self.client.post("/v1/runs", headers={**self.lab_headers, "Idempotency-Key": idem_key}, json=body)
+        self.assertEqual(r2.status_code, 201)
+        self.assertEqual(r1.json()["run_id"], r2.json()["run_id"])
+
+        # 같은 Idempotency-Key + 다른 본문 -> 409 IDEMPOTENCY_CONFLICT
+        diff_body = {**body, "requests_per_second": 25}
+        r3 = self.client.post("/v1/runs", headers={**self.lab_headers, "Idempotency-Key": idem_key}, json=diff_body)
+        self.assertEqual(r3.status_code, 409)
+        self.assertEqual(r3.json()["error"]["code"], "IDEMPOTENCY_CONFLICT")
+
+        # Document 상태 API 장애 시 fail-closed -> 409 REPORT_IN_PROGRESS
+        run_id = r1.json()["run_id"]
+        rep = self.client.post(f"/v1/runs/{run_id}/reports", headers=self.lab_headers, json={"scope": "all"})
+        self.assertEqual(rep.status_code, 202)
+
+        def broken_checker(_ids):
+            raise ReportStatusUnavailableError("down")
+
+        app_broken = create_app(
+            repo=self.repo,
+            executor=self.executor,
+            actor_resolver=lambda req: Actor(id="lab-1", name="사용자-lab-1", role="STAFF", department_key="lab"),
+            upload_dir=Path(self.tmpdir.name),
+            report_status_checker=broken_checker,
+        )
+        c_broken = TestClient(app_broken)
+        blocked = c_broken.post("/v1/runs", json=body)
+        self.assertEqual(blocked.status_code, 409)
+        self.assertEqual(blocked.json()["error"]["code"], "REPORT_IN_PROGRESS")
+
+    def test_outbox_sns_publisher_envelope_and_retry(self):
+        ds_id = self.client.get("/v1/datasets", headers=self.lab_headers).json()["items"][0]["dataset_id"]
+        models = [m["candidate_model_id"] for m in self.client.get("/v1/models", headers=self.lab_headers).json()["items"]]
+        run_id = self.client.post(
+            "/v1/runs",
+            headers=self.lab_headers,
+            json={"dataset_id": ds_id, "model_ids": [models[0], models[1], models[2]]},
+        ).json()["run_id"]
+
+        tp = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+        rep = self.client.post(
+            f"/v1/runs/{run_id}/reports",
+            headers={**self.lab_headers, "traceparent": tp},
+            json={"scope": "all"},
+        )
+        self.assertEqual(rep.status_code, 202)
+
+        class FakeSns:
+            def __init__(self, fail_once: bool = False):
+                self.fail_once = fail_once
+                self.calls: list[dict] = []
+
+            def publish(self, **kwargs):
+                if self.fail_once:
+                    self.fail_once = False
+                    raise RuntimeError("sns down")
+                self.calls.append(kwargs)
+                return {"MessageId": "msg-1"}
+
+        fake = FakeSns(fail_once=True)
+        pub = OutboxPublisher(self.repo, topic_arn="arn:aws:sns:us-east-1:973042980684:papers-ailab-events", sns_client=fake)
+
+        # 1회차 실패 -> pending 유지, attempts=1
+        ok, fail = pub.publish_pending_once()
+        self.assertEqual((ok, fail), (0, 1))
+        pending = self.repo.list_pending_outbox()
+        self.assertEqual(len(pending), 1)
+        self.assertEqual(pending[0]["publish_attempts"], 1)
+
+        # 2회차 성공 -> published 전환, 봉투·속성 검증
+        ok, fail = pub.publish_pending_once()
+        self.assertEqual((ok, fail), (1, 0))
+        self.assertEqual(len(self.repo.list_pending_outbox()), 0)
+        self.assertEqual(len(fake.calls), 1)
+        sent = fake.calls[0]
+        self.assertEqual(sent["MessageAttributes"]["type"]["StringValue"], "ailab.report.requested")
+        self.assertEqual(sent["MessageAttributes"]["version"]["StringValue"], "1")
+        envelope = json.loads(sent["Message"])
+        self.assertEqual(envelope["type"], "ailab.report.requested")
+        self.assertEqual(envelope["version"], 1)
+        self.assertEqual(envelope["producer"], "ailab")
+        self.assertEqual(envelope["traceparent"], tp)
+        self.assertEqual(envelope["payload"]["request_id"], rep.json()["request_id"])
 
     def test_identity_resolver_with_mock_v2_auth_me(self):
         def handler(request: httpx.Request) -> httpx.Response:

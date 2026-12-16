@@ -15,6 +15,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import uuid
 from collections.abc import Callable
@@ -51,7 +53,13 @@ from common.contracts import (
     SlotResultItem,
 )
 from common.csv_parser import CsvValidationError, parse_prompt_csv
-from db.repository import AiLabRepository, RunAlreadyRunningError
+from db.repository import (
+    AiLabRepository,
+    IdempotencyConflictError,
+    ReportInProgressError,
+    ReportStatusUnavailableError,
+    RunAlreadyRunningError,
+)
 from runner.adapters import ModelRunner, OpenAICompatRunner, SimulationRunner
 from runner.executor import RunExecutor
 
@@ -148,16 +156,18 @@ def make_report_status_checker(
             return {}
         try:
             res = client.post(url, json={"request_ids": request_ids})
-        except httpx.HTTPError:
-            return {}
+        except httpx.HTTPError as exc:
+            raise ReportStatusUnavailableError("Document 상태 API에 연결할 수 없어요.") from exc
         if res.status_code != 200:
-            return {}
+            raise ReportStatusUnavailableError(f"Document 상태 API가 비정상 응답({res.status_code})을 반환했어요.")
         try:
             body = res.json()
-        except ValueError:
-            return {}
+        except ValueError as exc:
+            raise ReportStatusUnavailableError("Document 상태 API 응답을 읽을 수 없어요.") from exc
         statuses = body.get("statuses") if isinstance(body, dict) else None
-        return statuses if isinstance(statuses, dict) else {}
+        if not isinstance(statuses, dict):
+            raise ReportStatusUnavailableError("Document 상태 API 응답 형식이 올바르지 않아요.")
+        return statuses
 
     return check
 
@@ -299,6 +309,17 @@ def create_app(
         except AuthError as err:
             return _error(err.status_code, err.code, err.message)
 
+        raw_idem_key = (request.headers.get("idempotency-key") or "").strip()
+        idempotency_key: str | None = None
+        request_hash: str | None = None
+        if raw_idem_key:
+            try:
+                idempotency_key = str(uuid.UUID(raw_idem_key))
+            except ValueError:
+                return _error(400, "INVALID_INPUT", "Idempotency-Key 헤더는 UUID 형식이어야 해요.")
+            canonical = json.dumps(body.model_dump(), sort_keys=True, ensure_ascii=False)
+            request_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
         dataset = repo.get_dataset_for_user(body.dataset_id, actor.id)
         if not dataset:
             return _error(404, "DATASET_NOT_FOUND", "데이터셋을 찾을 수 없어요.")
@@ -319,13 +340,22 @@ def create_app(
                 rps=body.requests_per_second,
                 context_mode=body.context_mode,
                 is_simulation=executor.runner.is_simulation,
+                idempotency_key=idempotency_key,
+                request_hash=request_hash,
+                report_status_checker=report_status_checker,
             )
+        except IdempotencyConflictError as err:
+            return _error(409, "IDEMPOTENCY_CONFLICT", str(err))
+        except ReportInProgressError as err:
+            return _error(409, "REPORT_IN_PROGRESS", str(err))
         except RunAlreadyRunningError as err:
             return _error(409, "RUN_ALREADY_RUNNING", str(err))
 
-        executor.submit(created["run_id"], actor.id)
+        if not created.get("idempotent_replay"):
+            executor.submit(created["run_id"], actor.id)
         run = repo.get_run_for_user(actor.id, created["run_id"])
-        assert run is not None
+        if not run:
+            return _error(404, "RUN_NOT_FOUND", "실행 기록을 찾을 수 없어요.")
         return _to_run_response(run, actor)
 
     @app.get("/v1/runs/current", response_model=RunResponse)
@@ -403,7 +433,14 @@ def create_app(
             return _error(404, "RUN_NOT_FOUND", "실행 기록을 찾을 수 없어요.")
         if run["status"] != "done":
             return _error(409, "RUN_NOT_FINISHED", "완료된 실행으로만 보고서를 요청할 수 있어요.")
-        item, created = repo.create_report_request(run=run, scope=body.scope, user_id=actor.id, author_name=actor.name)
+        traceparent = (request.headers.get("traceparent") or "").strip() or None
+        item, created = repo.create_report_request(
+            run=run,
+            scope=body.scope,
+            user_id=actor.id,
+            author_name=actor.name,
+            traceparent=traceparent,
+        )
         return JSONResponse(status_code=202 if created else 200, content=item)
 
     @app.get("/v1/runs/{run_id}/reports", response_model=ReportRequestListResponse)
@@ -427,11 +464,20 @@ def create_app(
         if not run:
             return _error(409, "RUN_NOT_FOUND", "이전 실행이 이미 지워졌어요.")
         if report_status_checker is not None:
-            statuses = report_status_checker([request_id])
+            try:
+                statuses = report_status_checker([request_id])
+            except ReportStatusUnavailableError as err:
+                return _error(503, "DOCUMENT_UNAVAILABLE", str(err))
             doc_status = statuses.get(request_id)
-            if doc_status is not None and doc_status != "failed":
+            if doc_status != "failed":
                 return _error(409, "REPORT_NOT_FAILED", "실패한 보고서만 다시 만들 수 있어요.")
-        retried = repo.retry_report_request(run=run, request_id=request_id, user_id=actor.id)
+        traceparent = (request.headers.get("traceparent") or "").strip() or None
+        retried = repo.retry_report_request(
+            run=run,
+            request_id=request_id,
+            user_id=actor.id,
+            traceparent=traceparent,
+        )
         if not retried:
             return _error(404, "REPORT_NOT_FOUND", "보고서 요청을 찾을 수 없어요.")
         return RetryReportResponse(**retried)
