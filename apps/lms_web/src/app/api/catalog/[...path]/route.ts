@@ -6,7 +6,18 @@ export async function GET(
   context: { params: Promise<{ path: string[] }> },
 ) {
   const { path } = await context.params;
+  const reviewRead =
+    (path.length === 3 &&
+      path[0] === 'tracks' &&
+      /^[a-zA-Z0-9_-]{1,20}$/.test(path[1]) &&
+      path[2] === 'reviews') ||
+    (path.length === 4 &&
+      path[0] === 'learners' &&
+      path[2] === 'reviews' &&
+      /^[a-zA-Z0-9_-]{1,20}$/.test(path[1]) &&
+      /^[a-zA-Z0-9_-]{1,20}$/.test(path[3]));
   if (
+    !reviewRead &&
     !(
       path.length === 1 &&
       ['categories', 'tracks', 'learners'].includes(path[0])
@@ -83,6 +94,31 @@ export async function POST(
       { message: '요청 경로를 확인해 주세요.' },
       { status: 404 },
     );
+  return forwardWrite(request, path, 'POST');
+}
+export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ path: string[] }> },
+) {
+  const { path } = await context.params;
+  if (
+    path.length !== 4 ||
+    path[0] !== 'learners' ||
+    path[2] !== 'reviews' ||
+    !/^[a-zA-Z0-9_-]{1,20}$/.test(path[1]) ||
+    !/^[a-zA-Z0-9_-]{1,20}$/.test(path[3])
+  )
+    return NextResponse.json(
+      { message: '요청 경로를 확인해 주세요.' },
+      { status: 404 },
+    );
+  return forwardWrite(request, path, 'PUT');
+}
+async function forwardWrite(
+  request: NextRequest,
+  path: string[],
+  method: 'POST' | 'PUT',
+) {
   if (
     request.headers.get('origin') !==
     `${request.nextUrl.protocol}//${request.headers.get('host')}`
@@ -104,7 +140,7 @@ export async function POST(
         process.env.LMS_API_URL ?? 'http://127.0.0.1:4030',
       ),
       {
-        method: 'POST',
+        method,
         headers: {
           'Content-Type': 'application/json',
           Origin: process.env.LMS_WEB_ORIGIN ?? 'http://localhost:3001',
