@@ -52,7 +52,7 @@ export function parse<T>(schema: z.ZodType<T>, input: unknown): T {
     );
   return result.data;
 }
-export function database(service: 'identity' | 'document') {
+export function database(service: 'identity' | 'document' | 'lms') {
   const prefix = service.toUpperCase();
   const required = (key: string) => {
     const value = process.env[prefix + '_' + key];

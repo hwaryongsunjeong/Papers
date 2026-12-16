@@ -5,7 +5,7 @@ variable "expected_account_id" {
 
 variable "aws_region" {
   type    = string
-  default = "ap-northeast-1"
+  default = "us-east-1"
 }
 
 provider "aws" {

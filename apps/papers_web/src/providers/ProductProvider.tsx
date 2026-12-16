@@ -23,6 +23,7 @@ import {
 } from '@/lib/api/client';
 import type { Profile } from '@/features/account/utils/settingsModel';
 import { Button } from '@/components/ui';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
 
 export const statusLabel = {
   draft: '작성한 문서',
@@ -70,6 +71,11 @@ const screenOnly = () => process.env.NEXT_PUBLIC_API_MODE !== 'server';
 // Only explicit reference routes use browser fixtures. Normal product routes
 // never fall back to preview data after an API error or an anonymous response.
 export function ProductProvider({ children }: { children: ReactNode }) {
+  const identity = useAuthenticatedIdentity();
+  if (identity) return children;
+  return <LegacyProductProvider>{children}</LegacyProductProvider>;
+}
+function LegacyProductProvider({ children }: { children: ReactNode }) {
   const path = usePathname();
   const params = useSearchParams();
   const requestedSpace = path.startsWith('/spaces/')

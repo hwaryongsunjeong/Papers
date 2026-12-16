@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  AWS_REGION: ap-northeast-1
+  AWS_REGION: us-east-1
   EXPECTED_ACCOUNT_ID: "973042980684"
   CLUSTER_NAME: papers
 
@@ -47,7 +47,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
           role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-apply
-          aws-region: ap-northeast-1
+          aws-region: us-east-1
 
       - name: Validate recovery mode and backup metadata
         id: validate
@@ -148,7 +148,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
           role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-apply
-          aws-region: ap-northeast-1
+          aws-region: us-east-1
 
       - name: Ensure kubectl is installed
         shell: bash
@@ -286,7 +286,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
           role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-apply
-          aws-region: ap-northeast-1
+          aws-region: us-east-1
 
       - name: Connect CloudFront distribution to internal NLB via VPC Origin
         shell: bash

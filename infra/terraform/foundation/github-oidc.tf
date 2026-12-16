@@ -1,16 +1,12 @@
-# GitHub Actions의 main 브랜치만 웹 이미지 게시 역할을 획득한다.
-resource "aws_iam_openid_connect_provider" "github" {
-  url            = "https://token.actions.githubusercontent.com"
-  client_id_list = ["sts.amazonaws.com"]
-}
-
+# GitHub Actions OIDC Provider는 AWS 글로벌 단일 리소스이며 destroy 역할의 explicit Deny로 보호된다.
+# data source 조회 대신 결정적 ARN 문자열을 직접 참조한다.
 data "aws_iam_policy_document" "github_web_ecr_trust" {
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
 
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = ["arn:aws:iam::${var.expected_account_id}:oidc-provider/token.actions.githubusercontent.com"]
     }
 
     condition {
@@ -51,6 +47,10 @@ data "aws_iam_policy_document" "github_web_ecr_push" {
       aws_ecr_repository.web.arn,
       aws_ecr_repository.lms_web.arn,
       aws_ecr_repository.vllm_openai.arn,
+      aws_ecr_repository.omoki.arn,
+      aws_ecr_repository.identity.arn,
+      aws_ecr_repository.document.arn,
+      aws_ecr_repository.lms_api.arn,
     ]
   }
 

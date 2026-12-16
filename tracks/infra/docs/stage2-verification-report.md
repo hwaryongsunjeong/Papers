@@ -1,7 +1,7 @@
 # 2단계 인프라 구축 및 검증 결과 보고서
 
 - **작성일**: 2026-12-09 (KST)
-- **기준 리전 / 계정**: `ap-northeast-1` (도쿄) / AWS `973042980684`
+- **기준 리전 / 계정**: `us-east-1` (N. Virginia) / AWS `973042980684`
 - **기준 커밋**: `main` `bf4fa1f` ([PR #26](https://github.com/hwaryongsunjeong/Papers/pull/26))
 - **관련 문서**: [STATUS](STATUS.md) · [v8 아키텍처](architecture-v8.md) · [ADR-20261208](adr/ADR-20261208-codebuild-and-eks-api-access.md) · [교훈: CodeBuild GHA 러너 + OIDC](lessons/2026-12-08-infra-codebuild-gha-runner-oidc.md) · [Argo CD 커스텀 헬스체크](../../../infra/docs/argocd-custom-health-checks.md)
 
@@ -41,7 +41,7 @@
 | Root | 실행 환경 | 주요 생성 리소스 | 적용 Run ID |
 |---|---|---|---|
 | `bootstrap-storage`, `bootstrap-identity`, `bootstrap-cicd` | 로컬 초기 적용 → GHA 관리 전환 | S3 state/plan 버킷, 운영자 IAM 4명, OIDC 역할 4개, `papers-gha-runner` | PR #15~#25 반영 |
-| `foundation` | GHA `ubuntu-latest` | VPC `10.0.0.0/16`, 서브넷 9개, 1c NAT(`nat-038e4e990605e9cfd`), CodeBuild SG, EKS IAM 역할, Velero 버킷(`papers-velero-973042980684`), SSM 파라미터 | [run #48203831682](https://github.com/hwaryongsunjeong/Papers/actions/runs/48203831682) |
+| `foundation` | GHA `ubuntu-latest` | VPC `10.0.0.0/16`, 서브넷 9개, 1c NAT(`nat-0c655d26829e8ffd8`), CodeBuild SG, EKS IAM 역할, Velero 버킷(`papers-velero-973042980684`), SSM 파라미터 | [run #48203831682](https://github.com/hwaryongsunjeong/Papers/actions/runs/48203831682) |
 | `cluster` | GHA `papers-gha-runner` (Private VPC) | EKS 1.36 `papers`, `t4g.xlarge` ARM64 노드 1대, VPC CNI·CoreDNS·kube-proxy·Pod Identity·EBS CSI 애드온, Access Entries, IP 제한 Public API | [run #48212124411](https://github.com/hwaryongsunjeong/Papers/actions/runs/48212124411) |
 | `platform` | GHA `papers-gha-runner` (Private VPC) | `aws-load-balancer-controller`, `argocd`, `velero` Helm 릴리스 및 `root` Application | 1차 [run #48229087092](https://github.com/hwaryongsunjeong/Papers/actions/runs/48229087092)<br>PR #26 반영 [run #48254115398](https://github.com/hwaryongsunjeong/Papers/actions/runs/48254115398) |
 
@@ -50,7 +50,7 @@
 ## 4. 항목별 실측 검증 결과
 
 ### 4-1. 클러스터 애드온 및 시스템 파드
-- 노드: `ip-10-0-26-122.ap-northeast-1.compute.internal` (`v1.36.5-eks-9adbfea`, `t4g.xlarge` ARM64, `Ready`)
+- 노드(도쿄 검증 당시): `ip-10-0-26-122.ap-northeast-1.compute.internal` (`v1.36.5-eks-9adbfea`, `t4g.xlarge` ARM64, `Ready`)
 - `kube-system`: `aws-load-balancer-controller`(2/2), `ebs-csi-controller`(2/2), `ebs-csi-node`(1/1), `snapshot-controller`(2/2), `eks-pod-identity-agent`(1/1), `coredns`(2/2), `metrics-server`(2/2), `aws-node`(1/1), `kube-proxy`(1/1) 전원 `Running`
 - `argocd`: `argocd-application-controller`, `argocd-server`, `argocd-repo-server`, `argocd-applicationset-controller`, `argocd-dex-server`, `argocd-notifications-controller`, `argocd-redis` 전원 `Running`
 - `velero`: `velero` 파드 `1/1 Running`, `BackupStorageLocation/default` 상태 `Available`

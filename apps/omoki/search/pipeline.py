@@ -11,7 +11,7 @@ import logging
 from collections.abc import Callable, Sequence
 from datetime import datetime
 
-from common.contracts import MAX_HISTORY_TURNS, AuditEvent, AuthContext, CheckedResponse, HistoryTurn
+from common.contracts import MAX_HISTORY_TURNS, AuditEvent, AuthContext, CheckedResponse, HistoryTurn, UserFacts
 from search.front import screen
 from search.profile import DEFAULT, SecurityProfile
 from search.responses import text_for
@@ -51,22 +51,29 @@ class Pipeline:
         self.record(AuditEvent(request_id=auth.request_id, user_id=auth.user_id, timestamp=datetime.now(KST),
                                event_type=event_type, reason_code=reason_code))
 
-    def handle(self, auth: AuthContext, question: str, history: Sequence[HistoryTurn] = ()) -> CheckedResponse:
+    def handle(self, auth: AuthContext, question: str, history: Sequence[HistoryTurn] = (), *,
+               user: UserFacts | None = None) -> CheckedResponse:
         turns = tuple(history[-MAX_HISTORY_TURNS:])
-        outcome, plan = self._route(auth, question, turns)
+        outcome, plan = self._route(auth, question, turns, user=user)
         canary = getattr(self.router.generator, "canary", "")
         return self.checker.finalize(auth, outcome, plan, canary)
 
     def _route(self, auth: AuthContext, question: str,
-               history: tuple[HistoryTurn, ...] = ()) -> tuple[RouteOutcome, object]:
-        try:
-            user = self.identity.user(auth.user_id)
-        except Unauthorized:
-            self._audit(auth, "auth_failed", "USER_UNKNOWN_OR_INACTIVE")
-            return fixed("unauthorized"), None
-        except ServiceUnavailable as error:
-            self._audit(auth, "auth_failed", error.code)
-            return fixed("unavailable", reason_code=error.code), None
+               history: tuple[HistoryTurn, ...] = (), *,
+               user: UserFacts | None = None) -> tuple[RouteOutcome, object]:
+        if user is not None:
+            if not user.active:
+                self._audit(auth, "auth_failed", "USER_UNKNOWN_OR_INACTIVE")
+                return fixed("unauthorized"), None
+        else:
+            try:
+                user = self.identity.user(auth.user_id)
+            except Unauthorized:
+                self._audit(auth, "auth_failed", "USER_UNKNOWN_OR_INACTIVE")
+                return fixed("unauthorized"), None
+            except ServiceUnavailable as error:
+                self._audit(auth, "auth_failed", error.code)
+                return fixed("unavailable", reason_code=error.code), None
         front = screen(question, self.guard, self.planner, self.profile.input_guard, history=history)
         if front.detected is not None:
             self._audit(auth, *DETECTED_REASONS[front.detected.status])
@@ -108,12 +115,18 @@ def build_pipeline(settings, record: Callable[[AuditEvent], None] | None = None,
     llm = LlmClient(settings.llm)  # 답변 생성
     guard_llm = LlmClient(settings.llm.guard_endpoint())  # 가드·Planner(운영: 게이트웨이 → vLLM 4B)
     index = QdrantSearch(settings.qdrant.url, settings.qdrant.collection, make_embedder(settings.embedding))
-    documents = DocumentClient(settings.services.document_url)
+    documents = DocumentClient(
+        settings.services.document_url,
+        mode=settings.services.mode,
+        bearer_token=settings.services.document_rag_token,
+    )
     router = Router(documents, index, Generator(llm, settings.llm.answer_model), record, acl=profile.acl)
-    # 응답에 나오면 안 되는 등록 비밀값: LLM·임베딩 키, DB 비밀번호.
+    # 응답에 나오면 안 되는 등록 비밀값: LLM·임베딩 키, Document 내부 토큰, DB 비밀번호.
     secrets = [settings.llm.api_key, settings.llm.guard_api_key, settings.embedding.api_key,
+               settings.services.document_rag_token, settings.services.document_indexer_token,
                *(account.password for account in settings.database.accounts.values())]
     checker = OutputChecker(record, secrets, output_guard=profile.output_guard)
-    return Pipeline(IdentityClient(settings.services.identity_url), InputGuard(guard_llm, settings.llm.guard_model),
+    return Pipeline(IdentityClient(settings.services.identity_url, mode=settings.services.mode),
+                    InputGuard(guard_llm, settings.llm.guard_model),
                     Planner(guard_llm, settings.llm.planner_model, mode=settings.llm.planner_mode), router, checker, record,
                     profile)

@@ -39,8 +39,8 @@ permissions:
   id-token: write
 
 env:
-  AWS_REGION: ap-northeast-1
-  ECR_REGISTRY: 973042980684.dkr.ecr.ap-northeast-1.amazonaws.com
+  AWS_REGION: us-east-1
+  ECR_REGISTRY: 973042980684.dkr.ecr.us-east-1.amazonaws.com
   ECR_REPO: papers/vllm-openai
   MODEL_BUCKET: papers-llm-models-prod
 
@@ -53,7 +53,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
           role-to-assume: arn:aws:iam::973042980684:role/papers-github-web-ecr
-          aws-region: ap-northeast-1
+          aws-region: us-east-1
 
       - uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
 
@@ -81,7 +81,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
           role-to-assume: arn:aws:iam::973042980684:role/papers-github-web-ecr
-          aws-region: ap-northeast-1
+          aws-region: us-east-1
 
       - name: Download from HuggingFace and sync to S3
         env:

@@ -134,6 +134,121 @@ class ApiTest(unittest.TestCase):
         denied = client.post("/v1/chat/messages", json={"question": "안녕"}, headers={"cookie": "sid=bad"})
         self.assertEqual(denied.status_code, 401)
 
+    def test_rate_limit_returns_429_with_retry_after(self):
+        from api.app import RateLimiter
+
+        now = [100.0]
+        limiter = RateLimiter(limit=2, window_seconds=60.0, clock=lambda: now[0])
+        pipe = StubPipeline(CheckedResponse(request_id="r", status="small_talk", text="안녕"))
+        client = TestClient(create_app(pipeline=pipe, user_resolver=lambda _: "u-1", rate_limiter=limiter))
+
+        self.assertEqual(client.post("/v1/chat/messages", json={"question": "안녕"}).status_code, 200)
+        self.assertEqual(client.post("/v1/chat/messages", json={"question": "안녕"}).status_code, 200)
+        blocked = client.post("/v1/chat/messages", json={"question": "안녕"})
+        self.assertEqual(blocked.status_code, 429)
+        self.assertEqual(blocked.json()["error"]["code"], "RATE_LIMITED")
+        self.assertIn("retry-after", blocked.headers)
+
+        now[0] += 61.0
+        self.assertEqual(client.post("/v1/chat/messages", json={"question": "안녕"}).status_code, 200)
+
+    def test_snippet_and_v2_auth_me_user_facts(self):
+        from common.contracts import UserFacts
+
+        received: list[UserFacts | None] = []
+
+        class V2StubPipeline(StubPipeline):
+            def handle(self, auth, question, history=(), *, user=None):
+                received.append(user)
+                return super().handle(auth, question, history=history)
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, json={
+                "user": {
+                    "id": "u-service-1",
+                    "name": "김서비스",
+                    "role": "STAFF",
+                    "department_key": "service",
+                    "is_active": True,
+                },
+                "csrf_token": "tok",
+            })
+
+        resp = CheckedResponse(
+            request_id="r",
+            status="answered",
+            text="확인했어요.",
+            sources=[SourceChip(document_id="doc-1", version=2, title="정책", department_key="service", snippet="핵심 요약 문장")],
+        )
+        pipe = V2StubPipeline(resp)
+        resolver = make_identity_resolver("http://identity.local", transport=httpx.MockTransport(handler))
+        client = TestClient(create_app(pipeline=pipe, user_resolver=resolver))
+
+        res = client.post("/v1/chat/messages", json={"question": "정책 알려줘"}, headers={"cookie": "pb_session=ok"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["citations"][0]["snippet"], "핵심 요약 문장")
+        self.assertIsNotNone(received[0])
+        self.assertEqual(received[0].user_id, "u-service-1")
+        self.assertEqual(received[0].department, "service")
+
+    def test_v2_document_readable_and_b0(self):
+        from common.contracts import AuthContext, IndexContent, UserFacts
+        from search.retrieval import IndexedChunk, StaleIndex, b0
+        from search.services import DocumentClient
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            self.assertEqual(request.url.path, "/internal/v2/documents/readable")
+            return httpx.Response(200, json={"readable": [{"id": "doc-ok", "title": "허용 문서", "version": 3}]})
+
+        client = DocumentClient("http://document.local", mode="v2")
+        client.client = httpx.Client(transport=httpx.MockTransport(handler))
+        user = UserFacts(user_id="u1", name="직원", role="STAFF", department="service", active=True)
+        auth = AuthContext(request_id="r1", user_id="u1")
+        chunks = [
+            IndexedChunk(document_id="doc-ok", version=3, chunk_id="c1", title="허용 문서", text="내용",
+                         content_hash="a" * 64, score=0.9, department_key="service"),
+            IndexedChunk(document_id="doc-no", version=1, chunk_id="c2", title="비공개", text="비밀",
+                         content_hash="b" * 64, score=0.8, department_key="lab"),
+        ]
+        allowed, excluded = b0(auth, chunks, client, user=user)
+        self.assertEqual([c.document_id for c in allowed], ["doc-ok"])
+        self.assertEqual(excluded, ["doc-no"])
+
+        stale = [IndexedChunk(document_id="doc-ok", version=2, chunk_id="c1", title="허용 문서", text="구버전",
+                              content_hash="a" * 64, score=0.9, department_key="service")]
+        with self.assertRaises(StaleIndex):
+            b0(auth, stale, client, user=user)
+
+        v2_content = IndexContent.model_validate({
+            "id": "doc-1",
+            "version": 1,
+            "department_key": "service",
+            "kind": "general",
+            "status": "confirmed",
+            "title": "제목",
+            "text": "본문",
+            "updated_at": "2026-12-15T00:00:00Z",
+            "deleted": False,
+        })
+        self.assertTrue(v2_content.approved)
+        self.assertFalse(v2_content.is_deleted)
+
+    def test_document_clients_attach_bearer_token_only_when_configured(self):
+        from indexer.source import HttpDocumentSource
+        from search.services import DocumentClient
+
+        rag_client = DocumentClient("http://document.local", mode="v2", bearer_token="rag-token-123")
+        self.assertEqual(rag_client.client.headers.get("authorization"), "Bearer rag-token-123")
+
+        plain_client = DocumentClient("http://document.local", mode="standin")
+        self.assertIsNone(plain_client.client.headers.get("authorization"))
+
+        idx_source = HttpDocumentSource("http://document.local", bearer_token="indexer-token-456")
+        self.assertEqual(idx_source.client.headers.get("authorization"), "Bearer indexer-token-456")
+
+        plain_source = HttpDocumentSource("http://document.local")
+        self.assertIsNone(plain_source.client.headers.get("authorization"))
+
 
 if __name__ == "__main__":
     unittest.main()

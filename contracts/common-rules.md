@@ -241,8 +241,8 @@ contracts/
 ### 받는 쪽이 지킬 것
 
 - **중복:** 처리한 `event_id`를 Inbox 테이블에 `(event_id, 소비자 이름)`으로 기록하고 같은 키는 건너뛴다. 원본에 고유 키가 있으면 그것도 쓴다(학습 로그 `log_id`, 보고서 `request_id`). `확정`(인프라 아키텍처)
-- **순서:** 나중에 생긴 일이 먼저 도착할 수 있다. 상태를 덮어쓰는 이벤트(수강평, 기준 정보)는 저장된 `source_updated_at`보다 오래된 것을, 문서 이벤트는 저장된 `version` 이하를 무시한다. `확정`(인프라 아키텍처)
-- **실패:** 처리에 실패하면 메시지를 지우지 않는다. SQS가 다시 보내고, 5번 받고도 처리하지 못하면 DLQ로 옮긴다. `기존`(인프라 `maxReceiveCount=5`). DLQ 재처리 절차는 `[설계 필요]`(풀스택·인프라).
+- **순서:** 나중에 생긴 일이 먼저 도착할 수 있다. 상태를 덮어쓰는 이벤트(수강평, 기준 정보)는 엔티티별로 하나씩 커지는 정수 `source_version`이 저장값보다 클 때만 반영한다. 같은 버전이 다시 오면 내용이 같을 때는 중복으로 무시하고, 다르면 오류로 기록해 DLQ로 보낸다. 문서 이벤트는 저장된 `version` 이하를 무시한다. `확정`(2026-12-15 사용자 결정) `source_updated_at`(시각)은 표시·추적용으로만 함께 싣는다.
+- **실패:** 처리에 실패하면 변경을 되돌리고 메시지를 지우지 않는다. SQS가 다시 보내고, 5번 받고도 처리하지 못하면 DLQ로 옮긴다. `기존`(인프라 `maxReceiveCount=5`) 운영자가 원인을 고친 뒤 **같은 `event_id`로** 다시 넣는다. 받는 쪽의 Inbox가 중복을 거르므로 다시 넣어도 두 번 처리되지 않는다. `확정`(2026-12-15 사용자 결정) 재시도 간격과 재처리 도구는 `[설계 필요]`(풀스택·인프라).
 - **모르는 필드:** 무시한다. 모르는 `version`은 DLQ로 보낸다. `확정`
 
 ### SNS 메시지 속성
@@ -325,21 +325,20 @@ contracts/
 | LMS 상세 큐 추가와 SNS 구독 필터 정책 | 인프라 |
 | 바둑이 API를 받을 서비스와 모델 적용 방법 | 풀스택·AI·인프라 |
 
-## 15. DB 스키마를 다시 쓸 때 반영할 것
+## 15. DB 스키마와 맞춘 상태
 
-DB 스키마는 이 명세를 기준으로 다시 쓴다(맨 위 "작업 순서"). 아래는 명세가 [DB 스키마 초안](../docs/product/db-schema-v8.md)(#79)과 다르게 정한 곳이다.
+2026-12-15에 [DB 스키마](../docs/product/db-schema-v8.md)(PR #105 이후)와 이 명세를 서로 대조해 맞췄다. 스키마가 먼저 담은 사용자 결정(아래)을 명세에 반영했고, 명세가 정한 것(필드 이름 `snake_case`, 관리자 `ADMIN`, 오목이 대화 무저장, 감사 기록 없음, 캘린더 `scope` 등)은 스키마에 이미 반영되어 있다.
 
-| 영역 | 명세가 정한 것 | 스키마에서 할 일 | 근거 |
-|---|---|---|---|
-| 완강 | 진도(완료한 영상·퀴즈 ÷ 전체, 내림) 90% 이상. 처음 90%에 닿은 시각을 남기고 취소하지 않는다 | 수강 현황에 완강 시각 | [LMS](specs/lms.md) 완강과 진도 계산 |
-| 캘린더 | 공개 범위는 캘린더 종류 `team`·`personal`이 정하고 만든 뒤 바꿀 수 없다. 부서마다 팀 캘린더, 사용자마다 개인 캘린더를 서버가 만든다 | 캘린더에 `scope`·기본 여부, 일정의 공개 범위 컬럼 없음 | [Document](specs/document.md) 캘린더 |
-| 일정 유형 | `report`·`review`·`general` | 값 바꾸기(`team` → `general`) | 같은 곳 |
-| 강좌 구조 | 강좌 → 섹션 → 콘텐츠. 영상 강좌·퀴즈 강좌 짝 없음 | 짝 강좌 컬럼 없음 | [LMS](specs/lms.md) 데이터 모양 |
-| 콘텐츠 사본 | 콘텐츠는 강좌·섹션·위치·제목·길이만. 강좌 이름·난이도는 강좌 사본에서 | 콘텐츠 사본에서 중복 컬럼 빼기 | [이벤트](specs/events.md) `lms.reference.changed` |
-| 화면에 한글로 보이는 값 | API는 영문 값(2장 표) | 영문 값으로 저장하는 것을 제안 | 2장 |
-| AI Lab 실행 | 실행은 만들면 바로 시작한다(`running`·`done`·`failed`). 보고서 요청은 만들어진 문서 ID를 저장하지 않는다 | `ready` 상태, 요청의 문서 ID·생성 상태 컬럼 없음 | [AI Lab](specs/ailab.md) |
-| 삭제 | 수강평 삭제 없음(화면에 없음) | 삭제 표시 컬럼 불필요 | [LMS](specs/lms.md) |
-| 오목이 대화 | 대화·답변·근거를 저장하지 않는다 | `rag`의 대화·메시지·근거 테이블 없음 | [오목이](specs/omoki.md) |
-| 계정 감사 기록 | 남기지 않는다(비활성화·비밀번호 초기화 때 세션만 끊음) | 감사 기록 테이블 없음 | [Identity](specs/identity.md) |
-| 필드 이름 | API·이벤트 JSON도 `snake_case` | 컬럼 이름과 JSON 이름이 같아짐 | 2장 |
-| ID | 모든 ID는 API에서 문자열 | 숫자 키를 쓰면 응답에서 문자열로 바꾼다 | 5장 |
+| 이번에 명세에 반영한 스키마의 결정 | 명세 위치 |
+|---|---|
+| 기준 정보·수강평의 순서를 정수 `source_version`으로 판정, DLQ는 같은 `event_id`로 재처리 | 공통 규칙 10장, [이벤트](specs/events.md) |
+| 강사 이름을 기준 정보(강좌)로 보내고 과목 분석에 보여 줌 | [이벤트](specs/events.md), [Document](specs/document.md) |
+| 수강평을 처음 쓴 순간의 완강 여부(`completed_at_review`) | [LMS](specs/lms.md), [이벤트](specs/events.md), [Document](specs/document.md) |
+| 완강 시각(`completed_at`), 진도 계산 | [LMS](specs/lms.md) |
+| 임시 비밀번호는 해시만 저장하고 다시 보여 주지 않음, 세션 최대 12시간 | [Identity](specs/identity.md) |
+| AI Lab 보고서 생성 상태(`processing`·`completed`·`failed`·`cancelled`), 재시도, 취소, 처리 중엔 새 실행 차단 | [Document](specs/document.md), [AI Lab](specs/ailab.md), [이벤트](specs/events.md) |
+| 학부모 메일 `result_unknown`, `delivery_status`, 1분 선점 | [Document](specs/document.md), [이벤트](specs/events.md) |
+| 대시보드 매일 09:00(KST) 전날까지 집계, 영상 30초 구간 판정 | [Document](specs/document.md) |
+| AI Lab 응답 점수 `score`(없으면 `null`) | [AI Lab](specs/ailab.md) |
+
+명세가 새로 더해 스키마에도 넣은 것: 구성원 일정 즐겨찾기(`calendar_member_favorite`). 부서 최근 활동·확정 보고 현황 API는 기존 테이블로 계산한다.

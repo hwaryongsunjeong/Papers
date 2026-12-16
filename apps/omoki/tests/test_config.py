@@ -128,12 +128,12 @@ class GuardEndpointTest(unittest.TestCase):
         settings = load_settings({
             **SECRETS,
             "OMOKI_QDRANT_COLLECTION": "omoki_prod_v1",
-            "OMOKI_SQS_QUEUE_URL": "https://sqs.ap-northeast-1.amazonaws.com/123456789012/papers-omoki-document-events/",
+            "OMOKI_SQS_QUEUE_URL": "https://sqs.us-east-1.amazonaws.com/123456789012/papers-omoki-document-events/",
         })
         self.assertEqual(settings.qdrant.collection, "omoki_prod_v1")
         self.assertEqual(
             settings.services.sqs_queue_url,
-            "https://sqs.ap-northeast-1.amazonaws.com/123456789012/papers-omoki-document-events",
+            "https://sqs.us-east-1.amazonaws.com/123456789012/papers-omoki-document-events",
         )
 
     def test_prod_mode_requires_only_rag_db_password(self):
@@ -142,6 +142,29 @@ class GuardEndpointTest(unittest.TestCase):
         self.assertEqual(settings.database.accounts["rag"].password, "ragpw")
         self.assertEqual(settings.database.accounts["identity"].password, "")
         self.assertEqual(settings.database.accounts["document"].password, "")
+
+    def test_document_internal_bearer_tokens_and_repr_hiding(self):
+        settings = load_settings(
+            {
+                "OMOKI_DOCUMENT_RAG_TOKEN": "rag-secret-token-32chars-xxxxxxxx",
+                "OMOKI_DOCUMENT_INDEXER_TOKEN": "idx-secret-token-32chars-yyyyyyyy",
+            },
+            require_secrets=False,
+        )
+        self.assertEqual(settings.services.document_rag_token, "rag-secret-token-32chars-xxxxxxxx")
+        self.assertEqual(settings.services.document_indexer_token, "idx-secret-token-32chars-yyyyyyyy")
+        self.assertNotIn("rag-secret-token", repr(settings.services))
+        self.assertNotIn("idx-secret-token", repr(settings.services))
+
+        fallback = load_settings(
+            {
+                "DOCUMENT_RAG_TOKEN": "fallback-rag-token",
+                "DOCUMENT_INDEXER_TOKEN": "fallback-idx-token",
+            },
+            require_secrets=False,
+        )
+        self.assertEqual(fallback.services.document_rag_token, "fallback-rag-token")
+        self.assertEqual(fallback.services.document_indexer_token, "fallback-idx-token")
 
 
 if __name__ == "__main__":

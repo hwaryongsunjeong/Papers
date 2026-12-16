@@ -33,18 +33,19 @@ export function CourseThumb({
   large = false,
   compact = false,
 }: {
-  course: Course;
+  course: { title: string; category: string; grade: string; theme: string };
   className?: string;
   large?: boolean;
   /** 작은 썸네일: 글자 없이 그라데이션과 아이콘만 */
   compact?: boolean;
 }) {
-  const Icon = categoryIcon[course.category];
+  const Icon =
+    categoryIcon[course.category as keyof typeof categoryIcon] ?? BookOpenText;
   return (
     <div
       className={cn(
         'relative isolate aspect-[16/10] overflow-hidden bg-gradient-to-br text-white',
-        themes[course.theme],
+        themes[course.theme as keyof typeof themes] ?? themes.indigo,
         className,
       )}
       aria-hidden

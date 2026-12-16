@@ -10,6 +10,10 @@ data "aws_ssm_parameter" "vllm_models_role" {
   name = "/papers/workloads/vllm-models-role-arn"
 }
 
+data "aws_ssm_parameter" "omoki_indexer_role" {
+  name = "/papers/workloads/omoki-indexer-role-arn"
+}
+
 resource "aws_eks_pod_identity_association" "document" {
   cluster_name    = aws_eks_cluster.papers.name
   namespace       = "papers"
@@ -30,4 +34,11 @@ resource "aws_eks_pod_identity_association" "vllm_runner" {
   namespace       = each.value
   service_account = "vllm-runner"
   role_arn        = data.aws_ssm_parameter.vllm_models_role.value
+}
+
+resource "aws_eks_pod_identity_association" "omoki_indexer" {
+  cluster_name    = aws_eks_cluster.papers.name
+  namespace       = "omoki"
+  service_account = "omoki-indexer"
+  role_arn        = data.aws_ssm_parameter.omoki_indexer_role.value
 }

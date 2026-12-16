@@ -16,7 +16,7 @@ loki:
       ruler: papers-observability-prod
       admin: papers-observability-prod
     s3:
-      region: ap-northeast-1
+      region: us-east-1
   schemaConfig:
     configs:
       - from: "2026-01-01"

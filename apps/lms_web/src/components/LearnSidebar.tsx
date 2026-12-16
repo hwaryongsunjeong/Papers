@@ -29,8 +29,8 @@ export function LearnProgress({ course }: { course: Course }) {
         />
       </div>
       <span className="text-xs font-semibold text-sub">
-        진도 <strong className="text-brand">{percent}%</strong> · {done.length}/
-        {lessonsOf(course).length}
+        미리보기 <strong className="text-brand">{percent}%</strong> ·{' '}
+        {done.length}/{lessonsOf(course).length}
       </span>
     </div>
   );

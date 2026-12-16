@@ -1,6 +1,6 @@
 # Papers v8 서비스별 DB 스키마
 
-> 화면 변경을 반영하여 개정 중인 서비스별 DB 스키마다. 화면과 기존 기획의 충돌은 확인 후 반영하며, 개정이 끝나기 전에는 최종 확정본으로 취급하지 않는다. 기존 설계는 2026-12-13 기준이며, 2026-12-14 최신 main의 ADMIN 역할 및 오목이 대화 비저장 결정을 반영한다. 본문의 요구사항 번호(R·D)는 설계 당시 요구사항 문서 기준이며, 그 결정은 [기획서 v8](Papers_기획서_v8.md), [SPEC](../SPEC.md), [인프라 아키텍처 v8](../../tracks/infra/docs/architecture-v8.md)에 반영했다. 본문의 `[설계 필요]` 항목과 기본값은 구현 전에 담당자가 확정한다.
+> 화면 변경을 반영하여 개정 중인 서비스별 DB 스키마다. 화면과 기존 기획의 충돌은 확인 후 반영하며, 개정이 끝나기 전에는 최종 확정본으로 취급하지 않는다. 기존 설계는 2026-12-13 기준이며, 2026-12-14 최신 main의 ADMIN 역할 및 오목이 대화 비저장 결정을 반영한다. 2026-12-15에 API·이벤트 계약과 서로 대조해 「최신 API·이벤트 계약 대조」의 정합 대기 항목을 계약에 반영했다. 본문의 요구사항 번호(R·D)는 설계 당시 요구사항 문서 기준이며, 그 결정은 [기획서 v8](Papers_기획서_v8.md), [SPEC](../SPEC.md), [인프라 아키텍처 v8](../../tracks/infra/docs/architecture-v8.md)에 반영했다. 본문의 `[설계 필요]` 항목과 기본값은 구현 전에 담당자가 확정한다.
 
 
 ## Overview
@@ -128,13 +128,13 @@ erDiagram
         char admin_guard "generated UK"
     }
     user_profile {
-        char user_id PK_FK
+        char user_id PK, FK
         varchar display_name
         varchar contact_email
         varchar intro
     }
     notification_preference {
-        char user_id PK_FK
+        char user_id PK, FK
         tinyint comments
         tinyint review
         tinyint summary
@@ -593,7 +593,6 @@ erDiagram
     library_item ||--o{ library_favorite : favorited
     library_item ||--o{ library_recent_use : used
     calendar ||--o{ calendar_event : contains
-    calendar ||--o{ calendar_favorite : favorited
     calendar_event ||--o{ calendar_event_attendee : invites
     facility ||--o{ calendar_event : booked
     improvement_record ||--o{ improvement_effect : measures
@@ -760,7 +759,7 @@ Append-only. 상태 변경과 같은 트랜잭션에 추가.
 
 인덱스 `(recipient_user_id, read_at)`.
 
-### calendar / calendar_favorite / calendar_event / calendar_event_attendee / facility (R10)
+### calendar / calendar_event / calendar_event_attendee / calendar_member_favorite / facility (R10)
 
 **calendar (R10.1·R10.2)**
 
@@ -777,7 +776,7 @@ Append-only. 상태 변경과 같은 트랜잭션에 추가.
 
 `scope=team`은 같은 부서의 구성원만 조회하며 부서가 없는 관리자는 조회하지 않는다. `scope=personal`은 소유자만 조회한다. 캘린더 생성 후 `scope`는 변경하지 않는다.
 
-**calendar_favorite** — `calendar_id BIGINT UNSIGNED NOT NULL` FK → calendar, `user_id CHAR(36) NOT NULL` Cross_Service_Ref, `created_at DATETIME(3) NOT NULL`; PK `(calendar_id, user_id)`. 캘린더의 공개 범위는 즐겨찾기로 확대되지 않는다.
+**calendar_member_favorite** — `user_id CHAR(36) NOT NULL` Cross_Service_Ref, `member_email VARCHAR(254) NOT NULL`(소문자로 정규화, `utf8mb4_0900_bin`), `created_at DATETIME(3) NOT NULL`; PK `(user_id, member_email)`. 캘린더 화면의 "구성원 일정" 즐겨찾기다. 즐겨찾기는 조회 범위를 넓히지 않으며, 그 구성원이 참석자인 일정 중 조회자가 볼 수 있는 일정만 보인다(계약 `GET /v2/me/calendar-member-favorites`, 2026-12-15). 이전 초안의 캘린더 즐겨찾기(`calendar_favorite`)는 화면에 없어 뺐다.
 
 **calendar_event (R10.3·R10.4·R10.8)**
 
@@ -856,7 +855,7 @@ PK `(user_id, note_slug, item_key)` — 조합당 1행(R30.2). 항목의 표시 
 - `question_segment_link_copy`(question_id PK, segment_id, source_updated_at)
 - `aspect_copy`(aspect_key PK, label, is_active, source_updated_at)
 
-각 기준정보·수강평 복제행은 원본 엔티티의 LMS ID를 유일 키로, `source_updated_at`과 `source_version BIGINT UNSIGNED NOT NULL`을 함께 저장한다. 원본 변경과 버전 증가는 Outbox 저장과 같은 트랜잭션에서 처리한다. 현재 이벤트 계약에 버전 필드는 없으므로 계약 변경이 필요하다.
+각 기준정보·수강평 복제행은 원본 엔티티의 LMS ID를 유일 키로, `source_updated_at`과 `source_version BIGINT UNSIGNED NOT NULL`을 함께 저장한다. 원본 변경과 버전 증가는 Outbox 저장과 같은 트랜잭션에서 처리한다. 이벤트 계약의 `source_version` 필드로 전달한다(2026-12-15 계약 반영).
 
 **learning_log_copy (R18.5)** — learning_log의 10개 필수 항목 + `content_type`, `track_id`, `received_at`을 같은 타입·길이·NULL 규칙으로. `log_id` CHAR(36) PK. Append-only(`created_at`만).
 **playback_copy (R18.6)** — `log_id` PK (FK 없음), `position_sec`, `prev_position_sec`, `playback_rate`, `created_at`. log_id당 최대 1행. (별도 테이블과 FK 없는 `log_id`로 Detail_Message가 Learning_Log_Message보다 먼저 와도 저장한다.)
@@ -887,7 +886,7 @@ PK `(user_id, note_slug, item_key)` — 조합당 1행(R30.2). 항목의 표시 
 | `review_copy` | `review_id BIGINT UNSIGNED` PK, `user_id VARCHAR(20)`, `track_id VARCHAR(20)`, `rating TINYINT`, `text VARCHAR(2000)`, `completed_at_review TINYINT(1)`, `status VARCHAR(10)`, `sentiment VARCHAR(10) NULL`, `sentiment_score DOUBLE NULL`, `model_name VARCHAR(100) NULL`, `model_version VARCHAR(50) NULL`, `analyzed_at DATETIME(3) NULL`, `source_created_at DATETIME(3) NOT NULL`, `source_updated_at`; UNIQUE `(user_id, track_id)` |
 | `review_mention_copy` | `id BIGINT UNSIGNED` PK, `review_id BIGINT UNSIGNED`, `aspect_key VARCHAR(20)`, `polarity VARCHAR(10)`, `keyword VARCHAR(200)`, `content_id VARCHAR(20) NULL`, `created_at` |
 
-인덱스: `learning_log_copy(user_id,event_time)`, `(track_id,event_time)`, `(content_id,event_name,event_time)`; `review_copy(track_id,source_updated_at)`; `review_mention_copy(review_id)`, `(aspect_key,polarity)`; 각 카탈로그 사본의 부모 ID. 로그·상세는 중복 삽입을 무시하고, 기준정보와 수강평은 원본 버전이 더 최신인 경우에만 갱신한다. `source_version`이 더 큰 경우에만 반영한다. 동일 버전은 동일 내용의 중복만 허용하고 내용이 다르면 오류로 기록한다. 기존 API·이벤트 계약은 시각만 사용하므로 변경이 필요하다.
+인덱스: `learning_log_copy(user_id,event_time)`, `(track_id,event_time)`, `(content_id,event_name,event_time)`; `review_copy(track_id,source_updated_at)`; `review_mention_copy(review_id)`, `(aspect_key,polarity)`; 각 카탈로그 사본의 부모 ID. 로그·상세는 중복 삽입을 무시하고, 기준정보와 수강평은 원본 버전이 더 최신인 경우에만 갱신한다. `source_version`이 더 큰 경우에만 반영한다. 동일 버전은 동일 내용의 중복만 허용하고 내용이 다르면 오류로 기록한다. 이벤트 계약도 `source_version`으로 순서를 판정한다(2026-12-15 계약 반영).
 
 Document는 사본·집계로만 대시보드·보고서를 만들고 LMS를 조회하지 않는다.
 
@@ -944,7 +943,7 @@ Document가 소유하는 요청 처리 원장이다. AI Lab의 요청 ID로 조�
 | `last_error_code` | VARCHAR(100) | Y | | 최근 처리 오류 |
 | `created_at`/`updated_at` | DATETIME(3) | N | | 공통 규칙 |
 
-상태는 행 잠금·조건부 변경으로 전이하며 `completed`와 `cancelled`는 종결 상태다. 완료 시 문서 생성·`source_request_id` 유일성·원장 갱신은 한 트랜잭션이다. Document가 요청 이벤트를 받기 전에 취소가 확정되면 `cancelled` 행을 먼저 만들어 늦게 도착한 이벤트도 거부한다. 실패는 같은 request ID로 재시도한다. 처리 실패·DLQ 반영, 상태 조회와 취소의 내부/외부 API는 기존 계약에 없어 추가 설계가 필요하다. 이 표에는 보고서의 원문을 중복 보관하지 않는다.
+상태는 행 잠금·조건부 변경으로 전이하며 `completed`와 `cancelled`는 종결 상태다. 완료 시 문서 생성·`source_request_id` 유일성·원장 갱신은 한 트랜잭션이다. Document가 요청 이벤트를 받기 전에 취소가 확정되면 `cancelled` 행을 먼저 만들어 늦게 도착한 이벤트도 거부한다. 실패는 같은 request ID로 재시도한다. 상태 조회 `GET /v2/lab-reports/{request_id}`, 취소 `POST /v2/lab-reports/{request_id}/cancel`, AI Lab용 묶음 조회 `POST /internal/v2/lab-reports/status`, 재시도(AI Lab이 같은 request ID로 이벤트 재발행)는 Document·AI Lab 계약에 정의했다(2026-12-15 계약 반영). 처리 실패의 DLQ 반영은 공통 이벤트 규칙을 따른다. 이 표에는 보고서의 원문을 중복 보관하지 않는다.
 
 ### report_draft (R21)
 
@@ -1191,7 +1190,7 @@ UNIQUE `(slot_id, metric_name)` — 지표 행 일반화. `CHECK (metric_group='
 
 UNIQUE `(lab_run_id, scope)` — run당 최대 4건(R27.2). 요청·Outbox는 같은 트랜잭션에서 저장한다. AILab은 Document의 문서 ID나 생성 상태를 복제하지 않고, 화면이 `GET /v2/lab-reports/{request_id}`로 Document를 조회한다. 같은 범위의 재요청에는 기존 요청 ID를 반환한다.
 
-보고서 요청이 처리 중이면 새 실행 시작을 거부한다(사용자 결정). 실행 시작은 AILab의 사용자별 직렬화 아래 기존 요청들을 Document에 확인하며, 아직 수신되지 않은 요청은 처리 중으로 취급한다. Document에 닿지 못하거나 결과를 확인할 수 없으면 새 실행을 허용하지 않는다. 실패한 요청은 같은 ID로 재시도하거나 Document에서 취소가 확정된 뒤 새 실행을 시작한다. 이 상태·재시도·취소 조회는 기존 계약의 확장이 필요하다. 완료·취소 후 늦게 도착한 중복 이벤트가 다시 생성하지 않도록 Document가 요청 ID 기준으로 조건부 상태 전이와 멱등성을 보장한다. 완료 문서는 Document에 보존한다.
+보고서 요청이 처리 중이면 새 실행 시작을 거부한다(사용자 결정). 실행 시작은 AILab의 사용자별 직렬화 아래 기존 요청들을 Document에 확인하며, 아직 수신되지 않은 요청은 처리 중으로 취급한다. Document에 닿지 못하거나 결과를 확인할 수 없으면 새 실행을 허용하지 않는다. 실패한 요청은 같은 ID로 재시도하거나 Document에서 취소가 확정된 뒤 새 실행을 시작한다. 상태 확인은 Document `POST /internal/v2/lab-reports/status`, 재시도는 AI Lab `POST /v1/runs/{run_id}/reports/{request_id}/retry`, 새 실행 거부 코드는 `409 REPORT_IN_PROGRESS`다(2026-12-15 계약 반영). 완료·취소 후 늦게 도착한 중복 이벤트가 다시 생성하지 않도록 Document가 요청 ID 기준으로 조건부 상태 전이와 멱등성을 보장한다. 완료 문서는 Document에 보존한다.
 
 ### ailab_outbox (R17)
 
@@ -1313,19 +1312,19 @@ PK `(actor_user_id, operation, idempotency_key)`. 같은 키·같은 요청은 �
 
 ---
 
-## 최신 API·이벤트 계약 대조 (확정 및 정합 대기)
+## 최신 API·이벤트 계약 대조 (2026-12-15 반영)
 
-대조 기준은 원격 `main`의 `f953bcf`에 있는 `contracts/common-rules.md`, `contracts/specs/{identity,lms,document,ailab,omoki,events}.md`다. 현재 작업 브랜치의 계약 파일은 더 오래될 수 있다. 사용자에 따르면 외부 artifact의 원문은 저장소 계약 문서와 데이터 사전이다. artifact 화면 자체의 표시 내용은 직접 열 수 없어 별도로 검증하지 못했다. 데이터 사전은 `origin/main:tracks/fullstack/docs/design/2026-12-13-data-dictionary.md`를 기준으로 확인했다. 계약 수정과 승인 없이 아래 정합 대기를 완료된 계약으로 취급하지 않는다.
+2026-12-15에 계약 브랜치 `docs/contracts/backend-final-alignment`에서 아래 정합 대기 항목을 계약에 반영했다. 처음 대조 기준은 원격 `main`의 `f953bcf`에 있는 `contracts/common-rules.md`, `contracts/specs/{identity,lms,document,ailab,omoki,events}.md`다. 현재 작업 브랜치의 계약 파일은 더 오래될 수 있다. 사용자에 따르면 외부 artifact의 원문은 저장소 계약 문서와 데이터 사전이다. artifact 화면 자체의 표시 내용은 직접 열 수 없어 별도로 검증하지 못했다. 데이터 사전은 `origin/main:tracks/fullstack/docs/design/2026-12-13-data-dictionary.md`를 기준으로 확인했다. 계약 수정과 승인 없이 아래 정합 대기를 완료된 계약으로 취급하지 않는다.
 
 | 항목 | 최신 main 계약 | 이 문서·사용자 결정 | 상태 |
 |---|---|---|---|
 | API·이벤트 필드 | `snake_case`, 상태 영문 enum | 같은 기준을 적용. 화면 코드의 camelCase 스냅샷은 변환 필요 | 구현·전환 필요 |
-| 계정 임시 비밀번호 | 해시만 저장하면서 중복 요청에 같은 비밀번호 응답 재전달 | 해시만 저장, 재전달 불가 시 새 초기화 | 사용자 결정 반영한 계약 변경 필요 |
+| 계정 임시 비밀번호 | 해시만 저장. 같은 멱등 키 재요청은 `temporary_password: null` | 해시만 저장, 재전달 불가 시 새 초기화 | 일치(2026-12-15 계약 반영) |
 | 수강 진도·완강 | 영상·퀴즈 진도 정수 내림 90% 이상 | 같은 기준 채택, 최초 완강 시각 보존 | 일치 |
-| 기준 정보 `lms.reference.changed` | 강사 이름 제외, `source_updated_at`으로 순서 판정 | `instructor_name` 복제, `source_version`으로 순서 판정 | 사용자 결정 반영한 계약 변경 필요 |
-| 수강평 `lms.review.changed` | 후기 작성 시각·완강 스냅샷·원본 버전을 보내지 않음 | 작성 시점 완강 스냅샷, 작성 시각, `source_version` 전달 | 사용자 결정 반영한 계약 변경 필요 |
+| 기준 정보 `lms.reference.changed` | `instructor_name` 포함, `source_version`으로 순서 판정 | `instructor_name` 복제, `source_version`으로 순서 판정 | 일치(2026-12-15 계약 반영) |
+| 수강평 `lms.review.changed` | `completed_at_review`, `source_created_at`, `source_version` 전달 | 작성 시점 완강 스냅샷, 작성 시각, `source_version` 전달 | 일치(2026-12-15 계약 반영) |
 | AI Lab 보고서 생성 결과 확인 방식 | 화면이 Document `GET /v2/lab-reports/{request_id}`를 주기적으로 조회. AI Lab에 완료 이벤트를 보내지 않음 | 동일한 Document API 조회 방식 채택(사용자 결정) | 확인 방식 일치 |
-| AI Lab 보고서 상태·재시도·취소 | 현재 계약은 생성 결과 확인만 정의 | Document `lab_report_creation`에 처리·완료·실패·취소 상태와 오류·시도 수를 저장. 화면·AILab이 조회 | DB 테이블은 이 초안에 포함. 상태 응답·재시도·취소·실행 차단 API의 세부 계약은 추가 설계 필요 |
+| AI Lab 보고서 상태·재시도·취소 | 상태 조회·취소·내부 묶음 조회·재시도 API와 `409 REPORT_IN_PROGRESS` 정의 | Document `lab_report_creation`, AI Lab 사용자별 잠금 | 일치(2026-12-15 계약 반영) |
 | `doc_export` 작업 전달 | `document.export.requested`, `document.mail.requested`를 SQS에 직통 | 작업 행과 Outbox를 같은 트랜잭션에 저장; 기획서의 SNS 경유와 불일치 | 라우팅을 계약·인프라 담당과 확정 |
 | 오목이 | 대화·응답·인용 비저장, 색인 상태·Inbox 유지 | 같은 기준 채택 | 일치. 기존 구현의 역할·상태값은 전환 필요 |
 | 캘린더 | 팀은 같은 부서만 조회, 개인은 소유자만 조회 | 같은 기준 채택 | 일치 |
@@ -1338,11 +1337,11 @@ PK `(actor_user_id, operation, idempotency_key)`. 같은 키·같은 요청은 �
 |---|---|---|---|---|---|
 | Learning_Log_Message | lms_outbox (`learning_log`) | 10개 필수 항목 + content_type, track_id (R14.13) | document.learning_log_copy | log_id | 역행 없음(append-only, log_id 중복 무시 R18.8) |
 | Detail_Message | lms_outbox (`learning_detail`, **별도 SQS 큐**) | log_id, position_sec, prev_position_sec, playback_rate, (quiz_submit) question_id·selected_choice_index·is_correct (R15.8) | document.playback_copy, quiz_answer_detail_copy | log_id (+question_id) | log_id 중복 무시 |
-| Review_Message | lms_outbox (`review`) | review_id, user_id, track_id, rating, text, completed_at_review, 작성 시각·변경 시각, status, sentiment, score, model, analyzed_at, mention 전체 (R16.10) | document.review_copy, review_mention_copy | review_id | source_version 역행 무시(계약 변경 필요) |
-| Reference_Message (learner) | lms_outbox (`reference`) | user_id, name, change time (R11.6) | document.learner_copy | user_id | source_version (계약 변경 필요) |
-| Reference_Message (guardian-consent) | lms_outbox (`reference`) | user_id, consent_flag, guardian_email, change time (R11.5) | document.guardian_consent_copy | user_id | source_version (계약 변경 필요) |
-| Reference_Message (catalog) | lms_outbox (`reference`) | 변경 엔티티·변경 유형 + 분석 필드와 강사 이름 (R12.13, 사용자 결정) | document.*_copy (catalog) | 엔티티 ID | source_version (계약 변경 필요) |
-| Reference_Message (aspect) | lms_outbox (`reference`) | aspect_key, label, is_active (R16.13) | document.aspect_copy | aspect_key | source_version (계약 변경 필요) |
+| Review_Message | lms_outbox (`review`) | review_id, user_id, track_id, rating, text, completed_at_review, 작성 시각·변경 시각, status, sentiment, score, model, analyzed_at, mention 전체 (R16.10) | document.review_copy, review_mention_copy | review_id | source_version 역행 무시(계약 반영) |
+| Reference_Message (learner) | lms_outbox (`reference`) | user_id, name, change time (R11.6) | document.learner_copy | user_id | source_version (계약 반영) |
+| Reference_Message (guardian-consent) | lms_outbox (`reference`) | user_id, consent_flag, guardian_email, change time (R11.5) | document.guardian_consent_copy | user_id | source_version (계약 반영) |
+| Reference_Message (catalog) | lms_outbox (`reference`) | 변경 엔티티·변경 유형 + 분석 필드와 강사 이름 (R12.13, 사용자 결정, 계약 반영) | document.*_copy (catalog) | 엔티티 ID | source_version (계약 반영) |
+| Reference_Message (aspect) | lms_outbox (`reference`) | aspect_key, label, is_active (R16.13) | document.aspect_copy | aspect_key | source_version (계약 반영) |
 | document event | document_outbox | document_id, version, dept, kind, status, deletion flag (R28.1) | rag.index_state | document_id | last_received_version 이하 무시(R28.3) |
 | export_requested / parent_mail_requested | document_outbox | 작업 요청 ID | document.export_job / parent_mail_request (doc_export 워커) | event_id + 요청 ID | 작업 상태 검사 |
 | report-requested | ailab_outbox | request_id, lab_run_id, scope, created_by, author_name, 보고서 데이터 (R27.1·R27.4) | document.document (lab_report) | request_id | request_id당 문서 1개(R27.6, source_request_id UNIQUE; `author_name`은 요청 당시 스냅샷) |
@@ -1469,8 +1468,8 @@ PK `(actor_user_id, operation, idempotency_key)`. 같은 키·같은 요청은 �
 | AI Lab 지표 | 고정 enum 없이 행으로 저장 | AI 담당자가 지표 이름·계산 기준과 CSV 형식을 결정 |
 | 학기 기간 | `term` 기간을 저장 | 학기 시작·종료일과 설정 방식을 결정 |
 | 영상 구간 재생 | 30초 구간, 배속 반영, 일시정지 제외 | 반복 재생·seek의 중복 시간과 구간 판정 세부 규칙을 결정 |
-| 이벤트·API 계약 정합 | 사용자 결정에 따른 강사명·완강 스냅샷·단조 버전 등을 DB 초안에 반영 | 최신 계약과의 차이는 「최신 API·이벤트 계약 대조」에 따라 담당자가 반영·확인 |
-| AI Lab 보고서 상태 API | Document가 생성 상태를 소유하고 화면이 조회 | 기존 API의 상태 응답·실패·재시도·취소 및 새 실행 차단 세부 계약을 설계 |
+| 이벤트·API 계약 정합 | 강사명·완강 스냅샷·단조 버전·임시 비밀번호·AI Lab 보고서 상태를 계약에 반영(2026-12-15) | 남은 차이는 작업 큐 라우팅뿐 |
+| AI Lab 보고서 상태 API | 조회·취소·내부 묶음 조회·재시도 API 정의(2026-12-15) | 화면의 "다시 시도"·"취소" 버튼 구현 |
 | 작업 큐 라우팅 | 최신 계약은 doc_export SQS 직통, 기획서는 SNS 경유 | 계약·인프라 담당자가 경로를 정합 |
 | 재시도 간격과 메일 결과 | 5회 처리 시도 후 DLQ, SES 접수와 실제 전달을 구분 | 재시도 간격, 전달·반송 결과 수집과 결과 불명 복구를 설계 |
 | 데이터 보존·영구 삭제 | 문서는 논리 삭제, 복구 화면 없음 | 영구 삭제 및 로그·메일·채팅 등 데이터별 보존 정책을 결정. 오목이 대화는 저장하지 않음 |

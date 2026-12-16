@@ -1,7 +1,7 @@
 # 5단계 진입 경로, 서비스 보안(Istio Ambient mTLS) 및 네임스페이스 실증 보고서
 
 - **작성일**: 2026-12-10 (KST)
-- **기준 리전 / 계정**: `ap-northeast-1` (도쿄) / AWS `973042980684`
+- **기준 리전 / 계정**: `us-east-1` (N. Virginia) / AWS `973042980684`
 - **사용 도메인**: `paperbird.cloud` (Route 53 Hosted Zone `Z0882921IZ7LPHD63LB0`)
 - **기준 PR**: [PR #39](https://github.com/hwaryongsunjeong/Papers/pull/39) (5-1) · [PR #40](https://github.com/hwaryongsunjeong/Papers/pull/40)~[#42](https://github.com/hwaryongsunjeong/Papers/pull/42) (5-2)
 - **관련 문서**: [STATUS](STATUS.md) · [v8 아키텍처](architecture-v8.md) · [3·4단계 보고서](stage3-4-recovery-report.md)
@@ -31,7 +31,7 @@
 1. **영구 Edge 기반 (`foundation/edge.tf`, [run #484502...](https://github.com/hwaryongsunjeong/Papers/actions/runs/48450205941))**:
    - `us-east-1` ACM 인증서(`paperbird.cloud`, `*.paperbird.cloud`) + Route 53 DNS 자동 검증 완료
    - 비공개 S3 점검 페이지 버킷(`papers-maintenance-973042980684`, OAC 전용, 풀스택 수동 업로드용)
-   - 무료 티어 CloudFront 배포 **`E3GXHENZU3KZ2S`** (`d1ocopn9axgltk.cloudfront.net`, `PriceClass_200`, `sni-only`, 유료 WAF/Origin Shield 미사용) + Route 53 A/AAAA Alias(`paperbird.cloud`, `argocd.paperbird.cloud`, `grafana.paperbird.cloud`, `lms.paperbird.cloud`)
+   - 무료 티어 CloudFront 배포 **`E1K8AID3DXERX2`** (`djpv90ji1ev20.cloudfront.net`, `PriceClass_200`, `sni-only`, 유료 WAF/Origin Shield 미사용) + Route 53 A/AAAA Alias(`paperbird.cloud`, `argocd.paperbird.cloud`, `grafana.paperbird.cloud`, `lms.paperbird.cloud`)
 2. **CloudFront VPC Origin 자동 연결 (`EKS Start`, [run #48457441166](https://github.com/hwaryongsunjeong/Papers/actions/runs/48457441166))**:
    - VPC Origin **`vo_40zM4VDNovvDUtuABSMFng`** (`Status: Deployed`) → 사설 NLB `k8s-istiosys-papersga-c35347539d` 연결 완료
    - `argocd-server` (`server.insecure: true`) + `HTTPRoute/argocd` (`argocd.paperbird.cloud`) 연동

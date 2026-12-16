@@ -54,7 +54,7 @@ spec:
         - name: vllm
           # ECR 미러 이미지 (S3 Gateway Endpoint 경유 -> NAT 비용 $0).
           # 원본: vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
-          image: 973042980684.dkr.ecr.ap-northeast-1.amazonaws.com/papers/vllm-openai:v0.35.0
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/vllm-openai:v0.35.0
           imagePullPolicy: IfNotPresent
           args:
             - --model

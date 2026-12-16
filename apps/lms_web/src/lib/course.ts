@@ -37,12 +37,12 @@ export function lessonHref(courseId: string, lesson: Lesson) {
   return `/courses/${courseId}/${lesson.kind === 'video' ? 'videos' : 'quizzes'}/${lesson.id}`;
 }
 
-/** 완료한 수업 비율(정수 %). 강좌에 없는 id는 세지 않는다. */
+/** 완료한 수업 비율(정수 내림 %). 강좌에 없는 id는 세지 않는다. */
 export function courseProgress(course: Course, completed: string[]) {
   const lessons = lessonsOf(course);
   if (!lessons.length) return 0;
   const done = lessons.filter((lesson) => completed.includes(lesson.id)).length;
-  return Math.round((done / lessons.length) * 100);
+  return Math.floor((done / lessons.length) * 100);
 }
 
 /** 퀴즈 수업의 문항 수 합 */

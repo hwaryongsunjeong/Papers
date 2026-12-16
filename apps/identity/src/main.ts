@@ -7,6 +7,8 @@ import { Identity } from './auth.js';
 import { IdentityController } from './controller.js';
 import { PreferencesController } from './preferences.js';
 import { SettingsController } from './settings.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { AuthErrors } from './modules/auth/auth.errors.js';
 import {
   CompanyAdministration,
   CompanyAdministrationController,
@@ -22,17 +24,22 @@ import {
 })
 class AppModule {}
 async function main() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    bodyParser: false,
-    logger: ['error', 'warn', 'log'],
-  });
+  const legacy = process.env.IDENTITY_API_MODE === 'legacy';
+  const app = await NestFactory.create<NestExpressApplication>(
+    legacy ? AppModule : AuthModule,
+    {
+      bodyParser: false,
+      logger: ['error', 'warn', 'log'],
+    },
+  );
   app.useBodyParser('json', { limit: '1mb' });
-  app.useGlobalFilters(new Errors());
+  app.useGlobalFilters(legacy ? new Errors() : new AuthErrors());
   app.enableCors({
     origin: webOrigin(),
     credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
+    methods: ['GET', 'PUT', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'Idempotency-Key'],
+    exposedHeaders: ['Retry-After'],
   });
   app.use(
     (

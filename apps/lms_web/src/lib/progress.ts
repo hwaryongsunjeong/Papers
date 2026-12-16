@@ -1,53 +1,77 @@
 'use client';
-import { useSyncExternalStore } from 'react';
-import { enrollments } from '@/data/learner';
-
-// 학습 완료 표시는 백엔드 연결 전까지 브라우저 localStorage에 둔다.
-// 서버 렌더링과 첫 그림에는 더미 수강 현황(enrollments)을 쓴다.
-const key = 'edupapers-completed';
+import { useCallback, useSyncExternalStore } from 'react';
+import { useLearner } from '@/components/LearnerProvider';
+const eventName = 'edupapers-preview-progress';
 type Store = Record<string, string[]>;
-const seed: Store = Object.fromEntries(
-  Object.entries(enrollments).map(([id, e]) => [id, e.completed]),
-);
-const seedRaw = JSON.stringify(seed);
-const listeners = new Set<() => void>();
-
-function readRaw() {
+export function decodeProgress(raw: string): Store {
   try {
-    return localStorage.getItem(key) ?? seedRaw;
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    return Object.fromEntries(
+      Object.entries(value).filter(
+        ([key, ids]) =>
+          /^[a-zA-Z0-9_-]{1,20}$/.test(key) &&
+          Array.isArray(ids) &&
+          ids.every(
+            (id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,20}$/.test(id),
+          ),
+      ),
+    );
   } catch {
-    return seedRaw;
+    return {};
   }
 }
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  const onStorage = (event: StorageEvent) => event.key === key && listener();
-  window.addEventListener('storage', onStorage);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener('storage', onStorage);
-  };
+function read(key: string) {
+  try {
+    return localStorage.getItem(key) ?? '{}';
+  } catch {
+    return '{}';
+  }
 }
-
-/** 강좌별 완료한 수업 id. markComplete로 완료를 기록한다. */
+// Preview completion is isolated by learner and never changes server enrollment data.
 export function useCompleted() {
-  const raw = useSyncExternalStore(subscribe, readRaw, () => seedRaw);
-  const store = JSON.parse(raw) as Store;
-  function markComplete(courseId: string, lessonId: string) {
-    const current = JSON.parse(readRaw()) as Store;
-    const list = current[courseId] ?? [];
-    if (list.includes(lessonId)) return;
-    current[courseId] = [...list, lessonId];
-    try {
-      localStorage.setItem(key, JSON.stringify(current));
-    } catch {
-      /* 저장할 수 없어도 화면은 계속 쓴다 */
-    }
-    listeners.forEach((listener) => listener());
-  }
+  const { selected, enrollments } = useLearner();
+  const id = selected?.user_id;
+  const key = `edupapers-preview-completed:${id ?? 'none'}`;
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const storage = (event: StorageEvent) => {
+        if (event.key === key || event.key === null) listener();
+      };
+      window.addEventListener('storage', storage);
+      window.addEventListener(eventName, listener);
+      return () => {
+        window.removeEventListener('storage', storage);
+        window.removeEventListener(eventName, listener);
+      };
+    },
+    [key],
+  );
+  const getSnapshot = useCallback(() => (id ? read(key) : '{}'), [key, id]);
+  const raw = useSyncExternalStore(subscribe, getSnapshot, () => '{}');
+  const store = decodeProgress(raw);
   return {
-    completed: (courseId: string) => store[courseId] ?? [],
-    enrolled: (courseId: string) => courseId in store,
-    markComplete,
+    completed: (courseId: string) => [
+      ...new Set([
+        ...(enrollments?.find((e) => e.track_id === courseId)
+          ?.completed_content_ids ?? []),
+        ...(store[courseId] ?? []),
+      ]),
+    ],
+    enrolled: (courseId: string) =>
+      Boolean(enrollments?.some((e) => e.track_id === courseId)),
+    markComplete: (courseId: string, lessonId: string) => {
+      if (!id) return;
+      const current = decodeProgress(read(key));
+      current[courseId] = [
+        ...new Set([...(current[courseId] ?? []), lessonId]),
+      ];
+      try {
+        localStorage.setItem(key, JSON.stringify(current));
+      } catch {
+        /* Preview storage is optional. */
+      }
+      window.dispatchEvent(new Event(eventName));
+    },
   };
 }

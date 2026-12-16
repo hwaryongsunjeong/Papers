@@ -11,3 +11,4 @@ resources:
   - lms-web/application.yaml
   - observability
   - llm-gateway/application.yaml
+  - omoki/application.yaml

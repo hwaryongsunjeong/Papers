@@ -28,8 +28,8 @@ Papers v8의 사용자용 API, 서비스 간 내부 API, 서비스 간 이벤트
 |---|---|---|---|---|---|---|
 | Identity | `apps/identity` · `identity` | 직원 계정, 세션, 부서, 프로필·알림 설정 | `/v2/auth/*`, `/v2/me/*`, `/v2/users` | 직원 이름·부서·알림 설정 조회 | 없음 | 없음 |
 | LMS | `apps/lms_api` · `lms` | 데모 학습자, 강좌 구조, 학습 로그, 수강평·감정 분석, 보호자 이메일·동의 | `/v1/tracks`, `/v1/learners/{user_id}/*` | 발송 직전 동의 확인, 기준 정보·로그 다시 받기 | `lms.*` 4종 | 없음 |
-| Document | `apps/document` + `doc_export` 워커 · `document` | 문서·상태 이력·댓글, 라이브러리, 알림, 캘린더, LMS 사본과 집계, 정형 보고서, 내보내기·메일 이력 | `/v2/documents`, `/v2/dashboards/*`, `/v2/reports/*` 등 | 오목이 색인 본문·권한 확인 | `document.document.changed`, 작업 큐 2종 | `lms.*` 4종, `ailab.report.requested` |
-| AI Lab | `apps/ailab` · `ailab` | 사용자별 최근 실행 1건, 슬롯별 응답·지표, 보고서 요청 | `/v1/models`, `/v1/datasets`, `/v1/runs` | 없음 | `ailab.report.requested` | 없음 |
+| Document | `apps/document` + `doc_export` 워커 · `document` | 문서·상태 이력·댓글, 라이브러리, 알림, 캘린더, LMS 사본과 집계, 정형 보고서, AI Lab 보고서 생성 상태, 내보내기·메일 이력 | `/v2/documents`, `/v2/dashboards/*`, `/v2/reports/*` 등 | 오목이 색인 본문·권한 확인, AI Lab 보고서 생성 상태 | `document.document.changed`, 작업 큐 2종 | `lms.*` 4종, `ailab.report.requested` |
+| AI Lab | `apps/ailab` · `ailab` | 사용자별 최근 실행 1건, 슬롯별 응답·지표, 보고서 요청 | `/v1/models`, `/v1/datasets`, `/v1/runs` | 없음(Document의 보고서 상태 API를 부름) | `ailab.report.requested` | 없음 |
 | 오목이 | `apps/omoki` · `rag` + Qdrant | 색인 상태(대화는 저장하지 않음) | `/v1/chat/messages` | 없음 | 없음 | `document.document.changed` |
 
 - 화면: `apps/papers_web`(직원용 Papers)는 Identity·Document·AI Lab·오목이를, `apps/lms_web`(미니 LMS)은 LMS만 부른다.

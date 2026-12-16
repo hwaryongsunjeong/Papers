@@ -1,4 +1,6 @@
 'use client';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
+import { NotificationsV2 } from './NotificationsV2';
 import { formatDay } from '@/lib/utils';
 import { searchClassNames } from '@/features/search/components/searchStyles';
 
@@ -184,5 +186,13 @@ export function PreviewNotifications() {
   );
 }
 export function Notifications() {
-  return useProduct() ? <ServerNotifications /> : <PreviewNotifications />;
+  const session = useAuthenticatedIdentity();
+  const product = useProduct();
+  return session ? (
+    <NotificationsV2 />
+  ) : product ? (
+    <ServerNotifications />
+  ) : (
+    <PreviewNotifications />
+  );
 }

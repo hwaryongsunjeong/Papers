@@ -15,7 +15,7 @@ import {
 
 import type { AppFrameState } from '../hooks/useAppFrame';
 export function ShellProfileMenu(model: AppFrameState) {
-  const { product, logout, opened, setOpened, profile } = model;
+  const { product, authenticated, logout, opened, setOpened, profile } = model;
   return (
     <DropdownMenu
       modal={false}
@@ -51,6 +51,7 @@ export function ShellProfileMenu(model: AppFrameState) {
         {[
           ['프로필', '/me'],
           ['계정 설정', '/account/settings'],
+          ...(authenticated ? [['비밀번호 변경', '/change-password']] : []),
         ].map(([label, href]) => (
           <DropdownMenuItem
             key={label}
@@ -69,7 +70,7 @@ export function ShellProfileMenu(model: AppFrameState) {
           <Link
             href="/"
             onClick={(event) => {
-              if (!product) return;
+              if (!product && !authenticated) return;
               event.preventDefault();
               void logout();
             }}

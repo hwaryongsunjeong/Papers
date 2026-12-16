@@ -4,7 +4,7 @@ import { CourseBrowser } from '@/components/CourseBrowser';
 
 export const metadata: Metadata = { title: '강좌' };
 
-// 검색어·카테고리는 클라이언트에서 읽어 페이지를 정적으로 둔다.
+// 필터를 URL에 유지하고 브라우저에서 공개 LMS 카탈로그를 조회한다.
 export default function CoursesPage() {
   return (
     <Suspense>

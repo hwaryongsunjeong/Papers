@@ -21,6 +21,7 @@ export function useDepartmentBoard(department: DepartmentKey) {
     repository.identity.department === department;
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState('all');
+  const [starredOnly, setStarredOnly] = useState(false);
   const [author, setAuthor] = useState('all');
   const [collapsed, setCollapsed] = useState<Stage[]>([]);
   const [sorted, setSorted] = useState<Stage[]>([]);
@@ -38,6 +39,7 @@ export function useDepartmentBoard(department: DepartmentKey) {
   );
   const filtered = docs.filter(
     (doc) =>
+      (!starredOnly || repository.starredIds.includes(doc.id)) &&
       (kind === 'all' || doc.kind === kind) &&
       (author === 'all' || doc.author === author) &&
       `${doc.title} ${doc.author}`
@@ -55,6 +57,8 @@ export function useDepartmentBoard(department: DepartmentKey) {
     setQuery,
     kind,
     setKind,
+    starredOnly,
+    setStarredOnly,
     author,
     setAuthor,
     creating,
@@ -68,6 +72,7 @@ export function useDepartmentBoard(department: DepartmentKey) {
     resetFilters: () => {
       setQuery('');
       setKind('all');
+      setStarredOnly(false);
       setAuthor('all');
     },
     columns: stages
@@ -91,12 +96,21 @@ export function useDepartmentBoard(department: DepartmentKey) {
     toggleCollapse: (stage: Stage) =>
       setCollapsed((items) => toggle(items, stage)),
     toggleSort: (stage: Stage) => setSorted((items) => toggle(items, stage)),
-    createDocument: (title: string, body: string, templateId?: string) => {
-      const id = repository.create(
+    createDocument: async (
+      title: string,
+      body: string,
+      templateId?: string,
+    ) => {
+      const id = await repository.create(
         title,
         body,
         templateId
-          ? { sections: templateDocument(templateId).sections, templateId }
+          ? {
+              sections: repository.authenticated
+                ? undefined
+                : templateDocument(templateId).sections,
+              templateId,
+            }
           : undefined,
       );
       if (id) {

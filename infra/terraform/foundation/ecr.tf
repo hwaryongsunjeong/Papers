@@ -42,3 +42,61 @@ resource "aws_ecr_repository" "vllm_openai" {
     scan_on_push = false
   }
 }
+
+# 오목이(API · 인덱서) 공용 ARM64 이미지 저장소.
+resource "aws_ecr_repository" "omoki" {
+  name                 = "papers/omoki"
+  image_tag_mutability = "IMMUTABLE"
+  force_delete         = false
+
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+
+  image_scanning_configuration {
+    scan_on_push = false
+  }
+}
+
+# NestJS 백엔드 서비스(identity · document · lms-api) ARM64 이미지 저장소.
+resource "aws_ecr_repository" "identity" {
+  name                 = "papers/identity"
+  image_tag_mutability = "IMMUTABLE"
+  force_delete         = false
+
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+
+  image_scanning_configuration {
+    scan_on_push = false
+  }
+}
+
+resource "aws_ecr_repository" "document" {
+  name                 = "papers/document"
+  image_tag_mutability = "IMMUTABLE"
+  force_delete         = false
+
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+
+  image_scanning_configuration {
+    scan_on_push = false
+  }
+}
+
+resource "aws_ecr_repository" "lms_api" {
+  name                 = "papers/lms-api"
+  image_tag_mutability = "IMMUTABLE"
+  force_delete         = false
+
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+
+  image_scanning_configuration {
+    scan_on_push = false
+  }
+}

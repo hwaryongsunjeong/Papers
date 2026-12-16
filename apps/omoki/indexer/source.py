@@ -31,9 +31,11 @@ class QueueMessage:
 
 
 class HttpDocumentSource:
-    def __init__(self, base_url: str, timeout: float = 5.0):
+    def __init__(self, base_url: str, timeout: float = 5.0, bearer_token: str = ""):
         self.base_url = base_url
-        self.client = httpx.Client(timeout=timeout)  # 재사용: 호출마다 만들면 약 200ms가 든다
+        token = bearer_token.strip()
+        headers = {"Authorization": f"Bearer {token}"} if token else None
+        self.client = httpx.Client(timeout=timeout, headers=headers)  # 재사용: 호출마다 만들면 약 200ms가 든다
 
     def _send(self, method: str, path: str, payload: dict | None = None, ok=(200,)) -> httpx.Response:
         try:
@@ -57,7 +59,7 @@ class HttpDocumentSource:
 
     def documents(self, cursor: str | None = None, limit: int = 500) -> DocumentListPage:
         """재색인용 문서 목록 한 페이지. 삭제된 문서는 받지 않는다."""
-        query = {"includeDeleted": "false", "limit": str(limit)}
+        query = {"include_deleted": "false", "limit": str(limit)}
         if cursor:
             query["cursor"] = cursor
         response = self._send("GET", f"/internal/v2/documents?{urlencode(query)}")

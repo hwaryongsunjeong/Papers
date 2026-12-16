@@ -108,11 +108,25 @@ class QdrantSearch:
         return chunks
 
 
-def b0(auth: AuthContext, chunks: list[IndexedChunk], documents) -> tuple[list[IndexedChunk], list[str]]:
+def b0(auth: AuthContext, chunks: list[IndexedChunk], documents,
+       user: UserFacts | None = None) -> tuple[list[IndexedChunk], list[str]]:
     """허용된 청크와 제외된 문서 ID를 돌려준다."""
     ids = list(dict.fromkeys(c.document_id for c in chunks))
     if not ids:
         return [], []
+    if getattr(documents, "mode", "standin") == "v2" and user is not None:
+        readable = documents.check_readable(user, ids)
+        allowed, excluded = [], []
+        for document_id in ids:
+            doc = readable.get(document_id)
+            if doc is None:
+                excluded.append(document_id)
+                continue
+            for chunk in (c for c in chunks if c.document_id == document_id):
+                if chunk.version != doc.version:
+                    raise StaleIndex
+                allowed.append(chunk)
+        return allowed, excluded
     decisions = documents.check_many(auth, ids)
     allowed, excluded = [], []
     for document_id in ids:
@@ -182,7 +196,7 @@ def find_topic(auth: AuthContext, user: UserFacts, query: str, index: QdrantSear
         candidates = index.search(user, query) if acl else index.search_unfiltered(query)
     except EmbeddingUnavailable:
         raise ServiceUnavailable("EMBEDDING_UNAVAILABLE") from None
-    allowed, excluded = b0(auth, candidates, documents) if acl else (candidates, [])
+    allowed, excluded = b0(auth, candidates, documents, user=user) if acl else (candidates, [])
     selected = select_topic(allowed, query)
     if not selected:
         return Found("no_evidence", excluded=excluded)

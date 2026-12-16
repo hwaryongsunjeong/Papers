@@ -114,13 +114,13 @@ AI Lab이 평가한 후보 중 담당자가 선정한 모델을 바둑이에 적
 
 ## 인프라 아키텍처 요약
 
-- AWS 도쿄 리전에서 Terraform·CodeBuild로 인프라를 관리한다. GitHub Actions가 이미지를 ECR에 게시하고 Argo CD가 `main`의 선언을 EKS에 배포한다.
+- AWS N. Virginia(`us-east-1`) 리전에서 Terraform·CodeBuild로 인프라를 관리한다. GitHub Actions가 이미지를 ECR에 게시하고 Argo CD가 `main`의 선언을 EKS에 배포한다.
 - 외부 요청은 CloudFront VPC origin → 사설 NLB → Istio Ingress Gateway를 거친다. Argo CD와 Grafana도 이 경로로 공개하고 각 제품의 아이디·비밀번호로 로그인한다. 서비스 간 통신은 Istio Ambient mTLS를 사용한다.
 - 하나의 RDS MySQL 인스턴스에서 서비스별 스키마와 계정을 분리한다. Qdrant는 Kubernetes의 gp3 PVC를 사용하며, 서비스 간 이벤트는 Outbox·SNS·SQS와 DLQ를 사용한다. Document의 내보내기 산출물은 비공개 S3에 저장하며 presigned URL 재사용과 재생성의 성능을 비교한다.
 - Prometheus·Loki·Alloy·OpenTelemetry·Tempo·Grafana로 관측한다. 계획 종료 이후 Prometheus 데이터는 PVC 백업으로 복원하고 Loki 로그와 Tempo 트레이스는 S3에 보존한다.
 - Kubernetes 네임스페이스는 `argocd`, `velero`, `kube-system`, `istio-system`, `external-secrets`, `papers`, `lms`, `omoki`, `ailab`, `observability`다.
 - 비용 절감을 위해 GPU는 필요할 때 사용하고, 서비스 중단이 허용될 때 EKS 종료·복구를 검토한다. 평상시 자동 백업은 사용하지 않는다. 종료 전 Qdrant·Prometheus 등 필수 PVC를 백업하며 최초 설치에서만 빈 PVC를 허용한다. CloudFront는 종료 중 점검 페이지를 제공한다. 허용 복구 시간은 첫 격리 복구 실측 후 정한다.
-- GPU Spot 노드는 Karpenter로 관리하고 이벤트 기반 스케일링이 필요한 경우 KEDA를 선택적으로 사용한다. 도쿄 GPU Spot 쿼터는 8 vCPU다. GPU 수와 메모리는 인스턴스별로 확인한다. 오목이 임베딩은 OpenAI Embeddings API를 사용한다. 오목이와 바둑이 모델은 각각 GPU Spot에서 vLLM으로 서빙하고 오목이 모델의 추가 페르소나를 LLM 가드레일로도 사용한다. 대시보드 보고서 문장은 LLM 게이트웨이의 `papers-report-generator`(자체 서빙 vLLM)로 만들고, 수강평 감정 분석은 `lms_api`가 외부 LLM API로 수행한다. 이미지 처리 필요 여부는 미정이다. AI Lab은 vLLM과 Kubernetes를 기본안으로 후보 모델을 순차 교체한다. Kubeflow와 KServe는 사용하지 않는다.
+- GPU Spot 노드는 Karpenter로 관리하고 이벤트 기반 스케일링이 필요한 경우 KEDA를 선택적으로 사용한다. 버지니아 GPU Spot 쿼터(`All G and VT Spot Instance Requests`)는 8 vCPU다. GPU 수와 메모리는 인스턴스별로 확인한다. 오목이 임베딩은 OpenAI Embeddings API를 사용한다. 오목이와 바둑이 모델은 각각 GPU Spot에서 vLLM으로 서빙하고 오목이 모델의 추가 페르소나를 LLM 가드레일로도 사용한다. 대시보드 보고서 문장은 LLM 게이트웨이의 `papers-report-generator`(자체 서빙 vLLM)로 만들고, 수강평 감정 분석은 `lms_api`가 외부 LLM API로 수행한다. 이미지 처리 필요 여부는 미정이다. AI Lab은 vLLM과 Kubernetes를 기본안으로 후보 모델을 순차 교체한다. Kubeflow와 KServe는 사용하지 않는다.
 
 서비스 간 인증, 복구 세부 절차 및 실측 항목은 [v8 인프라 아키텍처](../../tracks/infra/docs/architecture-v8.md)와 [복구 전환·실험 계획](../../tracks/infra/docs/eks-recovery-v8-gap.md)을 따른다. 위 내용은 목표 설계이며 실제 배포 상태는 별도로 확인한다.
 

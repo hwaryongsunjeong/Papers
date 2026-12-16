@@ -43,6 +43,9 @@ DEFAULT_QDRANT_COLLECTION_PREFIX = "omoki_v8"
 # Identity·Document 서비스의 로컬 루프백 대역.
 DEFAULT_IDENTITY_URL = "http://127.0.0.1:18101"
 DEFAULT_DOCUMENT_URL = "http://127.0.0.1:18102"
+# 서비스 연동 모드: standin = 로컬 대역 경로, v2 = 운영 계약 경로(/v2/auth/me, /internal/v2/documents/readable 등).
+SERVICE_MODES = ("standin", "v2")
+DEFAULT_SERVICE_MODE = "standin"
 
 # 운영 MySQL 구성처럼 로컬 대역도 서비스마다 자기 스키마와 계정을 쓴다.
 DB_ACCOUNTS = {
@@ -116,6 +119,10 @@ class ServiceSettings:
     identity_url: str
     document_url: str
     sqs_queue_url: str = ""
+    mode: str = DEFAULT_SERVICE_MODE
+    # Document 내부 API(start:internal) Bearer 인증 키. 비우면 헤더 없이 호출(로컬 대역 호환).
+    document_rag_token: str = field(default="", repr=False)
+    document_indexer_token: str = field(default="", repr=False)
 
 
 @dataclass(frozen=True)
@@ -240,10 +247,18 @@ def load_settings(values: Mapping[str, str] | None = None, *, require_secrets: b
             _text(values, "OMOKI_QDRANT_COLLECTION_PREFIX", DEFAULT_QDRANT_COLLECTION_PREFIX),
             embedding.provider, embedding.model),
     )
+    service_mode = _text(values, "OMOKI_SERVICE_MODE", DEFAULT_SERVICE_MODE).lower()
+    if service_mode not in SERVICE_MODES:
+        raise ConfigError(f"OMOKI_SERVICE_MODE must be one of {', '.join(SERVICE_MODES)}")
     services = ServiceSettings(
         identity_url=_url(values, "OMOKI_IDENTITY_URL", DEFAULT_IDENTITY_URL),
         document_url=_url(values, "OMOKI_DOCUMENT_URL", DEFAULT_DOCUMENT_URL),
         sqs_queue_url=_url(values, "OMOKI_SQS_QUEUE_URL", "") if _given(values, "OMOKI_SQS_QUEUE_URL") else "",
+        mode=service_mode,
+        document_rag_token=_secret(values, "OMOKI_DOCUMENT_RAG_TOKEN", False)
+        or _secret(values, "DOCUMENT_RAG_TOKEN", False),
+        document_indexer_token=_secret(values, "OMOKI_DOCUMENT_INDEXER_TOKEN", False)
+        or _secret(values, "DOCUMENT_INDEXER_TOKEN", False),
     )
     return Settings(llm=llm, embedding=embedding, database=database, qdrant=qdrant, services=services)
 
