@@ -1,3 +1,8 @@
+import { LearningQueries } from '../dashboard/query.js';
+import {
+  learningDashboardQuerySchema,
+  learningLogsQuerySchema,
+} from '@papers/schemas';
 import { LibraryV2 } from './library.js';
 import {
   createLibraryItemSchema,
@@ -293,8 +298,22 @@ class LibraryRecentController {
     return this.library.recent(req, input(libraryRecentQuerySchema, query));
   }
 }
+@Controller('v2/dashboards/learning')
+export class LearningDashboardController {
+  constructor(private readonly learning: LearningQueries) {}
+  @Get() dashboard(@Req() req: Request, @Query() query: unknown) {
+    return this.learning.dashboard(
+      req,
+      input(learningDashboardQuerySchema, query),
+    );
+  }
+  @Get('logs') logs(@Req() req: Request, @Query() query: unknown) {
+    return this.learning.logs(req, input(learningLogsQuerySchema, query));
+  }
+}
 @Module({
   controllers: [
+    LearningDashboardController,
     LibraryController,
     LibraryRecentController,
     DocumentsController,
@@ -302,6 +321,7 @@ class LibraryRecentController {
     CommentsController,
   ],
   providers: [
+    LearningQueries,
     LibraryV2,
     IdentityV2,
     DocumentsV2,

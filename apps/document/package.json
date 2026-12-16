@@ -19,7 +19,9 @@
     "test:v2": "node scripts/check-v2-documents.mjs",
     "start:lms-consumer": "node dist/learning/main.js",
     "start:publisher": "node dist/events/main.js",
-    "outbox:retry": "node dist/events/retry.js"
+    "outbox:retry": "node dist/events/retry.js",
+    "aggregate:learning": "node dist/dashboard/main.js",
+    "start:learning-aggregator": "node dist/dashboard/main.js --watch"
   },
   "dependencies": {
     "@aws-sdk/client-sns": "^3.1191.0",
