@@ -25,6 +25,11 @@ data:
           model: openai/qwen3-14b-fp8
           api_base: http://vllm-shared.omoki.svc.cluster.local:8000/v1
           api_key: "local-vllm"
+      - model_name: omoki-answer
+        litellm_params:
+          model: openai/qwen3-14b-fp8
+          api_base: http://vllm-shared.omoki.svc.cluster.local:8000/v1
+          api_key: "local-vllm"
       - model_name: document-report
         litellm_params:
           model: openai/qwen3-14b-fp8
