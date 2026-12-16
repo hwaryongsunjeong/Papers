@@ -89,25 +89,28 @@ export function LearningFilters({
           onChange={(learner) => onChange({ learner })}
         />
       </div>
-      <FormSelect
-        aria-label="시작 주차"
-        value={String(filter.from)}
-        onValueChange={(v) => onChange({ from: +v })}
-        className="w-44"
-      >
-        {weekOptions}
-      </FormSelect>
-      <span aria-hidden className="text-muted-foreground">
-        –
-      </span>
-      <FormSelect
-        aria-label="끝 주차"
-        value={String(filter.to)}
-        onValueChange={(v) => onChange({ to: +v })}
-        className="w-44"
-      >
-        {weekOptions}
-      </FormSelect>
+      {/* 기간은 시작·끝 주차를 한 묶음으로 둬 줄이 바뀔 때 "–"만 혼자 남지 않게 한다 */}
+      <div className="flex min-w-0 items-center gap-2">
+        <FormSelect
+          aria-label="시작 주차"
+          value={String(filter.from)}
+          onValueChange={(v) => onChange({ from: +v })}
+          className="w-44"
+        >
+          {weekOptions}
+        </FormSelect>
+        <span aria-hidden className="text-muted-foreground">
+          –
+        </span>
+        <FormSelect
+          aria-label="끝 주차"
+          value={String(filter.to)}
+          onValueChange={(v) => onChange({ to: +v })}
+          className="w-44"
+        >
+          {weekOptions}
+        </FormSelect>
+      </div>
       {select(
         'track',
         '강의',
