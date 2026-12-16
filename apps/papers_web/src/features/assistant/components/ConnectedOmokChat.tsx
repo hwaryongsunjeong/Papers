@@ -76,7 +76,7 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
 
     const history = messages
       .slice(-MAX_HISTORY_TURNS)
-      .map((item) => ({ role: item.role, content: item.text }));
+      .map((item) => ({ role: item.role, text: item.text }));
 
     setDraft('');
     setError('');
@@ -203,37 +203,43 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
                 'floatingOmokMessage ' + message.role,
               )}
             >
-              {message.role === 'assistant' && (
-                <span
-                  className={assistantClassNames(homeClassNames('omokAvatar'))}
-                />
-              )}
-              <div className="flex min-w-0 flex-col gap-2">
+              {message.role === 'user' ? (
                 <p>{message.text}</p>
-                {message.citations && message.citations.length > 0 && (
-                  <div className="flex flex-col gap-1.5 pt-1">
-                    {message.citations.map((citation) => (
-                      <div
-                        key={`${citation.document_id}:${citation.document_version}`}
-                        className="rounded-lg border border-black/10 bg-white/80 px-2.5 py-2 text-xs text-zinc-700"
-                      >
-                        <div className="flex items-center gap-1.5 font-medium text-zinc-900">
-                          <FileText size={13} className="shrink-0" />
-                          <span className="truncate">{citation.title}</span>
-                          <span className="ml-auto shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-600">
-                            {departmentLabel(citation.department_key)}
-                          </span>
-                        </div>
-                        {citation.snippet && (
-                          <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-600">
-                            {citation.snippet}
-                          </p>
-                        )}
+              ) : (
+                <>
+                  <span
+                    className={assistantClassNames(
+                      homeClassNames('omokAvatar'),
+                    )}
+                  />
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <p>{message.text}</p>
+                    {message.citations && message.citations.length > 0 && (
+                      <div className="flex flex-col gap-1.5 pt-1">
+                        {message.citations.map((citation) => (
+                          <div
+                            key={`${citation.document_id}:${citation.document_version}`}
+                            className="rounded-lg border border-black/10 bg-white/80 px-2.5 py-2 text-xs text-zinc-700"
+                          >
+                            <div className="flex items-center gap-1.5 font-medium text-zinc-900">
+                              <FileText size={13} className="shrink-0" />
+                              <span className="truncate">{citation.title}</span>
+                              <span className="ml-auto shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-600">
+                                {departmentLabel(citation.department_key)}
+                              </span>
+                            </div>
+                            {citation.snippet && (
+                              <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-600">
+                                {citation.snippet}
+                              </p>
+                            )}
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    )}
                   </div>
-                )}
-              </div>
+                </>
+              )}
             </div>
           ))}
           {pending && <OmokThinking message={thinking[phase]} />}
