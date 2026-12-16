@@ -1,7 +1,7 @@
 # 3·4단계 EKS 종료·복구 파이프라인 구축 및 전체 사이클 실증 보고서
 
 - **작성일**: 2026-12-10 (KST)
-- **기준 리전 / 계정**: `ap-northeast-1` (도쿄) / AWS `973042980684`
+- **기준 리전 / 계정**: `us-east-1` (N. Virginia) / AWS `973042980684`
 - **기준 커밋**: `main` `181e824` ([PR #28](https://github.com/hwaryongsunjeong/Papers/pull/28)~[#37](https://github.com/hwaryongsunjeong/Papers/pull/37))
 - **관련 문서**: [STATUS](STATUS.md) · [EKS 종료·재기동 파이프라인](../../../infra/docs/eks-lifecycle-workflows.md) · [교훈: NAT 수명 이동과 러너 분리](lessons/2026-12-09-infra-nat-gateway-lifecycle-and-runner-split.md) · [2단계 보고서](stage2-verification-report.md)
 

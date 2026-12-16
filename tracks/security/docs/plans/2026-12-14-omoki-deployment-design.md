@@ -122,7 +122,7 @@ flowchart LR
 
 ### 5.1 Node 2 GPU 분할: 4B 가드·Planner + 8B 생성 (기본안, infra 작업)
 
-Node 2(`g6.xlarge` Spot: L4 24GB, vCPU 4, Host RAM 16GiB) 한 대에 vLLM 프로세스 두 개를 둔다. 도쿄 GPU Spot 쿼터(8 vCPU)를 Node 1·2가 다 쓰므로 세 번째 GPU 노드는 둘 수 없다.
+Node 2(`g6.xlarge` Spot: L4 24GB, vCPU 4, Host RAM 16GiB) 한 대에 vLLM 프로세스 두 개를 둔다. 버지니아(`us-east-1`) GPU Spot 쿼터(8 vCPU)를 Node 1·2가 다 쓰므로 세 번째 GPU 노드는 둘 수 없다.
 
 | | `vllm-guard` (신규) | `vllm-shared` (조정) |
 |---|---|---|

@@ -1,4 +1,5 @@
 > **이전 환경 기록:** 기존 paperbird 환경과 수동 구성은 삭제되어 아래 내용은 현재 적용 절차가 아니다. 새 환경의 저장소 준비는 [bootstrap-storage](../terraform/bootstrap-storage/README.md), CodeBuild 실행은 [실행기 설명](../operations/codebuild/README.md)을 따른다. AWS 적용과 복구 검증은 별도로 필요하다.
+> **리전·역할 최신화 주의 (2026-12-15):** 워크로드는 `us-east-1`로 이전됐고 `papers-terraform-{plan,apply,destroy}` CodeBuild 프로젝트·역할은 GitHub OIDC 역할(`papers-gha-tf-{plan,apply,destroy}`, `papers-gha-bootstrap`)과 CodeBuild GHA 러너(`papers-gha-runner`)로 대체됐다. 아래 본문의 `ap-northeast-1`·프로젝트 이름은 도쿄 시절 기록이며, 현재 구성은 [bootstrap-cicd README](../terraform/bootstrap-cicd/README.md)를 따른다. state·plan 버킷만 `ap-northeast-1`에 남는다.
 
 # AWS 콘솔에서 Terraform 실행 환경 구성하기
 

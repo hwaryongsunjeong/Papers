@@ -103,10 +103,10 @@ kubectl -n velero exec deployment/velero -- /velero backup create manual-stop --
 
 # 3) Velero 백업 Completed 및 AWS EBS 스냅샷 completed 확인
 kubectl -n velero get backup manual-stop
-aws ec2 describe-snapshots --region ap-northeast-1 --owner-ids self --filters Name=status,Values=completed --output table
+aws ec2 describe-snapshots --region us-east-1 --owner-ids self --filters Name=status,Values=completed --output table
 
 # 4) GitHub Actions Terraform 워크플로에서 platform destroy -> cluster destroy 실행
 
 # 5) (선택) 클러스터 삭제 후 available 상태로 남은 원본 EBS 볼륨 삭제
-aws ec2 describe-volumes --region ap-northeast-1 --filters Name=status,Values=available --output table
+aws ec2 describe-volumes --region us-east-1 --filters Name=status,Values=available --output table
 ```

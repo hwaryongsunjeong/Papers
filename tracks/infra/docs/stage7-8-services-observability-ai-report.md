@@ -36,7 +36,7 @@
 
 ## 3. 8-2 — Karpenter GPU Spot · NVIDIA GPU Operator · LLM Gateway
 
-도쿄 `ap-northeast-1` G/VT Spot **8 vCPU 쿼터** 제약에 맞춰 최대 2×`g6.xlarge`(NVIDIA L4 24GB) 구조와 유휴 GPU 비용 **\$0** 자동 축소 기반을 완성했다.
+버지니아 `us-east-1` G/VT Spot **8 vCPU 쿼터** 제약에 맞춰 최대 2×`g6.xlarge`(NVIDIA L4 24GB) 구조와 유휴 GPU 비용 **\$0** 자동 축소 기반을 완성했다.
 
 - **Karpenter (`1.15.4`, `karpenter` 네임스페이스)**:
   - `foundation`: `papers-workload-karpenter` Pod Identity IAM 역할, Spot 중단 알림 SQS(`papers-karpenter-interruption`) + EventBridge 규칙 4종, Private 서브넷 `karpenter.sh/discovery=papers` 태그
@@ -45,7 +45,7 @@
 - **NVIDIA GPU Operator (`v26.7.3`, `gpu-operator` 네임스페이스)**:
   - EKS AL2023 GPU AMI 내장 드라이버/툴킷 재사용(`driver.enabled=false`, `toolkit.enabled=false`), `devicePlugin` + `dcgmExporter`(`ServiceMonitor` 활성화 → Prometheus/Grafana 자동 수집) + 추후 Time-Slicing(시분할) 대응
 - **CPU LLM Gateway & vLLM 매니페스트 (`ailab`/`omoki`)**:
-  - `ailab/llm-gateway` (LiteLLM Proxy): AWS Secrets Manager(`papers/ailab/llm-gateway`, 도쿄) → ESO `ExternalSecret/llm-gateway-secret` (`SecretSynced / True`) 연동, `1/1 Running` (`Synced / Healthy`)
+  - `ailab/llm-gateway` (LiteLLM Proxy): AWS Secrets Manager(`papers/ailab/llm-gateway`, `us-east-1`) → ESO `ExternalSecret/llm-gateway-secret` (`SecretSynced / True`) 연동, `1/1 Running` (`Synced / Healthy`)
   - 역할별 가상 모델 별칭(`baduki-chat`/`ailab-eval` → `vllm-ailab`, `omoki-guardrail`/`omoki-planner`/`document-report` → `vllm-shared`) + Prometheus `/metrics` 노출
   - `vllm-ailab`, `vllm-shared`는 기본 **`replicas: 0`** 유지 (필요 시 `1`로 스케일업해 Karpenter 프로비저닝)
 

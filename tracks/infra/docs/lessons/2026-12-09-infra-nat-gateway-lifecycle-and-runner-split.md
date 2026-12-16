@@ -8,7 +8,7 @@
 
 ## 1. 문제 배경 (원래 설계와 비용 충돌)
 
-전통적인 Terraform 계층 분리 원칙에서는 VPC·서브넷·IGW·**NAT Gateway**가 모두 영구 네트워크 기반인 `foundation`에 들어가는 것이 정석이다. 초기 구성도 `foundation/network.tf`가 도쿄 1c NAT Gateway(`aws_nat_gateway.main`)와 EIP(`aws_eip.nat`), Private 기본 경로(`aws_route.private_nat`)를 소유하도록 설계했다.
+전통적인 Terraform 계층 분리 원칙에서는 VPC·서브넷·IGW·**NAT Gateway**가 모두 영구 네트워크 기반인 `foundation`에 들어가는 것이 정석이다. 초기 구성도 `foundation/network.tf`가 1c NAT Gateway(`aws_nat_gateway.main`)와 EIP(`aws_eip.nat`), Private 기본 경로(`aws_route.private_nat`)를 소유하도록 설계했다.
 
 하지만 4주 기본 AWS 예산이 **\$500**인 프로젝트에서 계획 종료(`EKS Stop`)의 비용 절감 효과를 검토하던 중 큰 병목이 드러났다.
 - 도쿄 리전 Managed NAT Gateway 1대는 트래픽이 전혀 없어도 **시간당 \$0.062(월 약 \$45)**가 고정 과금된다.
