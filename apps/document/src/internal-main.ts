@@ -60,6 +60,22 @@ class InternalController {
     const input = parse(omokiAccessRequestSchema, body);
     return this.documents.checkMany(input.auth.user_id, input.document_ids);
   }
+  @Post('document/content/by-titles')
+  @HttpCode(200)
+  contentByTitles(@Req() req: Request, @Body() body: unknown) {
+    authorizeInternal(req, 'rag');
+    const input = parse(
+      z.strictObject({
+        auth: z.strictObject({
+          request_id: z.string().min(1),
+          user_id: z.uuid(),
+        }),
+        titles: z.array(z.string().min(1).max(200)).min(1).max(2),
+      }),
+      body,
+    );
+    return this.documents.contentByTitles(input.auth.user_id, input.titles);
+  }
 }
 @Module({
   controllers: [InternalController],

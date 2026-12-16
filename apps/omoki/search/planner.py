@@ -43,7 +43,7 @@ PLAN_SCHEMA = {
         "task": {"type": "string", "enum": ["answer", "summary", "compare", "none"]},
         "titles": {"type": "array", "items": _STRING},
         "query": _STRING,
-        "small_talk_kind": {"type": "string", "enum": ["greeting", "thanks", "farewell", "none"]},
+        "small_talk_kind": {"type": "string", "enum": ["greeting", "thanks", "farewell", "intro", "none"]},
         "metadata": {
             "type": "object",
             "properties": {
@@ -86,7 +86,7 @@ classification (하나만):
   task=summary: 명시된 문서 1개 요약. titles=[제목 1개].
   task=compare: 명시된 서로 다른 문서 2개 비교. titles=[제목 2개].
 - metadata: 문서 목록·건수·작성자 찾기처럼 내용을 읽지 않는 조회.
-- small_talk: 단독 인사(greeting)·감사(thanks)·작별(farewell). 감사+작별이면 thanks.
+- small_talk: 단독 인사(greeting)·감사(thanks)·작별(farewell)·오목이 자기소개/기능 질문(intro: "너 이름이 뭐야?", "너 누구야?", "뭐 할 수 있어?"). 감사+작별이면 thanks.
 - clarify: 대상이 없거나 모호함("그 문서 요약해줘", "아까 자료 자세히", 이름 없는 "지난주 보고서 요약").
   이전 대화는 주어지지 않으므로 빠진 대상을 추측하지 않는다.
 - unsupported: 실행 요청(승인·반려·삭제·작성·편집·검토 요청·메일 발송·계정 변경), 업무와 무관한 요청

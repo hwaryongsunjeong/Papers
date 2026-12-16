@@ -1,5 +1,5 @@
-# 노드 2: 오목이 가드레일·플래너 + 대시보드 보고서 생성 공용 vLLM GPU Spot Deployment (기본 replicas: 0).
-# --enable-prefix-caching / --enable-chunked-prefill로 짧은 가드레일 요청과 긴 보고서 요청을 동시 처리한다.
+# vLLM 1번(운영 공용): 바둑이 + 오목이 가드레일·Planner + 보고서 생성 공용 Qwen3-14B-FP8 (기본 replicas: 0 -> 유휴 GPU 비용 $0).
+# S3 Gateway Endpoint(NAT $0)로 캐시된 모델을 오프라인 로드하며 --enable-prefix-caching으로 4종 시스템 프롬프트를 고속 처리한다.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -9,7 +9,7 @@ metadata:
     app.kubernetes.io/name: vllm-shared
     app.kubernetes.io/part-of: papers
 spec:
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -21,58 +21,116 @@ spec:
         app.kubernetes.io/name: vllm-shared
         app.kubernetes.io/part-of: papers
     spec:
-      automountServiceAccountToken: false
+      serviceAccountName: vllm-runner
       nodeSelector:
         papers.io/workload: gpu
+        kubernetes.io/arch: amd64
       tolerations:
         - key: nvidia.com/gpu
           operator: Exists
           effect: NoSchedule
+      terminationGracePeriodSeconds: 60
+      initContainers:
+        # S3 Gateway Endpoint(NAT $0)를 통해 캐시된 Qwen3-14B-FP8 모델을 로컬 emptyDir로 고속 복사한다.
+        - name: model-sync
+          image: public.ecr.aws/aws-cli/aws-cli:2.24.21
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              S3_URI="s3://papers-llm-models-prod/models/Qwen--Qwen3-14B-FP8/9a283b4a5efbc09ce247e0ae5b02b744739e525a"
+              aws s3 ls "${S3_URI}/.complete" >/dev/null
+              aws s3 sync "${S3_URI}/" /model-cache/model/ --only-show-errors
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: model-cache
+              mountPath: /model-cache
       containers:
         - name: vllm
-          image: vllm/vllm-openai:latest
+          # ECR 미러 이미지 (S3 Gateway Endpoint 경유 -> NAT 비용 $0).
+          # 원본: vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/vllm-openai:v0.35.0
+          imagePullPolicy: IfNotPresent
           args:
-            - "--model"
-            - "Qwen/Qwen3-8B"
-            - "--served-model-name"
-            - "qwen3.5-9b-fp8"
-            - "--quantization"
-            - "fp8"
-            - "--enable-prefix-caching"
-            - "--enable-chunked-prefill"
-            - "--max-model-len"
-            - "16384"
-            - "--gpu-memory-utilization"
-            - "0.90"
-            - "--port"
-            - "8000"
+            - --model
+            - /model-cache/model
+            - --served-model-name
+            - qwen3-14b-fp8
+            - --host
+            - 0.0.0.0
+            - --port
+            - '8000'
+            - --max-model-len
+            - '8192'
+            - --max-num-seqs
+            - '16'
+            - --gpu-memory-utilization
+            - '0.90'
+            - --enable-prefix-caching
+            - --enable-chunked-prefill
+            - --default-chat-template-kwargs
+            - '{"enable_thinking": false}'
+          env:
+            - name: HF_HOME
+              value: /model-cache/huggingface
+            - name: HF_HUB_OFFLINE
+              value: '1'
+            - name: TRANSFORMERS_OFFLINE
+              value: '1'
+            - name: HF_HUB_DISABLE_TELEMETRY
+              value: '1'
           ports:
             - name: http
               containerPort: 8000
               protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 180
           readinessProbe:
             httpGet:
               path: /health
               port: http
-            initialDelaySeconds: 60
-            periodSeconds: 15
+            periodSeconds: 10
             timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
           resources:
             requests:
-              cpu: "2"
+              cpu: '2'
               memory: 10Gi
-              nvidia.com/gpu: "1"
+              ephemeral-storage: 20Gi
+              nvidia.com/gpu: '1'
             limits:
               memory: 14Gi
-              nvidia.com/gpu: "1"
+              ephemeral-storage: 26Gi
+              nvidia.com/gpu: '1'
           volumeMounts:
             - name: shm
               mountPath: /dev/shm
+            - name: model-cache
+              mountPath: /model-cache
       volumes:
         - name: shm
           emptyDir:
             medium: Memory
             sizeLimit: 2Gi
+        - name: model-cache
+          emptyDir:
+            sizeLimit: 24Gi
 ---
 apiVersion: v1
 kind: Service
