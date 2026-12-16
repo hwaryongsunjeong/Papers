@@ -1,5 +1,7 @@
 import {
   lmsCategoriesSchema,
+  lmsLearnersSchema,
+  lmsEnrollmentsSchema,
   lmsErrorSchema,
   lmsTrackDetailSchema,
   lmsTrackQuerySchema,
@@ -49,3 +51,12 @@ export const getTracks = (query: LmsTrackQuery, signal?: AbortSignal) =>
   get(`tracks?${catalogQuery(query)}`, lmsTracksSchema, signal);
 export const getTrack = (id: string, signal?: AbortSignal) =>
   get(`tracks/${encodeURIComponent(id)}`, lmsTrackDetailSchema, signal);
+
+export const getLearners = (signal?: AbortSignal) =>
+  get('learners', lmsLearnersSchema, signal);
+export const getEnrollments = (id: string, signal?: AbortSignal) =>
+  get(
+    `learners/${encodeURIComponent(id)}/enrollments`,
+    lmsEnrollmentsSchema,
+    signal,
+  );

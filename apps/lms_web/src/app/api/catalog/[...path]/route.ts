@@ -7,11 +7,20 @@ export async function GET(
 ) {
   const { path } = await context.params;
   if (
-    !(path.length === 1 && ['categories', 'tracks'].includes(path[0])) &&
+    !(
+      path.length === 1 &&
+      ['categories', 'tracks', 'learners'].includes(path[0])
+    ) &&
     !(
       path.length === 2 &&
-      path[0] === 'tracks' &&
+      ['tracks', 'learners'].includes(path[0]) &&
       /^[a-zA-Z0-9_-]{1,20}$/.test(path[1])
+    ) &&
+    !(
+      path.length === 3 &&
+      path[0] === 'learners' &&
+      /^[a-zA-Z0-9_-]{1,20}$/.test(path[1]) &&
+      path[2] === 'enrollments'
     )
   ) {
     return NextResponse.json(

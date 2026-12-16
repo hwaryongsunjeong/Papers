@@ -14,12 +14,12 @@ import { CatalogFeedback } from './CatalogFeedback';
 import { CourseThumb } from './CourseThumb';
 import { difficultyLabel, trackThumb } from './TrackCard';
 import { Stars } from './Stars';
+import { TrackLearning } from './TrackLearning';
 
 export function TrackDetail({ id }: { id: string }) {
   const load = useCallback((signal: AbortSignal) => getTrack(id, signal), [id]);
   const { data: track, error, retry } = useCatalog(id, load);
   if (!track) return <CatalogFeedback error={error} retry={retry} />;
-  const first = track.sections.flatMap((section) => section.contents)[0];
   return (
     <>
       <section className="bg-ink text-white">
@@ -202,19 +202,7 @@ export function TrackDetail({ id }: { id: string }) {
         <aside className="space-y-4 lg:sticky lg:top-36 lg:self-start">
           <div className="rounded-2xl border border-line bg-white p-6 shadow-[0_12px_32px_#1b1d290f]">
             <h2 className="m-0 text-lg font-bold">강좌 정보</h2>
-            {first && (
-              <>
-                <Link
-                  href={`/courses/${track.track_id}/${first.content_type === 'video' ? 'videos' : 'quizzes'}/${first.content_id}`}
-                  className="mt-5 block rounded-xl bg-brand px-5 py-3 text-center text-sm font-bold text-white no-underline"
-                >
-                  학습 미리보기
-                </Link>
-                <p className="mt-3 text-xs leading-5 text-sub">
-                  학습 미리보기의 진도는 이 브라우저에만 저장됩니다.
-                </p>
-              </>
-            )}
+            <TrackLearning track={track} />
             <dl className="mt-5 space-y-4 text-sm">
               {[
                 ['난이도', difficultyLabel[track.difficulty]],
@@ -250,7 +238,7 @@ export function TrackDetail({ id }: { id: string }) {
             href="/courses?mine=1"
             className="block rounded-xl bg-surface px-5 py-4 text-sm text-sub no-underline"
           >
-            시연용 내 학습 보기
+            내 학습 보기
           </Link>
         </aside>
       </div>

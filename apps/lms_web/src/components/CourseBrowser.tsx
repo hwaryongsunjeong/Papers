@@ -1,6 +1,5 @@
 'use client';
 import { useCallback, useTransition } from 'react';
-import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { lmsDifficultySchema, type LmsTrackQuery } from '@papers/schemas';
 import { getCategories, getTracks } from '@/lib/catalog/api';
@@ -8,22 +7,14 @@ import { useCatalog } from '@/lib/catalog/use-catalog';
 import { CatalogFeedback } from './CatalogFeedback';
 import { TrackCard, difficultyLabel } from './TrackCard';
 import { cn } from '@/lib/cn';
-const DemoCourseBrowser = dynamic(() =>
-  import('./DemoCourseBrowser').then((m) => m.DemoCourseBrowser),
-);
+import { MyLearning } from './MyLearning';
 export function CourseBrowser() {
   const params = useSearchParams();
   if (params.get('mine') === '1')
     return (
-      <>
-        <p
-          role="status"
-          className="mx-auto max-w-[1200px] px-5 pt-4 text-sm text-sub"
-        >
-          내 학습은 이 브라우저에 저장된 시연용 진도입니다.
-        </p>
-        <DemoCourseBrowser />
-      </>
+      <div className="mx-auto max-w-[1200px] px-5 py-8">
+        <MyLearning />
+      </div>
     );
   return <CatalogBrowser />;
 }
@@ -83,6 +74,7 @@ function CatalogBrowser() {
           과목과 난이도에 맞는 강좌를 찾아보세요.
         </p>
       </section>
+      {!query && !category && !difficulty && <MyLearning compact />}
       <section className="mt-10" aria-labelledby="catalog-title">
         <h2 id="catalog-title" className="text-xl font-bold">
           {query ? `“${query}” 검색 결과` : '전체 강좌'}
