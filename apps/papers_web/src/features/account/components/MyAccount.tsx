@@ -1,4 +1,5 @@
 'use client';
+import { NotificationPreferencesV2 } from './NotificationPreferencesV2';
 import { useSyncExternalStore } from 'react';
 import { useProduct } from '@/providers/ProductProvider';
 import { SettingsEntry } from './SettingsEntry';
@@ -30,6 +31,12 @@ export function MyAccount({ settings = false }: { settings?: boolean }) {
         <Button asChild>
           <Link href="/change-password">비밀번호 변경</Link>
         </Button>
+        {settings && (
+          <NotificationPreferencesV2
+            key={authenticated.user.id}
+            session={authenticated}
+          />
+        )}
       </main>
     );
   if (product)
