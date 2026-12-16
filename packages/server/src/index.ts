@@ -1,6 +1,7 @@
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createConnection } from 'node:net';
 import {
   Catch,
   HttpException,
@@ -60,16 +61,31 @@ export function database(service: 'identity' | 'document' | 'lms') {
     return value;
   };
   const host = required('DB_HOST');
+  const tunnel = process.env[prefix + '_DB_TUNNEL_PORT'];
+  const tunnelPort = tunnel === undefined ? undefined : Number(tunnel);
+  if (
+    tunnelPort !== undefined &&
+    (!Number.isInteger(tunnelPort) || tunnelPort < 1024 || tunnelPort > 65535)
+  )
+    throw new Error(prefix + '_DB_TUNNEL_PORT is invalid');
   const local =
+    tunnelPort === undefined &&
     process.env.NODE_ENV !== 'production' &&
     ['127.0.0.1', 'localhost', '::1'].includes(host);
   const pool = createPool({
     host,
+    ...(tunnelPort === undefined
+      ? {}
+      : {
+          stream: () =>
+            createConnection({ host: '127.0.0.1', port: tunnelPort }),
+        }),
     allowPublicKeyRetrieval: local,
     ssl: local
       ? undefined
       : {
           rejectUnauthorized: true,
+          verifyIdentity: true,
           ...(process.env[prefix + '_DB_CA']
             ? { ca: process.env[prefix + '_DB_CA'] }
             : {}),

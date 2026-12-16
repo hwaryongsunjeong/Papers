@@ -2,6 +2,20 @@
 
 # fullstack STATUS
 
+## 2026-12-16 AWS RDS 적용·Identity/Document 실연결·LMS 배포 연결 준비
+
+- 사용자 요청: API 컨테이너/EKS 배포는 인프라 담당, 풀스택은 RDS 마이그레이션·실제 LMS→Document 메시징·프론트 연결을 담당한다. `feat/fullstack/aws-service-connection`에서 준비했다. [실측·실행·인계 문서](aws-service-connection.md).
+- 실제 AWS us-east-1 계정/리소스 조회: EKS/RDS available, Identity/Document 배포됨, LMS API·이벤트 워커 미배포. 기본 LMS 큐는 raw=true/필터 없음, 상세 큐 없음. 공개 Identity me 익명 401, 공개 LMS catalog는 XML AccessDenied 403.
+- `eks-developer-role` AssumeRole 성공 및 papers-developers 그룹 확인. 이미 실행 중인 default/rds-proxy의 port-forward가 실제 RBAC Forbidden으로 실패했다. papers-user4의 큐 생성/구독/필터 변경은 IAM 시뮬레이션 implicitDeny. 권한을 우회하거나 IAM을 임의 확대하지 않았다.
+- Secrets Manager 값을 메모리로 전달하고 RDS CA/DNS·서비스 계정·마이그레이션 해시를 검증하는 inspect/apply 도구를 준비했다. 초기 inspect는 터널 없음으로 중단됐으나, 이후 아래와 같이 권한 해결·적용을 완료했다.
+- 기존 큐를 재사용하도록 진행했고 infra 파일은 변경하지 않았다. 향후 상세 큐/DLQ·구독 필터·SSM 제안만 patch로 남겼으며 미적용이다. 워커 Pod Identity/IAM·배포 입력은 인계 문서에 명시했다.
+- LMS 프록시는 HTTPS 외부 Origin을 고정 설정과 비교하도록 수정하고 production 설정 누락 시 localhost fallback을 차단했다. 로컬 next start 검증을 위한 명시적 loopback Origin은 허용한다. Papers v2 프론트의 동일 origin API 경로는 이미 구현되어 있어 보존했다.
+- 이후 사용자에게 부여된 papers-eks-admin 역할로 터널 접속 성공. Identity 마이그레이션 4개는 기존 적용 확인, Document 006~008과 빈 LMS 001~006을 적용하고 재조회 pending=[] 확인. LMS 시드 강좌 6·학습자 5를 저장했다. 앞선 접근 차단 기록은 해결 이전 이력이다.
+- 공개 HTTPS의 실제 Identity 로그인/me·Document 목록/생성/조회/삭제 통과. 독립 임시 LEAD 계정은 비활성화/세션 폐기, 문서는 soft-delete했다. 기존 계정·암호는 변경하지 않았다.
+- 임시 로컬 LMS 프로세스 + 실제 RDS에서 health/강좌/학습자/후기 목록 200 확인. EKS LMS API/워커 배포는 인프라 담당 후속이며, 실제 SNS/SQS 전달은 아래와 같이 검증했다.
+- user4 기본 자격으로 기존 papers-lms-events → papers-document-lms-events를 사용해 실제 전달을 검증했다. 기준 정보 125·학습 로그 2·영상 상세 1·후기 1 = 129건의 Document 커밋과 원본/사본 해시 일치 확인. 기존 큐/구독은 변경하지 않았다. learner01 연결 검증용 데모 활동/후기는 남겼으며 실제 메일 발송은 없다.
+- 중단 후 이어서 처리했고, 최종 비교 스크립트의 import 누락을 수정해 재검증을 통과했다. LMS 웹 38개·공유 서버 9개 단위 테스트, 두 패키지 타입·린트와 공유 서버 빌드, 연결 도구 린트 통과. Terraform plan/apply는 미실행이고 Docker I/O 오류로 Terraform fmt는 완료하지 못했다. 최종 기본 큐/DLQ visible·in-flight 0건, 임시 AWS 검증 API·DB 터널·관리자 kubeconfig는 정리했다.
+
 ## 2026-12-16 LMS 별점·수강평 API·프론트·Document 전달
 
 - 후속 사용자 요청으로 `4302aeb`까지 origin/feat/fullstack/lms-reviews에 푸시하고 [PR #147](https://github.com/hwaryongsunjeong/Papers/pull/147)을 main 대상으로 생성했다. 동의·기준 정보와 수강평 변경을 포함하며, 아직 OPEN인 선행 #142/#143 변경도 diff에 포함된다. 선행 squash merge 후 브랜치 정리가 필요하다. 아래 미푸시 기록은 구현 완료 당시 상태이며, 이번에도 머지·AWS 배포는 하지 않았다.

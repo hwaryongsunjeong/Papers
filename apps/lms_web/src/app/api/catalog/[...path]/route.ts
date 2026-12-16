@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { lmsServerConfig } from '@/lib/server-api-config';
 
 // Only public read-only catalog routes are exposed; no cookies or arbitrary URLs forwarded.
 export async function GET(
@@ -52,7 +53,7 @@ export async function GET(
     );
   }
   try {
-    const base = process.env.LMS_API_URL ?? 'http://127.0.0.1:4030';
+    const base = lmsServerConfig().apiUrl;
     const upstream = new URL(`/v1/${path.join('/')}`, base);
     upstream.search = request.nextUrl.search;
     const response = await fetch(upstream, {
@@ -119,15 +120,13 @@ async function forwardWrite(
   path: string[],
   method: 'POST' | 'PUT',
 ) {
-  if (
-    request.headers.get('origin') !==
-    `${request.nextUrl.protocol}//${request.headers.get('host')}`
-  )
-    return NextResponse.json(
-      { message: '허용되지 않은 요청입니다.' },
-      { status: 403 },
-    );
   try {
+    const config = lmsServerConfig();
+    if (request.headers.get('origin') !== config.webOrigin)
+      return NextResponse.json(
+        { message: '허용되지 않은 요청입니다.' },
+        { status: 403 },
+      );
     const body = await request.text();
     if (body.length > 32000)
       return NextResponse.json(
@@ -135,15 +134,12 @@ async function forwardWrite(
         { status: 413 },
       );
     const response = await fetch(
-      new URL(
-        '/v1/' + path.join('/'),
-        process.env.LMS_API_URL ?? 'http://127.0.0.1:4030',
-      ),
+      new URL('/v1/' + path.join('/'), config.apiUrl),
       {
         method,
         headers: {
           'Content-Type': 'application/json',
-          Origin: process.env.LMS_WEB_ORIGIN ?? 'http://localhost:3001',
+          Origin: config.webOrigin,
         },
         body,
         signal: AbortSignal.timeout(15000),
