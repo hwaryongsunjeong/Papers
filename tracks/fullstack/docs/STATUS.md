@@ -2,6 +2,12 @@
 
 # fullstack STATUS
 
+## 2026-12-16 운영 배포 준비 — EKS 종료 유지
+
+- 최초 집계/API/워커/웹 배포 요청을 받았으나 EKS Stop #49764447853이 클러스터를 삭제 중이었다. 사용자가 이후 오늘은 종료 유지·배포 준비만 진행하도록 범위를 조정했다. 운영 최초 집계·EKS Start·실제 rollout은 실행하지 않는다.
+- 사용자가 이번에 한해 PR #162 직접 머지를 승인했다. Document/Papers 웹 브랜치 CI에서 문서 3개와 웹 테스트 1개의 포맷 오류를 확인·수정하고 재실행했다.
+- infra scope 커밋으로 집계 워커 GitOps Deployment를 준비했다. 기존 Document CI 이미지 갱신 대상에 포함하고 최초 replicas=0으로 두었다. 새 이미지 확인·최초 집계 성공 후 1로 활성화한다. DB Secret/CA 재사용, 공개 포트와 신규 메시징 권한 없음. [후속 실행 절차](document-deployment.md).
+
 ## 2026-12-16 강좌 개선 기록·RDS 검증 push/PR
 
 - 사용자 요청으로 `feat/fullstack/course-improvements`를 푸시하고 main 대상 [PR #162](https://github.com/hwaryongsunjeong/Papers/pull/162)를 생성했다. #157 및 기반 #142/#143/#147/#151이 미머지 상태이므로 선행 LMS/Document 변경을 포함한 누적 PR이다. 별도 UI PR #160은 포함하지 않는다.
