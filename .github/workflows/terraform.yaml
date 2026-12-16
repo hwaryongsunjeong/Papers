@@ -67,7 +67,8 @@ permissions:
   id-token: write
 
 env:
-  AWS_REGION: ap-northeast-1
+  AWS_REGION: us-east-1
+  PLAN_BUCKET_REGION: ap-northeast-1
   EXPECTED_ACCOUNT_ID: "973042980684"
   STATE_BUCKET: papers-tfstate-973042980684-prod
   PLAN_BUCKET: papers-tfplan-973042980684-prod
@@ -125,7 +126,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
           role-to-assume: ${{ steps.target.outputs.role_arn }}
-          aws-region: ap-northeast-1
+          aws-region: us-east-1
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
@@ -174,6 +175,7 @@ jobs:
             plan_key="${root}/${plan_file}"
             metadata="sha256=${plan_sha},commit=${GITHUB_SHA},root=${root},account=${EXPECTED_ACCOUNT_ID},terraform=${TERRAFORM_VERSION}"
             version=$(aws s3api put-object \
+              --region "$PLAN_BUCKET_REGION" \
               --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" \
               --bucket "$PLAN_BUCKET" \
               --key "$plan_key" \
@@ -208,6 +210,7 @@ jobs:
               -backend-config="bucket=${STATE_BUCKET}" \
               -backend-config="allowed_account_ids=[\"${EXPECTED_ACCOUNT_ID}\"]"
             aws s3api get-object \
+              --region "$PLAN_BUCKET_REGION" \
               --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" \
               --bucket "$PLAN_BUCKET" \
               --key "${root}/${plan_file}" \

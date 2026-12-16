@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  AWS_REGION: ap-northeast-1
+  AWS_REGION: us-east-1
   EXPECTED_ACCOUNT_ID: "973042980684"
   CLUSTER_NAME: papers
   BACKUP_LABEL_SELECTOR: "papers.io/velero-backup=required"
@@ -41,7 +41,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
           role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-destroy
-          aws-region: ap-northeast-1
+          aws-region: us-east-1
 
       - name: Switch CloudFront to eks-stopped and delete VPC Origin
         shell: bash
@@ -110,7 +110,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
           role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-destroy
-          aws-region: ap-northeast-1
+          aws-region: us-east-1
 
       - name: Configure kubectl and kubeconfig
         shell: bash
@@ -362,7 +362,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
           role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-destroy
-          aws-region: ap-northeast-1
+          aws-region: us-east-1
 
       - name: Verify cluster deletion and clean detached source EBS volumes
         shell: bash

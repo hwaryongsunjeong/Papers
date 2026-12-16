@@ -12,11 +12,11 @@ variable "expected_account_id" {
 variable "aws_region" {
   description = "이 root가 사용할 AWS 리전."
   type        = string
-  default     = "ap-northeast-1"
+  default     = "us-east-1"
 
   validation {
-    condition     = var.aws_region == "ap-northeast-1"
-    error_message = "현재 승인된 대상 리전은 ap-northeast-1입니다."
+    condition     = var.aws_region == "us-east-1"
+    error_message = "현재 승인된 대상 리전은 us-east-1입니다."
   }
 }
 

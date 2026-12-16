@@ -63,10 +63,10 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
       "rds:StopDBInstance",
     ]
     resources = [
-      "arn:aws:rds:ap-northeast-1:${var.expected_account_id}:db:papers-*",
-      "arn:aws:rds:ap-northeast-1:${var.expected_account_id}:subgrp:papers-*",
-      "arn:aws:rds:ap-northeast-1:${var.expected_account_id}:pg:papers-*",
-      "arn:aws:rds:ap-northeast-1:${var.expected_account_id}:og:*",
+      "arn:aws:rds:us-east-1:${var.expected_account_id}:db:papers-*",
+      "arn:aws:rds:us-east-1:${var.expected_account_id}:subgrp:papers-*",
+      "arn:aws:rds:us-east-1:${var.expected_account_id}:pg:papers-*",
+      "arn:aws:rds:us-east-1:${var.expected_account_id}:og:*",
     ]
   }
 
@@ -104,8 +104,8 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
       "secretsmanager:CancelRotateSecret",
     ]
     resources = [
-      "arn:aws:secretsmanager:ap-northeast-1:${var.expected_account_id}:secret:rds!*",
-      "arn:aws:secretsmanager:ap-northeast-1:${var.expected_account_id}:secret:papers/*",
+      "arn:aws:secretsmanager:us-east-1:${var.expected_account_id}:secret:rds!*",
+      "arn:aws:secretsmanager:us-east-1:${var.expected_account_id}:secret:papers/*",
     ]
   }
 
@@ -173,8 +173,8 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
       "sqs:ListQueueTags",
     ]
     resources = [
-      "arn:aws:sns:ap-northeast-1:${var.expected_account_id}:papers-*",
-      "arn:aws:sqs:ap-northeast-1:${var.expected_account_id}:papers-*",
+      "arn:aws:sns:us-east-1:${var.expected_account_id}:papers-*",
+      "arn:aws:sqs:us-east-1:${var.expected_account_id}:papers-*",
     ]
   }
 
@@ -234,7 +234,7 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
       "events:UntagResource",
       "events:ListTagsForResource",
     ]
-    resources = ["arn:aws:events:ap-northeast-1:${var.expected_account_id}:rule/papers-karpenter-*"]
+    resources = ["arn:aws:events:us-east-1:${var.expected_account_id}:rule/papers-karpenter-*"]
   }
 
   statement {
@@ -284,6 +284,9 @@ data "aws_iam_policy_document" "gha_tf_destroy_data" {
       "s3:GetObjectLockConfiguration",
       "s3:GetReplicationConfiguration",
       "s3:ListBucket",
+      "s3:PutBucketPublicAccessBlock",
+      "s3:PutEncryptionConfiguration",
+      "s3:PutLifecycleConfiguration",
       "s3:DeleteBucketPolicy",
       "s3:DeleteBucket",
       "sns:GetTopicAttributes",
@@ -291,10 +294,12 @@ data "aws_iam_policy_document" "gha_tf_destroy_data" {
       "sns:ListSubscriptionsByTopic",
       "sns:ListTagsForResource",
       "sns:Unsubscribe",
+      "sns:SetTopicAttributes",
       "sns:DeleteTopic",
       "sqs:GetQueueAttributes",
       "sqs:GetQueueUrl",
       "sqs:ListQueueTags",
+      "sqs:SetQueueAttributes",
       "sqs:DeleteQueue",
       "ses:GetEmailIdentity",
       "ses:GetAccount",
@@ -313,13 +318,13 @@ data "aws_iam_policy_document" "gha_tf_destroy_data" {
       "events:RemoveTargets",
       "events:DeleteRule",
     ]
-    resources = ["arn:aws:events:ap-northeast-1:${var.expected_account_id}:rule/papers-karpenter-*"]
+    resources = ["arn:aws:events:us-east-1:${var.expected_account_id}:rule/papers-karpenter-*"]
   }
 
   statement {
     sid       = "DeleteKarpenterDiscoveryEc2Tags"
     actions   = ["ec2:DeleteTags"]
-    resources = ["arn:aws:ec2:ap-northeast-1:${var.expected_account_id}:security-group/*"]
+    resources = ["arn:aws:ec2:us-east-1:${var.expected_account_id}:security-group/*"]
   }
 
   statement {

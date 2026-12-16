@@ -286,11 +286,11 @@ data "aws_iam_policy_document" "gha_tf_apply" {
       "eks:UntagResource",
     ]
     resources = [
-      "arn:aws:eks:ap-northeast-1:${var.expected_account_id}:cluster/papers",
-      "arn:aws:eks:ap-northeast-1:${var.expected_account_id}:nodegroup/papers/*",
-      "arn:aws:eks:ap-northeast-1:${var.expected_account_id}:addon/papers/*",
-      "arn:aws:eks:ap-northeast-1:${var.expected_account_id}:access-entry/papers/*",
-      "arn:aws:eks:ap-northeast-1:${var.expected_account_id}:podidentityassociation/papers/*",
+      "arn:aws:eks:us-east-1:${var.expected_account_id}:cluster/papers",
+      "arn:aws:eks:us-east-1:${var.expected_account_id}:nodegroup/papers/*",
+      "arn:aws:eks:us-east-1:${var.expected_account_id}:addon/papers/*",
+      "arn:aws:eks:us-east-1:${var.expected_account_id}:access-entry/papers/*",
+      "arn:aws:eks:us-east-1:${var.expected_account_id}:podidentityassociation/papers/*",
     ]
   }
 
@@ -321,9 +321,9 @@ data "aws_iam_policy_document" "gha_tf_apply" {
       "ssm:ListTagsForResource",
     ]
     resources = [
-      "arn:aws:ecr:ap-northeast-1:${var.expected_account_id}:repository/papers/*",
-      "arn:aws:logs:ap-northeast-1:${var.expected_account_id}:log-group:/aws/eks/papers/*",
-      "arn:aws:ssm:ap-northeast-1:${var.expected_account_id}:parameter/papers/*",
+      "arn:aws:ecr:us-east-1:${var.expected_account_id}:repository/papers/*",
+      "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/aws/eks/papers/*",
+      "arn:aws:ssm:us-east-1:${var.expected_account_id}:parameter/papers/*",
     ]
   }
 
@@ -636,6 +636,7 @@ data "aws_iam_policy_document" "gha_tf_destroy" {
       "iam:ListPolicyVersions",
       "iam:DeleteRolePolicy",
       "iam:DetachRolePolicy",
+      "iam:RemoveRoleFromInstanceProfile",
       "iam:DeleteRole",
       "iam:DeletePolicy",
       "iam:DeletePolicyVersion",
@@ -687,7 +688,7 @@ data "aws_iam_policy_document" "gha_tf_destroy" {
   statement {
     sid       = "WriteRecoveryStateParametersOnStop"
     actions   = ["ssm:PutParameter"]
-    resources = ["arn:aws:ssm:ap-northeast-1:${var.expected_account_id}:parameter/papers/recovery/*"]
+    resources = ["arn:aws:ssm:us-east-1:${var.expected_account_id}:parameter/papers/recovery/*"]
   }
 
   statement {
