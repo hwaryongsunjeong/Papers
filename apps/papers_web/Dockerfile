@@ -9,6 +9,9 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm fetch --frozen-lockfile
 
 FROM dependencies AS build
+ENV NEXT_PUBLIC_API_MODE=server \
+    NEXT_PUBLIC_IDENTITY_API_URL=/api/identity \
+    NEXT_PUBLIC_DOCUMENT_API_URL=/api/document
 COPY apps/papers_web ./apps/papers_web
 COPY packages ./packages
 RUN pnpm install --offline --frozen-lockfile
