@@ -2,6 +2,12 @@
 
 # fullstack STATUS
 
+## 2026-12-16 강좌 개선 기록·RDS 검증 push/PR
+
+- 사용자 요청으로 `feat/fullstack/course-improvements`를 푸시하고 main 대상 [PR #162](https://github.com/hwaryongsunjeong/Papers/pull/162)를 생성했다. #157 및 기반 #142/#143/#147/#151이 미머지 상태이므로 선행 LMS/Document 변경을 포함한 누적 PR이다. 별도 UI PR #160은 포함하지 않는다.
+- 이번 추가 범위는 강좌 개선 기록 계약/API/웹, SQL 주석 분리 오류 수정, 공용 RDS 010~014 적용과 실제 DB 검증이다. 기존 PR은 닫거나 머지하지 않았다. 최신 origin/main과 merge-tree 충돌은 없었으며 병합 결과 코드 검증은 실행하지 않았다.
+- 단계별 검증·Identity/브라우저 대역 범위·DB 적용 완료와 미실행 최초 집계/API/워커/웹 배포를 PR 본문에 구분했다. push/PR 단계의 전체 재검사·독립 리뷰·배포·머지는 실행하지 않았다.
+
 ## 2026-12-16 Document 010~013 RDS 적용·실제 검증 완료
 
 - 사용자 요청으로 공용 RDS `papers-mysql/document`에 010(학습 집계)·011(정형 보고서)·012(캘린더)·013(개인 체크리스트)을 순서대로 적용했다. 001~014의 파일 해시와 적용 이력을 확인했고 최종 pending=[]이다. 기존 전용 계정/TLS 검증/EKS rds-proxy 터널을 사용했으며 자동 백업 7일·최근 1시간 내 복구 가능 시점을 확인했다.
