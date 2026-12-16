@@ -2,6 +2,16 @@
 
 # fullstack STATUS
 
+## 2026-12-16 내 알림 설정 연결
+
+- 다음 작업으로 기존 후속 목록의 알림 설정 변경을 구현했다. 공유 계약 `471049c`, Identity API·통합 검증 `fd17e3e`, 프론트 `534ffad`로 나눠 커밋했다. [ADR](adr/ADR-20261216-notification-preferences.md).
+- GET/PUT `/v2/me/notification-preferences`는 세션 사용자만 대상으로 하며 comments/review/summary 전체 boolean을 검증한다. 기존 기본값 true/true/false와 notification_preference 테이블을 사용한다. 새 migration은 없다. 공통 guard의 로그인/계정 상태/비밀번호 변경 의무/CSRF와 PUT CORS를 적용했다.
+- `/account/settings`에서 알림 조회·변경·명시적 저장·취소를 연결했다. 조회 오류 후 재시도, 저장 실패 시 선택 유지, 중복 제출 차단, 사용자별 캐시를 제공한다. 설정은 앞으로 생성되는 알림에 적용하며 기존 알림은 보존한다. 보고서 알림 설정은 저장하되 보고서 생성 기능 자체를 추가하지는 않았다.
+- 공유 계약 27개, Identity 38개, 웹 312개 테스트 통과. 린트·포맷·타입 검사·빌드 통과. 격리 HTTP/MySQL에서 기본값, 세션 소유자 분리, CSRF/입력 위조 차단, PUT CORS, 저장 유지와 Document 댓글·검토 알림의 수신 제외/재개를 확인했다. 기존 문서·라이브러리·검토·댓글 API 회귀 검증도 통과했다.
+- Chrome 집중 검증(`DOCUMENT_TEST_FOCUS=preferences`)에서 390px 화면의 저장 실패/입력 유지/재시도, 새로고침 유지, 변경 취소, 조회 실패/재조회 복구, 가로 넘침 없음과 pageerror 없음을 확인했다. 첫 테스트용 MySQL 시작은 시간 초과로 정리됐고, 나머지 검사 종료 후 재실행은 통과했다.
+- 로컬 백업 및 기존 migration 확인 후 웹 :3960, Identity :4010, Document :4020 재실행을 확인했다. 기존 관리자와 데이터는 보존했다.
+- 이전 라이브러리까지의 `e8f445a`는 사용자 요청으로 origin에 푸시됐다(이전 날짜 기록의 미푸시 상태 이후 진행). 이번 알림 설정 커밋은 로컬에 있으며 PR은 아직 없다. 다음 후보는 내 프로필 저장 연결이다.
+
 ## 2026-12-15 문서 템플릿·블록 라이브러리 연결
 
 - 공유 Zod `70fe4a7`, 백엔드 `764ce63`, 프론트 `af88282` 순서로 커밋했다. 공개 계약 문서는 변경하지 않았다. [ADR](adr/ADR-20261215-document-library.md).
