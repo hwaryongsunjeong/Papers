@@ -1,3 +1,4 @@
+import { seedLearners } from './seed-learners.js';
 import { readFile } from 'node:fs/promises';
 import {
   database,
@@ -167,6 +168,7 @@ async function seed() {
           }
         }
       }
+      await seedLearners(tx);
     });
     console.log('LMS catalog seed completed; existing tracks preserved.');
   } finally {

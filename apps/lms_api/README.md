@@ -4,17 +4,20 @@
 
 ## 구현 범위
 
-| API                                          | 기능                                     |
-| -------------------------------------------- | ---------------------------------------- |
-| GET `/health`                                | DB 연결 확인                             |
-| GET `/v1/categories`                         | 과목 목록                                |
-| GET `/v1/tracks?category_id=&difficulty=&q=` | 강좌 목록 및 필터                        |
-| GET `/v1/tracks/:track_id`                   | 소개·목표·대상·섹션·영상/퀴즈 메타데이터 |
+| API                                          | 기능                                       |
+| -------------------------------------------- | ------------------------------------------ |
+| GET `/v1/learners`                           | 체험 학습자 5명 목록(보호자 이메일 마스킹) |
+| GET `/v1/learners/:user_id`                  | 학습자 정보·동의 조회                      |
+| GET `/v1/learners/:user_id/enrollments`      | 수강·완료 콘텐츠·진도·완강 현황            |
+| GET `/health`                                | DB 연결 확인                               |
+| GET `/v1/categories`                         | 과목 목록                                  |
+| GET `/v1/tracks?category_id=&difficulty=&q=` | 강좌 목록 및 필터                          |
+| GET `/v1/tracks/:track_id`                   | 소개·목표·대상·섹션·영상/퀴즈 메타데이터   |
 
 - 난이도는 `basic`/`intermediate`/`advanced`(초급/중급/고급)다. q는 최대 200자이며 제목·강사·태그를 대소문자 구분 없이 검색한다. `%`와 `_`는 와일드카드가 아니다.
 - 목록은 track_id 순이고 페이지 분할은 없다. 수업·문항 수와 영상 시간은 DB에서 계산한다. 없는 강좌는 `404 TRACK_NOT_FOUND`, 잘못된 입력은 400, DB 장애는 503이다. 오류 응답에 `trace_id`를 포함한다.
 - 상세에는 문항 본문·보기·정답·해설을 노출하지 않는다. 퀴즈는 문항 수만 반환한다. 리뷰 기능은 아직 없으므로 평균은 null, 개수는 0이다.
-- 학습자 선택·동의·진도·영상 이벤트·퀴즈 제출·수강평·Outbox/Document 연동은 후속 작업이다. 학습 로그 원본은 향후에도 LMS가 소유하고 Document에는 API/이벤트로 전달한다. 직접 다른 서비스 DB를 읽지 않는다.
+- 학습자·동의·수강 현황은 조회만 제공한다. 동의 변경·영상 이벤트·퀴즈 제출·수강평·Outbox/Document 연동은 후속 작업이다. 학습 로그 원본은 향후에도 LMS가 소유하고 Document에는 API/이벤트로 전달한다. 직접 다른 서비스 DB를 읽지 않는다.
 
 ## 실행
 
@@ -53,6 +56,15 @@ migration 계정에는 DDL 권한, seed 계정에는 SELECT/INSERT 권한, 런�
 - 시드는 전체 트랜잭션으로 실행하며 기존 강좌를 덮어쓰지 않는다. 스냅샷을 명시적으로 다시 만들 때만 `pnpm --filter @papers/lms-api seed:generate`를 사용한다. API 런타임은 프론트 fixture에 의존하지 않는다.
 - `pnpm --filter @papers/lms-api test`는 시드 무결성 검사다.
 - `pnpm --filter @papers/lms-api test:integration`은 Docker에 격리 MySQL을 만들고 migration/seed 재실행·데이터 보존·SELECT 전용 계정·조회·검색·오류·DB 제약을 실제 HTTP로 검증한 뒤 정리한다. 기존 DB는 사용하지 않는다.
-- 설치된 Playwright 모듈의 절대 경로를 `LMS_TEST_PLAYWRIGHT_MODULE`로 전달하면 설치된 Chrome으로 모바일/데스크톱과 서버 중단 후 재연결도 검증한다. 포트는 자동 선택한다. Next dev가 실행 중이면 같은 앱의 dev 프로세스를 먼저 종료해야 한다.
+- 설치된 Playwright 모듈의 절대 경로를 `LMS_TEST_PLAYWRIGHT_MODULE`로 전달하면 설치된 Chrome으로 모바일/데스크톱과 서버 중단 후 재연결도 검증한다. 포트는 자동 선택한다. 브라우저 검증 전 `pnpm --filter @papers/lms-web build`가 필요하다. 검증에서는 빌드된 앱을 `next start`로 실행해 개발 서버 HMR의 영향을 받지 않는다.
 
 [구현 결정](../../tracks/fullstack/docs/adr/ADR-20261216-lms-catalog.md) · [SPEC](../../docs/SPEC.md) · [기존 조회 명세](../../contracts/specs/lms.md)
+
+## 학습자와 수강 현황
+
+- migration 002와 seed를 실행하면 학습자 5명과 동의 원본이 생긴다. 학습자 5만 미동의다. 공개 API는 보호자 이메일을 마스킹하며 로그인·비밀번호는 없다. 없는 학습자는 404이고, 수강이 없는 유효 학습자는 빈 items다.
+- 학습자 1은 기존 시연의 integer-m1(50%), python-first(16%), tense-basic(0%)를 이관한다. 학습자 2~5는 수강 없음이다. 시드 재실행은 기존 학습자·동의·수강 데이터를 덮어쓰지 않는다.
+- 진도는 현재 영상·퀴즈 완료 비율을 정수 내림한다. completed_at이 있으면 콘텐츠가 늘어도 완강을 유지한다. 읽기 API는 수강/완료 기록을 생성하지 않는다. 최초 수강·완강 기록은 후속 이벤트 수신 트랜잭션에서 처리한다.
+- 통합 검증은 학습자 분리, 마스킹, 빈 수강, 404, 16%/83% 내림, 과거 완강 유지와 브라우저 선택·새로고침·늦은 응답·오류 복구도 포함한다.
+
+[학습자 연결 결정](../../tracks/fullstack/docs/adr/ADR-20261216-lms-learners.md)

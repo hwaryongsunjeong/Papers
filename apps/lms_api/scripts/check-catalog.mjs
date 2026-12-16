@@ -8,6 +8,8 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import {
   lmsTracksSchema,
+  lmsLearnersSchema,
+  lmsEnrollmentsSchema,
   lmsTrackDetailSchema,
   lmsCategoriesSchema,
   lmsErrorSchema,
@@ -221,6 +223,79 @@ try {
   console.log(
     'PASS: MySQL migration/seed reruns, preserved data, SELECT-only API, catalog counts/order, search/filter, input errors, no answer exposure, DB constraints',
   );
+  const profiles = lmsLearnersSchema.parse(await get('/v1/learners')).items;
+  assert.equal(profiles.length, 5);
+  assert.equal(profiles[4].consent.granted, false);
+  assert.equal(profiles[0].guardian_email_masked, 'p*******1@example.com');
+  assert.ok(
+    !JSON.stringify(await get('/v1/learners')).includes('parent01@example.com'),
+  );
+  assert.equal((await get('/v1/learners/learner01')).name, '학습자 1');
+  const mine = lmsEnrollmentsSchema.parse(
+    await get('/v1/learners/learner01/enrollments'),
+  ).items;
+  assert.equal(mine.length, 3);
+  assert.equal(mine.find((e) => e.track_id === 'python-first').progress, 16);
+  assert.equal(mine.find((e) => e.track_id === 'integer-m1').progress, 50);
+  assert.equal(
+    (await get('/v1/learners/learner02/enrollments')).items.length,
+    0,
+  );
+  await get('/v1/learners/absent', 404);
+  await get('/v1/learners/absent/enrollments', 404);
+  await db.execute(
+    "INSERT INTO enrollment(user_id,track_id,enrolled_at,last_content_id) VALUES ('learner02','fraction-5','2026-12-16','fraction-5-v1')",
+  );
+  const [courseContents] = await db.query(
+    "SELECT content_id FROM content WHERE track_id='fraction-5' AND content_type IN ('video','quiz') ORDER BY content_id",
+  );
+  for (const c of courseContents.slice(0, 5))
+    await db.execute(
+      "INSERT INTO completion(user_id,content_id,completed_at) VALUES ('learner02',?,'2026-12-16')",
+      [c.content_id],
+    );
+  assert.equal(
+    (await get('/v1/learners/learner02/enrollments')).items[0].progress,
+    83,
+  );
+  assert.equal(
+    (await get('/v1/learners/learner02/enrollments')).items[0].completed,
+    false,
+  );
+  await db.execute(
+    "INSERT INTO completion(user_id,content_id,completed_at) VALUES ('learner02',?,'2026-12-16')",
+    [courseContents[5].content_id],
+  );
+  await db.execute(
+    "UPDATE enrollment SET completed_at='2026-12-16' WHERE user_id='learner02'",
+  );
+  assert.equal(
+    (await get('/v1/learners/learner02/enrollments')).items[0].progress,
+    100,
+  );
+  await db.execute(
+    "INSERT INTO content(content_id,content_type,track_id,section_id,position,title,duration_sec,difficulty,track_name) VALUES ('extra-video','video','fraction-5','fraction-5-s1',4,'추가 영상',10,'basic','분수')",
+  );
+  const completed = (await get('/v1/learners/learner02/enrollments')).items[0];
+  assert.equal(completed.progress, 85);
+  assert.equal(completed.completed, true);
+  assert.equal(completed.completed_at, '2026-12-16T00:00:00.000Z');
+  await exec('node', ['dist/seed.js'], { cwd, env });
+  assert.equal(
+    (await get('/v1/learners/learner02/enrollments')).items[0].progress,
+    85,
+  );
+  assert.equal(
+    (await get('/v1/learners/learner01/enrollments')).items.length,
+    3,
+  );
+  assert.equal(
+    (await get('/v1/learners/learner03/enrollments')).items.length,
+    0,
+  );
+  console.log(
+    'PASS: learner masking/consent, 404, isolation, empty enrollment, floor progress, retained completion, seed preservation',
+  );
   if (process.env.LMS_TEST_PLAYWRIGHT_MODULE) {
     const { chromium } = await import(process.env.LMS_TEST_PLAYWRIGHT_MODULE);
     const webPort = await port();
@@ -230,7 +305,7 @@ try {
       'node',
       [
         'node_modules/next/dist/bin/next',
-        'dev',
+        'start',
         '-p',
         String(webPort),
         '-H',
@@ -253,9 +328,10 @@ try {
       }
     });
     browser = await chromium.launch({ headless: true, channel: 'chrome' });
-    const page = await browser.newPage({
+    const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
     });
+    const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.setDefaultTimeout(60_000);
@@ -298,11 +374,100 @@ try {
       ),
       false,
     );
+    await page.goto(origin + '/courses?mine=1');
+    await page.getByRole('heading', { name: '학습자 1님의 내 학습' }).waitFor();
+    assert.equal(
+      await page
+        .getByTestId('enrollment-python-first')
+        .locator('progress')
+        .getAttribute('value'),
+      '16',
+    );
+    await page.getByLabel('체험 학습자').selectOption('learner02');
+    await page.getByRole('heading', { name: '학습자 2님의 내 학습' }).waitFor();
+    await page
+      .getByTestId('enrollment-fraction-5')
+      .getByText('완강', { exact: true })
+      .waitFor();
+    assert.equal(await page.getByTestId('enrollment-python-first').count(), 0);
+    await page.reload();
+    await page.getByRole('heading', { name: '학습자 2님의 내 학습' }).waitFor();
+    assert.equal(
+      await page.getByLabel('체험 학습자').inputValue(),
+      'learner02',
+    );
+    await page.getByLabel('체험 학습자').selectOption('learner03');
+    await page
+      .getByText('아직 수강 중인 강좌가 없어요.', { exact: true })
+      .waitFor();
+    await page.route(
+      '**/api/catalog/learners/learner01/enrollments',
+      async (route) => {
+        await delay(700);
+        await route.continue().catch(() => {});
+      },
+    );
+    await page.getByLabel('체험 학습자').selectOption('learner01');
+    await page.getByLabel('체험 학습자').selectOption('learner03');
+    await delay(1000);
+    await page.getByRole('heading', { name: '학습자 3님의 내 학습' }).waitFor();
+    assert.equal(await page.getByTestId('enrollment-python-first').count(), 0);
+    await page.unroute('**/api/catalog/learners/learner01/enrollments');
+    await page.route('**/api/catalog/learners/learner02/enrollments', (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 'SERVICE_UNAVAILABLE',
+          message: '연결 실패',
+          trace_id: 'test',
+        }),
+      }),
+    );
+    await page.getByLabel('체험 학습자').selectOption('learner02');
+    await page.getByRole('button', { name: '수강 현황 다시 연결' }).waitFor();
+    assert.equal(
+      await page
+        .getByText('아직 수강 중인 강좌가 없어요.', { exact: true })
+        .count(),
+      0,
+    );
+    await page.unroute('**/api/catalog/learners/learner02/enrollments');
+    await page.getByRole('button', { name: '수강 현황 다시 연결' }).click();
+    await page.getByRole('heading', { name: '학습자 2님의 내 학습' }).waitFor();
+    await page.getByLabel('체험 학습자').selectOption('learner01');
+    await page.goto(origin + '/courses');
+    await page.getByRole('status').filter({ hasText: '강좌 6개' }).waitFor();
+    const second = await context.newPage();
+    await second.goto(origin + '/courses?mine=1');
+    await second
+      .getByRole('heading', { name: '학습자 1님의 내 학습' })
+      .waitFor();
+    await second.getByLabel('체험 학습자').selectOption('learner03');
+    await page
+      .getByLabel('체험 학습자')
+      .filter({ has: page.locator('option:checked[value="learner03"]') })
+      .waitFor();
+    await page.goto(origin + '/courses?mine=1');
+    await page.getByRole('heading', { name: '학습자 3님의 내 학습' }).waitFor();
+    await second.close();
+    await page.evaluate(() =>
+      localStorage.setItem('edupapers-selected-learner', 'removed-learner'),
+    );
+    await page.reload();
+    await page.getByRole('heading', { name: '학습자 1님의 내 학습' }).waitFor();
+    await page.goto(origin + '/courses');
+    await page.getByRole('status').filter({ hasText: '강좌 6개' }).waitFor();
+    console.log(
+      'PASS: Chrome learner switching/persistence, enrollment isolation/progress/empty, late response isolation, failure retry',
+    );
     // A real stopped upstream must produce proxy 503 and a retryable screen, not demo data.
     api.kill('SIGTERM');
     await new Promise((resolve) => api.once('exit', resolve));
     await page.reload();
-    await page.getByRole('button', { name: '다시 연결' }).waitFor();
+    await page
+      .getByRole('button', { name: '다시 연결', exact: true })
+      .waitFor();
     start('node', ['dist/main.js'], {
       cwd,
       env: { ...env, LMS_DB_USER: 'lms_reader' },
@@ -314,7 +479,7 @@ try {
         return false;
       }
     });
-    await page.getByRole('button', { name: '다시 연결' }).click();
+    await page.getByRole('button', { name: '다시 연결', exact: true }).click();
     await page.getByRole('status').filter({ hasText: '강좌 6개' }).waitFor();
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.getByRole('link').filter({ hasText: '[보존]' }).click();

@@ -16,6 +16,7 @@ import { parse } from '@papers/server';
 import { lmsIdSchema, lmsTrackQuerySchema } from '@papers/schemas';
 import type { Response } from 'express';
 import { Catalog } from './catalog.js';
+import { Learners } from './learners.js';
 
 @Catch()
 class CatalogErrors implements ExceptionFilter {
@@ -35,7 +36,19 @@ class CatalogErrors implements ExceptionFilter {
 }
 @Controller()
 class CatalogController {
-  constructor(private readonly catalog: Catalog) {}
+  constructor(
+    private readonly catalog: Catalog,
+    private readonly learners: Learners,
+  ) {}
+  @Get('v1/learners') learnersList() {
+    return this.learners.list();
+  }
+  @Get('v1/learners/:id') learner(@Param('id') id: string) {
+    return this.learners.detail(parse(lmsIdSchema, id));
+  }
+  @Get('v1/learners/:id/enrollments') enrollments(@Param('id') id: string) {
+    return this.learners.enrollments(parse(lmsIdSchema, id));
+  }
   @Get('health') health() {
     return this.catalog.health();
   }
@@ -49,7 +62,7 @@ class CatalogController {
     return this.catalog.detail(parse(lmsIdSchema, id));
   }
 }
-@Module({ controllers: [CatalogController], providers: [Catalog] })
+@Module({ controllers: [CatalogController], providers: [Catalog, Learners] })
 class AppModule {}
 async function main() {
   const app = await NestFactory.create(AppModule, {
