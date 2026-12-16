@@ -6,11 +6,11 @@
 
 모든 요청은 Identity 최신 세션으로 본인을 식별한다. 활성 STAFF/LEAD/ADMIN 모두 자신의 체크 상태만 사용할 수 있다. 사용자 ID를 요청에서 받지 않으며, 비활성·비밀번호 변경 필요 계정은 거부한다. PUT/DELETE는 기존 Origin·CSRF 검사를 적용한다.
 
-| 메서드·경로 | 요청/응답 |
-| --- | --- |
-| GET `/v2/me/work-notes/:slug/checklist` | `{slug, checked_item_ids: string[]}` |
-| PUT `/v2/me/work-notes/:slug/checklist/:item_id` | `{checked: true 또는 false}` → 204 |
-| DELETE `/v2/me/work-notes/:slug/checklist` | 본인·해당 가이드 전체 초기화 → 204 |
+| 메서드·경로                                      | 요청/응답                            |
+| ------------------------------------------------ | ------------------------------------ |
+| GET `/v2/me/work-notes/:slug/checklist`          | `{slug, checked_item_ids: string[]}` |
+| PUT `/v2/me/work-notes/:slug/checklist/:item_id` | `{checked: true 또는 false}` → 204   |
+| DELETE `/v2/me/work-notes/:slug/checklist`       | 본인·해당 가이드 전체 초기화 → 204   |
 
 slug는 `weekly-report`, `review-ready`, `model-comparison`, `reading-reports`이다. 허용 항목은 `packages/schemas/src/document/v2/work-notes.ts`의 `workNoteChecklistIds`를 따른다. 예를 들어 `weekly-report/scope`는 보고 기간·대상 확인 항목이다. 잘못된 slug/항목·문자열 boolean·임의 사용자 필드는 400이다.
 

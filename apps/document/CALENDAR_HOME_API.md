@@ -19,20 +19,20 @@ Identity 세션 쿠키로 현재 역할·부서를 확인한다. 비활성 계�
 
 ## 캘린더와 일정
 
-| 메서드·경로 | 동작 |
-| --- | --- |
-| GET /v2/calendars | 기본 캘린더 보장 후 내 개인+내 부서 팀 캘린더 |
-| POST /v2/calendars | `{name,color,scope}` 생성, 201 |
-| PATCH /v2/calendars/{id} | `{name?,color?}` 변경. scope 변경 거부 |
-| DELETE /v2/calendars/{id} | 204. 기본/일정이 있는 캘린더는 409 |
-| GET /v2/calendar-events | from/to 필수 UTC ISO, 최대 62일; calendar_ids CSV, attendee_email 선택 |
-| POST /v2/calendar-events | 일정 또는 반복 회차를 원자적으로 생성, 201 `{items}` |
-| PATCH /v2/calendar-events/{id}?apply=this\|series | version과 변경 필드. 200 `{items}` |
-| DELETE /v2/calendar-events/{id}?apply=this\|series | 선택 회차/전체 시리즈 삭제, 204 |
-| GET /v2/facilities | 등록된 설비 `{items:[{id,name}]}` |
-| GET /v2/me/calendar-member-favorites | 본인 이메일 즐겨찾기 |
-| PUT /v2/me/calendar-member-favorites/{email} | 이메일 trim/lowercase, 중복 저장 방지, 204 |
-| DELETE /v2/me/calendar-member-favorites/{email} | 삭제, 204 |
+| 메서드·경로                                        | 동작                                                                   |
+| -------------------------------------------------- | ---------------------------------------------------------------------- |
+| GET /v2/calendars                                  | 기본 캘린더 보장 후 내 개인+내 부서 팀 캘린더                          |
+| POST /v2/calendars                                 | `{name,color,scope}` 생성, 201                                         |
+| PATCH /v2/calendars/{id}                           | `{name?,color?}` 변경. scope 변경 거부                                 |
+| DELETE /v2/calendars/{id}                          | 204. 기본/일정이 있는 캘린더는 409                                     |
+| GET /v2/calendar-events                            | from/to 필수 UTC ISO, 최대 62일; calendar_ids CSV, attendee_email 선택 |
+| POST /v2/calendar-events                           | 일정 또는 반복 회차를 원자적으로 생성, 201 `{items}`                   |
+| PATCH /v2/calendar-events/{id}?apply=this\|series  | version과 변경 필드. 200 `{items}`                                     |
+| DELETE /v2/calendar-events/{id}?apply=this\|series | 선택 회차/전체 시리즈 삭제, 204                                        |
+| GET /v2/facilities                                 | 등록된 설비 `{items:[{id,name}]}`                                      |
+| GET /v2/me/calendar-member-favorites               | 본인 이메일 즐겨찾기                                                   |
+| PUT /v2/me/calendar-member-favorites/{email}       | 이메일 trim/lowercase, 중복 저장 방지, 204                             |
+| DELETE /v2/me/calendar-member-favorites/{email}    | 삭제, 204                                                              |
 
 ID는 UUID, color는 `#RRGGBB`. 기본 캘린더는 최초 목록 조회 때 생성한다. 팀 기본 캘린더는 부서당 하나, 개인 기본 캘린더는 사용자당 하나다. 관리자에게는 개인 기본 캘린더만 생성한다. 기본 이름은 ‘팀 일정’·‘내 일정’, 색은 `#7D2030`이다. 팀 기본 캘린더 owner는 최초 초기화를 수행한 사용자이며 소유자가 바뀌어도 팀원 조회 범위는 변하지 않는다.
 
@@ -49,8 +49,8 @@ ID는 UUID, color는 `#RRGGBB`. 기본 캘린더는 최초 목록 조회 때 생
   "all_day": false,
   "kind": "review",
   "facility_id": null,
-  "attendees": [{"email":"member@example.com","response":null}],
-  "repeat": {"rule":"weekly","count":4}
+  "attendees": [{ "email": "member@example.com", "response": null }],
+  "repeat": { "rule": "weekly", "count": 4 }
 }
 ```
 

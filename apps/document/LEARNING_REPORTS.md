@@ -15,7 +15,12 @@ v2에는 정형 문서 kind/report_data 저장·조회·편집 차단만 있었�
 Identity 세션 쿠키, 허용된 Origin, `x-csrf-token` 필수. 활성 서비스팀 STAFF/LEAD만 생성한다. ADMIN은 생성할 수 없으며 생성된 확정 문서는 기존 문서 API로 조회한다.
 
 ```json
-{"request_id":"6a03f131-4ee7-4a94-bcc9-89879e900a43","kind":"lms_parent","period":"d7","user_id":"u1"}
+{
+  "request_id": "6a03f131-4ee7-4a94-bcc9-89879e900a43",
+  "kind": "lms_parent",
+  "period": "d7",
+  "user_id": "u1"
+}
 ```
 
 - `kind`: `lms_summary` 또는 `lms_parent`.
@@ -27,7 +32,12 @@ Identity 세션 쿠키, 허용된 Origin, `x-csrf-token` 필수. 활성 서비�
 201 응답(재시도도 동일 응답):
 
 ```json
-{"document_id":"f307929e-644b-4d08-9f91-03bf585365eb","kind":"lms_parent","status":"confirmed","version":1}
+{
+  "document_id": "f307929e-644b-4d08-9f91-03bf585365eb",
+  "kind": "lms_parent",
+  "status": "confirmed",
+  "version": 1
+}
 ```
 
 `GET /v2/documents/:id`로 본문과 구조화된 `report_data`를 조회하고 기존 문서 목록에서 `kind`/`confirmed`로 찾는다. 상세의 `editable=false`, `actions=[]`이며 PATCH/검토 요청으로 수정할 수 없다. 본문, 생성 시점 데이터, 확정 이력, `document.document.changed` Outbox 기록을 같은 트랜잭션으로 저장한다. Outbox 외부 전송은 기존 publisher 운영에 따른다.
@@ -43,16 +53,16 @@ Identity 세션 쿠키, 허용된 Origin, `x-csrf-token` 필수. 활성 서비�
 
 주요 오류:
 
-| 상태 | 코드 | 의미 |
-| --- | --- | --- |
-| 400 | INVALID_INPUT | 계약 위반, 학부모용 학습자 누락 |
-| 400 | TERM_NOT_AVAILABLE | 학기 집계 미설정/미생성 |
-| 401/403 | 인증/권한/CSRF 코드 | 로그인·역할·부서·요청 출처 확인 실패 |
-| 409 | NO_LEARNING_DATA | 선택 범위에 로그 없음(없는 학습자도 동일) |
-| 409 | IDEMPOTENCY_CONFLICT / REPORT_DELETED | 재시도 키 충돌/생성 문서 삭제 |
-| 422 | REPORT_TOO_LARGE | 출력 크기/본문 복잡도 초과, 범위 축소 필요 |
-| 503 | LEARNING_AGGREGATE_NOT_READY / REPORT_AGGREGATE_NOT_READY | 집계 준비 필요 |
-| 503 | IDENTITY_UNAVAILABLE | 현재 권한 확인 실패 |
+| 상태    | 코드                                                      | 의미                                       |
+| ------- | --------------------------------------------------------- | ------------------------------------------ |
+| 400     | INVALID_INPUT                                             | 계약 위반, 학부모용 학습자 누락            |
+| 400     | TERM_NOT_AVAILABLE                                        | 학기 집계 미설정/미생성                    |
+| 401/403 | 인증/권한/CSRF 코드                                       | 로그인·역할·부서·요청 출처 확인 실패       |
+| 409     | NO_LEARNING_DATA                                          | 선택 범위에 로그 없음(없는 학습자도 동일)  |
+| 409     | IDEMPOTENCY_CONFLICT / REPORT_DELETED                     | 재시도 키 충돌/생성 문서 삭제              |
+| 422     | REPORT_TOO_LARGE                                          | 출력 크기/본문 복잡도 초과, 범위 축소 필요 |
+| 503     | LEARNING_AGGREGATE_NOT_READY / REPORT_AGGREGATE_NOT_READY | 집계 준비 필요                             |
+| 503     | IDENTITY_UNAVAILABLE                                      | 현재 권한 확인 실패                        |
 
 ## 배포 순서·검증
 

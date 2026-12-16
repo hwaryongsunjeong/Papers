@@ -34,16 +34,14 @@ it('sends an explicit value, CSRF and credentials without accepting an owner ove
 it('validates returned identifiers and propagates outages instead of inventing an empty list', async () => {
   vi.stubGlobal(
     'fetch',
-    vi
-      .fn()
-      .mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            slug: 'weekly-report',
-            checked_item_ids: ['other-guide-item'],
-          }),
-        ),
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          slug: 'weekly-report',
+          checked_item_ids: ['other-guide-item'],
+        }),
       ),
+    ),
   );
   await expect(getWorkNoteChecklist('weekly-report')).rejects.toMatchObject({
     code: 'INVALID_RESPONSE',
