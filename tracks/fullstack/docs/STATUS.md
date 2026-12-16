@@ -1237,3 +1237,12 @@
 - 미실행: 이번 변경의 `/check`, `/verify`(빠른 확인으로 `tsc --noEmit`, Prettier 출력 비교만).
 - 다음: `/check`, push, PR 본문 갱신, 새 세션 `/verify`, 리뷰어 답글, 리뷰어 재확인, 팀장 squash merge.
 - `/check`(12/16, `8e789b4`): format·lint·typecheck·test(58파일 355개)·build 5개 통과. 바로 위의 "미실행: `/check`"는 그 전 상태다. 다음: push, PR 본문 갱신, 새 세션 `/verify`, 리뷰어 답글.
+- push(12/16, `3378b13`)와 PR 본문 v10(7차 L1 처리, 12/16 테스트)을 사용자 확인 뒤 올렸다.
+- 8차 `/verify`(새 세션, head `3378b13`): PR 단독은 문제없음(7차 L1 수정 확인, 검사 5개 통과). **H1(머지 차단)**: main #140(`d92bc24`) 이후 `ProductProvider`가 로그인 세션이 있으면 문맥 없이 화면만 그려 `useProduct()`가 null이 되고, 학습 화면이 로그인한 서비스팀 사용자에게 프리뷰(가짜 데이터)로 뜬다. 충돌 없이 병합되고 기존 테스트가 이 경계를 mock해서 어떤 검사도 잡지 못했다.
+- 병합 전 확인(사용자 요청): 충돌 없음, 함께 바뀐 파일은 트랙 STATUS 하나(위·아래로 나뉨), 학습 화면이 쓰는 공용 코드 중 main이 바꾼 것 5개(H1 원인 2개, 역할·부서 값은 그대로), 병합 상태 format 실패는 main의 `users-v2.test.ts`(Prettier 출력과 직접 비교).
+- main 병합(사용자 결정, `386244e`): 로컬 병합, 트리가 미리 계산한 결과와 같고 main 대비 PR 변경 파일은 그대로 52개. `pnpm install --frozen-lockfile --offline`과 `@papers/schemas` 빌드(저장소 파일 변경 없음).
+- H1 수정(검증자 수정안, 대표·LAB팀 표시는 사용자 결정 가안): `useLearningScope`가 로그인 세션이 있으면 서버 모드(`userId`=세션 사용자, 계약 전이라 요청 안 함, `?preview=` 무시)로 본다. 허용 판정은 세션의 역할·부서로 해 대표·LAB팀은 지금의 차단 화면을 본다(나안은 모두 "연결하고 있어요"). 세션이 없을 때만 프리뷰.
+- 확인: 실제 `ProductProvider`·`usePreviewIdentity` 아래에서 로그인 상태만 mock한 회귀 테스트(`hooks/useLearningScope.session.test.tsx`) 7개를 먼저 써서 6개 실패를 본 뒤 고쳤다. learning 테스트 6파일 73개 통과. 개발 서버: 기본 모드에서 로그인 없이 열면 가짜 데이터 없이 Identity 연결 안내, `NEXT_PUBLIC_IDENTITY_API_MODE=legacy`에서 프리뷰 대시보드(learner119 "3건 ▼ 34.8%", 카드 15개)와 `?preview=empty` 정상, 콘솔 오류 0. 실제 로그인 화면(서버 모드 안내·차단 화면)은 Identity 백엔드와 계정이 없어 보지 못했다.
+- 병합 뒤 로컬 화면 확인은 `NEXT_PUBLIC_IDENTITY_API_MODE=legacy`로 띄워야 한다(실행 명령에만 붙이고 `.env`는 건드리지 않음).
+- 미실행: 이번 변경의 `/check`, `/verify`(빠른 확인으로 `tsc --noEmit`, Prettier 출력 비교만). 병합 상태의 `/check` format은 main의 `users-v2.test.ts` 때문에 실패할 것으로 예상된다.
+- 다음: `/check`, push(병합과 H1 수정을 함께), PR 본문 갱신, 새 세션 `/verify`, 리뷰어 답글, 리뷰어 재확인, 팀장 squash merge.
