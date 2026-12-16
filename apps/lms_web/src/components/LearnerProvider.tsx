@@ -1,5 +1,11 @@
 'use client';
-import { createContext, useCallback, useContext, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  type ReactNode,
+} from 'react';
 import type { LmsLearner, LmsEnrollment } from '@papers/schemas';
 import { getEnrollments, getLearners } from '@/lib/catalog/api';
 import { useCatalog } from '@/lib/catalog/use-catalog';
@@ -27,7 +33,13 @@ export function LearnerProvider({ children }: { children: ReactNode }) {
       userId ? getEnrollments(userId, signal) : Promise.resolve({ items: [] }),
     [userId],
   );
-  const enrollments = useCatalog(userId ?? '', load);
+  const enrollments = useCatalog(userId ?? '', load, true);
+  const refreshEnrollments = enrollments.retry;
+  useEffect(() => {
+    const refresh = () => refreshEnrollments();
+    window.addEventListener('lms-learning-saved', refresh);
+    return () => window.removeEventListener('lms-learning-saved', refresh);
+  }, [refreshEnrollments]);
   return (
     <Context.Provider
       value={{

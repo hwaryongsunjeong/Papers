@@ -13,8 +13,16 @@ export async function GET(
     ) &&
     !(
       path.length === 2 &&
-      ['tracks', 'learners'].includes(path[0]) &&
+      ['tracks', 'learners', 'contents'].includes(path[0]) &&
       /^[a-zA-Z0-9_-]{1,20}$/.test(path[1])
+    ) &&
+    !(
+      path.length === 5 &&
+      path[0] === 'learners' &&
+      path[2] === 'contents' &&
+      path[4] === 'progress' &&
+      /^[a-zA-Z0-9_-]{1,20}$/.test(path[1]) &&
+      /^[a-zA-Z0-9_-]{1,20}$/.test(path[3])
     ) &&
     !(
       path.length === 3 &&
@@ -56,6 +64,67 @@ export async function GET(
         trace_id: crypto.randomUUID(),
       },
       { status: 503, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
+}
+
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ path: string[] }> },
+) {
+  const { path } = await context.params;
+  if (
+    path.length !== 3 ||
+    path[0] !== 'learners' ||
+    !/^[a-zA-Z0-9_-]{1,20}$/.test(path[1]) ||
+    !['events', 'quiz-submissions'].includes(path[2])
+  )
+    return NextResponse.json(
+      { message: '요청 경로를 확인해 주세요.' },
+      { status: 404 },
+    );
+  if (
+    request.headers.get('origin') !==
+    `${request.nextUrl.protocol}//${request.headers.get('host')}`
+  )
+    return NextResponse.json(
+      { message: '허용되지 않은 요청입니다.' },
+      { status: 403 },
+    );
+  try {
+    const body = await request.text();
+    if (body.length > 32000)
+      return NextResponse.json(
+        { message: '요청이 너무 큽니다.' },
+        { status: 413 },
+      );
+    const response = await fetch(
+      new URL(
+        '/v1/' + path.join('/'),
+        process.env.LMS_API_URL ?? 'http://127.0.0.1:4030',
+      ),
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: process.env.LMS_WEB_ORIGIN ?? 'http://localhost:3001',
+        },
+        body,
+        signal: AbortSignal.timeout(15000),
+        redirect: 'error',
+      },
+    );
+    return new NextResponse(await response.text(), {
+      status: response.status,
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store',
+      },
+    });
+  } catch {
+    return NextResponse.json(
+      { message: '학습 기록을 저장하지 못했습니다. 다시 시도해 주세요.' },
+      { status: 503 },
     );
   }
 }
