@@ -135,6 +135,8 @@ async function main() {
     }
     sql(
       `REVOKE ALL PRIVILEGES ON lms.* FROM '${user}'@'%'; GRANT SELECT ON lms.* TO '${user}'@'%'; ${[
+        'course_review',
+        'review_request',
         'guardian_consent',
         'guardian_consent_history',
         'lms_reference_state',

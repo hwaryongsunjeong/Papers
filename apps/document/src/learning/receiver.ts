@@ -26,6 +26,74 @@ export class LearningReceiver {
       );
       if (inbox.source_hash !== hash) throw new Error('EVENT_CONTENT_CONFLICT');
       if (inbox.processed_at) return 'duplicate';
+      if (event.type === 'lms.review.changed') {
+        const r = event.payload;
+        await write(
+          db,
+          `INSERT INTO document_lms_review(review_id,user_id,track_id,rating,text,completed_at_review,source_version,source_created_at,source_updated_at,analysis,mentions,source_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE review_id=document_lms_review.review_id`,
+          [
+            r.review_id,
+            r.user_id,
+            r.track_id,
+            r.rating,
+            r.text,
+            r.completed_at_review,
+            r.source_version,
+            time(r.source_created_at),
+            time(r.source_updated_at),
+            JSON.stringify(r.analysis),
+            JSON.stringify(r.mentions),
+            payloadHash,
+          ],
+        );
+        const [copy] = await rows<{
+          user_id: string;
+          track_id: string;
+          source_version: number;
+          source_hash: string;
+          completed_at_review: number;
+          source_created_at: string;
+        }>(
+          db,
+          'SELECT user_id,track_id,source_version,source_hash,completed_at_review,source_created_at FROM document_lms_review WHERE review_id=? FOR UPDATE',
+          [r.review_id],
+        );
+        if (
+          !copy ||
+          copy.user_id !== r.user_id ||
+          copy.track_id !== r.track_id ||
+          Boolean(copy.completed_at_review) !== r.completed_at_review ||
+          time(copy.source_created_at.replace(' ', 'T') + 'Z') !==
+            time(r.source_created_at)
+        )
+          throw new Error('REVIEW_IDENTITY_CONFLICT');
+        if (
+          copy.source_version === r.source_version &&
+          copy.source_hash !== payloadHash
+        )
+          throw new Error('REVIEW_CONTENT_CONFLICT');
+        if (copy.source_version < r.source_version)
+          await write(
+            db,
+            'UPDATE document_lms_review SET rating=?,text=?,source_version=?,source_updated_at=?,analysis=?,mentions=?,source_hash=? WHERE review_id=?',
+            [
+              r.rating,
+              r.text,
+              r.source_version,
+              time(r.source_updated_at),
+              JSON.stringify(r.analysis),
+              JSON.stringify(r.mentions),
+              payloadHash,
+              r.review_id,
+            ],
+          );
+        await write(
+          db,
+          "UPDATE document_inbox SET processed_at=UTC_TIMESTAMP(3) WHERE event_id=? AND consumer_name='Document_Service'",
+          [event.event_id],
+        );
+        return 'stored';
+      }
       if (event.type === 'lms.reference.updated') {
         const ref = event.payload;
         await write(

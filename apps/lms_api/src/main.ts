@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import {
   Body,
   Post,
+  Put,
+  Res,
   HttpCode,
   Req,
   Catch,
@@ -19,12 +21,15 @@ import { NestFactory } from '@nestjs/core';
 import { parse } from '@papers/server';
 import {
   lmsIdSchema,
+  lmsReviewWriteSchema,
+  lmsReviewQuerySchema,
   lmsConsentChangeSchema,
   lmsTrackQuerySchema,
   lmsEventSchema,
   lmsQuizSubmitSchema,
 } from '@papers/schemas';
 import type { Request, Response } from 'express';
+import { Reviews } from './reviews.js';
 import { Catalog } from './catalog.js';
 import { Learners } from './learners.js';
 import { Learning } from './learning.js';
@@ -74,10 +79,45 @@ class CatalogErrors implements ExceptionFilter {
 @Controller()
 class CatalogController {
   constructor(
+    private readonly reviews: Reviews,
     private readonly learning: Learning,
     private readonly catalog: Catalog,
     private readonly learners: Learners,
   ) {}
+  @Get('v1/tracks/:id/reviews') reviewList(
+    @Param('id') id: string,
+    @Query() query: unknown,
+  ) {
+    return this.reviews.list(
+      parse(lmsIdSchema, id),
+      parse(lmsReviewQuerySchema, query),
+    );
+  }
+  @Get('v1/learners/:user/reviews/:track') ownReview(
+    @Param('user') user: string,
+    @Param('track') track: string,
+  ) {
+    return this.reviews.own(
+      parse(lmsIdSchema, user),
+      parse(lmsIdSchema, track),
+    );
+  }
+  @Put('v1/learners/:user/reviews/:track') async saveReview(
+    @Param('user') user: string,
+    @Param('track') track: string,
+    @Req() req: Request,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    writeOrigin(req);
+    const result = await this.reviews.save(
+      parse(lmsIdSchema, user),
+      parse(lmsIdSchema, track),
+      parse(lmsReviewWriteSchema, body),
+    );
+    res.status(result.created ? 201 : 200);
+    return result.review;
+  }
   @Get('v1/contents/:id') content(@Param('id') id: string) {
     return this.learning.detail(parse(lmsIdSchema, id));
   }
@@ -147,7 +187,7 @@ class CatalogController {
 }
 @Module({
   controllers: [CatalogController],
-  providers: [Catalog, Learners, Learning],
+  providers: [Catalog, Learners, Learning, Reviews],
 })
 class AppModule {}
 async function main() {
@@ -157,7 +197,7 @@ async function main() {
   app.useGlobalFilters(new CatalogErrors());
   app.enableCors({
     origin: process.env.LMS_WEB_ORIGIN ?? 'http://localhost:3001',
-    methods: ['GET', 'POST', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'OPTIONS'],
   });
   app.use((_req: unknown, res: Response, next: () => void) => {
     res.setHeader('Cache-Control', 'no-store');

@@ -2,7 +2,7 @@
 
 ## 실행 순서
 
-공유 schemas/server 및 두 서비스를 빌드한다. LMS migration 005와 Document v2 migration 007을 해당 서비스 DB에 적용한다. API와 독립된 워커 두 개를 실행한다.
+공유 schemas/server 및 두 서비스를 빌드한다. LMS migration 006과 Document v2 migration 008을 해당 서비스 DB에 적용한다. API와 독립된 워커 두 개를 실행한다.
 
 ```sh
 pnpm --filter @papers/lms-api migrate
@@ -23,19 +23,19 @@ pnpm --filter @papers/document start:lms-consumer
 ## 권한·운영 인계
 
 - LMS 발행 DB 계정: `lms_outbox` SELECT/UPDATE와 `learning_log` SELECT. 카탈로그나 Document DB 쓰기 권한은 필요 없다.
-- Document 수신 DB 계정: `document_inbox`, `document_learning_log`, `document_learning_detail`, `document_lms_reference` SELECT/INSERT/UPDATE. LMS DB 접근 권한은 없다.
+- Document 수신 DB 계정: `document_inbox`, `document_learning_log`, `document_learning_detail`, `document_lms_reference`, `document_lms_review` SELECT/INSERT/UPDATE. LMS DB 접근 권한은 없다.
 - LMS AWS 역할: 지정 SNS 토픽의 Publish 및 암호화 설정에 필요한 KMS 권한.
 - Document AWS 역할: 지정된 두 SQS 큐의 ReceiveMessage/DeleteMessage 및 암호화 설정에 필요한 KMS 권한.
-- SNS 속성: type(String), version(Number), message_type(String). 로그는 learning_log, 재생/퀴즈 응답은 learning_detail, 기준 정보는 reference.
-- SNS 구독은 raw message delivery=true. 로그 큐는 learning_log와 reference, 상세 큐는 learning_detail 필터를 사용한다.
+- SNS 속성: type(String), version(Number), message_type(String). 로그는 learning_log, 재생/퀴즈 응답은 learning_detail, 기준 정보는 reference, 수강평은 review.
+- SNS 구독은 raw message delivery=true. 로그 큐는 learning_log·reference·review, 상세 큐는 learning_detail 필터를 사용한다.
 - 각 큐에 DLQ와 maxReceiveCount=5를 설정한다. 워커의 receive visibility는 60초이고 long poll은 10초다.
 - 현재 저장소 infra에는 LMS 기본 큐만 있으며 상세 큐/DLQ·구독 필터·워크로드 설정은 추가해야 한다. 이 변경은 infra/공유 contracts를 수정하거나 AWS에 배포하지 않는다.
 
-현재 수신기는 학습 로그·상세·기준 정보를 지원한다. 향후 review를 기본 큐에 함께 전달할 때는 해당 처리기를 추가해야 한다. 지원하지 않는 타입을 성공으로 지우지 않는다.
+현재 수신기는 학습 로그·상세·기준 정보·수강평을 지원한다. 지원하지 않는 타입을 성공으로 지우지 않는다.
 
 ## 저장·재시도 규칙
 
-발행기는 한 행씩 60초 임대를 선점하고 SNS 호출은 DB 트랜잭션 밖에서 한다. 수락 후 published_at을 기록한다. 실패는 같은 event_id로 2초~300초 지수 backoff한다. SNS 수락 직후 프로세스가 중단되면 중복 발행될 수 있으며 Document Inbox가 이를 제거한다. 로그의 occurred_at은 원본 learning_log.event_time으로 유지하고 기준 정보는 Outbox created_at을 사용한다. traceparent는 선택 계약이며 현재 원본에 없어서 임의로 만들지 않는다.
+발행기는 한 행씩 60초 임대를 선점하고 SNS 호출은 DB 트랜잭션 밖에서 한다. 수락 후 published_at을 기록한다. 실패는 같은 event_id로 2초~300초 지수 backoff한다. SNS 수락 직후 프로세스가 중단되면 중복 발행될 수 있으며 Document Inbox가 이를 제거한다. 로그의 occurred_at은 원본 learning_log.event_time으로 유지하고 기준 정보/수강평은 Outbox created_at을 사용한다. traceparent는 선택 계약이며 현재 원본에 없어서 임의로 만들지 않는다.
 
 형식이 잘못된 Outbox는 blocked_at/INVALID_EVENT로 차단한다. 원인을 수정한 뒤 다음 명령을 실행한다. 이미 발행됐거나 아직 임대 중인 행은 변경하지 않는다. 시도 횟수는 보존한다.
 
@@ -66,3 +66,5 @@ Docker가 필요하다. 테스트는 기존 LMS API 통합 환경에서 실제 �
 수신 사본을 이용한 대시보드 집계·조회 API/프론트 연결은 후속이다. 사본 테이블을 공개 API로 노출하지 않는다.
 
 기준 정보는 엔터티별 revision으로 과거 메시지의 덮어쓰기를 차단한다. 초기 스냅샷·동의 변경·내부 동의 API는 [동의·기준 정보 안내](../lms_api/CONSENT_REFERENCE.md)를 따른다.
+
+수강평 사본은 review_id/source_version으로 갱신하고, 작성 당시 완강 여부·원본 작성 시각·학습자/강좌 식별자는 변경하지 않는다. [수강평 API·검증 안내](../lms_api/REVIEWS.md)를 참고한다.

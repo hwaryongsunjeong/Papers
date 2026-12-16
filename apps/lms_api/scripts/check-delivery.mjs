@@ -160,7 +160,9 @@ export async function checkDelivery({ db, env, base }) {
             RawMessageDelivery: 'true',
             FilterPolicy: JSON.stringify({
               message_type:
-                type === 'learning_log' ? [type, 'reference'] : [type],
+                type === 'learning_log'
+                  ? [type, 'reference', 'review']
+                  : [type],
             }),
           },
         }),
@@ -179,10 +181,14 @@ export async function checkDelivery({ db, env, base }) {
       await run(process.execPath, ['dist/migrate-v2.js'], {
         cwd: fileURLToPath(new URL('../../document/', import.meta.url)),
         env: documentEnv,
-        timeout: 60000,
+        timeout: 180000,
       });
-    } catch {
-      throw new Error('Document test migration failed');
+    } catch (error) {
+      throw new Error(
+        'Document test migration failed (' +
+          (error.killed ? 'timeout' : String(error.code ?? 'unknown')) +
+          ')',
+      );
     }
     await db.query("CREATE USER 'delivery_publisher'@'%' IDENTIFIED BY ?", [
       env.LMS_DB_PASSWORD,
@@ -197,6 +203,7 @@ export async function checkDelivery({ db, env, base }) {
       env.LMS_DB_PASSWORD,
     ]);
     for (const table of [
+      'document_lms_review',
       'document_lms_reference',
       'document_inbox',
       'document_learning_log',
@@ -230,6 +237,63 @@ export async function checkDelivery({ db, env, base }) {
     await assert.rejects(
       receiverDb.query('SELECT * FROM lms_test.learning_log'),
     );
+    const runtime = {
+      ...documentEnv,
+      LMS_DB_USER: 'delivery_publisher',
+      DOCUMENT_DB_USER: 'delivery_receiver',
+      AWS_REGION: 'us-east-1',
+      AWS_ACCESS_KEY_ID: 'test',
+      AWS_SECRET_ACCESS_KEY: 'test',
+      AWS_SESSION_TOKEN: '',
+      AWS_EC2_METADATA_DISABLED: 'true',
+      LMS_SNS_ENDPOINT: endpoint,
+      DOCUMENT_SQS_ENDPOINT: endpoint,
+      LMS_EVENTS_TOPIC_ARN: topic,
+      DOCUMENT_LMS_LOG_QUEUE_URL: logs.url,
+      DOCUMENT_LMS_DETAIL_QUEUE_URL: details.url,
+    };
+    delete runtime.AWS_PROFILE;
+    const child = (path, cwd) => {
+      const c = spawn(process.execPath, [path], {
+        cwd,
+        env: runtime,
+        stdio: ['ignore', 'ignore', 'inherit'],
+      });
+      children.push(c);
+      return c;
+    };
+    const inspectQueues = async () => {
+      for (const [label, q] of [
+        ['base', logs],
+        ['dlq', logDlq],
+      ]) {
+        const r = await sqs.send(
+          new GetQueueAttributesCommand({
+            QueueUrl: q.url,
+            AttributeNames: [
+              'ApproximateNumberOfMessages',
+              'ApproximateNumberOfMessagesNotVisible',
+              'ApproximateNumberOfMessagesDelayed',
+            ],
+          }),
+        );
+        console.error('Queue diagnostic', label, r.Attributes);
+      }
+    };
+    if (process.env.LMS_TEST_DELIVERY_FOCUS === 'reviews') {
+      const { checkReviewDelivery } =
+        await import('./check-review-delivery.mjs');
+      await checkReviewDelivery({
+        db,
+        base,
+        receiver,
+        child,
+        stop,
+        wait,
+        inspectQueues,
+      });
+      return;
+    }
     const [originals] = await db.query(
       'SELECT event_id,payload FROM lms_outbox ORDER BY available_at,event_id LIMIT 1',
     );
@@ -290,31 +354,6 @@ export async function checkDelivery({ db, env, base }) {
       );
     const publisher = new OutboxPublisher(pubDb, publish);
     await Promise.all([publisher.runOnce(), publisher.runOnce()]);
-    const runtime = {
-      ...documentEnv,
-      LMS_DB_USER: 'delivery_publisher',
-      DOCUMENT_DB_USER: 'delivery_receiver',
-      AWS_REGION: 'us-east-1',
-      AWS_ACCESS_KEY_ID: 'test',
-      AWS_SECRET_ACCESS_KEY: 'test',
-      AWS_SESSION_TOKEN: '',
-      AWS_EC2_METADATA_DISABLED: 'true',
-      LMS_SNS_ENDPOINT: endpoint,
-      DOCUMENT_SQS_ENDPOINT: endpoint,
-      LMS_EVENTS_TOPIC_ARN: topic,
-      DOCUMENT_LMS_LOG_QUEUE_URL: logs.url,
-      DOCUMENT_LMS_DETAIL_QUEUE_URL: details.url,
-    };
-    delete runtime.AWS_PROFILE;
-    const child = (path, cwd) => {
-      const c = spawn(process.execPath, [path], {
-        cwd,
-        env: runtime,
-        stdio: ['ignore', 'ignore', 'inherit'],
-      });
-      children.push(c);
-      return c;
-    };
     const publisherProcess = child(
       'dist/events/main.js',
       fileURLToPath(new URL('../', import.meta.url)),
@@ -524,6 +563,16 @@ export async function checkDelivery({ db, env, base }) {
       child,
       stop,
       wait,
+    });
+    const { checkReviewDelivery } = await import('./check-review-delivery.mjs');
+    await checkReviewDelivery({
+      db,
+      base,
+      receiver,
+      child,
+      stop,
+      wait,
+      inspectQueues,
     });
   } finally {
     for (const c of children) await stop(c);
