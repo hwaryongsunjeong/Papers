@@ -12,9 +12,9 @@ data:
   OMOKI_PLANNER_MODEL: "omoki-planner"
   OMOKI_PLANNER_MODE: "json_schema"
   OMOKI_GUARD_TIMEOUT: "20"
-  # 답변 생성: LiteLLM 게이트웨이 -> vllm-shared (Qwen3-14B-FP8)
-  OMOKI_LLM_BASE_URL: "http://llm-gateway.ailab.svc.cluster.local:4000/v1"
-  OMOKI_LLM_MODEL: "omoki-answer"
+  # 답변 생성: DeepSeek API 직접 호출
+  OMOKI_LLM_BASE_URL: "https://api.deepseek.com"
+  OMOKI_LLM_MODEL: "deepseek-chat"
   OMOKI_LLM_TIMEOUT: "30"
   # 임베딩: OpenAI Embeddings API
   OMOKI_EMBEDDING_PROVIDER: "openai"
