@@ -35,6 +35,12 @@ spec:
             - name: http
               containerPort: 4020
               protocol: TCP
+          env:
+            - name: DOCUMENT_DB_CA
+              valueFrom:
+                configMapKeyRef:
+                  name: rds-ca-bundle
+                  key: us-east-1-bundle.pem
           envFrom:
             - configMapRef:
                 name: document-config
@@ -119,6 +125,12 @@ spec:
             - name: http
               containerPort: 4021
               protocol: TCP
+          env:
+            - name: DOCUMENT_DB_CA
+              valueFrom:
+                configMapKeyRef:
+                  name: rds-ca-bundle
+                  key: us-east-1-bundle.pem
           envFrom:
             - configMapRef:
                 name: document-config
