@@ -1246,3 +1246,4 @@
 - 병합 뒤 로컬 화면 확인은 `NEXT_PUBLIC_IDENTITY_API_MODE=legacy`로 띄워야 한다(실행 명령에만 붙이고 `.env`는 건드리지 않음).
 - 미실행: 이번 변경의 `/check`, `/verify`(빠른 확인으로 `tsc --noEmit`, Prettier 출력 비교만). 병합 상태의 `/check` format은 main의 `users-v2.test.ts` 때문에 실패할 것으로 예상된다.
 - 다음: `/check`, push(병합과 H1 수정을 함께), PR 본문 갱신, 새 세션 `/verify`, 리뷰어 답글, 리뷰어 재확인, 팀장 squash merge.
+- `/check`(12/16, `ecdcba6`, main 병합 상태): lint·typecheck·test(67파일 387개)·build 통과, **format 실패(exit 1)**. 실패 파일은 `src/features/account/api/users-v2.test.ts` 하나이고 main과 내용이 같으며 main 버전도 Prettier 출력과 다르다(이 PR과 무관, 다른 사람 파일이라 고치지 않음). 다음: push(병합과 H1 수정 함께), PR 본문 갱신, 새 세션 `/verify`.

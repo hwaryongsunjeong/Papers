@@ -453,3 +453,4 @@ node scripts/build-learning-sample.mjs \
   - 대표·LAB팀 표시(사용자 결정 가안): 로그인 상태에서도 세션의 역할·부서로 차단 화면을 보인다. 기획서 v8(서비스팀 전용, 대표 제외)과 프리뷰 동작에 맞춘다. 실제 권한은 서버 API가 다시 검사해야 한다(코드 주석).
   - 테스트 먼저: 새 테스트 파일은 로그인 상태(`useAuthenticatedIdentity`)만 mock하고 실제 `ProductProvider` 아래에서 렌더한다. 고치기 전 6개가 검증자 재현과 같은 값(`mode: 'preview'`, `state: 'empty'`)으로 실패했다.
   - 화면 확인 한계: 실제 로그인 상태의 화면은 Identity 백엔드와 계정이 없어 보지 못했고, 테스트로만 확인했다.
+- **`/check` (12/16, `ecdcba6`, main 병합 상태):** lint·typecheck·test(67파일 387개)·build 통과. format은 main에서 온 `users-v2.test.ts` 하나 때문에 실패(main 버전도 같은 실패, 파일 내용이 main과 같음).
