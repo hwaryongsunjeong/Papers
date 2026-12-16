@@ -86,3 +86,7 @@ migration 계정에는 DDL 권한, seed 계정에는 SELECT/INSERT 권한, 런�
 [학습 저장 설계](../../tracks/fullstack/docs/adr/ADR-20261216-lms-learning-events.md)
 
 구현 계약은 shared Zod를 기준으로 한다. 기존 초안 대비 학습자 ID를 경로/본문에서 교차 검사하며, 제출은 문항 ID별 선택(null은 미응답)으로 받는다. 저장 완료 응답은 200으로 통일하고 영상/퀴즈 조회는 공통 contents 경로를 사용한다. 공유 contracts 원문 변경은 포함하지 않는다.
+
+## Outbox 발행
+
+학습 원본과 함께 저장된 Outbox를 별도 `start:publisher` 워커가 SNS로 전달한다. migration 004, 전용 DB/IAM 권한과 토픽 설정이 필요하다. 실행·재시도·Document 수신·로컬 통합 검증은 [LMS → Document 전달 안내](../document/LMS_DELIVERY.md)를 따른다. 기존 실행 안내의 “외부 발행 후속”은 이 워커 구현 이전 상태이며 실제 운영 큐/배포 연결은 여전히 후속이다.

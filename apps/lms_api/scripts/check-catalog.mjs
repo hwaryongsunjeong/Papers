@@ -78,6 +78,8 @@ try {
       '-e',
       'MYSQL_DATABASE=lms_test',
       'mysql:8.4',
+      '--innodb-buffer-pool-size=64M',
+      '--performance-schema=OFF',
     ],
     { timeout: 120_000 },
   );
@@ -314,6 +316,10 @@ try {
     'PASS: learner masking/consent, 404, isolation, empty enrollment, floor progress, retained completion, seed preservation',
   );
   await checkLearning({ db, base });
+  if (process.env.LMS_TEST_EVENT_DELIVERY) {
+    const { checkDelivery } = await import('./check-delivery.mjs');
+    await checkDelivery({ db, env });
+  }
   if (process.env.LMS_TEST_PLAYWRIGHT_MODULE) {
     const { chromium } = await import(process.env.LMS_TEST_PLAYWRIGHT_MODULE);
     const webPort = await port();

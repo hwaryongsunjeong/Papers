@@ -2,6 +2,17 @@
 
 # fullstack STATUS
 
+## 2026-12-16 LMS Outbox 발행·Document 학습 로그 수신
+
+- PR #142는 작업 시점에 OPEN이다. 해당 학습 저장 커밋 위에서 `feat/fullstack/lms-document-events` 후속 브랜치를 만들었다. [ADR](adr/ADR-20261216-lms-document-delivery.md), [실행·운영 인계](../../../apps/document/LMS_DELIVERY.md).
+- 공유 Zod에 LMS 로그/상세 이벤트 봉투를 추가했다. 모르는 필드는 무시하며 미지원 버전·타입·잘못된 payload는 처리하지 않는다. SNS/SQS 공식 SDK v3만 각 서비스에 추가했고 기존 프론트 의존성 해석 변경은 lockfile에서 제외했다.
+- LMS migration 004와 별도 발행 워커를 구현했다. Outbox만 선점 잠금, 60초 임대, 10초 SNS 호출 제한, 같은 event_id 재발행, 지수 backoff, 잘못된 행 차단과 명시적 재예약 CLI를 제공한다. 원본 로그는 읽기 전용으로 조회한다.
+- Document migration 006과 별도 수신 워커를 구현했다. 로그/상세 큐를 독립적으로 poll하고 사본/Inbox를 같은 트랜잭션에 저장한 뒤 메시지를 삭제한다. event_id와 log_id로 중복을 제거하고 같은 키의 다른 내용은 롤백한다. 상세 선도착을 허용한다. 실패 메시지는 삭제하지 않아 브로커 재시도/DLQ 정책을 따른다.
+- 공유 계약 41개, LMS API 5개, Document 18개 단위 테스트 통과. 변경 패키지 타입·린트·포맷·빌드와 frozen-lockfile 설치 통과.
+- 격리 MySQL·실제 LMS API 기록과 LocalStack 4.0.3 SNS/SQS에서 실제 발행/수신 프로세스를 실행해 전달·구독 필터·사본 일치를 확인했다. 서비스별 최소 DB 권한과 교차 스키마 접근 거부, 잘못된 Outbox 차단/재예약, SNS 실패 backoff, 동시 선점, 임대 중 선점 금지/만료 복구, 상세 선도착, 중복/내용 충돌, 사본 실패 전체 롤백, ack 유실, 미지원 버전 DLQ와 같은 ID 복구도 통과했다. 기존 LMS API 회귀도 통과했다.
+- 초기 테스트의 임시 MySQL 준비 시간 초과는 테스트 전용 메모리 설정을 낮춰 해소했다. 발행기의 원본 테이블 잠금 권한 요구는 Outbox만 잠그도록 수정했다. DLQ 테스트는 즉시 재가시화와 충분한 브로커 이동 대기를 적용했다. 마지막 전체 전달 테스트가 성공했고 임시 컨테이너/자식 서버는 정리했다.
+- 기존 로컬 사용자 DB/서비스와 실제 AWS는 변경하지 않았다. 운영 상세 큐/DLQ·SNS 구독 필터·IAM/KMS·워커 배포는 인프라 후속이다. 기존 로컬 런처에서 워커를 자동 실행하지 않는다. 대시보드 CQRS 집계/조회·프론트 연결은 이번 범위가 아니다. 이번 변경은 검증 후 로컬 커밋하며 push/PR/운영 배포는 하지 않는다.
+
 ## 2026-12-16 LMS 학습 이벤트·진도·퀴즈 제출 저장
 
 - 이전 Identity/Document/LMS 누적 변경은 PR #140으로 main `d92bc24`에 squash merge됐다. 아래 이전 기록의 “로컬/푸시 미진행”은 당시 상태다. 이번 작업은 최신 main에서 `feat/fullstack/lms-learning-events`로 분리했다.
