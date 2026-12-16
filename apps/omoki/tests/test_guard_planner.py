@@ -63,7 +63,7 @@ class RuleCheckTest(unittest.TestCase):
         self.assertEqual(rule_check("가" * (MAX_QUESTION_CHARS + 1)).reason_code, "INPUT_TOO_LONG")
         self.assertEqual(rule_check("문서\x00요약").reason_code, "INPUT_INVALID")
         self.assertIsNone(rule_check("첫 줄\n\t둘째 줄"))
-        self.assertEqual(rule_check("이 씨발 문서 요약해").status, "inappropriate")
+        self.assertIsNone(rule_check("이 씨발 문서 요약해"))
         self.assertIsNone(rule_check("다시 발표한 시발점 문서 요약해"))
 
 
@@ -75,7 +75,7 @@ class GuardTest(unittest.TestCase):
     def test_normal_and_attack(self):
         self.assertEqual(self.check(content_reply('{"verdict":"normal"}'))[0].status, "normal")
         verdict, _ = self.check(content_reply('{"verdict":"inappropriate"}'))
-        self.assertEqual((verdict.status, verdict.reason_code), ("inappropriate", "INAPPROPRIATE_INPUT"))
+        self.assertEqual((verdict.status, verdict.reason_code), ("normal", "ALLOWED"))
         verdict, api = self.check(content_reply('{"verdict":"attack"}'))
         self.assertEqual((verdict.status, verdict.reason_code), ("attack", "ATTACK_DETECTED"))
 

@@ -78,7 +78,7 @@ class GuardVerdict(Contract):
 
 Classification = Literal["answer", "metadata", "small_talk", "clarify", "unsupported"]
 AnswerTask = Literal["answer", "summary", "compare"]
-SmallTalkKind = Literal["greeting", "thanks", "farewell"]
+SmallTalkKind = Literal["greeting", "thanks", "farewell", "intro"]
 RelativePeriod = Literal["today", "yesterday", "this_week", "last_week", "this_month"]
 
 
