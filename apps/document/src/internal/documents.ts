@@ -210,4 +210,34 @@ export class InternalDocuments implements OnModuleDestroy {
       ),
     };
   }
+  async contentByTitles(id: string, titles: string[]) {
+    const current = await this.subject(id);
+    const all = (
+      await rows<Row>(
+        this.db,
+        'SELECT * FROM document WHERE deleted_at IS NULL',
+      )
+    ).filter((row) => canRead(current, row));
+    const documents = [];
+    for (const rawTitle of titles) {
+      const needle = rawTitle.trim().toLowerCase();
+      let matches = all.filter((r) => r.title.trim().toLowerCase() === needle);
+      if (matches.length === 0) {
+        matches = all.filter((r) => r.title.toLowerCase().includes(needle));
+      }
+      if (matches.length === 0) return { status: 'no_match', documents: [] };
+      if (matches.length > 1) return { status: 'ambiguous', documents: [] };
+      const row = matches[0];
+      const text = indexText(row);
+      documents.push({
+        document_id: row.id,
+        version: row.version,
+        title: row.title,
+        content: text,
+        content_hash: digest(text),
+        department_key: row.dept_key,
+      });
+    }
+    return { status: 'ready', documents };
+  }
 }
