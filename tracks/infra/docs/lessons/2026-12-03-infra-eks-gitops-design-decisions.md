@@ -18,8 +18,8 @@
 
 ### EKS·비용·접근
 
-- EKS Kubernetes 1.36, 도쿄 리전, private 노드와 private+public 관리 API를 기준으로 한다. public API는 관리자·개발자 공인 IP를 하나의 허용 목록으로 관리하며 실제 적용 시 주소를 확인한다.
-- 기본 CPU 관리형 노드는 `ap-northeast-1c`의 ARM64 `t4g.xlarge` 온디맨드 1대다. CPU 크레딧은 Standard로 사용해 소진 시 성능 제한을 감수한다. 시스템 디스크는 gp3 40 GiB이며 업무 영속 볼륨과 분리한다. GPU는 별도 x86_64 노드다. 이후 확장과 실제 용량은 별도 확인한다.
+- EKS Kubernetes 1.36, N. Virginia(`us-east-1`) 리전(초기 설계는 도쿄), private 노드와 private+public 관리 API를 기준으로 한다. public API는 관리자·개발자 공인 IP를 하나의 허용 목록으로 관리하며 실제 적용 시 주소를 확인한다.
+- 기본 CPU 관리형 노드는 `us-east-1c`의 ARM64 `t4g.xlarge` 온디맨드 1대다. CPU 크레딧은 Standard로 사용해 소진 시 성능 제한을 감수한다. 시스템 디스크는 gp3 40 GiB이며 업무 영속 볼륨과 분리한다. GPU는 별도 x86_64 노드다. 이후 확장과 실제 용량은 별도 확인한다.
 - EKS 워크로드의 AWS 인증은 Pod Identity를 우선하고 EKS용 IAM OIDC 공급자(IRSA)는 실제 필요가 확인되기 전까지 만들지 않는다. GitHub Actions의 ECR 게시용 OIDC는 별개다.
 - 인프라 관리자는 별도 `eks-admin-role`을 사용한다. 개발자는 `eks-developer-role`을 AssumeRole하며 Access Entry에는 역할 ARN을 등록한다. 현재 IAM 사용자 네 명이 해당 역할을 전환할 수 있도록 할 계획이다. 개발자에게 모든 namespace의 조회·로그 권한을 주되 Secret 열람과 직접 생성·수정·삭제는 제외한다. 업무 리소스 변경은 GitOps로 한다.
 - 같은 계정의 개발자 네 명은 역할 신뢰 정책에 사용자 ARN을 직접 지정해 역할 전환을 허용한다. 사용자별 중복 IAM 정책을 만들지 않아 CodeBuild apply 역할에 기존 사용자 정책 수정 권한을 부여하지 않는다. 명시적 거부 등 별도 제한이 있으면 실제 전환이 차단될 수 있으므로 적용 후 확인한다.

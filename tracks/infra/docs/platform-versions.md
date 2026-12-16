@@ -1,8 +1,8 @@
 # 플랫폼 버전과 용량 검토
 
-v8 구현 기준은 EKS 1.36과 도쿄 1c의 ARM64 `t4g.xlarge` Standard 관리형 CPU 노드 1대다. GPU는 도쿄 Spot 8 vCPU 쿼터에서 x86_64 노드와 모델 적합성을 검증한다. 아래 버전·가격·AMI 조회와 x86 CPU 비교는 조회 당시 기록이다. 실제 배포 시 지원 상태와 런타임 호환성을 재확인한다. [v8 인프라 아키텍처](architecture-v8.md)
+v8 구현 기준은 EKS 1.36과 `us-east-1c`의 ARM64 `t4g.xlarge` Standard 관리형 CPU 노드 1대다. GPU는 버지니아(`us-east-1`) Spot 8 vCPU 쿼터에서 x86_64 노드와 모델 적합성을 검증한다. 아래 버전·가격·AMI 조회와 x86 CPU 비교는 조회 당시 기록이다. 실제 배포 시 지원 상태와 런타임 호환성을 재확인한다. [v8 인프라 아키텍처](architecture-v8.md)
 
-[이슈 #42](https://github.com/hwaryongsunjeong/Papers/issues/42)의 버전·용량 계획이다. 2026-12-01에 공식 문서와 도쿄 리전 EKS 애드온 API를 확인했다. 아래 조합은 구현과 재측정을 위한 기준이며 실제 배포·동작은 후속 이슈에서 검증한다.
+[이슈 #42](https://github.com/hwaryongsunjeong/Papers/issues/42)의 버전·용량 계획이다. 2026-12-01에 공식 문서와 도쿄 리전 EKS 애드온 API를 확인했고, 2026-12-15 리전 이전 후 `us-east-1`에서 애드온 기본 버전과 AMI를 다시 조회했다. 아래 조합은 구현과 재측정을 위한 기준이며 실제 배포·동작은 후속 이슈에서 검증한다.
 
 ## EKS 버전 후보
 
@@ -17,17 +17,17 @@ v8 구현 기준은 EKS 1.36과 도쿄 1c의 ARM64 `t4g.xlarge` Standard 관리�
 
 사용자가 선호한 1.35·1.36 가운데 **1.36을 계획 기준으로 선택한다**. EKS 표준 지원 기간이 1.35보다 길며, Istio 1.32와 Karpenter 호환성 표 및 Argo CD 3.6 시험 범위가 1.36을 포함한다. Karpenter는 1.36에 1.13 이상을 명시한다. 후속 배포에서 선택한 패치·chart·실제 동작을 재검증한다. [Istio 지원](https://istio.io/latest/docs/releases/supported-releases/), [Karpenter 호환성](https://karpenter.sh/v1.14/upgrading/compatibility/), [Argo CD 시험 범위](https://argo-cd.readthedocs.io/en/stable/operator-manual/installation/)
 
-### 도쿄 리전 기본 EKS 애드온 조회
+### `us-east-1` 기본 EKS 애드온 조회
 
-2026-12-01 `describe-addon-versions`에서 Kubernetes 버전별 `defaultVersion`을 조회했다. 값은 변경될 수 있고 고정하거나 설치한 상태가 아니다.
+2026-12-15 `us-east-1`의 `describe-addon-versions`에서 Kubernetes 버전별 `defaultVersion`을 조회했다. 값은 변경될 수 있고 고정하거나 설치한 상태가 아니다.
 
 | 애드온 | Kubernetes 1.35 | Kubernetes 1.36 |
 | --- | --- | --- |
-| VPC CNI | `v1.22.4-eksbuild.14` | `v1.22.4-eksbuild.14` |
-| CoreDNS | `v1.13.2-eksbuild.75` | `v1.14.7-eksbuild.35` |
-| kube-proxy | `v1.35.3-eksbuild.69` | `v1.36.0-eksbuild.65` |
+| VPC CNI | `v1.23.3-eksbuild.2` | `v1.23.3-eksbuild.2` |
+| CoreDNS | `v1.13.2-eksbuild.82` | `v1.14.7-eksbuild.42` |
+| kube-proxy | `v1.35.3-eksbuild.75` | `v1.36.0-eksbuild.71` |
 | Pod Identity Agent | `v1.4.1-eksbuild.3` | `v1.4.1-eksbuild.3` |
-| EBS CSI | `v1.68.1-eksbuild.1` | `v1.68.1-eksbuild.1` |
+| EBS CSI | `v1.69.0-eksbuild.1` | `v1.69.0-eksbuild.1` |
 
 ## 구성요소별 후속 검증
 
@@ -46,7 +46,7 @@ v8 구현 기준은 EKS 1.36과 도쿄 1c의 ARM64 `t4g.xlarge` Standard 관리�
 | 구성 | 후보와 근거 | 남은 검증 |
 | --- | --- | --- |
 | EKS·도구 | Kubernetes 1.36, kubectl·kubelet 1.36. 표준 지원 2027-08-02까지, 확장 지원 2028-08-02까지 | 도구별 패치·업그레이드 순서 확인. kubectl은 API 서버와 한 마이너 이내를 지원한다. [버전 차이 정책](https://kubernetes.io/releases/version-skew-policy/) |
-| AMI | EKS 최적화 Amazon Linux 2023 x86_64 표준·NVIDIA | 도쿄 리전 SSM 추천 이미지가 2026-12-01에 각각 `ami-0f01eef09abc20d29`, `ami-0f6ec2657e8e9359f`로 조회됐다. 적용 직전 재조회하고 AMI·드라이버를 고정해 검증한다. |
+| AMI | EKS 최적화 Amazon Linux 2023 x86_64 표준·NVIDIA | `us-east-1` SSM 추천 이미지가 2026-12-15에 각각 `ami-0775095ab07b4c85a`, `ami-046e5990a72dba363`로 조회됐다. 적용 직전 재조회하고 AMI·드라이버를 고정해 검증한다. |
 | EKS 애드온 | 위 1.36 기본 버전 표의 CNI·CoreDNS·kube-proxy·Pod Identity·EBS CSI | 정확한 아키텍처·설정과 플랫폼 버전의 호환 및 실행 상태 검증. 기본값은 자동 최신 추적이 아니다. |
 | Istio Ambient | `1.32.0`. Kubernetes 1.36 지원, 예상 지원 종료 2027-06 | CNI·ztunnel과 mTLS·ingress 경로 시험. [지원 표](https://istio.io/latest/docs/releases/supported-releases/) |
 | Karpenter | `1.14.4` LTS. Kubernetes 1.36은 1.13 이상, LTS 지원 종료 2027-07 | NodePool·NodeClass·IAM과 Spot 중단 처리 검증. [호환성·지원](https://karpenter.sh/v1.14/upgrading/compatibility/) |
@@ -61,11 +61,11 @@ Argo CD·LBC·EKS 애드온별 고정된 지원 종료일은 위 자료에서 �
 
 Pod 여유는 kubelet의 실제 `maxPods`에서 실행 중인 시스템·업무 Pod 수를 뺀 값과 사용 가능한 Pod IP 수를 함께 확인한다. ENI·IP 기반 기본 산식은 `ENI 수 × (ENI당 IPv4 수 − 1) + 2`이지만 prefix delegation, 사용자 지정 설정, 인스턴스와 관리형 노드의 제한에 따라 실제 값이 달라진다. subnet 잔여 IP는 AZ별 노드·Pod·로드밸런서·기타 ENI와 확장 여유를 반영해 별도로 계산한다. [EKS 인스턴스 선택](https://docs.aws.amazon.com/eks/latest/userguide/choosing-instance-type.html)
 
-Pod별 requests와 Pod 수는 워크로드가 추가될 때 정한다. 현재 기준 노드 후보와 용량 산정식을 선택하고, 이후 실제 노드에서 allocatable·예약·requests·Pod/IP와 Pending 원인을 기록한다. 노드 중단 시 업무 및 관측 중단 영향을 검증한다. 도쿄의 GPU Spot 8 vCPU 쿼터를 기준으로 실제 공급과 GPU 메모리를 검증한다.
+Pod별 requests와 Pod 수는 워크로드가 추가될 때 정한다. 현재 기준 노드 후보와 용량 산정식을 선택하고, 이후 실제 노드에서 allocatable·예약·requests·Pod/IP와 Pending 원인을 기록한다. 노드 중단 시 업무 및 관측 중단 영향을 검증한다. 버지니아의 GPU Spot 8 vCPU 쿼터를 기준으로 실제 공급과 GPU 메모리를 검증한다.
 
 ### OUTDATED — 이전 x86 CPU 인스턴스 비교
 
-2026-12-01 도쿄 리전 `describe-instance-types`와 `describe-instance-type-offerings`를 조회했다. 두 유형 모두 리전 제공 목록에 있으나 특정 AZ의 실제 용량 확보를 의미하지 않는다. 아래 Pod 수는 일반 IPv4 비-prefix 산식의 이론값으로 실제 `maxPods`와 다를 수 있다.
+2026-12-01 도쿄 리전 기준 `describe-instance-types`와 `describe-instance-type-offerings`를 조회했다. 두 유형 모두 리전 제공 목록에 있으나 특정 AZ의 실제 용량 확보를 의미하지 않는다. 아래 Pod 수는 일반 IPv4 비-prefix 산식의 이론값으로 실제 `maxPods`와 다를 수 있다.
 
 | 후보 | vCPU | 메모리 | ENI × ENI당 IPv4 | Pod 이론값 | 도쿄 시간당 가격 |
 | --- | --- | --- | --- | --- | --- |
@@ -84,4 +84,4 @@ Pod별 requests와 Pod 수는 워크로드가 추가될 때 정한다. 현재 �
 
 ## 완료 기준과 후속 검증
 
-이슈 #42의 산출물은 위 버전 선택·지원 일정, CPU·메모리·Pod/IP 산식과 후속 재측정 기준이다. AWS 리소스 생성과 실제 배포는 이 이슈의 범위 밖이다. 도쿄 내 대상 AZ의 GPU 공급과 AMI 가용성을 확인한다. LBC 및 GPU 드라이버·플러그인의 호환성과 실제 노드의 CPU·메모리·Pod/IP는 해당 후속 구축 작업에서 검증한다. 새 Pod는 추가 시 requests와 여유를 산정한다.
+이슈 #42의 산출물은 위 버전 선택·지원 일정, CPU·메모리·Pod/IP 산식과 후속 재측정 기준이다. AWS 리소스 생성과 실제 배포는 이 이슈의 범위 밖이다. 버지니아 내 대상 AZ의 GPU 공급과 AMI 가용성을 확인한다. LBC 및 GPU 드라이버·플러그인의 호환성과 실제 노드의 CPU·메모리·Pod/IP는 해당 후속 구축 작업에서 검증한다. 새 Pod는 추가 시 requests와 여유를 산정한다.

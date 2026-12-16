@@ -89,7 +89,7 @@ SSR 웹은 별도 배포한다. 업무 서비스는 Identity·Document·오목�
 | TS 공유 스키마 | `packages/schemas` | zod, tsup, 워크스페이스 의존성 | `[확정]` |
 | 데이터·이벤트 | 각 서비스, `infra/` | RDS MySQL, S3, Qdrant, SNS·SQS·Outbox | `[확정]` |
 | 오목이 임베딩·가드레일 | `apps/omoki`, `infra/` | OpenAI Embeddings API, GPU Spot의 오목이 vLLM과 가드레일 페르소나. 세부 구성은 보안·인프라가 설계 | `[설계 필요]` |
-| 인프라·배포 | `infra/`, `.github/` | AWS 도쿄(`ap-northeast-1`)·EKS, Terraform·CodeBuild, CloudFront VPC origin·사설 NLB·Istio Ingress Gateway, Istio Ambient mTLS, GitHub Actions·ECR·Argo CD, GPU Spot 노드 관리용 Karpenter. KEDA는 필요한 경우 선택 적용. 배포 소스는 `main` | `[확정]` |
+| 인프라·배포 | `infra/`, `.github/` | AWS N. Virginia(`us-east-1`)·EKS, Terraform·CodeBuild, CloudFront VPC origin·사설 NLB·Istio Ingress Gateway, Istio Ambient mTLS, GitHub Actions·ECR·Argo CD, GPU Spot 노드 관리용 Karpenter. KEDA는 필요한 경우 선택 적용. 배포 소스는 `main` | `[확정]` |
 | 관측 | `infra/`, 각 서비스 | OpenTelemetry, Prometheus, Grafana, Alloy, Loki, Tempo | `[확정]` |
 | 미니 LMS 웹 | `apps/lms_web` | papers_web과 같은 Next.js 16·React 19, Tailwind CSS v4, lucide-react. 새 라이브러리 없음([ADR-20261211](../tracks/fullstack/docs/adr/ADR-20261211-lms-web-stack.md)) | `[확정]` |
 | 미니 LMS API | `apps/lms_api` | 프레임워크·저장소는 기획서가 정하지 않음. 리포지토리 기존 TS 스택(pnpm, NestJS)을 따르되 새 기술 도입은 ADR + 팀장 승인 | `[설계 필요]` |

@@ -18,7 +18,7 @@ GitHub Actions는 `main`의 승인된 소스에서 빌드한 이미지를 ECR에
 
 Terraform 실행 역할은 수동 관리한다. foundation plan 역할에 아래 IAM 읽기 권한을, apply 역할에 읽기와 생성 권한을 인라인 정책으로 추가한다. `<ACCOUNT_ID>`를 대상 계정으로 바꾼다. Terraform 역할에 지정된 단일 역할의 정책 생성 권한이 있으므로 이를 실행할 수 있는 사람과 프로젝트 설정을 제한하고 CodeBuild 변경도 검토한다. 아래 정책은 정상 생성에 한정하며 삭제 권한은 포함하지 않는다. 지정된 웹 역할의 신뢰 정책 변경은 포함한다. 향후 변경은 권한을 별도 검토한다.
 
-IAM 콘솔에서 **Roles → papers-terraform-plan → Add permissions → Create inline policy → JSON**을 열어 첫 정책을 붙여 넣고 `web-oidc-read`로 저장한다. 같은 방식으로 `papers-terraform-apply`에 두 번째 정책을 `web-oidc-create`로 저장한다. 2026-12-02 해당 정책을 실제 역할에 추가하고 IAM 시뮬레이션에서 지정 리소스의 필요한 동작 허용과 다른 역할·삭제 거부를 확인했다. 실제 Terraform plan·apply는 아직 실행하지 않았다.
+IAM 콘솔에서 **Roles → papers-gha-tf-plan → Add permissions → Create inline policy → JSON**을 열어 첫 정책을 붙여 넣고 `web-oidc-read`로 저장한다. 같은 방식으로 `papers-gha-tf-apply`에 두 번째 정책을 `web-oidc-create`로 저장한다. 2026-12-02 해당 정책을 실제 역할에 추가하고 IAM 시뮬레이션에서 지정 리소스의 필요한 동작 허용과 다른 역할·삭제 거부를 확인했다. 실제 Terraform plan·apply는 아직 실행하지 않았다.
 
 plan `web-oidc-read`:
 

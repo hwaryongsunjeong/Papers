@@ -128,12 +128,12 @@ class GuardEndpointTest(unittest.TestCase):
         settings = load_settings({
             **SECRETS,
             "OMOKI_QDRANT_COLLECTION": "omoki_prod_v1",
-            "OMOKI_SQS_QUEUE_URL": "https://sqs.ap-northeast-1.amazonaws.com/123456789012/papers-omoki-document-events/",
+            "OMOKI_SQS_QUEUE_URL": "https://sqs.us-east-1.amazonaws.com/123456789012/papers-omoki-document-events/",
         })
         self.assertEqual(settings.qdrant.collection, "omoki_prod_v1")
         self.assertEqual(
             settings.services.sqs_queue_url,
-            "https://sqs.ap-northeast-1.amazonaws.com/123456789012/papers-omoki-document-events",
+            "https://sqs.us-east-1.amazonaws.com/123456789012/papers-omoki-document-events",
         )
 
     def test_prod_mode_requires_only_rag_db_password(self):

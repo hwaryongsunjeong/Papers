@@ -1,6 +1,6 @@
 # 새 AWS 실행 기반
 
-이 문서는 새 `papers` 환경의 Terraform 실행 기반과 코드 의존성을 설명한다. 대상은 AWS 도쿄 리전이며, 이전 `paperbird` 환경은 삭제됐다. 실제 복구 자동화와 애플리케이션 배포는 후속 단계다.
+이 문서는 새 `papers` 환경의 Terraform 실행 기반과 코드 의존성을 설명한다. 대상은 AWS N. Virginia(`us-east-1`) 리전이며(state·plan 버킷은 `ap-northeast-1`), 이전 `paperbird` 환경은 삭제됐다. 실제 복구 자동화와 애플리케이션 배포는 후속 단계다.
 
 ## 구성 순서와 관계
 

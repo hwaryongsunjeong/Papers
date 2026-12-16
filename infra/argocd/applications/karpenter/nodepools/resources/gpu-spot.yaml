@@ -1,4 +1,4 @@
-# 도쿄 G/VT Spot 8 vCPU 쿼터 기준 GPU Spot 전용 EC2NodeClass & NodePool.
+# 버지니아(us-east-1) G/VT Spot 8 vCPU 쿼터 기준 GPU Spot 전용 EC2NodeClass & NodePool.
 # - g6.xlarge(4 vCPU, NVIDIA L4 24GB) 최대 2대 (limits.cpu: "8")
 # - GPU 워크로드가 0개가 되면 5분 뒤 자동으로 0대로 축소 ($0 유휴 비용)
 apiVersion: karpenter.k8s.aws/v1

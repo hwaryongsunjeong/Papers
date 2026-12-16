@@ -6,7 +6,7 @@
 
 기존 state로 계획을 확인하고 네 사용자를 AWS에 생성했다. 기존 사용자는 이름을 직접 변경했으며 사용자 삭제는 없었다. 이름 변경에 따라 읽기 전용 정책 연결은 교체됐다. 이후 변경에서 사용자 교체·삭제가 나타나면 보호를 해제하거나 state를 초기화하지 말고 원인을 확인한다.
 
-`versions.tf`와 `.terraform.lock.hcl`은 Terraform·provider 버전을 고정한다. `variables.tf`는 12자리 계정 ID를 확인하고 `providers.tf`는 도쿄 리전 및 해당 계정으로 실행을 제한한다. `main.tf`는 사용자와 정책 연결만 관리한다.
+`versions.tf`와 `.terraform.lock.hcl`은 Terraform·provider 버전을 고정한다. `variables.tf`는 12자리 계정 ID를 확인하고 `providers.tf`는 `us-east-1` 리전 및 해당 계정으로 실행을 제한한다. `main.tf`는 사용자와 정책 연결만 관리한다.
 
 ## 기존 state 보존
 
