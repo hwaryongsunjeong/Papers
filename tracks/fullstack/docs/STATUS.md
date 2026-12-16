@@ -4,6 +4,8 @@
 
 ## 2026-12-16 LMS 별점·수강평 API·프론트·Document 전달
 
+- 후속 사용자 요청으로 `4302aeb`까지 origin/feat/fullstack/lms-reviews에 푸시하고 [PR #147](https://github.com/hwaryongsunjeong/Papers/pull/147)을 main 대상으로 생성했다. 동의·기준 정보와 수강평 변경을 포함하며, 아직 OPEN인 선행 #142/#143 변경도 diff에 포함된다. 선행 squash merge 후 브랜치 정리가 필요하다. 아래 미푸시 기록은 구현 완료 당시 상태이며, 이번에도 머지·AWS 배포는 하지 않았다.
+
 - `feat/fullstack/lms-reviews`에서 동의·기준 정보 작업의 후속으로 구현했다. [ADR](adr/ADR-20261216-lms-reviews.md), [API·실행·검증 안내](../../../apps/lms_api/REVIEWS.md). shared Zod 계약 `2b679a2`를 먼저 커밋했다.
 - LMS migration 006에 course_review/review_request를 추가했다. 수강 기록이 있는 학습자·강좌당 후기 하나, 정수 별점 1~5, 본문 1~2000자, 최초 작성 당시 완강 여부를 보존한다. 학습 이벤트와 같은 learning_lock으로 완료/최초 후기 저장을 직렬화한다.
 - PUT 작성 201/수정 200, 내 후기 GET, 정렬/커서 목록 GET을 구현했다. request_id/expected_version으로 중복/동시 충돌을 처리하고 같은 내용 재저장은 버전/Outbox를 늘리지 않는다. 원본·요청·Outbox는 원자적이다. 공개 응답은 이메일/분석을 제외하며 목록·상세 별점 평균(소수 첫째 자리)과 후기 수를 실제 DB에서 조회한다.
