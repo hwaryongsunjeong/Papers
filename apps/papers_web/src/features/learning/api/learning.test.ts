@@ -1,9 +1,11 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { documentCreatedMessage } from '../hooks/useLearningActions';
+import { departmentDocumentSchema } from '@/features/department/schemas/board';
+import { buildParentReport, buildSummaryReport } from '../utils/reports';
 import {
-  createPreviewLearningDocument,
-  type LearningDocumentRequest,
+  documentCreatedMessage,
+  learningDocumentTitle,
+  learningReportDocument,
 } from './documents';
 import {
   learnerDetailsQuery,
@@ -80,38 +82,85 @@ describe('프리뷰 상태', () => {
 });
 
 describe('문서 만들기(프리뷰)', () => {
-  const summary: LearningDocumentRequest = {
-    kind: 'lms_summary',
-    range: '1~9주차',
+  const now = new Date(2026, 11, 14, 9);
+  const logs = [
+    {
+      event_time: '2026-12-01T09:00:00',
+      user_id: 'learner001',
+      content_id: 'c1',
+      event_name: 'quiz_submit',
+      progress_status: 100,
+      score: 80,
+    },
+  ];
+  const contents = [{ content_id: 'c1', track_name: '수학' }];
+  const summary = buildSummaryReport({
+    logs,
+    contents,
+    range: { from: '2026-12-01', to: '2026-12-07' },
     scope: '전체',
-  };
-  const parent = (consent: boolean): LearningDocumentRequest => ({
-    kind: 'lms_parent',
-    learnerId: 'learner001',
-    consent,
+    now,
   });
+  const parent = (consent: boolean) =>
+    buildParentReport({
+      logs,
+      contents,
+      learnerId: 'learner001',
+      consent,
+      now,
+    });
 
-  it('요청 종류에 맞는 문서를 만든다', async () => {
-    const now = new Date(2026, 11, 14);
-    const doc = await createPreviewLearningDocument(parent(true), now);
-    expect(doc.kind).toBe('lms_parent');
-    expect(doc.title).toContain('learner001 학습 리포트');
-    expect((await createPreviewLearningDocument(summary, now)).title).toContain(
-      '학습 로그 통합본',
+  it('문서 종류에 맞는 제목을 만든다', () => {
+    expect(learningDocumentTitle(parent(true))).toBe(
+      'learner001 학습 리포트 — 2026.12.14',
+    );
+    expect(learningDocumentTitle(summary)).toBe(
+      '학습 로그 통합본 — 2026.12.14',
     );
   });
 
-  it('동의 없는 학부모용 문서는 전송이 막혔다고 알린다', async () => {
-    const doc = await createPreviewLearningDocument(parent(false));
-    expect(documentCreatedMessage(doc, parent(false))).toContain(
+  it('동의 없는 학부모용 문서는 전송이 막혔다고 알린다', () => {
+    expect(documentCreatedMessage(parent(false))).toContain(
       '보호자 동의가 없어 학부모 전송은 막혀 있어요.',
     );
   });
 
-  it('동의가 있거나 통합본이면 전송 차단 안내가 없다', async () => {
-    const doc = await createPreviewLearningDocument(parent(true));
-    expect(documentCreatedMessage(doc, parent(true))).not.toContain('동의');
-    const sum = await createPreviewLearningDocument(summary);
-    expect(documentCreatedMessage(sum, summary)).not.toContain('동의');
+  it('동의가 있거나 통합본이면 전송 차단 안내가 없다', () => {
+    expect(documentCreatedMessage(parent(true))).not.toContain('동의');
+    expect(documentCreatedMessage(summary)).not.toContain('동의');
+  });
+
+  it('서비스팀 직원·팀장은 칸반 확정 열에 들어가는 수정 불가 문서를 만든다', () => {
+    for (const report of [summary, parent(false)]) {
+      const doc = learningReportDocument(
+        { role: 'LEAD', department: 'service' },
+        report,
+        'doc-1',
+      )!;
+      expect(doc).toMatchObject({
+        id: 'doc-1',
+        department: 'service',
+        kind: report.kind,
+        status: '확정',
+        learningReport: report,
+        author: '김민서',
+      });
+      // 부서 문서 저장소에 넣어도 스냅샷이 그대로 남는다
+      const parsed = departmentDocumentSchema.safeParse(doc);
+      expect(parsed.success && parsed.data.learningReport).toEqual(report);
+    }
+  });
+
+  it('대표와 LAB팀은 만들 수 없다', () => {
+    expect(
+      learningReportDocument({ role: 'ADMIN', department: null }, summary, 'x'),
+    ).toBeNull();
+    expect(
+      learningReportDocument(
+        { role: 'STAFF', department: 'lab' },
+        summary,
+        'x',
+      ),
+    ).toBeNull();
   });
 });

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { previewLearning } from '../__fixtures__/previewLearning';
+import {
+  previewLearning,
+  previewLogRows,
+} from '../__fixtures__/previewLearning';
 import { kpiCellBorders } from '../components/KpiCards';
 import { learningCsvRows } from '../hooks/useLearningActions';
 import { activityBuckets } from './charts';
@@ -17,6 +20,11 @@ import {
 import { calendarOf, contentId, niceMax, pearson, pct, sum } from './format';
 import { learnerModel, learnerRangeEvents } from './learner';
 import { delta, dimensionOf, overviewModel } from './overview';
+import {
+  buildParentReport,
+  buildSummaryReport,
+  learningReportSchema,
+} from './reports';
 
 const { raw, dashboard, details } = previewLearning();
 const ov = dashboard.overview;
@@ -599,5 +607,116 @@ describe('지표 띠 칸 구분선 (/verify M1)', () => {
     expect(kpiCellBorders(3)).toContain('@min-[520px]/learning:border-l');
     expect(kpiCellBorders(2)).toContain('@min-[800px]/learning:border-l');
     expect(kpiCellBorders(0)).toBe('');
+  });
+});
+
+describe('정형 문서 스냅샷 (통합본·학부모용)', () => {
+  const week1 = { startDate: '2025-01-01', endDate: '2025-01-07' };
+  const contentTrack = new Map(
+    raw.contents.map((c) => [c.content_id, c.track_name]),
+  );
+  const rowsOf = (learner: string | null) =>
+    previewLogRows({
+      ...week1,
+      device: null,
+      learner,
+      track: null,
+      level: null,
+    });
+
+  it('통합본: 학습자별 표는 범위 로그 건수를 그대로 센다', () => {
+    const rows = rowsOf(null);
+    const report = buildSummaryReport({
+      logs: rows,
+      contents: raw.contents,
+      range: { from: week1.startDate, to: week1.endDate },
+      scope: '전체',
+      now: new Date('2026-12-16T00:00:00Z'),
+    });
+    const ids = [...new Set(rows.map((r) => r.user_id))].sort();
+    expect(report.learners.map((l) => l.id)).toEqual(ids);
+    expect(sum(report.learners.map((l) => l.events))).toBe(rows.length);
+    expect(sum(report.learners.map((l) => l.videos))).toBe(
+      rows.filter((r) => r.event_name === 'video_start').length,
+    );
+    expect(sum(report.learners.map((l) => l.quizzes))).toBe(
+      rows.filter((r) => r.event_name === 'quiz_submit').length,
+    );
+    // 한 학습자의 평균 점수를 원본에서 직접 센다
+    const one = report.learners.find((l) => l.quizzes > 0)!;
+    const scores = rows
+      .filter((r) => r.user_id === one.id && r.score != null)
+      .map((r) => r.score!);
+    expect(one.avgScore).toBe(
+      Math.round((sum(scores) / scores.length) * 10) / 10,
+    );
+    expect(report.totals).toMatchObject({
+      learners: ids.length,
+      events: rows.length,
+    });
+  });
+
+  it('통합본: 강의별 진도 요약은 학습자·콘텐츠 쌍으로 센다', () => {
+    const rows = rowsOf(null);
+    const report = buildSummaryReport({
+      logs: rows,
+      contents: raw.contents,
+      range: { from: week1.startDate, to: week1.endDate },
+      scope: '전체',
+    });
+    const track = report.tracks[0];
+    const mine = rows.filter(
+      (r) => contentTrack.get(r.content_id) === track.track,
+    );
+    const pairs = new Set(mine.map((r) => r.user_id + '|' + r.content_id));
+    const done = new Set(
+      mine
+        .filter((r) => r.event_name === 'course_complete')
+        .map((r) => r.user_id + '|' + r.content_id),
+    );
+    expect(track.learners).toBe(new Set(mine.map((r) => r.user_id)).size);
+    expect(track.started).toBe(pairs.size);
+    expect(track.completed).toBe(done.size);
+    expect(sum(report.tracks.map((t) => t.started))).toBe(
+      new Set(rows.map((r) => r.user_id + '|' + r.content_id)).size,
+    );
+  });
+
+  it('학부모용: 퀴즈 점수 목록·평균과 강의별 진도, 원본 로그 필드는 넣지 않는다', () => {
+    const rows = previewLogRows({
+      startDate: '2025-01-01',
+      endDate: '2025-12-31',
+      device: null,
+      learner: 'learner110',
+      track: null,
+      level: null,
+    });
+    const report = buildParentReport({
+      logs: rows,
+      contents: raw.contents,
+      learnerId: 'learner110',
+      consent: true,
+    });
+    const quiz = rows.filter(
+      (r) => r.event_name === 'quiz_submit' && r.score != null,
+    );
+    expect(report.scores).toHaveLength(quiz.length);
+    expect(report.avgScore).toBe(
+      Math.round((sum(quiz.map((r) => r.score!)) / quiz.length) * 10) / 10,
+    );
+    expect(sum(report.courses.map((c) => c.started))).toBe(
+      new Set(rows.map((r) => r.content_id)).size,
+    );
+    expect(report.range.from).toBe(
+      rows
+        .map((r) => r.event_time)
+        .sort()[0]
+        .slice(0, 10),
+    );
+    expect(report.summary).toContain('learner110');
+    const json = JSON.stringify(report);
+    for (const field of ['log_id', 'device_os', 'CONTENT_', 'batch_id'])
+      expect(json).not.toContain(field);
+    expect(learningReportSchema.parse(report)).toEqual(report);
   });
 });

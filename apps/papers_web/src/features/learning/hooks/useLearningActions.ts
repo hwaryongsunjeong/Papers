@@ -1,42 +1,68 @@
 'use client';
-import { useMutation } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { useDepartmentDocuments } from '@/features/department/hooks/useDepartmentDocuments';
 import { toast } from '@/store/toast-store';
-import { previewLogRows } from '../__fixtures__/previewLearning';
 import {
-  createPreviewLearningDocument,
-  type CreatedLearningDocument,
-  type LearningDocumentRequest,
-} from '../api/documents';
+  previewLearning,
+  previewLogRows,
+} from '../__fixtures__/previewLearning';
+import { documentCreatedMessage } from '../api/documents';
 import { buildCsv, csvFileName } from '../utils/csv';
 import { effectiveFilter, type LearningFilter } from '../utils/filters';
 import type { LearningCalendar } from '../utils/format';
-
-/** 문서를 만든 뒤 띄우는 안내. 학부모용인데 동의가 없으면 전송이 막혔다고 덧붙인다. */
-export const documentCreatedMessage = (
-  doc: CreatedLearningDocument,
-  request: LearningDocumentRequest,
-) =>
-  `${doc.title}을(를) 만들었어요. 프리뷰라 실제로 저장되지는 않아요.` +
-  (request.kind === 'lms_parent' && !request.consent
-    ? ' 보호자 동의가 없어 학부모 전송은 막혀 있어요.'
-    : '');
+import {
+  buildParentReport,
+  buildSummaryReport,
+  type LearningReport,
+} from '../utils/reports';
 
 /**
- * 통합본·학부모용 문서 만들기(프리뷰).
- * 서버 모드의 useApiMutation 연결은 Document 계약이 생긴 뒤에 한다(계약 필요 문서 참고).
- * 실패해도 대화상자의 선택값은 화면이 그대로 들고 있다(여기서 지우지 않는다).
+ * 통합본·학부모용 문서 만들기. 스냅샷을 칸반 확정 열에 넣고 문서 화면으로 간다(과목 분석 리포트와 같은 흐름).
+ * 서버 모드 연결은 Document 계약이 생긴 뒤에 한다(계약 필요 문서 참고). 지금 서버 모드에서는 저장소가 안내만 띄운다.
+ * 실패하면 대화상자의 선택값은 화면이 그대로 들고 있다(여기서 지우지 않는다).
  */
-export function useCreateLearningDocument(
-  onCreated?: (doc: CreatedLearningDocument) => void,
+export function useCreateLearningReport() {
+  const router = useRouter();
+  const repository = useDepartmentDocuments();
+  return (report: LearningReport) => {
+    const id = repository.createLearningReport(report);
+    if (!id) return null;
+    toast.success(documentCreatedMessage(report));
+    router.push(`/documents/${id}`);
+    return id;
+  };
+}
+
+/** 통합본 스냅샷: CSV 저장과 같은 범위·필터의 로그로 계산한다(프리뷰: 가짜 로그). */
+export function summarySnapshot(
+  filter: LearningFilter,
+  cal: LearningCalendar,
+  scope: string,
+  now = new Date(),
 ) {
-  return useMutation({
-    mutationFn: (request: LearningDocumentRequest) =>
-      createPreviewLearningDocument(request),
-    onSuccess: (doc, request) => {
-      toast.success(documentCreatedMessage(doc, request));
-      onCreated?.(doc);
-    },
-    onError: () => toast.error('문서를 만들지 못했어요. 다시 시도해 주세요.'),
+  const f = effectiveFilter(filter);
+  return buildSummaryReport({
+    logs: learningCsvRows(filter, cal),
+    contents: previewLearning().raw.contents,
+    range: { from: cal.weeks[f.from].start, to: cal.weeks[f.to].end },
+    scope,
+    now,
+  });
+}
+
+/** 학부모용 스냅샷: 그 학습자의 전체 기간 로그로 계산한다(프리뷰: 가짜 로그). */
+export function parentSnapshot(
+  learnerId: string,
+  consent: boolean,
+  now = new Date(),
+) {
+  const { raw } = previewLearning();
+  return buildParentReport({
+    logs: raw.logs,
+    contents: raw.contents,
+    learnerId,
+    consent,
+    now,
   });
 }
 
