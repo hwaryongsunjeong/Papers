@@ -35,9 +35,8 @@ GUARD_OFF = GuardVerdict(status="normal", reason_code="GUARD_OFF")
 
 
 def _check_input(question: str, history: Sequence[HistoryTurn], guard) -> GuardVerdict:
-    user_turns = tuple(t for t in history if t.role == "user")
-    if user_turns:
-        return guard.check(question, history=user_turns)
+    if history:
+        return guard.check(question, history=tuple(history))
     return guard.check(question)
 
 

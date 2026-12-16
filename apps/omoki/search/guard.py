@@ -60,14 +60,14 @@ class InputGuard:
         failed = rule_check(question)
         if failed:
             return failed
-        user_turns = [t.text for t in history[-MAX_HISTORY_TURNS:] if t.role == "user"]
-        for prior in user_turns:
-            prior_failed = rule_check(prior)
+        recent = history[-MAX_HISTORY_TURNS:]
+        for prior in recent:
+            prior_failed = rule_check(prior.text)
             if prior_failed:
                 return prior_failed
         payload: dict = {"untrusted_question": question}
-        if user_turns:
-            payload["untrusted_user_history"] = user_turns
+        if recent:
+            payload["untrusted_history"] = [{"role": t.role, "text": t.text} for t in recent]
         messages = [
             {"role": "system", "content": GUARD_PROMPT},
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
