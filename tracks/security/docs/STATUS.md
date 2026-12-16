@@ -2,6 +2,16 @@
 
 # security STATUS
 
+## 현재 상태 (2026-12-16)
+
+- **버지니아(`us-east-1`) `vllm-guard` 4B 실호출 검증 통과**: `omoki-api` Pod에서 `llm-gateway`(LiteLLM) 경유로 `vllm-guard`(Qwen3-4B-FP8, `g6.2xlarge` Spot) 실호출 3건(정상 질문 `normal` 1051ms / 공격 질문 `attack` 202ms / Planner `json_schema` Pydantic `Plan` 검증) 통과 후 `vllm-guard`를 `0/0` 원복했다.
+- **Document 내부 API(`apps/document/INTERNAL_API.md`, PR #140) Bearer 토큰 연동 추가** (`feat/security/omoki-internal-bearer-token`, `/check` 대기):
+  - `common/config.py`: `ServiceSettings`에 `document_rag_token`(`OMOKI_DOCUMENT_RAG_TOKEN`/`DOCUMENT_RAG_TOKEN`), `document_indexer_token`(`OMOKI_DOCUMENT_INDEXER_TOKEN`/`DOCUMENT_INDEXER_TOKEN`) 추가(`repr=False`).
+  - `search/services.py`(`DocumentClient`)와 `indexer/source.py`(`HttpDocumentSource`)에 `bearer_token` 인자 추가(설정 시 `Authorization: Bearer <token>` 전송, 미설정 시 로컬 대역 호환).
+  - `search/pipeline.py`에서 `DocumentClient`에 `document_rag_token` 전달 및 두 토큰을 `OutputChecker` 비밀값 목록에 포함. `indexer/run.py`·`chat.py`에서 `HttpDocumentSource`에 `document_indexer_token` 전달.
+  - `tests/test_config.py`, `tests/test_api.py`에 토큰 로딩·`repr` 은닉·헤더 부착 단위 테스트 추가.
+  - 미실행: `/check` 단위 테스트·문법 검사, EKS `identity`/`document`(internal) 배포 후 통합 색인(`--rebuild`) 및 `/api/omoki/*` 라우팅 연동.
+
 ## 현재 상태 (2026-12-15)
 
 - 오목이 v8 코드 마무리(WP1~WP4)를 브랜치 `feat/security/omoki-v8-finish`에서 구현했다(`/check` 실행 전).

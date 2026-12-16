@@ -120,6 +120,9 @@ class ServiceSettings:
     document_url: str
     sqs_queue_url: str = ""
     mode: str = DEFAULT_SERVICE_MODE
+    # Document 내부 API(start:internal) Bearer 인증 키. 비우면 헤더 없이 호출(로컬 대역 호환).
+    document_rag_token: str = field(default="", repr=False)
+    document_indexer_token: str = field(default="", repr=False)
 
 
 @dataclass(frozen=True)
@@ -252,6 +255,10 @@ def load_settings(values: Mapping[str, str] | None = None, *, require_secrets: b
         document_url=_url(values, "OMOKI_DOCUMENT_URL", DEFAULT_DOCUMENT_URL),
         sqs_queue_url=_url(values, "OMOKI_SQS_QUEUE_URL", "") if _given(values, "OMOKI_SQS_QUEUE_URL") else "",
         mode=service_mode,
+        document_rag_token=_secret(values, "OMOKI_DOCUMENT_RAG_TOKEN", False)
+        or _secret(values, "DOCUMENT_RAG_TOKEN", False),
+        document_indexer_token=_secret(values, "OMOKI_DOCUMENT_INDEXER_TOKEN", False)
+        or _secret(values, "DOCUMENT_INDEXER_TOKEN", False),
     )
     return Settings(llm=llm, embedding=embedding, database=database, qdrant=qdrant, services=services)
 

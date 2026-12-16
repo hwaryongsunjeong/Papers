@@ -62,7 +62,13 @@ def main() -> int:
         state.reset()
     index.ensure(dimensions)
     chunker = chunk_markdown if settings.embedding.provider == "openai" else chunk_text
-    indexer = Indexer(HttpDocumentSource(settings.services.document_url), index, embedder, state, chunker=chunker)
+    indexer = Indexer(
+        HttpDocumentSource(settings.services.document_url, bearer_token=settings.services.document_indexer_token),
+        index,
+        embedder,
+        state,
+        chunker=chunker,
+    )
 
     if args.redrive:
         print(_line(indexer.redrive()))

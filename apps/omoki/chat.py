@@ -48,7 +48,12 @@ def start_local(settings) -> None:
     embedder = make_embedder(settings.embedding)
     index = QdrantIndex(settings.qdrant.url, settings.qdrant.collection)
     index.ensure(len(embedder.embed(["차원 확인"])[0]))
-    indexer = Indexer(HttpDocumentSource(settings.services.document_url), index, embedder, state)
+    indexer = Indexer(
+        HttpDocumentSource(settings.services.document_url, bearer_token=settings.services.document_indexer_token),
+        index,
+        embedder,
+        state,
+    )
     result = indexer.drain()
     print(f"[로컬] 대역 서버 준비, 색인 반영 indexed={result.indexed} deleted={result.deleted}"
           + (" (일부 실패, 폴링 중 재시도)" if result.stopped else ""))
