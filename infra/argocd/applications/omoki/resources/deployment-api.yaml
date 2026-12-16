@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: omoki-api
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/omoki:74c7f39f4ab5447cd89a3204f7964ceb46c74fff
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/omoki:27ef4b1bc93622c25e4a961d8c781e71d746194d
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "api.run"]
           ports:
