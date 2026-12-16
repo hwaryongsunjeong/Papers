@@ -102,7 +102,10 @@ export function learnerScatter(
   return pts;
 }
 
-/** 선택 기간에 콘텐츠를 1개 이상 완료한(첫 완료일이 기간 안) 학습자 [id, 완료, 시작] (완료 많은 순) */
+/**
+ * 선택 기간에 콘텐츠를 1개 이상 완료한(첫 완료일이 기간 안) 학습자 [id, 완료, 시작] (완료 많은 순).
+ * 기기 필터가 있으면 시작은 기간 안에 그 기기로 학습한 콘텐츠, 완료는 첫 완료 기기가 그 기기인 콘텐츠만 센다.
+ */
 export function completedLearners(
   details: LearnerDetails,
   learners: readonly LearnerSummary[],
@@ -111,16 +114,27 @@ export function completedLearners(
   cal: LearningCalendar,
 ) {
   const rows: { id: string; done: number; started: number }[] = [];
+  const inRange = (day: number) =>
+    cal.weekOfDay(day) >= f.from && cal.weekOfDay(day) <= f.to;
   for (const a of learners) {
     const rec = details.learners[a.id];
     if (!rec) continue;
+    const onDevice =
+      dm.device < 0
+        ? null
+        : new Set(
+            rec.contentDaily
+              .filter((e) => e[4] === dm.device && inRange(e[0]))
+              .map((e) => e[1]),
+          );
     let done = 0,
       started = 0;
     for (const c of rec.contents) {
       if (cal.weekOfDay(c[4]) < f.from || cal.weekOfDay(c[3]) > f.to) continue;
       if (!matches(contentMeta(details, c[0]), dm)) continue;
+      if (onDevice && !onDevice.has(c[0])) continue;
       started += 1;
-      if (doneIn(c, f, cal)) done += 1;
+      if (doneIn(c, f, cal) && (!onDevice || c[7] === dm.device)) done += 1;
     }
     if (done) rows.push({ id: a.id, done, started });
   }

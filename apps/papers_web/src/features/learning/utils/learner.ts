@@ -110,27 +110,38 @@ export function learnerModel(
   const evR = learnerRangeEvents(details, { ...f, learner: a.id }, dm, cal);
   const activeR = wE.filter((e, i) => e && inR(i)).length;
   const isDone = (c: readonly number[]) => doneIn(c, f, cal);
+  // 기간 끝 시점 상태: 단계·진도는 기간 끝까지의 최고값, 이벤트 수·학습 기간은 기간 안 값
+  const atEnd = new Map(
+    cs.map((c) => {
+      const upTo = rec.contentDaily.filter(
+        (e) => e[1] === c[0] && cal.weekOfDay(e[0]) <= f.to,
+      );
+      const inside = upTo.filter((e) => inR(cal.weekOfDay(e[0])));
+      const done = c[6] >= 0 && cal.weekOfDay(c[6]) <= f.to;
+      return [
+        c[0],
+        {
+          stage: done ? 3 : Math.max(0, ...upTo.map((e) => e[5])),
+          progress: Math.max(0, ...upTo.map((e) => e[3])),
+          events: sum(inside.map((e) => e[2])),
+          first: inside.length ? inside[0][0] : c[3],
+          last: inside.length ? inside[inside.length - 1][0] : c[4],
+        },
+      ];
+    }),
+  );
+  const endOf = (c: readonly number[]) => atEnd.get(c[0])!;
   const done = cs.filter(isDone).length;
   const avg = mean(scores.map((s) => s[1]));
   const total = (name: Parameters<typeof metricIndex>[0]) =>
     sum(ov.cells.map((c) => c[metricIndex(name)]));
   const allAvg = total('scoreSum') / Math.max(1, total('scoreCount'));
   const allRate = total('reachComplete') / Math.max(1, total('pairs'));
-  // 활동 학습자 평균(학습 이벤트 KPI 비교용): 트랙·난이도 필터를 같이 적용한다
-  const avgW = ov.weeks.map(
-    (_, w) =>
-      sum(
-        ov.cells
-          .filter(
-            (c) =>
-              c[0] === w &&
-              (dm.track < 0 || c[1] === dm.track) &&
-              (dm.level < 0 || c[2] === dm.level),
-          )
-          .map((c) => c[metricIndex('events')]),
-      ) / Math.max(1, ov.weeklyLearners[w]),
-  );
-  const avgR = sum(avgW.filter((_, i) => inR(i)));
+  // 활동 학습자 평균(학습 이벤트 KPI 비교용): 같은 기간·트랙·난이도로 활동한 학습자 1인당 이벤트 수
+  const peers = Object.keys(details.learners)
+    .map((id) => learnerRangeEvents(details, { ...f, learner: id }, dm, cal))
+    .filter(Boolean);
+  const avgR = peers.length ? sum(peers) / peers.length : 0;
   const activeW = wE.filter(Boolean).length;
   const peak = wE.indexOf(Math.max(...wE));
   const lastW = wE.findLastIndex((v) => v > 0);
@@ -288,7 +299,9 @@ export function learnerModel(
         label: t,
         started: l.length,
         done: l.filter(isDone).length,
-        progress: l.length ? sum(l.map((c) => c[2])) / l.length : 0,
+        progress: l.length
+          ? sum(l.map((c) => endOf(c).progress)) / l.length
+          : 0,
         levels: LEVEL_KEYS.map((_, d) => {
           const x = l.filter((c) => meta(c[0])[1] === d);
           return {
@@ -303,15 +316,8 @@ export function learnerModel(
   // 멈춘 지점: 기간 안에 완료하지 않은 콘텐츠를 기간 끝까지의 최고 진도로 센다(도넛과 같은 기준)
   const open = cs.filter((c) => !isDone(c));
   const stalled = Array(10).fill(0);
-  for (const c of open) {
-    const p = Math.max(
-      0,
-      ...rec.contentDaily
-        .filter((e) => e[1] === c[0] && cal.weekOfDay(e[0]) <= f.to)
-        .map((e) => e[3]),
-    );
-    stalled[Math.min(9, Math.floor(p / 10))] += 1;
-  }
+  for (const c of open)
+    stalled[Math.min(9, Math.floor(endOf(c).progress / 10))] += 1;
   const dist = Array(10).fill(0);
   for (const s of scores)
     dist[Math.max(0, Math.min(9, Math.floor((s[1] - 55) / 5)))] += 1;
@@ -347,15 +353,9 @@ export function learnerModel(
     funnel: rec.funnel,
     trend,
     dist: { bins: dist, count: scores.length },
-    contents: cs.map((c) => ({
-      id: contentId(c[0]),
-      label: label(c[0]),
-      stage: c[1],
-      progress: c[2],
-      first: c[3],
-      last: c[4],
-      events: c[5],
-    })),
+    contents: cs
+      .map((c) => ({ id: contentId(c[0]), label: label(c[0]), ...endOf(c) }))
+      .sort((p, q) => q.last - p.last || q.progress - p.progress),
   };
 }
 export type LearnerModel = ReturnType<typeof learnerModel>;

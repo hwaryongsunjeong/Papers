@@ -375,3 +375,167 @@ describe('필터 범위 일치', () => {
       }
   });
 });
+
+describe('재리뷰 지적(12/16): 기기·KPI·기간 끝 상태', () => {
+  const F = (p: Partial<LearningFilter>): LearningFilter => ({ ...all, ...p });
+  const RANK: Record<string, number> = {
+    course_start: 0,
+    video_start: 1,
+    progress_update: 1,
+    quiz_submit: 2,
+    course_complete: 3,
+  };
+  const meta = new Map(raw.contents.map((c) => [c.content_id, c]));
+  const date = (r: { event_time: string }) => r.event_time.slice(0, 10);
+  const span = (f: LearningFilter) => [
+    cal.weeks[f.from].start,
+    cal.weeks[f.to].end,
+  ];
+  const inDims = (contentId: string, f: LearningFilter) => {
+    const c = meta.get(contentId)!;
+    return (
+      (!f.track || c.track_name === f.track) &&
+      (!f.level || c.difficulty === f.level)
+    );
+  };
+  /** 콘텐츠별 첫 완료 [날짜, 기기] */
+  const firstDone = new Map<string, [string, string]>();
+  for (const r of raw.logs)
+    if (r.event_name === 'course_complete') {
+      const key = r.user_id + '|' + r.content_id;
+      const prev = firstDone.get(key);
+      if (!prev || date(r) < prev[0])
+        firstDone.set(key, [date(r), r.device_os]);
+    }
+  const learnerView = (f: LearningFilter) =>
+    learnerModel(
+      ov,
+      details,
+      dashboard.learners.find((a) => a.id === f.learner)!,
+      f,
+      dimensionOf(ov, f),
+      cal,
+    );
+
+  it('완료 목록은 기기 필터를 시작·완료에 모두 적용한다', () => {
+    for (const p of [
+      { to: 0, device: 'Web' as const },
+      { from: 1, to: 3, device: 'iOS' as const },
+      { device: 'Android' as const, level: 'advanced' as const },
+    ]) {
+      const f = F(p);
+      const [start, end] = span(f);
+      const started = new Map<string, Set<string>>();
+      for (const r of raw.logs)
+        if (
+          r.device_os === f.device &&
+          date(r) >= start &&
+          date(r) <= end &&
+          inDims(r.content_id, f)
+        )
+          (
+            started.get(r.user_id) ??
+            started.set(r.user_id, new Set()).get(r.user_id)!
+          ).add(r.content_id);
+      const expected = [...started]
+        .map(([id, set]) => ({
+          id,
+          started: set.size,
+          done: [...set].filter((c) => {
+            const d = firstDone.get(id + '|' + c);
+            return d && d[0] >= start && d[0] <= end && d[1] === f.device;
+          }).length,
+        }))
+        .filter((r) => r.done);
+      const rows = completedLearners(
+        details,
+        learnersInFilter(dashboard.learners, ov, f),
+        f,
+        dimensionOf(ov, f),
+        cal,
+      );
+      const byId = (x: { id: string }, y: { id: string }) =>
+        x.id.localeCompare(y.id);
+      expect([...rows].sort(byId)).toEqual(expected.sort(byId));
+    }
+    expect(
+      completedLearners(
+        details,
+        learnersInFilter(dashboard.learners, ov, F({ to: 0, device: 'Web' })),
+        F({ to: 0, device: 'Web' }),
+        dimensionOf(ov, F({ to: 0, device: 'Web' })),
+        cal,
+      ),
+    ).toEqual([]);
+  });
+
+  it('학습 이벤트 KPI는 같은 기간·강의·난이도의 활동 학습자 평균과 비교한다', () => {
+    expect(
+      learnerView(F({ learner: 'learner119', to: 0, level: 'advanced' }))
+        .kpis[0].delta,
+    ).toEqual(delta(3 / 4.6 - 1, '%'));
+    for (const p of [
+      { learner: 'learner119', to: 0, level: 'advanced' as const },
+      { learner: 'learner005', from: 1, to: 3 },
+      { learner: 'learner018', track: ov.tracks[0] },
+    ]) {
+      const f = F(p);
+      const rows = learningCsvRows({ ...f, learner: null }, cal);
+      const own = rows.filter((r) => r.user_id === f.learner).length;
+      const avg = rows.length / new Set(rows.map((r) => r.user_id)).size;
+      expect(learnerView(f).kpis[0].delta).toEqual(delta(own / avg - 1, '%'));
+    }
+  });
+
+  it('콘텐츠 표와 강의별 진도는 기간 끝 시점의 단계·진도를 쓴다', () => {
+    const l110 = learnerView(F({ learner: 'learner110', to: 0 }));
+    const row = (id: string) => l110.contents.find((c) => c.id === id)!;
+    expect(row('CONTENT_0062').stage).toBeLessThan(3);
+    expect(row('CONTENT_0062').progress).toBe(50);
+    expect(row('CONTENT_0083').stage).toBeLessThan(3);
+    expect(row('CONTENT_0083').progress).toBe(0);
+    for (const learner of ['learner005', 'learner110', 'learner018'])
+      for (const [from, to] of [
+        [0, 0],
+        [1, 3],
+        [0, 8],
+      ]) {
+        const f = F({ learner, from, to });
+        const model = learnerView(f);
+        const [start, end] = span(f);
+        expect(model.contents).toHaveLength(model.donut.total);
+        // 표 설명 "마지막 학습일 순"과 같은 순서
+        const lasts = model.contents.map((c) => c.last);
+        expect(lasts).toEqual([...lasts].sort((x, y) => y - x));
+        for (const c of model.contents) {
+          const logs = raw.logs.filter(
+            (r) => r.user_id === learner && r.content_id === c.id,
+          );
+          const upTo = logs.filter((r) => date(r) <= end);
+          const inRange = upTo.filter((r) => date(r) >= start);
+          const done = firstDone.get(learner + '|' + c.id);
+          expect(c.stage).toBe(
+            done && done[0] <= end
+              ? 3
+              : Math.max(...upTo.map((r) => RANK[r.event_name])),
+          );
+          expect(c.progress).toBe(
+            Math.min(100, Math.max(0, ...upTo.map((r) => r.progress_status))),
+          );
+          expect(c.events).toBe(inRange.length);
+          const days = inRange.map(date).sort();
+          expect(cal.dayLabel(c.first).replaceAll('.', '-')).toBe(days[0]);
+          expect(cal.dayLabel(c.last).replaceAll('.', '-')).toBe(days.at(-1));
+        }
+        for (const t of model.progress) {
+          const own = model.contents.filter(
+            (c) => meta.get(c.id)!.track_name === t.label,
+          );
+          expect(own).toHaveLength(t.started);
+          expect(t.progress).toBeCloseTo(
+            sum(own.map((c) => c.progress)) / own.length,
+          );
+        }
+      }
+  });
+});
