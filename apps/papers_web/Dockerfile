@@ -12,7 +12,7 @@ FROM dependencies AS build
 COPY apps/papers_web ./apps/papers_web
 COPY packages ./packages
 RUN pnpm install --offline --frozen-lockfile
-RUN pnpm --filter @papers/web run build
+RUN pnpm --filter "@papers/web..." run build
 
 FROM node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS runtime
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
