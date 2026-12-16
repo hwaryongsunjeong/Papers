@@ -2,6 +2,14 @@
 
 # fullstack STATUS
 
+## 2026-12-16 강좌 개선 기록 014 RDS 적용·실제 DB 검증
+
+- 사용자 요청으로 공용 `papers-mysql/document`에 `014_course_improvements.sql`만 적용했다. 기존 적용 001~009의 해시를 확인했으며, 독립 기능인 미적용 010~013은 그대로 남겼다. 014는 이미 적용된 007 LMS 기준 정보에 의존한다.
+- `papers-user4`와 기존 `papers-eks-admin` 역할로 실행 중인 default/rds-proxy를 재사용했다. 서비스 전용 svc_document 계정과 실제 RDS 호스트 인증서 검증을 사용하고 비밀번호는 출력/파일 저장하지 않았다. 자동 백업 7일과 최근 복구 가능 시점을 확인했다.
+- 실제 RDS 무작위 격리 테이블에서 기존 HTTP 검증 스크립트의 MySQL 모드가 통과했다. 권한·CSRF·콘텐츠 소속·동시 생성 멱등·동시 수정 200/409·작성자/팀장·커서·논리 삭제를 확인했다. Nest HTTP와 DB는 실제 실행, Identity HTTP는 대역이다. 테스트 테이블은 모두 정리했다.
+- 적용 후 schema_migrations 해시, 14개 컬럼, 요청 고유 키·목록 인덱스·상태 CHECK를 확인했다. DB 적용과 앱 배포는 별개이며 새 API 배포·push/PR은 이번에 수행하지 않았다.
+- 인프라 인계서의 EKS Stop은 클러스터/노드/NAT를 제거한다. RDS는 유지되지만 현재 접속 수단인 rds-proxy 터널은 사라진다. 로컬 구현·단위/대역 테스트는 가능하고, 현재 경로의 RDS 작업·배포 앱 E2E·클러스터 워커 전달 검증은 EKS Start 또는 별도 승인된 접속 경로가 필요하다.
+
 ## 2026-12-16 강좌 개선 기록 API·프론트 연결
 
 - `feat/fullstack/course-improvements`에서 공유 Zod 계약, Document 강좌/콘텐츠 조회와 개선 기록 목록·생성·수정·삭제 API, 014 마이그레이션을 추가했다. [API·검증 안내](../../../apps/document/COURSE_IMPROVEMENTS_API.md), [설계](adr/ADR-20261216-course-improvements.md).

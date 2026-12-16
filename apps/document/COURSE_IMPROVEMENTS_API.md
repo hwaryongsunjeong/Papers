@@ -21,8 +21,8 @@
 
 ## 적용 및 검증
 
-- 선행 007 LMS 기준 정보 테이블과 동기화 데이터, 신규 `014_course_improvements.sql`이 필요하다. 이번 작업에서 실제 DB에는 적용하지 않았다.
+- 선행 007 LMS 기준 정보 테이블과 동기화 데이터, 신규 `014_course_improvements.sql`이 필요하다. 2026-12-16 공용 RDS `papers-mysql`의 `document` 스키마에 014를 적용했다. 010~013은 이번 적용 범위에 포함하지 않았다.
 - `pnpm --filter @papers/document build` 후 `node apps/document/scripts/check-course-improvements.mjs`로 실제 Nest HTTP 경로·Identity HTTP 대역·메모리 SQL 대역을 검증한다.
 - 실제 MySQL 검증은 접속 환경 변수를 안전하게 주입한 뒤 `IMPROVEMENTS_TEST_DB=1 node apps/document/scripts/check-course-improvements.mjs`로 실행한다. 무작위 격리 테이블을 만들고 정리한다. 해당 계정에 격리 테이블 생성/삭제 권한이 필요하다.
-- 이번 실행은 Docker 컨테이너 내부 실행 파일의 `input/output error` 때문에 실제 MySQL 검증을 하지 못했다. 메모리 대역의 동시 요청 검증을 실제 DB 잠금 검증으로 간주하지 않는다.
+- 최초 구현 시 Docker I/O 오류로 미완료였던 실제 MySQL 검증을 2026-12-16 RDS 격리 테이블에서 완료했다. 실제 Nest HTTP·MySQL로 동시 생성 중복 방지, 동시 수정 200/409, 권한·CSRF·소속·커서·삭제를 검증했다. Identity HTTP만 대역이며 배포된 API 검증은 아니다. 격리 테이블 정리와 정식 테이블의 014 해시·컬럼·인덱스·CHECK를 확인했다.
 - 웹 브라우저 검증 스크립트: `apps/papers_web/scripts/check-course-improvements.mjs`. `IMPROVEMENT_TEST_PLAYWRIGHT_MODULE`에 설치된 Playwright 모듈 경로, 필요 시 `IMPROVEMENT_TEST_WEB_ORIGIN`을 지정한다. API 응답을 주입하므로 실제 배포 서버 E2E와 구분한다.
