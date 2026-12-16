@@ -1509,6 +1509,89 @@ try {
   console.log(
     'PASS: notification preference defaults/ownership/CSRF/strict input/persistence/CORS and Document review/comment notification opt-out and opt-in.',
   );
+  async function profile(name, body, csrf = true) {
+    const session = sessions[name];
+    const response = await fetch(identityBase + '/v2/me/profile', {
+      method: body === undefined ? 'GET' : 'PATCH',
+      headers: {
+        Origin: origin,
+        'Content-Type': 'application/json',
+        ...(session
+          ? {
+              Cookie: session.cookie,
+              ...(csrf ? { 'X-CSRF-Token': session.csrf_token } : {}),
+            }
+          : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: response.status, data: await response.json() };
+  }
+  assert.equal((await profile('anonymous')).status, 401);
+  const defaultProfile = await profile('staff');
+  assert.equal(defaultProfile.status, 200);
+  assert.equal(defaultProfile.data.display_name, sessions.staff.user.name);
+  assert.equal(defaultProfile.data.contact_email, null);
+  assert.equal(defaultProfile.data.intro, '');
+  assert.ok(Number.isFinite(Date.parse(defaultProfile.data.updated_at)));
+  assert.equal(
+    (await profile('staff', { display_name: '위조' }, false)).status,
+    403,
+  );
+  for (const invalid of [
+    { display_name: ' ' },
+    { display_name: '가'.repeat(41) },
+    { intro: '가'.repeat(161) },
+    { contact_email: 'bad' },
+    { contact_email: '' },
+    { user_id: users.lead },
+    { name: '계정 변경' },
+    { login_id: 'change@example.com' },
+    { role: 'ADMIN' },
+  ])
+    assert.equal((await profile('staff', invalid)).status, 400);
+  const savedProfile = await profile('staff', {
+    display_name: ' 표시 이름 ',
+    contact_email: 'contact@example.com',
+    intro: ' 소개 ',
+  });
+  assert.equal(savedProfile.status, 200);
+  assert.equal(savedProfile.data.display_name, '표시 이름');
+  assert.equal(savedProfile.data.intro, '소개');
+  assert.equal(
+    (await profile('lead')).data.display_name,
+    sessions.lead.user.name,
+  );
+  await Promise.all([
+    profile('staff', { display_name: '동시 이름' }),
+    profile('staff', { intro: '동시 소개' }),
+  ]);
+  const concurrentProfile = (await profile('staff')).data;
+  assert.equal(concurrentProfile.display_name, '동시 이름');
+  assert.equal(concurrentProfile.intro, '동시 소개');
+  assert.equal(concurrentProfile.contact_email, 'contact@example.com');
+  assert.equal(
+    (await profile('staff', { contact_email: null })).data.contact_email,
+    null,
+  );
+  const [accountAfterProfile] = await db.query(
+    'SELECT name,login_id,version FROM identity_auth_test.app_user WHERE id=?',
+    [users.staff],
+  );
+  assert.equal(accountAfterProfile[0].name, sessions.staff.user.name);
+  assert.equal(accountAfterProfile[0].login_id, 'staff@example.com');
+  assert.equal(
+    (await profile('admin', { display_name: '대표 표시 이름' })).status,
+    200,
+  );
+  await profile('staff', {
+    display_name: sessions.staff.user.name,
+    intro: '',
+    contact_email: null,
+  });
+  console.log(
+    'PASS: profile defaults/strict input/CSRF/ownership, concurrent partial updates, contact clearing and account identity preservation.',
+  );
   if (browserModule) {
     const webRoot = new URL('../../papers_web/', import.meta.url);
     const webRequire = createRequire(new URL('package.json', webRoot));
@@ -1835,7 +1918,113 @@ try {
         'PASS: Chrome comment failure/input preservation, create/edit, author reply, parent deletion preserving reply, reply deletion and mobile layout.',
       );
     }
-    if (process.env.DOCUMENT_TEST_FOCUS === 'preferences') {
+    if (process.env.DOCUMENT_TEST_FOCUS === 'profile') {
+      const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+      });
+      page.setDefaultTimeout(60000);
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      page.on('console', (message) => {
+        if (
+          message.type() === 'error' &&
+          message.text().includes('Encountered two children')
+        )
+          errors.push(message.text());
+      });
+      await page.goto(origin + '/login', {
+        waitUntil: 'domcontentloaded',
+        timeout: 180000,
+      });
+      await page.locator('[name=email]').fill('staff@example.com');
+      await page.locator('[name=password]').fill(password);
+      await page.getByRole('button', { name: '로그인', exact: true }).click();
+      await page.waitForURL((url) => !url.pathname.includes('login'));
+      await page.goto(origin + '/account/settings', {
+        waitUntil: 'domcontentloaded',
+        timeout: 180000,
+      });
+      const name = page.getByLabel('표시 이름', { exact: true });
+      const email = page.getByLabel('연락 이메일', { exact: true });
+      const intro = page.getByLabel('한 줄 소개', { exact: true });
+      await name.fill('브라우저 표시 이름');
+      await email.fill('profile@example.com');
+      await intro.fill('브라우저 소개');
+      await page.route('**/v2/me/profile', (route) =>
+        route.request().method() === 'PATCH'
+          ? route.fulfill({
+              status: 503,
+              contentType: 'application/json',
+              body: JSON.stringify({
+                code: 'SERVICE_UNAVAILABLE',
+                message: '프로필 저장 오류',
+                trace_id: 'test',
+              }),
+            })
+          : route.continue(),
+      );
+      await page
+        .getByRole('button', { name: '프로필 저장', exact: true })
+        .click();
+      await page
+        .getByRole('alert')
+        .filter({ hasText: '프로필 저장 오류' })
+        .waitFor();
+      assert.equal(await name.inputValue(), '브라우저 표시 이름');
+      assert.equal(await email.inputValue(), 'profile@example.com');
+      await page.unroute('**/v2/me/profile');
+      await page
+        .getByRole('button', { name: '프로필 저장', exact: true })
+        .click();
+      await page.getByText('프로필을 저장했어요.', { exact: true }).waitFor();
+      await page.reload();
+      await name.waitFor();
+      assert.equal(await name.inputValue(), '브라우저 표시 이름');
+      assert.equal(await intro.inputValue(), '브라우저 소개');
+      await email.fill('');
+      await page
+        .getByRole('button', { name: '프로필 저장', exact: true })
+        .click();
+      await page.getByText('프로필을 저장했어요.', { exact: true }).waitFor();
+      assert.equal((await profile('staff')).data.contact_email, null);
+      await name.fill('취소할 이름');
+      await page
+        .getByRole('button', { name: '프로필 변경 취소', exact: true })
+        .click();
+      assert.equal(await name.inputValue(), '브라우저 표시 이름');
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth,
+        ),
+        false,
+      );
+      await page.route('**/v2/me/profile', (route) =>
+        route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            code: 'SERVICE_UNAVAILABLE',
+            message: '프로필 조회 오류',
+            trace_id: 'test',
+          }),
+        }),
+      );
+      await page.reload();
+      await page
+        .getByRole('alert')
+        .filter({ hasText: '프로필 조회 오류' })
+        .waitFor();
+      await page.unroute('**/v2/me/profile');
+      await page
+        .getByRole('button', { name: '프로필 다시 불러오기', exact: true })
+        .click();
+      await name.waitFor();
+      assert.equal(await name.inputValue(), '브라우저 표시 이름');
+      assert.deepEqual(errors, []);
+      console.log(
+        'PASS: Chrome profile save failure preservation/retry, reload, email clearing, cancel, load recovery and mobile.',
+      );
+    } else if (process.env.DOCUMENT_TEST_FOCUS === 'preferences') {
       const page = await browser.newPage({
         viewport: { width: 390, height: 844 },
       });
@@ -2415,11 +2604,13 @@ try {
     [users.staff],
   );
   assert.equal((await request('staff')).data.code, 'PASSWORD_CHANGE_REQUIRED');
+  assert.equal((await profile('staff', { intro: 'blocked' })).status, 403);
   await db.execute(
     'UPDATE identity_auth_test.app_user SET is_active=0 WHERE id=?',
     [users.lab],
   );
   assert.equal((await request('lab')).status, 401);
+  assert.equal((await profile('lab')).status, 401);
   await new Promise((resolve) => {
     server.once('exit', resolve);
     server.kill('SIGTERM');

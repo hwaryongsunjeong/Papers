@@ -1,3 +1,4 @@
+import { ProfileController } from './profile.controller.js';
 import { NotificationPreferencesController } from './preferences.controller.js';
 import { Module } from '@nestjs/common';
 import { AuthController } from './auth.controller.js';
@@ -10,6 +11,7 @@ import { InternalDevUsers } from './internal-dev.js';
 import { UsersService } from './users.service.js';
 @Module({
   controllers: [
+    ProfileController,
     AuthController,
     UsersController,
     NotificationPreferencesController,
