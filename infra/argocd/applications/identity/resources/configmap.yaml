@@ -10,6 +10,8 @@ data:
   NODE_ENV: "production"
   HOST: "0.0.0.0"
   PORT: "4010"
+  IDENTITY_INTERNAL_MESH_MODE: "istio"
+  IDENTITY_INTERNAL_PORT: "4011"
   WEB_ORIGIN: "https://paperbird.cloud"
   IDENTITY_DB_HOST: "papers-mysql.capqaqw2al4l.us-east-1.rds.amazonaws.com"
   IDENTITY_DB_PORT: "3306"
