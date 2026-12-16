@@ -7,3 +7,4 @@ export * from './document/v2/library';
 export * from './identity/v2/preferences';
 export * from './identity/v2/profile';
 export * from './lms/v1/catalog';
+export * from './lms/v1/learners';
