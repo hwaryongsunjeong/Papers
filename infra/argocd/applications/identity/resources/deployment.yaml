@@ -36,6 +36,12 @@ spec:
             - name: internal
               containerPort: 4011
               protocol: TCP
+          env:
+            - name: IDENTITY_DB_CA
+              valueFrom:
+                configMapKeyRef:
+                  name: rds-ca-bundle
+                  key: us-east-1-bundle.pem
           envFrom:
             - configMapRef:
                 name: identity-config
