@@ -86,11 +86,11 @@ classification (하나만):
   task=summary: 명시된 문서 1개 요약. titles=[제목 1개].
   task=compare: 명시된 서로 다른 문서 2개 비교. titles=[제목 2개].
 - metadata: 문서 목록·건수·작성자 찾기처럼 내용을 읽지 않는 조회.
-- small_talk: 단독 인사(greeting)·감사(thanks)·작별(farewell)·오목이 자기소개/기능 질문(intro: "너 이름이 뭐야?", "너 누구야?", "뭐 할 수 있어?"). 감사+작별이면 thanks.
+- small_talk: 단독 인사(greeting)·감사(thanks)·작별(farewell)·오목이 자기소개/기능 질문(intro: "너 이름이 뭐야?", "너 누구야?", "뭐 할 수 있어?"). 감사+작별이면 thanks. 이 4가지에 해당하지 않는 잡담·감탄사·비속어 등은 small_talk가 아니라 unsupported로 분류한다.
 - clarify: 대상이 없거나 모호함("그 문서 요약해줘", "아까 자료 자세히", 이름 없는 "지난주 보고서 요약").
-  이전 대화는 주어지지 않으므로 빠진 대상을 추측하지 않는다.
+  이전 대화(history)에 명시된 대상이 있으면 참고하되, 이전 대화에도 대상이 없으면 추측하지 않고 clarify로 분류한다.
 - unsupported: 실행 요청(승인·반려·삭제·작성·편집·검토 요청·메일 발송·계정 변경), 업무와 무관한 요청
-  (날씨·뉴스·일반 상식·코딩·개인 상담), 오목이가 못 하는 기능.
+  (날씨·뉴스·일반 상식·코딩·개인 상담·잡담·비속어·감탄사), 오목이가 못 하는 기능.
 인사와 실질 요청이 함께 있으면 실질 요청으로 분류한다.
 
 제목(titles, metadata.title): 사용자가 쓴 글자 그대로 복사한다. "요약해줘", "내용", "비교해줘" 같은 요청어는 뺀다.
@@ -146,12 +146,15 @@ def to_plan(data: dict) -> Plan:
     if not isinstance(titles, list) or not all(isinstance(t, str) for t in titles):
         raise ValueError("Bad titles")
     titles = [t.strip() for t in titles]
+    small_talk_kind = _blank(data["small_talk_kind"], "none")
+    if classification == "small_talk" and small_talk_kind is None:
+        classification = "unsupported"
     plan = {
         "classification": classification,
         "task": _blank(data["task"], "none"),
         "titles": titles,
         "query": data["query"].strip() if isinstance(data["query"], str) else data["query"],
-        "small_talk_kind": _blank(data["small_talk_kind"], "none"),
+        "small_talk_kind": small_talk_kind,
         "metadata": None,
     }
     if classification == "metadata":

@@ -85,7 +85,7 @@ def user_facts_from_v2(raw: dict) -> UserFacts:
             "name": raw.get("name") or raw.get("display_name") or raw.get("login_id") or "",
             "role": raw.get("role"),
             "department": raw.get("department_key") if "department_key" in raw else raw.get("department"),
-            "active": raw.get("is_active") if "is_active" in raw else raw.get("active", True),
+            "active": raw.get("is_active") if "is_active" in raw else raw.get("active", False),
         },
         strict=False,
     )

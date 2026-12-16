@@ -90,6 +90,13 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
     ]);
     setPending(true);
 
+    const markUserExcluded = () =>
+      setMessages((current) =>
+        current.map((item) =>
+          item.id === userMsgId ? { ...item, excludedFromHistory: true } : item,
+        ),
+      );
+
     try {
       const response = await fetch('/api/omoki/v1/chat/messages', {
         method: 'POST',
@@ -103,14 +110,17 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
         .catch(() => null)) as ChatMessageResponse | null;
 
       if (response.status === 401) {
+        markUserExcluded();
         setError('로그인이 필요해요. 다시 로그인한 뒤 물어봐 주세요.');
         return;
       }
       if (response.status === 429) {
+        markUserExcluded();
         setError('요청이 잠시 몰렸어요. 1분 뒤에 다시 물어봐 주세요.');
         return;
       }
       if (!response.ok || !body) {
+        markUserExcluded();
         setError(
           body?.error?.message ||
             '오목이 서버에 잠시 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.',
@@ -140,6 +150,7 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
         },
       ]);
     } catch {
+      markUserExcluded();
       setError(
         '오목이 서버에 연결할 수 없어요. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.',
       );
