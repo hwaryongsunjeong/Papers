@@ -1,0 +1,70 @@
+import { CalendarRange, Download, FileStack, Mail } from 'lucide-react';
+import { PageTitle } from '@/components/common/PageTitle';
+import { Button } from '@/components/ui';
+import type { LearningOverview } from '../schemas/learning';
+import type { learningActionsState } from '../utils/filters';
+import { num } from '../utils/format';
+
+/** 학습 로그 머리말: 제목 · 기간 칩 · 문서 버튼. 강좌 로그(`CourseLogList`)의 머리말과 같은 모양 */
+export function DashboardHeader({
+  overview,
+  acts,
+  onCsv,
+  onSummary,
+  onParent,
+}: {
+  overview: LearningOverview | undefined;
+  acts: ReturnType<typeof learningActionsState>;
+  onCsv: () => void;
+  onSummary: () => void;
+  onParent: () => void;
+}) {
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <div className="flex flex-col items-start gap-2.5">
+        <PageTitle>학습 로그 대시보드</PageTitle>
+        {/* 강좌 로그 PeriodChip과 같은 칩. 바탕색도 그 화면 값을 그대로 쓴다 */}
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f3f6] px-3 py-1.5 text-xs text-muted-foreground">
+          <CalendarRange size={13} aria-hidden />
+          {overview
+            ? `${period(overview.weeks)} · 콘텐츠 ${num(overview.meta.contents)}개 · 학습자 ${num(overview.meta.learners)}명`
+            : '학습 로그를 불러오고 있어요…'}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          disabled={acts.off}
+          title={acts.hint}
+          onClick={onCsv}
+        >
+          <Download aria-hidden />
+          CSV 저장
+        </Button>
+        <Button
+          variant="outline"
+          disabled={acts.off}
+          title={acts.hint}
+          onClick={onSummary}
+        >
+          <FileStack aria-hidden />
+          통합본 문서
+        </Button>
+        <Button
+          disabled={acts.parentOff}
+          title={acts.parentOff ? acts.hint : undefined}
+          onClick={onParent}
+        >
+          <Mail aria-hidden />
+          학부모용 문서 만들기
+        </Button>
+      </div>
+    </header>
+  );
+}
+
+/** 'YYYY-MM-DD' 주 목록 → '2025.01.01 ~ 2025.02.28' */
+function period(weeks: readonly { start: string; end: string }[]) {
+  const dot = (iso: string) => iso.replaceAll('-', '.');
+  return `${dot(weeks[0].start)} ~ ${dot(weeks.at(-1)!.end)}`;
+}

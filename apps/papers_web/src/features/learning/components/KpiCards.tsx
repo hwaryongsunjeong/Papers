@@ -64,22 +64,33 @@ export function DeltaBadge({ delta }: { delta: Delta | null }) {
   );
 }
 
+/** 요약 지표 띠: 강좌 로그 StatStrip처럼 테두리 하나에 칸을 나눠 담는다(1 → 2 → 4칸) */
 export function KpiRow({ kpis }: { kpis: Kpi[] }) {
   return (
-    <div className="grid grid-cols-1 gap-4 @min-[520px]/learning:grid-cols-2 @min-[800px]/learning:grid-cols-4">
-      {kpis.map((k) => (
+    <div
+      className={cn(
+        cardBox,
+        'grid grid-cols-1 overflow-hidden @min-[520px]/learning:grid-cols-2 @min-[800px]/learning:grid-cols-4',
+      )}
+    >
+      {kpis.map((k, i) => (
         <article
           key={k.label}
           className={cn(
-            cardBox,
-            'grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-0.5 px-[18px] py-4',
+            'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-0.5 px-5 py-4',
+            i > 0 && 'border-t border-border/70',
+            i % 2 === 1 &&
+              '@min-[520px]/learning:border-t-0 @min-[520px]/learning:border-l',
+            i === 2 &&
+              '@min-[800px]/learning:border-t-0 @min-[800px]/learning:border-l',
+            i === 3 && '@min-[800px]/learning:border-t-0',
           )}
         >
           <h3 className="col-span-full text-[13px] font-medium text-muted-foreground">
             {k.label}
           </h3>
           <p className="mt-1.5 flex items-baseline gap-1">
-            <strong className="text-[28px] leading-none font-bold tracking-[-0.03em] tabular-nums">
+            <strong className="text-[26px] leading-none font-bold tracking-[-0.02em] tabular-nums">
               {k.value}
             </strong>
             <span className="text-[13px] text-muted-foreground">{k.unit}</span>

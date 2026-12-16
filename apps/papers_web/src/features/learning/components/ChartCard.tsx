@@ -13,8 +13,8 @@ const spans = {
 } as const;
 export type Span = keyof typeof spans;
 
-export const cardBox =
-  'rounded-xl border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/.05)]';
+/** 카드 틀. 강좌 로그 Panel처럼 옅은 테두리만 두고 그림자는 쓰지 않는다 */
+export const cardBox = 'rounded-xl border border-border/70 bg-card';
 
 export function ChartGrid({ children }: { children: ReactNode }) {
   return (

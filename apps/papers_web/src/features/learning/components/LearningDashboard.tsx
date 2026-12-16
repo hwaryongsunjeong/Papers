@@ -1,9 +1,9 @@
 'use client';
 // 학습 로그 대시보드 (기획서 v8 "학습 로그 대시보드와 문서 생성").
-import { useMemo, useState } from 'react';
-import { Download, FileStack, Mail } from 'lucide-react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui';
 import { StatusPanel } from '@/components/common/StatusPanel';
+import { useEnter } from '@/lib/motion/use-enter';
 import { toast } from '@/store/toast-store';
 import { useElementSize } from '../hooks/useElementSize';
 import {
@@ -25,6 +25,7 @@ import { LEVEL_KEYS, LEVEL_NAMES, num, pct } from '../utils/format';
 import { rangeLogCount } from '../utils/learner';
 import { overviewModel } from '../utils/overview';
 import { EmptyNote, cardBox } from './ChartCard';
+import { DashboardHeader } from './DashboardHeader';
 import { LearnerView } from './LearnerView';
 import { LearningFilters } from './LearningFilters';
 import { ParentReportDialog, SummaryDialog } from './LearningDialogs';
@@ -45,6 +46,16 @@ export function LearningDashboard() {
   );
   const state = useLearningFilter(dashboard.data);
   const [rootRef, size] = useElementSize<HTMLDivElement>();
+  // 강좌 로그와 같은 등장 모션(움직임 줄이기 설정이면 하지 않음). 크기 측정 ref와 한 요소에 붙인다
+  const enterRef = useRef<HTMLDivElement | null>(null);
+  useEnter(enterRef, { y: 10, duration: 0.4 });
+  const setRoot = useCallback(
+    (node: HTMLDivElement | null) => {
+      enterRef.current = node;
+      rootRef(node);
+    },
+    [rootRef],
+  );
   const [dialog, setDialog] = useState<DialogState>(null);
   const mutation = useCreateLearningDocument();
   const data = dashboard.data;
@@ -124,57 +135,22 @@ export function LearningDashboard() {
 
   return (
     <div
-      ref={rootRef}
-      className="@container/learning flex w-full self-center max-w-[1320px] flex-col gap-4 break-keep"
+      ref={setRoot}
+      className="@container/learning flex w-full self-center max-w-[1320px] flex-col gap-6 pb-10 break-keep"
     >
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div>
-          <p className="mb-1.5 flex items-center gap-1.5 text-[13px] text-muted-foreground">
-            서비스팀 <span aria-hidden>/</span>
-            <b className="font-medium text-secondary-foreground">학습 로그</b>
-          </p>
-          <h1>학습 로그 대시보드</h1>
-          <p className="mt-1.5 text-muted-foreground">
-            {data
-              ? `${data.overview.tracks.length}개 트랙 · 콘텐츠 ${num(data.overview.meta.contents)}개 · 학습자 ${num(data.overview.meta.learners)}명 · ${cardPeriod(data.overview.weeks)}`
-              : '학습 로그를 불러오고 있어요…'}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            disabled={acts.off}
-            title={acts.hint}
-            onClick={() => {
-              if (!state) return;
-              const rows = downloadLearningCsv(state.filter, state.cal);
-              toast.info(
-                `현재 범위의 로그 ${num(rows)}행을 CSV로 저장했어요. 프리뷰라 가짜 로그예요.`,
-              );
-            }}
-          >
-            <Download aria-hidden />
-            CSV 저장
-          </Button>
-          <Button
-            variant="outline"
-            disabled={acts.off}
-            title={acts.hint}
-            onClick={() => openDialog('summary')}
-          >
-            <FileStack aria-hidden />
-            통합본 문서
-          </Button>
-          <Button
-            disabled={acts.parentOff}
-            title={acts.parentOff ? acts.hint : undefined}
-            onClick={() => openDialog('parent', f?.learner ?? null)}
-          >
-            <Mail aria-hidden />
-            학부모용 문서 만들기
-          </Button>
-        </div>
-      </div>
+      <DashboardHeader
+        overview={data?.overview}
+        acts={acts}
+        onCsv={() => {
+          if (!state) return;
+          const rows = downloadLearningCsv(state.filter, state.cal);
+          toast.info(
+            `현재 범위의 로그 ${num(rows)}행을 CSV로 저장했어요. 프리뷰라 가짜 로그예요.`,
+          );
+        }}
+        onSummary={() => openDialog('summary')}
+        onParent={() => openDialog('parent', f?.learner ?? null)}
+      />
 
       {dashboard.isError ? (
         <section
@@ -288,11 +264,4 @@ export function LearningDashboard() {
       )}
     </div>
   );
-}
-
-/** 'YYYY-MM-DD' 기간 → '2025.01–02' */
-function cardPeriod(weeks: readonly { start: string; end: string }[]) {
-  const [y, m1] = weeks[0].start.split('-');
-  const [, m2] = weeks.at(-1)!.end.split('-');
-  return m1 === m2 ? `${y}.${m1}` : `${y}.${m1}–${m2}`;
 }
