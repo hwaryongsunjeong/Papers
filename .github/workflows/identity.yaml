@@ -1,0 +1,98 @@
+name: identity CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - apps/identity/**
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Identity checks
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 26.13.1
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @papers/server run build
+      - run: pnpm --filter @papers/identity run format
+      - run: pnpm --filter @papers/identity run lint
+      - run: pnpm --filter @papers/identity run typecheck
+      - run: pnpm --filter @papers/identity run test
+      - run: pnpm --filter @papers/identity run build
+
+  publish:
+    name: Publish identity image and update GitOps manifest
+    if: github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-24.04-arm
+    concurrency:
+      group: identity-gitops-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+      - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-assume: arn:aws:iam::973042980684:role/papers-github-web-ecr
+          aws-region: us-east-1
+      - uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build and publish ARM image
+        id: image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: apps/identity/Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/identity:${{ github.sha }}
+          cache-from: type=gha,scope=identity-publish
+          cache-to: type=gha,mode=max,scope=identity-publish
+      - name: Record digest
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
+          COMMIT: ${{ github.sha }}
+        run: echo "Identity image source=$COMMIT digest=$DIGEST"
+      - name: Update GitOps deployment image tag on main
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          manifest="infra/argocd/applications/identity/resources/deployment.yaml"
+          new_image="973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/identity:${IMAGE_TAG}"
+
+          # 빌드 중 main에 다른 커밋이 올라왔을 수 있으므로 최신 main으로 rebase 후 이미지 태그만 갱신한다.
+          git fetch origin main
+          git checkout main
+          git reset --hard origin/main
+
+          if [[ ! -f "$manifest" ]]; then
+            echo "GitOps manifest ${manifest} does not exist yet; skipping tag update."
+            exit 0
+          fi
+
+          sed -i -E "s|(image: 973042980684\.dkr\.ecr\.us-east-1\.amazonaws\.com/papers/identity:).*|\1${IMAGE_TAG}|" "$manifest"
+          if git diff --quiet -- "$manifest"; then
+            echo "Deployment manifest already uses ${new_image}; skipping commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$manifest"
+          git commit -m "deploy(identity): 이미지 태그 갱신 (${IMAGE_TAG:0:7})"
+          git push origin main
+          echo "Updated ${manifest} to ${new_image} on main"

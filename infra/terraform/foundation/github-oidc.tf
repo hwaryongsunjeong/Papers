@@ -48,6 +48,9 @@ data "aws_iam_policy_document" "github_web_ecr_push" {
       aws_ecr_repository.lms_web.arn,
       aws_ecr_repository.vllm_openai.arn,
       aws_ecr_repository.omoki.arn,
+      aws_ecr_repository.identity.arn,
+      aws_ecr_repository.document.arn,
+      aws_ecr_repository.lms_api.arn,
     ]
   }
 
