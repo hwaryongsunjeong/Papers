@@ -134,6 +134,8 @@ class ToPlanTest(unittest.TestCase):
     def test_fixed_reply_classes(self):
         self.assertEqual(to_plan(flat(classification="small_talk", task="none", query="", small_talk_kind="thanks"))
                          .small_talk_kind, "thanks")
+        self.assertEqual(to_plan(flat(classification="small_talk", task="none", query="", small_talk_kind="none"))
+                         .classification, "unsupported")
         for name in ("clarify", "unsupported"):
             self.assertEqual(to_plan(flat(classification=name, task="none", query="")).classification, name)
 
@@ -149,7 +151,7 @@ class ToPlanTest(unittest.TestCase):
             flat(task="compare", titles=["A", "A"], query=""),                       # 같은 제목 두 번
             flat(task="answer", titles=[], query=" "),                               # 빈 주제
             flat(classification="clarify"),                                          # answer가 아닌데 task
-            flat(classification="small_talk", task="none", query="", small_talk_kind="none"),
+            flat(classification="unsupported", task="none", query="", small_talk_kind="greeting"),
             flat(classification="metadata", task="none", query="",
                  metadata=dict(EMPTY_METADATA, operation="list", date_from="2026-12-08", date_to="2026-12-01")),
             flat(classification="metadata", task="none", query="",

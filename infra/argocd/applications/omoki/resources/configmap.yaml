@@ -11,7 +11,7 @@ data:
   OMOKI_GUARD_MODEL: "omoki-guardrail"
   OMOKI_PLANNER_MODEL: "omoki-planner"
   OMOKI_PLANNER_MODE: "json_schema"
-  OMOKI_GUARD_TIMEOUT: "8"
+  OMOKI_GUARD_TIMEOUT: "20"
   # 답변 생성: LiteLLM 게이트웨이 -> vllm-shared (Qwen3-14B-FP8)
   OMOKI_LLM_BASE_URL: "http://llm-gateway.ailab.svc.cluster.local:4000/v1"
   OMOKI_LLM_MODEL: "omoki-answer"
