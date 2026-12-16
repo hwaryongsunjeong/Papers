@@ -22,6 +22,7 @@ jobs:
           node-version: 26.13.1
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "@papers/web^..." run build
       - run: pnpm --filter @papers/web run format
       - run: pnpm --filter @papers/web run lint
       - run: pnpm --filter @papers/web run typecheck

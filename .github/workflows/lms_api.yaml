@@ -22,7 +22,7 @@ jobs:
           node-version: 26.13.1
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @papers/server run build
+      - run: pnpm --filter "@papers/lms-api^..." run build
       - run: pnpm --filter @papers/lms-api run format
       - run: pnpm --filter @papers/lms-api run lint
       - run: pnpm --filter @papers/lms-api run typecheck
@@ -44,14 +44,27 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
+      - name: Check Dockerfile
+        id: dockerfile
+        run: |
+          if [[ -f apps/lms_api/Dockerfile ]]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "apps/lms_api/Dockerfile does not exist yet; skipping image publish."
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        if: steps.dockerfile.outputs.exists == 'true'
         with:
           role-to-assume: arn:aws:iam::973042980684:role/papers-github-web-ecr
           aws-region: us-east-1
       - uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
+        if: steps.dockerfile.outputs.exists == 'true'
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        if: steps.dockerfile.outputs.exists == 'true'
       - name: Build and publish ARM image
         id: image
+        if: steps.dockerfile.outputs.exists == 'true'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
@@ -62,11 +75,13 @@ jobs:
           cache-from: type=gha,scope=lms-api-publish
           cache-to: type=gha,mode=max,scope=lms-api-publish
       - name: Record digest
+        if: steps.dockerfile.outputs.exists == 'true'
         env:
           DIGEST: ${{ steps.image.outputs.digest }}
           COMMIT: ${{ github.sha }}
         run: echo "LMS API image source=$COMMIT digest=$DIGEST"
       - name: Update GitOps deployment image tag on main
+        if: steps.dockerfile.outputs.exists == 'true'
         env:
           IMAGE_TAG: ${{ github.sha }}
         run: |
