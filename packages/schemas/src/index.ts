@@ -12,3 +12,5 @@ export * from './document/v2/internal';
 export * from './lms/v1/learning';
 export * from './lms/v1/events';
 export * from './lms/v1/reference';
+
+export * from './lms/v1/reviews';

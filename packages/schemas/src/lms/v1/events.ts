@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { lmsReviewEventSchema } from './reviews';
 import { lmsIdSchema } from './catalog';
 import { lmsReferenceSchema } from './reference';
 import { lmsDeviceSchema } from './learning';
@@ -113,6 +114,11 @@ export type LmsLearningEnvelope = z.infer<typeof lmsLearningEnvelopeSchema>;
 
 export const lmsEventEnvelopeSchema = z.union([
   lmsLearningEnvelopeSchema,
+  z.object({
+    ...envelope,
+    type: z.literal('lms.review.changed'),
+    payload: lmsReviewEventSchema,
+  }),
   z.object({
     ...envelope,
     type: z.literal('lms.reference.updated'),
