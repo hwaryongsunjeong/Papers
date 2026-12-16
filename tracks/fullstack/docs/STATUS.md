@@ -4,6 +4,8 @@
 
 ## 2026-12-16 AWS RDS 적용·Identity/Document 실연결·LMS 배포 연결 준비
 
+- 후속 요청으로 origin/feat/fullstack/aws-service-connection에 푸시하고 [PR #151](https://github.com/hwaryongsunjeong/Papers/pull/151)을 main 대상으로 생성했다. 기존 lms_api CI/Dockerfile을 확인했고, CI 신규 구축이 아닌 LMS 배포 매니페스트·워커·런타임 설정 연결이 남았음을 인계 문서/PR에 명시했다. 선행 #142/#143/#147은 OPEN이며 누적 diff 의존성을 표시했다. 머지·배포 CI 실행은 하지 않았다.
+
 - 사용자 요청: API 컨테이너/EKS 배포는 인프라 담당, 풀스택은 RDS 마이그레이션·실제 LMS→Document 메시징·프론트 연결을 담당한다. `feat/fullstack/aws-service-connection`에서 준비했다. [실측·실행·인계 문서](aws-service-connection.md).
 - 실제 AWS us-east-1 계정/리소스 조회: EKS/RDS available, Identity/Document 배포됨, LMS API·이벤트 워커 미배포. 기본 LMS 큐는 raw=true/필터 없음, 상세 큐 없음. 공개 Identity me 익명 401, 공개 LMS catalog는 XML AccessDenied 403.
 - `eks-developer-role` AssumeRole 성공 및 papers-developers 그룹 확인. 이미 실행 중인 default/rds-proxy의 port-forward가 실제 RBAC Forbidden으로 실패했다. papers-user4의 큐 생성/구독/필터 변경은 IAM 시뮬레이션 implicitDeny. 권한을 우회하거나 IAM을 임의 확대하지 않았다.
