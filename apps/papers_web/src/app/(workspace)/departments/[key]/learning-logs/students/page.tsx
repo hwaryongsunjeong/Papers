@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation';
-import { ComingSoon } from '@/features/department/components/ComingSoon';
+import { LearningDashboard } from '@/features/learning/components/LearningDashboard';
 
-// 서비스팀 학생 로그 자리표시. 미니 LMS(apps/lms_web) 연결 후 대시보드로 바꾼다.
+// 서비스팀 학생 로그: 학습 로그 대시보드(기획서 v8 "학습 로그 대시보드와 문서 생성").
+// 미니 LMS 연동 전까지 프리뷰 데이터를 쓴다.
 export default async function Page({
   params,
 }: {
@@ -9,5 +10,5 @@ export default async function Page({
 }) {
   const { key } = await params;
   if (key !== 'service') notFound();
-  return <ComingSoon title="학생 로그" />;
+  return <LearningDashboard />;
 }
