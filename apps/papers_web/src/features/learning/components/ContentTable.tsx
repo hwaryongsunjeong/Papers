@@ -23,8 +23,9 @@ export function ContentTableCard({
     label: string;
     stage: number;
     progress: number;
-    first: number;
-    last: number;
+    /** 기간 안 첫·마지막 학습일. 기간 안 활동이 없으면 null */
+    first: number | null;
+    last: number | null;
     events: number;
   }[];
   dayLabel: (off: number) => string;
@@ -79,10 +80,16 @@ export function ContentTableCard({
                     <ProgressBar value={c.progress} />
                   </td>
                   <td className={td}>
-                    {dayLabel(c.first).slice(5)}
-                    {c.last !== c.first
-                      ? ' ~ ' + dayLabel(c.last).slice(5)
-                      : ''}
+                    {c.first === null || c.last === null ? (
+                      <span className="text-muted-foreground">
+                        기간 안 활동 없음
+                      </span>
+                    ) : (
+                      dayLabel(c.first).slice(5) +
+                      (c.last !== c.first
+                        ? ' ~ ' + dayLabel(c.last).slice(5)
+                        : '')
+                    )}
                   </td>
                   <td className={cn(td, 'text-right')}>{num(c.events)}</td>
                 </tr>

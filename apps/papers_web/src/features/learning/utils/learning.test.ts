@@ -13,7 +13,7 @@ import {
   parseFilter,
   type LearningFilter,
 } from './filters';
-import { calendarOf, niceMax, pearson, pct, sum } from './format';
+import { calendarOf, contentId, niceMax, pearson, pct, sum } from './format';
 import { learnerModel, learnerRangeEvents } from './learner';
 import { delta, dimensionOf, overviewModel } from './overview';
 
@@ -505,7 +505,8 @@ describe('재리뷰 지적(12/16): 기기·KPI·기간 끝 상태', () => {
         const [start, end] = span(f);
         expect(model.contents).toHaveLength(model.donut.total);
         // 표 설명 "마지막 학습일 순"과 같은 순서
-        const lasts = model.contents.map((c) => c.last);
+        // 가짜 데이터에는 기간 안 활동이 없는 콘텐츠가 없어 날짜가 항상 있다
+        const lasts = model.contents.map((c) => c.last!);
         expect(lasts).toEqual([...lasts].sort((x, y) => y - x));
         for (const c of model.contents) {
           const logs = raw.logs.filter(
@@ -524,8 +525,8 @@ describe('재리뷰 지적(12/16): 기기·KPI·기간 끝 상태', () => {
           );
           expect(c.events).toBe(inRange.length);
           const days = inRange.map(date).sort();
-          expect(cal.dayLabel(c.first).replaceAll('.', '-')).toBe(days[0]);
-          expect(cal.dayLabel(c.last).replaceAll('.', '-')).toBe(days.at(-1));
+          expect(cal.dayLabel(c.first!).replaceAll('.', '-')).toBe(days[0]);
+          expect(cal.dayLabel(c.last!).replaceAll('.', '-')).toBe(days.at(-1));
         }
         for (const t of model.progress) {
           const own = model.contents.filter(
@@ -537,5 +538,41 @@ describe('재리뷰 지적(12/16): 기기·KPI·기간 끝 상태', () => {
           );
         }
       }
+  });
+
+  it('기간 안 활동이 없는 콘텐츠는 학습 기간 없이 표 맨 뒤에 둔다', () => {
+    // 가짜 데이터에는 빈 주가 없어, learner110의 한 콘텐츠에서 가운데 주 기록을 지운 복사본을 쓴다
+    const copy = structuredClone(details);
+    const rec = copy.learners['learner110'];
+    const weeksOf = (n: number) =>
+      new Set(
+        rec.contentDaily
+          .filter((e) => e[1] === n)
+          .map((e) => cal.weekOfDay(e[0])),
+      );
+    const [n, w] = rec.contents
+      .map((c) => c[0])
+      .flatMap((n) => [...weeksOf(n)].map((w) => [n, w] as const))
+      .find(([n, w]) => weeksOf(n).has(w - 1) && weeksOf(n).has(w + 1))!;
+    rec.contentDaily = rec.contentDaily.filter(
+      (e) => !(e[1] === n && cal.weekOfDay(e[0]) === w),
+    );
+    const f = F({ learner: 'learner110', from: w, to: w });
+    const model = learnerModel(
+      ov,
+      copy,
+      dashboard.learners.find((a) => a.id === 'learner110')!,
+      f,
+      dimensionOf(ov, f),
+      cal,
+    );
+    const gap = model.contents.at(-1)!;
+    expect(gap.id).toBe(contentId(n));
+    expect([gap.first, gap.last, gap.events]).toEqual([null, null, 0]);
+    expect(model.contents).toHaveLength(model.donut.total);
+    for (const c of model.contents.slice(0, -1)) {
+      expect(cal.weekOfDay(c.first!)).toBe(w);
+      expect(cal.weekOfDay(c.last!)).toBe(w);
+    }
   });
 });

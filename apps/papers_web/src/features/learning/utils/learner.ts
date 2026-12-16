@@ -124,8 +124,9 @@ export function learnerModel(
           stage: done ? 3 : Math.max(0, ...upTo.map((e) => e[5])),
           progress: Math.max(0, ...upTo.map((e) => e[3])),
           events: sum(inside.map((e) => e[2])),
-          first: inside.length ? inside[0][0] : c[3],
-          last: inside.length ? inside[inside.length - 1][0] : c[4],
+          // 기간 안 활동이 없으면(기간을 건너뛴 콘텐츠) 학습 기간은 비워 둔다
+          first: inside.length ? inside[0][0] : null,
+          last: inside.length ? inside[inside.length - 1][0] : null,
         },
       ];
     }),
@@ -355,7 +356,9 @@ export function learnerModel(
     dist: { bins: dist, count: scores.length },
     contents: cs
       .map((c) => ({ id: contentId(c[0]), label: label(c[0]), ...endOf(c) }))
-      .sort((p, q) => q.last - p.last || q.progress - p.progress),
+      .sort(
+        (p, q) => (q.last ?? -1) - (p.last ?? -1) || q.progress - p.progress,
+      ),
   };
 }
 export type LearnerModel = ReturnType<typeof learnerModel>;
