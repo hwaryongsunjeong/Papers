@@ -2,6 +2,15 @@
 
 # fullstack STATUS
 
+## 2026-12-16 강좌 개선 기록 API·프론트 연결
+
+- `feat/fullstack/course-improvements`에서 공유 Zod 계약, Document 강좌/콘텐츠 조회와 개선 기록 목록·생성·수정·삭제 API, 014 마이그레이션을 추가했다. [API·검증 안내](../../../apps/document/COURSE_IMPROVEMENTS_API.md), [설계](adr/ADR-20261216-course-improvements.md).
+- LMS 기준 정보 사본의 실제 ID를 사용하며 콘텐츠 소속·서비스팀 활성 계정·Origin/CSRF를 검증한다. 작성자/팀장 변경 권한, 요청 ID 멱등 생성, version 충돌 검사, 논리 삭제, 강좌별 커서 페이지네이션을 적용했다.
+- 실사용 강좌 로그 화면에 실제 강좌 선택과 개선 기록 CRUD를 연결했다. 미구현 분석 통계는 시연 수치로 대체하지 않는다. 예정/완료 변경, 삭제 확인, 실패/충돌 입력 유지와 재조회, 역할별 버튼을 처리했다.
+- 공유 스키마 73개·Document 42개·강좌 로그 프론트 71개 테스트 통과. 세 패키지 타입 검사, Document/스키마 린트·변경 웹 ESLint, 공유 패키지/Document/웹 프로덕션 빌드 통과.
+- 실제 Nest HTTP 경로에서 인증·CSRF·강좌 소속·멱등·버전·권한·커서·삭제를 확인했다. SQL과 Identity는 대역이다. 브라우저 API 응답 주입 검증에서 실제 ID 라우팅·생성 재시도·새로고침·수정 충돌·권한·삭제·조회 장애 복구·390px 화면이 통과했다. 입력 후 레이블 이름이 달라지지 않도록 조치 내용 레이블을 명시적으로 연결했다.
+- 실제 MySQL 격리 테이블 검증 모드를 준비했으나 Docker 내부 실행 파일 I/O 오류로 실행하지 못했다. 014 실제 DB 적용과 실제 MySQL 동시성 검증·배포는 후속이며, 이번에는 push/PR/배포하지 않았다. 자동 효과 비교·분석 통계·보고서/메일·오목이는 범위 밖이다.
+
 ## 2026-12-16 Document 후속 누적 작업 push·PR
 
 - 사용자 요청으로 `feat/fullstack/work-note-checklists`를 origin에 푸시하고 main 대상 [PR #157](https://github.com/hwaryongsunjeong/Papers/pull/157)을 생성했다. Document Outbox·학습 집계/보고서 API·홈/캘린더 API와 프론트·개인 체크리스트까지 포함한다.

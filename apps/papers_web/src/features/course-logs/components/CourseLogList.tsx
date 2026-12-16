@@ -1,4 +1,6 @@
 'use client';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
+import { ConnectedCourseList } from './ConnectedCourseList';
 import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import { ArrowRight, CalendarRange, Search, SearchX } from 'lucide-react';
@@ -63,6 +65,10 @@ export function PeriodChip() {
 
 /** 강좌 로그: 과목 목록 */
 export function CourseLogList() {
+  const session = useAuthenticatedIdentity();
+  return session ? <ConnectedCourseList /> : <PreviewCourseLogList />;
+}
+function PreviewCourseLogList() {
   const root = useRef<HTMLDivElement>(null);
   useEnter(root, { y: 10, duration: 0.4 });
   const [category, setCategory] = useState<(typeof categories)[number]>('전체');

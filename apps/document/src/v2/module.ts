@@ -1,3 +1,5 @@
+import { ImprovementsController } from '../improvements/controller.js';
+import { CourseImprovements } from '../improvements/service.js';
 import { WorkNotesController, WorkNotesV2 } from './work-notes.js';
 import { CalendarController } from '../calendar/controller.js';
 import { Calendars } from '../calendar/service.js';
@@ -329,6 +331,7 @@ export class LearningReportsController {
 }
 @Module({
   controllers: [
+    ImprovementsController,
     WorkNotesController,
     CalendarController,
     LearningReportsController,
@@ -340,6 +343,7 @@ export class LearningReportsController {
     CommentsController,
   ],
   providers: [
+    CourseImprovements,
     WorkNotesV2,
     Calendars,
     DocumentHome,
