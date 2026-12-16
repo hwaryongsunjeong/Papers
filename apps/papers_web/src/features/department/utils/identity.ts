@@ -46,7 +46,7 @@ export function normalizeIdentity(value: unknown): PreviewIdentity {
 }
 
 export type NavIcon =
-  'home' | 'board' | 'learning' | 'lab' | 'documents' | 'users';
+  'home' | 'board' | 'learning' | 'lab' | 'documents' | 'users' | 'search';
 export type NavItem = {
   children?: { label: string; href: string }[];
   id: string;
@@ -120,5 +120,11 @@ export function navItems(identity: PreviewIdentity): NavItem[] {
         icon: 'lab',
       });
   }
+  items.push({
+    id: 'search',
+    label: '문서 검색',
+    href: '/search',
+    icon: 'search',
+  });
   return items;
 }

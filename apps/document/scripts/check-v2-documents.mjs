@@ -1592,6 +1592,148 @@ try {
   console.log(
     'PASS: profile defaults/strict input/CSRF/ownership, concurrent partial updates, contact clearing and account identity preservation.',
   );
+  const searchTerm = '검색검증-' + randomBytes(4).toString('hex');
+  const bodyTerm = '본문전용-' + randomBytes(4).toString('hex');
+  const searchDocs = [];
+  for (let i = 0; i < 22; i++) {
+    const created = await request('staff', '', 'POST', {
+      title: searchTerm + ' ' + String(i).padStart(2, '0'),
+      body: [
+        {
+          type: 'paragraph',
+          content: i === 0 ? bodyTerm + ' %_' : '검색 본문',
+        },
+      ],
+    });
+    assert.equal(created.status, 201);
+    searchDocs.push(created.data);
+  }
+  await request('staff', '/' + searchDocs[20].id, 'DELETE');
+  await request('staff', '/' + searchDocs[21].id + '/request-review', 'POST', {
+    version: 1,
+  });
+  await request('lead', '/' + searchDocs[21].id + '/approve', 'POST', {
+    version: 2,
+  });
+  await request('staff', '/' + searchDocs[0].id + '/star', 'PUT');
+  const labSearch = (
+    await request('lab', '', 'POST', { title: searchTerm + ' LAB 확정' })
+  ).data;
+  const labHidden = (
+    await request('lab', '', 'POST', { title: searchTerm + ' LAB 미확정' })
+  ).data;
+  await db.execute("UPDATE document SET status='confirmed' WHERE id=?", [
+    labSearch.id,
+  ]);
+  const searchPath =
+    '?q=' + encodeURIComponent(searchTerm) + '&sort=title:asc&limit=20';
+  const searchFirst = await request('staff', searchPath);
+  assert.equal(searchFirst.status, 200);
+  assert.equal(searchFirst.data.items.length, 20);
+  assert.equal(searchFirst.data.items[0].id, searchDocs[0].id);
+  assert.ok(
+    searchFirst.data.items.every(
+      (d) => d.department_key === 'service' && d.id !== searchDocs[20].id,
+    ),
+  );
+  const searchSecond = await request(
+    'staff',
+    searchPath + '&cursor=' + encodeURIComponent(searchFirst.data.next_cursor),
+  );
+  assert.equal(searchSecond.data.items.length, 1);
+  assert.equal(searchSecond.data.next_cursor, null);
+  assert.equal(
+    new Set(
+      [...searchFirst.data.items, ...searchSecond.data.items].map((d) => d.id),
+    ).size,
+    21,
+  );
+  assert.equal(
+    (
+      await request(
+        'staff',
+        searchPath +
+          '&status=confirmed&cursor=' +
+          encodeURIComponent(searchFirst.data.next_cursor),
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await request(
+        'lead',
+        searchPath +
+          '&cursor=' +
+          encodeURIComponent(searchFirst.data.next_cursor),
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (await request('staff', '?q=' + encodeURIComponent(bodyTerm))).data.items[0]
+      .id,
+    searchDocs[0].id,
+  );
+  assert.equal((await request('staff', '?q=%25_')).data.items.length, 1);
+  assert.equal(
+    (await request('staff', searchPath + '&starred=true')).data.items.length,
+    1,
+  );
+  assert.equal(
+    (await request('lead', searchPath + '&starred=true')).data.items.length,
+    0,
+  );
+  assert.equal(
+    (await request('staff', searchPath + '&department_key=lab')).data.items
+      .length,
+    0,
+  );
+  assert.equal(
+    (await request('staff', searchPath + '&status=confirmed')).data.items
+      .length,
+    1,
+  );
+  assert.equal(
+    (await request('staff', searchPath + '&kind=lab_report')).data.items.length,
+    0,
+  );
+  const adminSearch = (await request('admin', searchPath)).data.items;
+  assert.equal(adminSearch.length, 2);
+  assert.ok(
+    adminSearch.every((d) => d.status === 'confirmed' && d.id !== labHidden.id),
+  );
+  assert.equal(
+    (await request('admin', searchPath + '&status=draft')).data.items.length,
+    0,
+  );
+  assert.equal(
+    (await request('admin', searchPath + '&department_key=lab')).data.items[0]
+      .id,
+    labSearch.id,
+  );
+  assert.equal((await request('staff', '?q=' + 'a'.repeat(201))).status, 400);
+  const oldBody = await request('staff', '/' + searchDocs[1].id, 'PATCH', {
+    version: 1,
+    body: [{ type: 'paragraph', content: '교체전 검색텍스트' }],
+  });
+  await request('staff', '/' + searchDocs[1].id, 'PATCH', {
+    version: oldBody.data.version,
+    body: [{ type: 'paragraph', content: '교체후 검색텍스트' }],
+  });
+  assert.equal(
+    (await request('staff', '?q=' + encodeURIComponent('교체전 검색텍스트')))
+      .data.items.length,
+    0,
+  );
+  assert.equal(
+    (await request('staff', '?q=' + encodeURIComponent('교체후 검색텍스트')))
+      .data.items[0].id,
+    searchDocs[1].id,
+  );
+  console.log(
+    'PASS: title/body/literal search, live body updates, permissions/deletion, filters, per-user stars and query-bound pagination.',
+  );
   if (browserModule) {
     const webRoot = new URL('../../papers_web/', import.meta.url);
     const webRequire = createRequire(new URL('package.json', webRoot));
@@ -1918,7 +2060,140 @@ try {
         'PASS: Chrome comment failure/input preservation, create/edit, author reply, parent deletion preserving reply, reply deletion and mobile layout.',
       );
     }
-    if (process.env.DOCUMENT_TEST_FOCUS === 'profile') {
+    if (process.env.DOCUMENT_TEST_FOCUS === 'search') {
+      const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+      });
+      page.setDefaultTimeout(60000);
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.goto(origin + '/login', {
+        waitUntil: 'domcontentloaded',
+        timeout: 180000,
+      });
+      await page.locator('[name=email]').fill('staff@example.com');
+      await page.locator('[name=password]').fill(password);
+      await page.getByRole('button', { name: '로그인', exact: true }).click();
+      await page.waitForURL((url) => !url.pathname.includes('login'));
+      await page.goto(
+        origin +
+          '/search?q=' +
+          encodeURIComponent(searchTerm) +
+          '&sort=title:asc',
+        { waitUntil: 'domcontentloaded', timeout: 180000 },
+      );
+      const list = page.getByRole('list', { name: '문서 검색 결과' });
+      await list.getByRole('link').first().waitFor();
+      assert.equal(await list.getByRole('link').count(), 20);
+      await page
+        .getByRole('button', { name: '검색 결과 더 보기', exact: true })
+        .click();
+      await list
+        .getByRole('link', { name: searchTerm + ' 21 문서 열기', exact: true })
+        .waitFor();
+      assert.equal(await list.getByRole('link').count(), 21);
+      await list.getByRole('link').first().click();
+      await page.waitForURL('**/documents/' + searchDocs[0].id);
+      await page.goBack();
+      await page
+        .getByRole('heading', { name: '문서 검색', exact: true })
+        .waitFor();
+      await page
+        .getByRole('button', { name: '즐겨찾기만', exact: true })
+        .click();
+      await page.waitForURL(
+        (url) => url.searchParams.get('starred') === 'true',
+      );
+      await list.getByRole('link').first().waitFor();
+      assert.equal(await list.getByRole('link').count(), 1);
+      await page.reload();
+      await list.getByRole('link').first().waitFor();
+      assert.equal(
+        await page
+          .getByRole('button', { name: '즐겨찾기만', exact: true })
+          .getAttribute('aria-pressed'),
+        'true',
+      );
+      await page
+        .getByRole('button', { name: '필터 초기화', exact: true })
+        .click();
+      await page.waitForURL((url) => !url.searchParams.has('starred'));
+      const input = page.getByRole('searchbox', { name: '문서 검색어' });
+      await input.fill(bodyTerm);
+      await page.getByRole('button', { name: '검색', exact: true }).click();
+      await page.waitForURL((url) => url.searchParams.get('q') === bodyTerm);
+      await list.getByRole('link').first().waitFor();
+      assert.equal(await list.getByRole('link').count(), 1);
+      await page.route('**/v2/documents?*', (route) =>
+        route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            code: 'SERVICE_UNAVAILABLE',
+            message: '검색 서버 오류',
+            trace_id: 'test',
+          }),
+        }),
+      );
+      await input.fill(searchTerm + ' 없는결과');
+      await page.getByRole('button', { name: '검색', exact: true }).click();
+      await page
+        .getByRole('alert')
+        .filter({ hasText: '검색 서버 오류' })
+        .waitFor();
+      assert.equal(await input.inputValue(), searchTerm + ' 없는결과');
+      await page.unroute('**/v2/documents?*');
+      await page
+        .getByRole('button', { name: '검색 다시 시도', exact: true })
+        .click();
+      await page
+        .getByText('검색 결과가 없어요. 다른 검색어나 필터를 사용해 보세요.', {
+          exact: true,
+        })
+        .waitFor();
+      await page.goBack();
+      await list.getByRole('link').first().waitFor();
+      assert.equal(await input.inputValue(), bodyTerm);
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth,
+        ),
+        false,
+      );
+      const adminPage = await browser.newPage({
+        viewport: { width: 1440, height: 1000 },
+      });
+      await adminPage.goto(origin + '/login', {
+        waitUntil: 'domcontentloaded',
+        timeout: 180000,
+      });
+      await adminPage.locator('[name=email]').fill('admin@example.com');
+      await adminPage.locator('[name=password]').fill(password);
+      await adminPage
+        .getByRole('button', { name: '로그인', exact: true })
+        .click();
+      await adminPage.waitForURL((url) => !url.pathname.includes('login'));
+      await adminPage.goto(
+        origin + '/search?q=' + encodeURIComponent(searchTerm),
+        { waitUntil: 'domcontentloaded', timeout: 180000 },
+      );
+      const adminList = adminPage.getByRole('list', { name: '문서 검색 결과' });
+      await adminList.getByRole('link').first().waitFor();
+      assert.equal(await adminList.getByRole('link').count(), 2);
+      await adminPage.getByRole('combobox', { name: '검색 부서' }).click();
+      await adminPage
+        .getByRole('option', { name: 'LAB팀', exact: true })
+        .click();
+      await adminPage.waitForURL(
+        (url) => url.searchParams.get('department_key') === 'lab',
+      );
+      await adminList.getByRole('link').first().waitFor();
+      assert.equal(await adminList.getByRole('link').count(), 1);
+      assert.deepEqual(errors, []);
+      console.log(
+        'PASS: Chrome document search pagination/detail/back, body match, favorite/URL persistence, error retry, empty state, mobile and admin department permissions.',
+      );
+    } else if (process.env.DOCUMENT_TEST_FOCUS === 'profile') {
       const page = await browser.newPage({
         viewport: { width: 390, height: 844 },
       });
