@@ -37,7 +37,7 @@ async function main() {
   app.enableCors({
     origin: webOrigin(),
     credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'PUT', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'Idempotency-Key'],
     exposedHeaders: ['Retry-After'],
   });

@@ -1364,6 +1364,151 @@ try {
   console.log(
     'PASS: library defaults, scope/owner/CSRF, version conflicts, private favorites/recent, template copy and soft deletion.',
   );
+  async function preferences(name, body, csrf = true) {
+    const session = sessions[name];
+    const response = await fetch(
+      identityBase + '/v2/me/notification-preferences',
+      {
+        method: body === undefined ? 'GET' : 'PUT',
+        headers: {
+          Origin: origin,
+          'Content-Type': 'application/json',
+          ...(session
+            ? {
+                Cookie: session.cookie,
+                ...(csrf ? { 'X-CSRF-Token': session.csrf_token } : {}),
+              }
+            : {}),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      },
+    );
+    return { status: response.status, data: await response.json() };
+  }
+  assert.equal((await preferences('anonymous')).status, 401);
+  assert.deepEqual((await preferences('admin')).data, {
+    comments: true,
+    review: true,
+    summary: false,
+  });
+  assert.equal(
+    (
+      await preferences(
+        'staff',
+        { comments: false, review: false, summary: false },
+        false,
+      )
+    ).status,
+    403,
+  );
+  assert.equal((await preferences('staff', { comments: false })).status, 400);
+  assert.equal(
+    (
+      await preferences('staff', {
+        comments: 'false',
+        review: false,
+        summary: false,
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await preferences('staff', {
+        comments: false,
+        review: false,
+        summary: false,
+        user_id: users.lead,
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await preferences('staff', {
+        comments: false,
+        review: false,
+        summary: true,
+      })
+    ).status,
+    200,
+  );
+  assert.deepEqual((await preferences('staff')).data, {
+    comments: false,
+    review: false,
+    summary: true,
+  });
+  assert.deepEqual((await preferences('admin')).data, {
+    comments: true,
+    review: true,
+    summary: false,
+  });
+  const preferenceDoc = (
+    await request('staff', '', 'POST', {
+      title: '알림 설정 검증',
+      reviewer_id: users.lead,
+    })
+  ).data;
+  await preferences('lead', { comments: true, review: false, summary: false });
+  await request('staff', '/' + preferenceDoc.id + '/request-review', 'POST', {
+    version: 1,
+  });
+  let [preferenceNotifications] = await db.query(
+    'SELECT id FROM notification WHERE document_id=?',
+    [preferenceDoc.id],
+  );
+  assert.equal(preferenceNotifications.length, 0);
+  await request('lead', '/' + preferenceDoc.id + '/reject', 'POST', {
+    version: 2,
+    reason: '설정 검증',
+  });
+  await preferences('lead', { comments: true, review: true, summary: false });
+  await request('staff', '/' + preferenceDoc.id + '/request-review', 'POST', {
+    version: 3,
+  });
+  [preferenceNotifications] = await db.query(
+    "SELECT id FROM notification WHERE document_id=? AND recipient_user_id=? AND type='review-request'",
+    [preferenceDoc.id, users.lead],
+  );
+  assert.equal(preferenceNotifications.length, 1);
+  const prefComment = await request(
+    'lead',
+    '/' + preferenceDoc.id + '/comments',
+    'POST',
+    { text: '댓글 알림 꺼짐' },
+  );
+  assert.equal(prefComment.status, 201);
+  let [staffNotices] = await db.query(
+    'SELECT id FROM notification WHERE document_id=? AND recipient_user_id=?',
+    [preferenceDoc.id, users.staff],
+  );
+  assert.equal(staffNotices.length, 0);
+  await preferences('staff', { comments: true, review: true, summary: false });
+  await request('lead', '/' + preferenceDoc.id + '/comments', 'POST', {
+    text: '댓글 알림 켜짐',
+  });
+  [staffNotices] = await db.query(
+    "SELECT id FROM notification WHERE document_id=? AND recipient_user_id=? AND type='comment'",
+    [preferenceDoc.id, users.staff],
+  );
+  assert.equal(staffNotices.length, 1);
+  const prefCors = await fetch(
+    identityBase + '/v2/me/notification-preferences',
+    {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'PUT',
+        'Access-Control-Request-Headers': 'content-type,x-csrf-token',
+      },
+    },
+  );
+  assert.ok(
+    prefCors.headers.get('access-control-allow-methods').includes('PUT'),
+  );
+  console.log(
+    'PASS: notification preference defaults/ownership/CSRF/strict input/persistence/CORS and Document review/comment notification opt-out and opt-in.',
+  );
   if (browserModule) {
     const webRoot = new URL('../../papers_web/', import.meta.url);
     const webRequire = createRequire(new URL('package.json', webRoot));
@@ -1690,7 +1835,100 @@ try {
         'PASS: Chrome comment failure/input preservation, create/edit, author reply, parent deletion preserving reply, reply deletion and mobile layout.',
       );
     }
-    if (process.env.DOCUMENT_TEST_FOCUS === 'library') {
+    if (process.env.DOCUMENT_TEST_FOCUS === 'preferences') {
+      const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+      });
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto(origin + '/login', {
+        waitUntil: 'domcontentloaded',
+        timeout: 180000,
+      });
+      await page.locator('[name=email]').fill('staff@example.com');
+      await page.locator('[name=password]').fill(password);
+      await page.getByRole('button', { name: '로그인', exact: true }).click();
+      await page.waitForURL((url) => !url.pathname.includes('login'));
+      await page.goto(origin + '/account/settings', {
+        waitUntil: 'domcontentloaded',
+        timeout: 180000,
+      });
+      const comments = page.getByRole('switch', {
+        name: '댓글 알림',
+        exact: true,
+      });
+      await comments.waitFor();
+      assert.equal(await comments.getAttribute('aria-checked'), 'true');
+      await comments.click();
+      await page.route('**/v2/me/notification-preferences', (route) =>
+        route.request().method() === 'PUT'
+          ? route.fulfill({
+              status: 503,
+              contentType: 'application/json',
+              body: JSON.stringify({
+                code: 'SERVICE_UNAVAILABLE',
+                message: '설정 저장 오류',
+                trace_id: 'test',
+              }),
+            })
+          : route.continue(),
+      );
+      await page
+        .getByRole('button', { name: '알림 설정 저장', exact: true })
+        .click();
+      await page
+        .getByRole('alert')
+        .filter({ hasText: '설정 저장 오류' })
+        .waitFor();
+      assert.equal(await comments.getAttribute('aria-checked'), 'false');
+      await page.unroute('**/v2/me/notification-preferences');
+      await page
+        .getByRole('button', { name: '알림 설정 저장', exact: true })
+        .click();
+      await page
+        .getByText('알림 설정을 저장했어요.', { exact: true })
+        .waitFor();
+      await page.reload();
+      await comments.waitFor();
+      assert.equal(await comments.getAttribute('aria-checked'), 'false');
+      await comments.click();
+      await page
+        .getByRole('button', { name: '변경 취소', exact: true })
+        .click();
+      assert.equal(await comments.getAttribute('aria-checked'), 'false');
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth,
+        ),
+        false,
+      );
+      await page.route('**/v2/me/notification-preferences', (route) =>
+        route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            code: 'SERVICE_UNAVAILABLE',
+            message: '설정 조회 오류',
+            trace_id: 'test',
+          }),
+        }),
+      );
+      await page.reload();
+      await page
+        .getByRole('alert')
+        .filter({ hasText: '설정 조회 오류' })
+        .waitFor();
+      await page.unroute('**/v2/me/notification-preferences');
+      await page
+        .getByRole('button', { name: '설정 다시 불러오기', exact: true })
+        .click();
+      await comments.waitFor();
+      assert.equal(await comments.getAttribute('aria-checked'), 'false');
+      assert.deepEqual(errors, []);
+      console.log(
+        'PASS: Chrome notification settings failure preservation/retry, reload persistence, cancel, fetch recovery and mobile.',
+      );
+    } else if (process.env.DOCUMENT_TEST_FOCUS === 'library') {
       const page = await browser.newPage({
         viewport: { width: 1440, height: 1000 },
       });
