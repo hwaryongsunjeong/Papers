@@ -47,3 +47,16 @@
    - 학습자 상세 `contentDaily`: [날짜, 콘텐츠, 이벤트 수, 그날 최고 진도]. 개인 화면의 기간·트랙·난이도별 이벤트를 센다. 4번째 값은 12/15 5차 `/verify` M1 반영으로 더했다. 개인 화면 "멈춘 지점"을 기간 끝까지의 최고 진도로 센다.
      12/16 재리뷰 반영으로 [날짜, 콘텐츠, 이벤트 수, 그날 최고 진도, 기기, 그날 최고 단계]가 됐다. 한 행은 날짜·콘텐츠·기기 조합이다(가짜 데이터 2,707행 → 3,193행). 기기는 완료 목록의 시작 수(1번), 최고 단계는 개인 화면 콘텐츠 표의 기간 끝 단계(3번)에 쓴다.
    - 필터를 서버로 넘기게 되면(1번) 이 필드 대신 서버가 필터를 적용한 값을 내려 줄 수 있다.
+
+## 6. 정형 문서 스냅샷 (12/16, 통합본·학부모용 문서 양식)
+
+- 화면: 만들기 대화상자에서 만들 문서를 그대로 미리 보여 주고, 만들면 칸반 확정 열에 들어간다. 문서 화면과 대표 보고함은 저장된 스냅샷만으로 다시 그린다. 과목 분석 리포트(`lms_course`, `courseReport`)와 같은 방식이다.
+- 프리뷰 저장: 부서 문서 저장소(`useDepartmentDocuments().createLearningReport`, 브라우저 세션 저장)에 `status: 확정`, `kind: lms_summary | lms_parent`, `learningReport`(스냅샷)로 넣는다. 로그인 세션이 있으면 저장소가 "아직 서버에 연결되지 않았어요"를 띄우고 저장하지 않는다.
+- 스냅샷 모양은 Zod 스키마 `utils/reports.ts`의 `learningReportSchema`(`kind`로 나뉜다)를 기준으로 한다.
+  - 통합본 `lms_summary`(12/16 대시보드 기준으로 바꿈): `generatedAt`, `range{from,to}`, `scope`(필터를 글로 쓴 범위), `view`(`overview`|`learner`), `kpis[{label,value,unit,foot,delta}]`(대시보드 핵심 지표 카드 문구 그대로), `insightsTitle`, `insights[{label,text,detail}]`(핵심 발견 문장), `tracks[{track,learners,started,completed}]`(시작·완료는 학습자·콘텐츠 쌍, 대시보드 완료율과 같은 값), `learners[{id,events,started,completed,quizzes,avgScore}]`(시작·완료는 완료 목록과 같은 기준), `notes[]`(계산 한계 안내).
+  - 학부모용 `lms_parent`: `generatedAt`, `learnerId`, `consent`(생성 시점), `range`(그 학습자의 첫 기록일~마지막 기록일), `courses[{track,started,completed,avgProgress}]`(학습자 요약 `tracks`), `scores[{date,track,score}]`(학습자 상세 `scores`), `avgScore`, `summary`(한 줄 요약 문장). 원본 로그 필드(`log_id`·`content_id`·기기)는 넣지 않는다.
+- 계산 기준(12/16 사용자 결정 가안: 대시보드를 토대로 자동 생성): 원본 로그가 아니라 대시보드가 받은 응답(`learningDashboardSchema`·`learnerDetailsSchema`)과 화면 계산(`overviewModel`·학습자를 골랐으면 `learnerModel`)으로 만든다. 그래서 문서 숫자는 만든 시점의 화면 숫자와 같고, 서버 응답이 이 스키마로 오면 그대로 동작한다. 통합본은 학습자 상세가 와야 만들 수 있다. 학습자별 퀴즈 열은 학습자 상세에 퀴즈 기기가 없어 기기 필터를 적용하지 못한다(문서 `notes`에 밝힘). 문서 구성·요약 문장 틀·기간 기준은 기획서 v8 기본값이라 코드에 `// DEFAULT:`를 남겼다.
+- 결정이 필요한 것:
+  1. 스냅샷을 Document가 만들지(요청에는 범위·학습자만), 웹이 만들어 보낼지. 기획서 v8은 Document가 사본으로 만든다고 적고 있어 전자를 권한다. 이 경우 위 모양은 응답·저장 모양의 제안이 되고, Document는 대시보드 응답과 같은 집계로 같은 숫자를 만들어야 한다. 학습자별 퀴즈 기기도 서버에서는 원본으로 셀 수 있다.
+  2. 문서 본문(`body`) 대신 스냅샷 필드를 따로 저장할지(`lms_course`·`lab_report`와 같은 방식을 권한다).
+  3. 통합본 학습자별 표에 학습자를 모두 넣을지(가짜 데이터 150명). 대표 보고용으로 길면 상위 N명 또는 강의별 요약만 둘지 정해야 한다.
