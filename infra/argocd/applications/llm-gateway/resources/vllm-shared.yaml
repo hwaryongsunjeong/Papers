@@ -140,6 +140,7 @@ metadata:
   labels:
     app.kubernetes.io/name: vllm-shared
     app.kubernetes.io/part-of: papers
+    app.kubernetes.io/component: vllm
 spec:
   type: ClusterIP
   selector:

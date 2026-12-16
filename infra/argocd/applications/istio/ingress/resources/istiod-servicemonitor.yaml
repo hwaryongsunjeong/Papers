@@ -1,0 +1,16 @@
+# Prometheus가 istiod Service http-monitoring(15014) /metrics를 수집한다 (pilot_*·istio_build 등, Istio Control Plane 대시보드).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: istiod
+  namespace: istio-system
+  labels:
+    app.kubernetes.io/part-of: papers
+spec:
+  selector:
+    matchLabels:
+      app: istiod
+  endpoints:
+    - port: http-monitoring
+      path: /metrics
+      interval: 30s
