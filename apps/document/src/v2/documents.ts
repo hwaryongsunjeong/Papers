@@ -57,7 +57,7 @@ const json = (value: unknown) =>
 const rank =
   "CASE d.priority WHEN 'high' THEN 3 WHEN 'normal' THEN 2 WHEN 'low' THEN 1 ELSE 0 END";
 export const canRead = (
-  user: IdentityUser,
+  user: Pick<IdentityUser, 'role' | 'department_key'>,
   row: Pick<Row, 'dept_key' | 'status'>,
 ) =>
   user.role === 'ADMIN'

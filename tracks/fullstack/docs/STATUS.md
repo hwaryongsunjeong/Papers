@@ -2,6 +2,14 @@
 
 # fullstack STATUS
 
+## 2026-12-16 Document 오목이 내부 API·실제 색인 검증
+
+- 공유 Zod(`6b7b76f`), 별도 내부 리스너, 문서 목록/색인 본문/readable 및 기존 Omoki check-many 호환 API를 구현했다. [ADR](adr/ADR-20261216-document-internal-rag.md), [작업자 실행·연결 안내](../../../apps/document/INTERNAL_API.md).
+- indexer/rag별 별도 키, 공개 라우트 비등록, SELECT 전용 DB 계정, 서명 커서·필터·배치 제한을 적용했다. Identity의 현재 활성 여부/역할/부서를 조회하고 기존 Document 권한 정책을 공유한다. 거부 문서에는 해시·버전을 반환하지 않는다.
+- 공유 계약 38개, Document 16개 테스트와 두 패키지 타입·린트·포맷·빌드 통과. 격리 MySQL/실제 Identity·Document HTTP에서 문서 회귀와 역할 위조·타 부서·관리자·부서 변경·비활성화·Identity 장애·내부 키 범위를 검증했다.
+- 실제 API로 만든 문서를 기존 오목이 source/indexer/chunker와 실제 Qdrant v1.15.4로 색인·조회하고 B0 권한/해시 일치를 확인했다. 본문 수정 후 버전/해시 갱신, 삭제 후 청크 제거도 통과했다. 결정적 테스트 임베딩을 사용했으며 외부 모델 호출·검색 품질·LLM 답변 테스트는 하지 않았다. 기존 로컬 데이터와 서버는 유지했다.
+- Outbox 외부 발행/자동 증분, 검색 metadata/by-titles 및 Identity 어댑터, 운영 서비스 인증·배포는 남아 있다. 내부 서버는 기존 런처에 자동 추가하지 않았으며 별도 start:internal로 실행한다. 이번 변경은 로컬 커밋으로 남기며 push/PR/운영 배포는 하지 않는다.
+
 ## 2026-12-16 LMS 학습자 선택·수강 현황 연결
 
 - 공유 계약 `8c69592`, 학습자/수강 조회 API `39965e6`, 프론트 연결 `1e74a55` 순서로 커밋했다. [ADR](adr/ADR-20261216-lms-learners.md).

@@ -1,3 +1,4 @@
+import { checkInternalApi } from './check-internal-api.mjs';
 // Disposable local integration environment. Never reads .env or uses an existing DB.
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -2874,6 +2875,15 @@ try {
       );
     }
   }
+  await checkInternalApi({
+    db,
+    dbPort,
+    dbPassword,
+    users,
+    request,
+    identityInternalUrl: 'http://127.0.0.1:' + internalPort,
+    documentBase,
+  });
   await db.execute(
     'UPDATE identity_auth_test.app_user SET must_change_password=1 WHERE id=?',
     [users.staff],
