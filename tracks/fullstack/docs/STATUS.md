@@ -2,6 +2,16 @@
 
 # fullstack STATUS
 
+## 2026-12-16 학습 정형 보고서 생성 API
+
+- 사용자 요청으로 `feat/fullstack/learning-report-generation`에서 기존 학습 집계 브랜치 위에 구현했다. [설계 ADR](adr/ADR-20261216-learning-report-generation.md), [API·배포·남은 범위](../../../apps/document/LEARNING_REPORTS.md).
+- 기존 구현은 정형 kind/report_data 저장·조회·편집 차단과 웹 프리뷰 수준이며 실서비스 생성 API가 없었다. 이번에는 `POST /v2/reports/learning`으로 `lms_summary`·`lms_parent`를 생성한다. 기간·학습자·재시도 키만 받고 서버 집계로 본문/구조화 데이터를 만든다.
+- 활성 서비스팀 STAFF/LEAD만 생성하며 Identity 세션/Origin/CSRF를 확인한다. 문서·확정 이력·Outbox를 같은 트랜잭션에 저장한다. 생성 즉시 confirmed/수정 불가이고 기존 목록·상세에서 조회한다. 사용자별 요청 키로 동시 재시도 중복을 막고 입력 변경/삭제된 결과 재요청은 409다.
+- 011은 퀴즈 목록 스냅샷·보고서 준비 표시·생성 요청 키 테이블을 추가한다. 퀴즈 목록과 평균/진도를 같은 집계 세대에서 읽으며 늦게 온 로그를 섞지 않는다. 보고서는 생성 후 재집계로 바뀌지 않는다. 보호자 이메일·동의·원본 로그 식별/기기 정보는 포함하지 않는다. 동의 없는 학습자도 생성 가능하나 발송 기능은 없다.
+- 문서 메타데이터 요약 스키마는 사용자 결정대로 추가하지 않았다. 학부모용 본문 설명은 기획 기본값의 수치 기반 문장이다. 오목이 metadata/by-titles는 오목이 담당자 작업으로 분리한다.
+- 검증: 공유 스키마 65개·Document 27개 테스트, 타입·린트·빌드·변경 포맷 통과. 실제 RDS의 무작위 격리 테이블과 실제 HTTP 컨트롤러로 권한/CSRF, 동시 생성·키 충돌, 본문·평균·개인정보 제외, 동의 없음, 자동 확정·편집 차단, 지연 퀴즈 분리, Outbox 실패 전체 롤백·재시도·삭제 후 재시도를 검증했다. 집계 회귀·빈 범위 생성 거부·재집계 후 보고서 불변성까지 통과했고 임시 테이블을 모두 제거했다. Identity HTTP는 대역이다. Docker 이미지 저장소 I/O 오류로 기존 격리 RDS 경로를 사용했다.
+- 운영 테이블 마이그레이션·공개 API/워커 배포·프론트 버튼 연결·push/PR은 이번에 하지 않는다. 010/011 적용 후 최초 강제 집계 및 API/워커 배포가 필요하다. 강의 분석 보고서는 분석 집계/문장·초안/만료/확정 흐름, AI Lab 보고서는 실제 평가 결과 수신·생성이 남아 있다. PDF/CSV·메일도 후속이다.
+
 ## 2026-12-16 학습로그 지표·공유 Zod·Document 집계/조회
 
 - 사용자 요청으로 `feat/fullstack/learning-dashboard-api`에서 진행했다. [지표/설계 ADR](adr/ADR-20261216-learning-dashboard.md), [API·실행·배포 인계](../../../apps/document/LEARNING_DASHBOARD.md). 선행 Document Outbox 및 main 병합 작업 위의 후속이다.

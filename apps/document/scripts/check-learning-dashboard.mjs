@@ -10,12 +10,19 @@ import {
   learningDashboardResponseSchema,
   learningLogsResponseSchema,
 } from '@papers/schemas';
+import { LearningReports } from '../dist/reports/service.js';
+import { DocumentsV2 } from '../dist/v2/documents.js';
+import { DocumentFeedsV2 } from '../dist/v2/feeds.js';
+import { DocumentCommentsV2 } from '../dist/v2/comments.js';
+import { checkReports } from './check-learning-reports.mjs';
 import { LearningAggregator } from '../dist/dashboard/aggregate.js';
 import { LearningQueries } from '../dist/dashboard/query.js';
 import { LearningReceiver } from '../dist/learning/receiver.js';
 import { IdentityV2 } from '../dist/v2/identity.js';
 import {
   LearningDashboardController,
+  LearningReportsController,
+  DocumentsController,
   DocumentErrors,
 } from '../dist/v2/module.js';
 const require = createRequire(import.meta.url);
@@ -27,15 +34,20 @@ const source = database('document'),
 const rewrite = (sql) =>
   sql
     .replace(
-      /\bdocument_(?:learning_[a-z_]+|lms_reference|inbox)\b/g,
+      /\b(?:document(?:_(?:learning_[a-z_]+|lms_reference|inbox|outbox|status_history|report_request|cc|star))?|library_item|library_recent_use|comment|notification)\b/g,
       (name) => prefix + name,
     )
     .replaceAll(':learning-rollup', ':' + prefix + 'learning-rollup');
+let failOutbox = false;
 const wrap = (target) =>
   new Proxy(target, {
     get(obj, key) {
       if (key === 'execute' || key === 'query')
-        return (sql, args) => obj[key](rewrite(sql), args);
+        return (sql, args) => {
+          if (failOutbox && sql.startsWith('INSERT INTO document_outbox'))
+            throw new Error('Injected outbox failure');
+          return obj[key](rewrite(sql), args);
+        };
       if (key === 'getConnection')
         return async () => wrap(await obj.getConnection());
       const value = obj[key];
@@ -51,7 +63,8 @@ const now = new Date('2026-12-16T00:00:00Z'),
 const stamp = (seconds) =>
   new Date(Date.parse(from) + seconds * 1000).toISOString();
 const actorId = randomUUID();
-let app, identity, queries;
+process.env.WEB_ORIGIN = 'http://localhost:3000';
+let app, identity, queries, documents;
 async function ref(data, revision = 1) {
   const id = data.user_id ?? data.content_id ?? data.track_id;
   await receiver.accept(
@@ -116,9 +129,12 @@ const counts = async () => {
 };
 try {
   for (const file of [
+    '001_documents.sql',
+    '002_document_workflow.sql',
     '006_learning_inbox.sql',
     '007_lms_reference.sql',
     '010_learning_dashboard.sql',
+    '011_learning_reports.sql',
   ]) {
     const statements = (
       await readFile(
@@ -131,7 +147,7 @@ try {
       .filter(Boolean);
     for (const statement of statements) {
       await db.query(statement);
-      const name = statement.match(/CREATE TABLE (document_[a-z_]+)/)?.[1];
+      const name = statement.match(/CREATE TABLE ([a-z_]+)/)?.[1];
       if (name) created.push(name);
     }
   }
@@ -171,10 +187,24 @@ try {
   queries = new LearningQueries(new IdentityV2());
   await queries.db.end();
   queries.db = db;
+  documents = new DocumentsV2(new IdentityV2());
+  await documents.db.end();
+  documents.db = db;
+  const reports = new LearningReports(new IdentityV2(), documents, queries);
   class TestModule {}
   Module({
-    controllers: [LearningDashboardController],
-    providers: [{ provide: LearningQueries, useValue: queries }],
+    controllers: [
+      LearningDashboardController,
+      LearningReportsController,
+      DocumentsController,
+    ],
+    providers: [
+      { provide: LearningQueries, useValue: queries },
+      { provide: LearningReports, useValue: reports },
+      { provide: DocumentsV2, useValue: documents },
+      { provide: DocumentFeedsV2, useValue: {} },
+      { provide: DocumentCommentsV2, useValue: {} },
+    ],
   })(TestModule);
   app = await NestFactory.create(TestModule, { logger: false });
   app.useGlobalFilters(new DocumentErrors());
@@ -282,6 +312,13 @@ try {
   console.log(
     'PASS duplicates, KST bounds, distinct video views, retakes, progress and enrollment cohort',
   );
+  const savedReport = await checkReports({
+    base,
+    db,
+    setOutboxFailure: (value) => {
+      failOutbox = value;
+    },
+  });
   const args = new URLSearchParams({ from, to, user_id: 'u1', limit: '3' });
   let cursor = null;
   const seen = [];
@@ -375,9 +412,32 @@ try {
   assert.deepEqual(empty.learners, []);
   assert.deepEqual(empty.tracks, []);
   console.log('PASS real empty snapshot');
+  const saved = await fetch(base + '/v2/documents/' + savedReport, {
+    headers: { cookie: 'staff' },
+  }).then((r) => r.json());
+  assert.equal(saved.report_data.data.totals.logs, 15);
+  const emptyReport = await fetch(base + '/v2/reports/learning', {
+    method: 'POST',
+    headers: {
+      cookie: 'staff',
+      origin: 'http://localhost:3000',
+      'x-csrf-token': 'x'.repeat(40),
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      request_id: randomUUID(),
+      kind: 'lms_summary',
+      period: 'd7',
+    }),
+  });
+  assert.equal(emptyReport.status, 409);
+  console.log(
+    'PASS immutable report after aggregate rebuild and empty generation rejection',
+  );
 } finally {
   if (app) {
     queries.db = { end: async () => {} };
+    documents.db = { end: async () => {} };
     await app.close();
   }
   if (identity) await new Promise((resolve) => identity.close(resolve));

@@ -53,131 +53,133 @@ export class LearningQueries implements OnModuleDestroy {
   }
   async dashboard(req: Request, query: LearningDashboardQuery) {
     requireLearningAccess(await this.identity.session(req));
-    return this.snapshot(async (db) => {
-      const [period] = await rows<{
-        from_at: string;
-        to_at: string;
-        refreshed_at: string;
-      }>(
-        db,
-        'SELECT from_at,to_at,refreshed_at FROM document_learning_period WHERE kind=?',
-        [query.period],
+    return this.snapshot((db) => this.readDashboard(db, query));
+  }
+  /** Caller must authorize and provide a repeatable-read transaction. */
+  async readDashboard(db: Sql, query: LearningDashboardQuery) {
+    const [period] = await rows<{
+      from_at: string;
+      to_at: string;
+      refreshed_at: string;
+    }>(
+      db,
+      'SELECT from_at,to_at,refreshed_at FROM document_learning_period WHERE kind=?',
+      [query.period],
+    );
+    if (!period)
+      fail(
+        query.period === 'term' ? 400 : 503,
+        query.period === 'term'
+          ? 'TERM_NOT_AVAILABLE'
+          : 'LEARNING_AGGREGATE_NOT_READY',
+        query.period === 'term'
+          ? '학기 집계가 설정되거나 생성되지 않았습니다.'
+          : '학습 집계를 준비하고 있습니다.',
       );
-      if (!period)
-        fail(
-          query.period === 'term' ? 400 : 503,
-          query.period === 'term'
-            ? 'TERM_NOT_AVAILABLE'
-            : 'LEARNING_AGGREGATE_NOT_READY',
-          query.period === 'term'
-            ? '학기 집계가 설정되거나 생성되지 않았습니다.'
-            : '학습 집계를 준비하고 있습니다.',
-        );
-      const args = [query.period, ...(query.user_id ? [query.user_id] : [])];
-      const where = 'period_kind=?' + (query.user_id ? ' AND user_id=?' : '');
-      type User = {
-        user_id: string;
-        name: string;
-        consent_granted: number;
-        events: number;
-        video_views: number;
-        quiz_attempts: number;
-        score_sum: number;
-        score_count: number;
-        last_event_at: string;
-      };
-      const users = await rows<User>(
-        db,
-        `SELECT user_id,name,consent_granted,events,video_views,quiz_attempts,score_sum,score_count,last_event_at FROM document_learning_user_rollup WHERE ${where} ORDER BY user_id`,
-        args,
-      );
-      const progress = await rows<{
-        user_id: string;
+    const args = [query.period, ...(query.user_id ? [query.user_id] : [])];
+    const where = 'period_kind=?' + (query.user_id ? ' AND user_id=?' : '');
+    type User = {
+      user_id: string;
+      name: string;
+      consent_granted: number;
+      events: number;
+      video_views: number;
+      quiz_attempts: number;
+      score_sum: number;
+      score_count: number;
+      last_event_at: string;
+    };
+    const users = await rows<User>(
+      db,
+      `SELECT user_id,name,consent_granted,events,video_views,quiz_attempts,score_sum,score_count,last_event_at FROM document_learning_user_rollup WHERE ${where} ORDER BY user_id`,
+      args,
+    );
+    const progress = await rows<{
+      user_id: string;
+      track_id: string;
+      title: string;
+      progress: number;
+      completed: number;
+      in_cohort: number;
+    }>(
+      db,
+      `SELECT user_id,track_id,title,progress,completed,in_cohort FROM document_learning_progress_rollup WHERE ${where} ORDER BY user_id,track_id`,
+      args,
+    );
+    const byUser = new Map<string, typeof progress>();
+    const tracks = new Map<
+      string,
+      {
         track_id: string;
         title: string;
-        progress: number;
+        learners: number;
         completed: number;
-        in_cohort: number;
-      }>(
-        db,
-        `SELECT user_id,track_id,title,progress,completed,in_cohort FROM document_learning_progress_rollup WHERE ${where} ORDER BY user_id,track_id`,
-        args,
-      );
-      const byUser = new Map<string, typeof progress>();
-      const tracks = new Map<
-        string,
-        {
-          track_id: string;
-          title: string;
-          learners: number;
-          completed: number;
-          sum: number;
-        }
-      >();
-      for (const p of progress) {
-        const list = byUser.get(p.user_id) ?? [];
-        list.push(p);
-        byUser.set(p.user_id, list);
-        if (!p.in_cohort) continue;
-        const t = tracks.get(p.track_id) ?? {
+        sum: number;
+      }
+    >();
+    for (const p of progress) {
+      const list = byUser.get(p.user_id) ?? [];
+      list.push(p);
+      byUser.set(p.user_id, list);
+      if (!p.in_cohort) continue;
+      const t = tracks.get(p.track_id) ?? {
+        track_id: p.track_id,
+        title: p.title,
+        learners: 0,
+        completed: 0,
+        sum: 0,
+      };
+      t.learners++;
+      t.completed += Number(!!p.completed);
+      t.sum += p.progress;
+      tracks.set(p.track_id, t);
+    }
+    const total = (field: 'events' | 'video_views' | 'quiz_attempts') =>
+      users.reduce((n, u) => n + u[field], 0);
+    const last = users
+      .map((u) => u.last_event_at)
+      .sort()
+      .at(-1);
+    return learningDashboardResponseSchema.parse({
+      period: {
+        kind: query.period,
+        from: isoTime(period.from_at),
+        to: isoTime(period.to_at),
+      },
+      refreshed_at: isoTime(period.refreshed_at),
+      totals: {
+        logs: total('events'),
+        learners: users.length,
+        video_views: total('video_views'),
+        quiz_attempts: total('quiz_attempts'),
+      },
+      learners: users.map((u) => ({
+        user_id: u.user_id,
+        name: u.name,
+        consent_granted: !!u.consent_granted,
+        events: u.events,
+        video_views: u.video_views,
+        quiz_attempts: u.quiz_attempts,
+        average_score: u.score_count
+          ? Math.round((u.score_sum / u.score_count) * 100) / 100
+          : null,
+        progress: (byUser.get(u.user_id) ?? []).map((p) => ({
           track_id: p.track_id,
           title: p.title,
-          learners: 0,
-          completed: 0,
-          sum: 0,
-        };
-        t.learners++;
-        t.completed += Number(!!p.completed);
-        t.sum += p.progress;
-        tracks.set(p.track_id, t);
-      }
-      const total = (field: 'events' | 'video_views' | 'quiz_attempts') =>
-        users.reduce((n, u) => n + u[field], 0);
-      const last = users
-        .map((u) => u.last_event_at)
-        .sort()
-        .at(-1);
-      return learningDashboardResponseSchema.parse({
-        period: {
-          kind: query.period,
-          from: isoTime(period.from_at),
-          to: isoTime(period.to_at),
-        },
-        refreshed_at: isoTime(period.refreshed_at),
-        totals: {
-          logs: total('events'),
-          learners: users.length,
-          video_views: total('video_views'),
-          quiz_attempts: total('quiz_attempts'),
-        },
-        learners: users.map((u) => ({
-          user_id: u.user_id,
-          name: u.name,
-          consent_granted: !!u.consent_granted,
-          events: u.events,
-          video_views: u.video_views,
-          quiz_attempts: u.quiz_attempts,
-          average_score: u.score_count
-            ? Math.round((u.score_sum / u.score_count) * 100) / 100
-            : null,
-          progress: (byUser.get(u.user_id) ?? []).map((p) => ({
-            track_id: p.track_id,
-            title: p.title,
-            progress: p.progress,
-            completed: !!p.completed,
-          })),
+          progress: p.progress,
+          completed: !!p.completed,
         })),
-        tracks: [...tracks.values()]
-          .sort((a, b) => a.track_id.localeCompare(b.track_id))
-          .map((t) => ({
-            track_id: t.track_id,
-            title: t.title,
-            learners: t.learners,
-            completed: t.completed,
-            average_progress: Math.round((t.sum / t.learners) * 100) / 100,
-          })),
-        last_event_at: last ? isoTime(last) : null,
-      });
+      })),
+      tracks: [...tracks.values()]
+        .sort((a, b) => a.track_id.localeCompare(b.track_id))
+        .map((t) => ({
+          track_id: t.track_id,
+          title: t.title,
+          learners: t.learners,
+          completed: t.completed,
+          average_progress: Math.round((t.sum / t.learners) * 100) / 100,
+        })),
+      last_event_at: last ? isoTime(last) : null,
     });
   }
   async logs(req: Request, query: LearningLogsQuery) {

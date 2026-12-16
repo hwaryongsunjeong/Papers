@@ -200,6 +200,7 @@ export class LearningAggregator {
         );
         await write(connection, 'DELETE FROM document_learning_user_rollup');
         await write(connection, 'DELETE FROM document_learning_period');
+        await write(connection, 'DELETE FROM document_learning_quiz_rollup');
         for (const period of ranges) {
           // term may end before the current cutoff: recompute completion against its own endpoint.
           await this.period(
@@ -211,6 +212,7 @@ export class LearningAggregator {
             starts,
             completed,
             sticky,
+            catalog,
           );
         }
         await connection.commit();
@@ -239,6 +241,7 @@ export class LearningAggregator {
     starts: Start[],
     completed: Completion[],
     sticky: Map<string, string>,
+    catalog: Map<string, Extract<Ref, { kind: 'content' }>>,
   ) {
     const from = sqlTime(period.from),
       to = sqlTime(period.to);
@@ -303,9 +306,35 @@ export class LearningAggregator {
           ],
         );
       }
+    const quizzes = await rows<{
+      user_id: string;
+      log_id: string;
+      content_id: string;
+      track_id: string;
+      event_time: string;
+      score: number | null;
+    }>(
+      db,
+      "SELECT user_id,log_id,content_id,track_id,event_time,score FROM document_learning_log WHERE event_name='quiz_submit' AND event_time>=? AND event_time<?",
+      [from, to],
+    );
+    for (const q of quizzes)
+      await write(
+        db,
+        'INSERT INTO document_learning_quiz_rollup(period_kind,user_id,log_id,title,track_title,submitted_at,score) VALUES(?,?,?,?,?,?,?)',
+        [
+          period.kind,
+          q.user_id,
+          q.log_id,
+          catalog.get(q.content_id)!.title,
+          tracks.get(q.track_id)!.title,
+          q.event_time,
+          q.score,
+        ],
+      );
     await write(
       db,
-      'INSERT INTO document_learning_period(kind,from_at,to_at,refreshed_at) VALUES(?,?,?,UTC_TIMESTAMP(3))',
+      'INSERT INTO document_learning_period(kind,from_at,to_at,refreshed_at,report_ready) VALUES(?,?,?,UTC_TIMESTAMP(3),TRUE)',
       [period.kind, from, to],
     );
   }

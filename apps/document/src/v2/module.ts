@@ -1,3 +1,5 @@
+import { LearningReports } from '../reports/service.js';
+import { generateLearningReportRequestSchema } from '@papers/schemas';
 import { LearningQueries } from '../dashboard/query.js';
 import {
   learningDashboardQuerySchema,
@@ -71,7 +73,7 @@ export class DocumentErrors extends Errors {
   }
 }
 @Controller('v2/documents')
-class DocumentsController {
+export class DocumentsController {
   constructor(
     private readonly documents: DocumentsV2,
     private readonly feeds: DocumentFeedsV2,
@@ -311,8 +313,19 @@ export class LearningDashboardController {
     return this.learning.logs(req, input(learningLogsQuerySchema, query));
   }
 }
+@Controller('v2/reports/learning')
+export class LearningReportsController {
+  constructor(private readonly reports: LearningReports) {}
+  @Post() generate(@Req() req: Request, @Body() body: unknown) {
+    return this.reports.generate(
+      req,
+      input(generateLearningReportRequestSchema, body),
+    );
+  }
+}
 @Module({
   controllers: [
+    LearningReportsController,
     LearningDashboardController,
     LibraryController,
     LibraryRecentController,
@@ -321,6 +334,7 @@ export class LearningDashboardController {
     CommentsController,
   ],
   providers: [
+    LearningReports,
     LearningQueries,
     LibraryV2,
     IdentityV2,
