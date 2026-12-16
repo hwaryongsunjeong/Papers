@@ -124,8 +124,12 @@ export function ParentReportDialog({
   // 실패해도 고른 학습자는 그대로 둔다(성공하거나 닫을 때만 초기화)
   const [pickedId, setPickedId] = useState<string | null>(initial);
   const picked = learners.find((a) => a.id === pickedId) ?? null;
-  const list = search(q).slice(0, 6);
-  if (picked && !list.some((a) => a.id === picked.id)) list.unshift(picked);
+  // 고른 학습자가 검색 결과에 없으면 맨 앞에 붙인다(배열을 직접 바꾸지 않는다: React Compiler 메모이제이션)
+  const found = search(q).slice(0, 6);
+  const list =
+    picked && !found.some((a) => a.id === picked.id)
+      ? [picked, ...found]
+      : found;
   const id = picked?.id;
   const consent = picked?.consent;
   const report = useMemo(
