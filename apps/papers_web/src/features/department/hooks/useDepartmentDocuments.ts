@@ -1,4 +1,5 @@
 'use client';
+import { homeKey } from '@/features/home/api/home-v2';
 import { libraryKey } from '@/features/catalog/api/library-v2';
 import { z } from 'zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -122,6 +123,7 @@ export function useDepartmentDocuments() {
         client.setQueryData(documentDetailKey(doc.id), doc);
         void client.invalidateQueries({ queryKey: libraryKey });
         void client.invalidateQueries({ queryKey: documentListKey });
+        void client.invalidateQueries({ queryKey: homeKey });
         return doc.id;
       }
       const id = `v8-${crypto.randomUUID()}`;

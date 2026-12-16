@@ -1,6 +1,7 @@
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createConnection } from 'node:net';
 import {
   Catch,
   HttpException,
@@ -17,6 +18,7 @@ import {
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { safeDiagnosticCode } from './diagnostics.js';
+import { migrationStatements } from './migration-sql.js';
 export { safeDiagnosticCode } from './diagnostics.js';
 export type Sql = Pool | PoolConnection;
 export const uuid = z.string().uuid();
@@ -60,16 +62,31 @@ export function database(service: 'identity' | 'document' | 'lms') {
     return value;
   };
   const host = required('DB_HOST');
+  const tunnel = process.env[prefix + '_DB_TUNNEL_PORT'];
+  const tunnelPort = tunnel === undefined ? undefined : Number(tunnel);
+  if (
+    tunnelPort !== undefined &&
+    (!Number.isInteger(tunnelPort) || tunnelPort < 1024 || tunnelPort > 65535)
+  )
+    throw new Error(prefix + '_DB_TUNNEL_PORT is invalid');
   const local =
+    tunnelPort === undefined &&
     process.env.NODE_ENV !== 'production' &&
     ['127.0.0.1', 'localhost', '::1'].includes(host);
   const pool = createPool({
     host,
+    ...(tunnelPort === undefined
+      ? {}
+      : {
+          stream: () =>
+            createConnection({ host: '127.0.0.1', port: tunnelPort }),
+        }),
     allowPublicKeyRetrieval: local,
     ssl: local
       ? undefined
       : {
           rejectUnauthorized: true,
+          verifyIdentity: true,
           ...(process.env[prefix + '_DB_CA']
             ? { ca: process.env[prefix + '_DB_CA'] }
             : {}),
@@ -151,10 +168,7 @@ export async function migrate(pool: Pool, dir: string) {
         continue;
       }
       // Migrations contain only explicit DDL, no stored procedures. MySQL DDL auto-commits.
-      for (const sql of source
-        .split(';')
-        .map((s) => s.trim())
-        .filter(Boolean))
+      for (const sql of migrationStatements(source))
         await write(connection, sql);
       await write(
         connection,

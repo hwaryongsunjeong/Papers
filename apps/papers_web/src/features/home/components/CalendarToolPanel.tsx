@@ -1,4 +1,5 @@
 'use client';
+import { CalendarLoadState } from './CalendarLoadState';
 import Link from 'next/link';
 import { CalendarDays, Plus, ArrowUpRight, Clock3 } from 'lucide-react';
 import { Button } from '@/components/ui';
@@ -18,7 +19,8 @@ export function CalendarToolPanel({
   onClose: () => void;
 }) {
   const model = useCalendar({ sample });
-  const [calendars] = useLocalCalendars();
+  const [localCalendars] = useLocalCalendars();
+  const calendars = model.remote ? model.calendars : localCalendars;
   return (
     <>
       <ToolPanelHeader
@@ -30,7 +32,12 @@ export function CalendarToolPanel({
         data-calendar-tool
         className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-5"
       >
-        <Button className="w-full shrink-0" onClick={() => model.create()}>
+        <CalendarLoadState {...model} />
+        <Button
+          disabled={model.loading || !!model.loadError || model.busy}
+          className="w-full shrink-0"
+          onClick={() => model.create()}
+        >
           <Plus size={15} />
           일정 등록하기
         </Button>
@@ -94,7 +101,7 @@ export function CalendarToolPanel({
                 </span>
               </button>
             ))}
-            {!model.dayEvents.length && (
+            {!model.loading && !model.loadError && !model.dayEvents.length && (
               <p className="m-0 rounded-lg bg-white/60 px-4 py-5 text-center text-xs leading-relaxed text-muted-foreground">
                 등록된 일정이 없어요.
               </p>

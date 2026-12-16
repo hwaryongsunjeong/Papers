@@ -1,5 +1,6 @@
 import {
   lmsCategoriesSchema,
+  lmsLearnerSchema,
   lmsLearnersSchema,
   lmsEnrollmentsSchema,
   lmsErrorSchema,
@@ -60,3 +61,6 @@ export const getEnrollments = (id: string, signal?: AbortSignal) =>
     lmsEnrollmentsSchema,
     signal,
   );
+
+export const getLearner = (id: string, signal?: AbortSignal) =>
+  get(`learners/${encodeURIComponent(id)}`, lmsLearnerSchema, signal);

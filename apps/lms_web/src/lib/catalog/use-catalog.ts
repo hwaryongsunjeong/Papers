@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 export function useCatalog<T>(
   key: string,
   load: (signal: AbortSignal) => Promise<T>,
+  keepData = false,
 ) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{
@@ -25,8 +26,10 @@ export function useCatalog<T>(
   const current =
     state?.key === key && state.attempt === attempt ? state : undefined;
   return {
-    data: current?.data,
+    data:
+      current?.data ??
+      (keepData && state?.key === key ? state.data : undefined),
     error: current?.error,
-    retry: () => setAttempt((value) => value + 1),
+    retry: useCallback(() => setAttempt((value) => value + 1), []),
   };
 }

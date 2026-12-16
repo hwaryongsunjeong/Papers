@@ -1,3 +1,16 @@
+import { ImprovementsController } from '../improvements/controller.js';
+import { CourseImprovements } from '../improvements/service.js';
+import { WorkNotesController, WorkNotesV2 } from './work-notes.js';
+import { CalendarController } from '../calendar/controller.js';
+import { Calendars } from '../calendar/service.js';
+import { DocumentHome } from './home.js';
+import { LearningReports } from '../reports/service.js';
+import { generateLearningReportRequestSchema } from '@papers/schemas';
+import { LearningQueries } from '../dashboard/query.js';
+import {
+  learningDashboardQuerySchema,
+  learningLogsQuerySchema,
+} from '@papers/schemas';
 import { LibraryV2 } from './library.js';
 import {
   createLibraryItemSchema,
@@ -66,7 +79,7 @@ export class DocumentErrors extends Errors {
   }
 }
 @Controller('v2/documents')
-class DocumentsController {
+export class DocumentsController {
   constructor(
     private readonly documents: DocumentsV2,
     private readonly feeds: DocumentFeedsV2,
@@ -293,8 +306,36 @@ class LibraryRecentController {
     return this.library.recent(req, input(libraryRecentQuerySchema, query));
   }
 }
+@Controller('v2/dashboards/learning')
+export class LearningDashboardController {
+  constructor(private readonly learning: LearningQueries) {}
+  @Get() dashboard(@Req() req: Request, @Query() query: unknown) {
+    return this.learning.dashboard(
+      req,
+      input(learningDashboardQuerySchema, query),
+    );
+  }
+  @Get('logs') logs(@Req() req: Request, @Query() query: unknown) {
+    return this.learning.logs(req, input(learningLogsQuerySchema, query));
+  }
+}
+@Controller('v2/reports/learning')
+export class LearningReportsController {
+  constructor(private readonly reports: LearningReports) {}
+  @Post() generate(@Req() req: Request, @Body() body: unknown) {
+    return this.reports.generate(
+      req,
+      input(generateLearningReportRequestSchema, body),
+    );
+  }
+}
 @Module({
   controllers: [
+    ImprovementsController,
+    WorkNotesController,
+    CalendarController,
+    LearningReportsController,
+    LearningDashboardController,
     LibraryController,
     LibraryRecentController,
     DocumentsController,
@@ -302,6 +343,12 @@ class LibraryRecentController {
     CommentsController,
   ],
   providers: [
+    CourseImprovements,
+    WorkNotesV2,
+    Calendars,
+    DocumentHome,
+    LearningReports,
+    LearningQueries,
     LibraryV2,
     IdentityV2,
     DocumentsV2,

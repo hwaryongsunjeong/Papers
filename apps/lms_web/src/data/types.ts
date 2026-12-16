@@ -24,6 +24,7 @@ export type QuizLesson = {
   id: string;
   title: string;
   questions: Question[];
+  questionCount?: number;
 };
 
 export type Lesson = VideoLesson | QuizLesson;

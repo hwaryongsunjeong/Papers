@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useLearner } from './LearnerProvider';
 import { getTracks } from '@/lib/catalog/api';
 import { useCatalog } from '@/lib/catalog/use-catalog';
+import { GuardianConsent } from './GuardianConsent';
 import { TrackCard } from './TrackCard';
 export function MyLearning({ compact = false }: { compact?: boolean }) {
   const learner = useLearner();
@@ -67,6 +68,12 @@ export function MyLearning({ compact = false }: { compact?: boolean }) {
           수강 {items.length}개 · 완강{' '}
           {items.filter((item) => item.completed).length}개
         </p>
+      )}
+      {!compact && (
+        <GuardianConsent
+          key={learner.selected.user_id}
+          userId={learner.selected.user_id}
+        />
       )}
       {!items.length ? (
         <div className="rounded-2xl bg-surface p-8 text-center">

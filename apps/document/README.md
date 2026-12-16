@@ -2,6 +2,10 @@
 
 > **현재 기준:** [기획서 v8](../../docs/product/Papers_기획서_v8.md)과 [SPEC](../../docs/SPEC.md). 아래 확정 사항은 목표이며 v8 구현 완료를 뜻하지 않는다. 기존 구현 안내는 `OUTDATED`로 표시한다.
 
+## LMS 학습 로그 수신
+
+별도 `start:lms-consumer` 워커가 LMS 로그·상세 큐를 수신하여 Document 사본과 Inbox를 함께 저장한다. [설정·재처리·통합 검증 안내](LMS_DELIVERY.md)를 따른다. 대시보드 집계·프론트 연결과 운영 배포는 별도다.
+
 ## 오목이 내부 API
 
 현재 구현·실행·권한 규칙과 작업자 연결 예제는 [INTERNAL_API.md](INTERNAL_API.md)를 참고한다. 별도 내부 프로세스에서 목록/색인 본문/현재 사용자 권한 조회를 제공한다. Outbox 외부 발행과 전체 RAG 답변 연결은 후속 작업이다.

@@ -179,3 +179,65 @@ spec:
       port: 4021
       targetPort: http
       protocol: TCP
+---
+# First rollout is staged at zero until document CI publishes an image containing
+# dist/dashboard/main.js. Set replicas to 1 after verifying that image.
+# Kept in this file so document CI updates API and worker images together.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-learning-aggregator
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-learning-aggregator
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-learning-aggregator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-learning-aggregator
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: aggregator
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:cfa40ca324e6cd65d48141aa14120c47daff6b90
+          imagePullPolicy: IfNotPresent
+          command: ["node", "dist/dashboard/main.js", "--watch"]
+          env:
+            - name: DOCUMENT_DB_CA
+              valueFrom:
+                configMapKeyRef:
+                  name: rds-ca-bundle
+                  key: us-east-1-bundle.pem
+          envFrom:
+            - configMapRef:
+                name: document-config
+            - secretRef:
+                name: document-db-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

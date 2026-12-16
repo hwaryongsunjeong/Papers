@@ -14,11 +14,12 @@ import { CatalogFeedback } from './CatalogFeedback';
 import { CourseThumb } from './CourseThumb';
 import { difficultyLabel, trackThumb } from './TrackCard';
 import { Stars } from './Stars';
+import { Reviews } from './Reviews';
 import { TrackLearning } from './TrackLearning';
 
 export function TrackDetail({ id }: { id: string }) {
   const load = useCallback((signal: AbortSignal) => getTrack(id, signal), [id]);
-  const { data: track, error, retry } = useCatalog(id, load);
+  const { data: track, error, retry } = useCatalog(id, load, true);
   if (!track) return <CatalogFeedback error={error} retry={retry} />;
   return (
     <>
@@ -93,6 +94,12 @@ export function TrackDetail({ id }: { id: string }) {
             className="py-4 text-sm font-semibold text-sub no-underline"
           >
             커리큘럼
+          </a>
+          <a
+            href="#reviews"
+            className="py-4 text-sm font-semibold text-sub no-underline"
+          >
+            수강평
           </a>
         </div>
       </nav>
@@ -198,6 +205,7 @@ export function TrackDetail({ id }: { id: string }) {
               ))}
             </div>
           </section>
+          <Reviews trackId={id} onSaved={retry} />
         </div>
         <aside className="space-y-4 lg:sticky lg:top-36 lg:self-start">
           <div className="rounded-2xl border border-line bg-white p-6 shadow-[0_12px_32px_#1b1d290f]">

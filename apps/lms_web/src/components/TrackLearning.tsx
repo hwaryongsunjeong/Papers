@@ -1,9 +1,16 @@
 'use client';
 import Link from 'next/link';
+import { useEffect } from 'react';
+import { courseStart } from '@/lib/learning';
+import { LearningSaveStatus } from './LearningSaveStatus';
 import type { LmsTrackDetail } from '@papers/schemas';
 import { useLearner } from './LearnerProvider';
 export function TrackLearning({ track }: { track: LmsTrackDetail }) {
   const learner = useLearner();
+  const userId = learner.selected?.user_id;
+  useEffect(() => {
+    if (userId) courseStart(userId, track.track_content_id);
+  }, [userId, track.track_content_id]);
   if (learner.error || learner.enrollmentError)
     return (
       <div role="alert" className="mt-4 text-sm text-sub">
@@ -44,6 +51,7 @@ export function TrackLearning({ track }: { track: LmsTrackDetail }) {
     contents[0];
   return (
     <div className="mt-4">
+      <LearningSaveStatus />
       <p className="text-sm font-semibold">
         {learner.selected.name}
         {enrollment
@@ -63,12 +71,11 @@ export function TrackLearning({ track }: { track: LmsTrackDetail }) {
           href={`/courses/${track.track_id}/${next.content_type === 'video' ? 'videos' : 'quizzes'}/${next.content_id}`}
           className="mt-4 block rounded-xl bg-brand px-5 py-3 text-center text-sm font-bold text-white no-underline"
         >
-          {enrollment ? '이어서 학습 미리보기' : '학습 미리보기'}
+          {enrollment ? '이어서 학습하기' : '학습 시작하기'}
         </Link>
       )}
       <p className="mt-3 text-xs leading-5 text-sub">
-        수강 현황은 저장된 기록입니다. 미리보기에서 새로 완료한 수업은 이
-        브라우저에만 저장됩니다.
+        학습 완료와 퀴즈 제출 결과가 수강 현황에 반영됩니다.
       </p>
     </div>
   );

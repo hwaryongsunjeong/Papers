@@ -3,7 +3,11 @@ import { lmsIdSchema } from './catalog';
 export const lmsLearnerSchema = z.object({
   user_id: lmsIdSchema,
   name: z.string().min(1).max(100),
-  consent: z.object({ granted: z.boolean(), updated_at: z.iso.datetime() }),
+  consent: z.object({
+    granted: z.boolean(),
+    updated_at: z.iso.datetime(),
+    version: z.number().int().positive().default(1),
+  }),
   guardian_email_masked: z.string().max(254),
 });
 export const lmsLearnersSchema = z.object({ items: z.array(lmsLearnerSchema) });

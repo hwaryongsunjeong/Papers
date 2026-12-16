@@ -29,7 +29,7 @@ export function LearnProgress({ course }: { course: Course }) {
         />
       </div>
       <span className="text-xs font-semibold text-sub">
-        미리보기 <strong className="text-brand">{percent}%</strong> ·{' '}
+        학습 진도 <strong className="text-brand">{percent}%</strong> ·{' '}
         {done.length}/{lessonsOf(course).length}
       </span>
     </div>
@@ -154,7 +154,7 @@ export function LearnSidebar({ course }: { course: Course }) {
                         <span className="mt-0.5 block text-xs text-sub tabular-nums">
                           {lesson.kind === 'video'
                             ? clock(lesson.seconds)
-                            : `객관식 ${lesson.questions.length}문항`}
+                            : `객관식 ${lesson.questionCount ?? lesson.questions.length}문항`}
                         </span>
                       </span>
                       {complete && (

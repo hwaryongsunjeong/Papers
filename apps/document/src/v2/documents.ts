@@ -78,7 +78,7 @@ export class DocumentsV2 implements OnModuleDestroy {
   async onModuleDestroy() {
     await this.db.end();
   }
-  private summary(row: Row, user: IdentityUser) {
+  summary(row: Row, user: IdentityUser) {
     const editable = canEdit(user, row);
     return documentSummarySchema.parse({
       id: row.id,

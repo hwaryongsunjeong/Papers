@@ -122,7 +122,7 @@ async function main() {
       HOST: '127.0.0.1',
       PORT: '4030',
     };
-    for (const script of ['migrate', 'seed']) {
+    for (const script of ['migrate', 'seed', 'sync-reference-main']) {
       const result = spawnSync(
         process.execPath,
         [`apps/lms_api/dist/${script}.js`],
@@ -134,7 +134,22 @@ async function main() {
         );
     }
     sql(
-      `REVOKE ALL PRIVILEGES ON lms.* FROM '${user}'@'%'; GRANT SELECT ON lms.* TO '${user}'@'%';`,
+      `REVOKE ALL PRIVILEGES ON lms.* FROM '${user}'@'%'; GRANT SELECT ON lms.* TO '${user}'@'%'; ${[
+        'course_review',
+        'review_request',
+        'guardian_consent',
+        'guardian_consent_history',
+        'lms_reference_state',
+        'learning_lock',
+        'enrollment',
+        'completion',
+        'content_progress',
+        'learning_log',
+        'quiz_response',
+        'lms_outbox',
+      ]
+        .map((table) => `GRANT INSERT,UPDATE ON lms.${table} TO '${user}'@'%';`)
+        .join(' ')}`,
     );
     const api = spawn(process.execPath, ['apps/lms_api/dist/main.js'], {
       cwd: repo,
@@ -182,7 +197,7 @@ async function main() {
         ]);
         if (results.every((r) => r.ok)) {
           console.log(
-            'LMS ready: http://localhost:3001/courses (API :4030, SELECT-only account)',
+            'LMS ready: http://localhost:3001/courses (API :4030, scoped learning writer account)',
           );
           console.log('Private backup/log directory: ' + directory);
           return;

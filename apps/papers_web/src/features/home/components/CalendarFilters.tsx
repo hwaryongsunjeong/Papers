@@ -62,13 +62,14 @@ export function CalendarFilters({
               variant="ghost"
               className="size-7"
               aria-label="캘린더 만들기"
+              disabled={model.loading || !!model.loadError || model.busy}
               onClick={() => {
                 setCalendarError('');
                 setCalendarDraft({
                   id: crypto.randomUUID(),
                   name: '',
                   color: '#419d8b',
-                  scope: 'team',
+                  scope: 'personal',
                 });
               }}
             >
@@ -82,6 +83,7 @@ export function CalendarFilters({
               <label className="flex min-w-0 flex-1 items-center gap-2 py-1 text-xs">
                 <Checkbox
                   aria-label={c.name}
+                  disabled={model.remote && c.scope === 'team'}
                   checked={!hidden.includes(c.id)}
                   className="data-[state=checked]:border-(--calendar-color) data-[state=checked]:bg-(--calendar-color)"
                   style={{ '--calendar-color': c.color } as CSSProperties}
@@ -106,7 +108,7 @@ export function CalendarFilters({
                   {scopeText[c.scope].name}
                 </span>
               </label>
-              {!model.product && (
+              {!model.product && (!model.remote || c.editable) && (
                 <button
                   aria-label={`${c.name} 설정`}
                   className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
@@ -160,13 +162,15 @@ export function CalendarFilters({
               variant="ghost"
               size="icon"
               aria-label="구성원 즐겨찾기"
-              disabled={!member.trim()}
+              disabled={!member.trim() || model.busy}
               onClick={() =>
-                setFavorites((f) =>
-                  f.includes(member.trim())
-                    ? f.filter((v) => v !== member.trim())
-                    : [...f, member.trim()],
-                )
+                model.remote
+                  ? void model.toggleFavorite(member)
+                  : setFavorites((f) =>
+                      f.includes(member.trim())
+                        ? f.filter((v) => v !== member.trim())
+                        : [...f, member.trim()],
+                    )
               }
             >
               <Star
@@ -192,7 +196,7 @@ export function CalendarFilters({
           </div>
         </section>
       )}
-      {!model.product && (
+      {!model.product && !model.remote && (
         <p className="text-xs leading-relaxed text-muted-foreground">
           공유·참석 응답·설비 예약은 이 브라우저의 미리보기입니다. 초대 알림은
           발송되지 않아요.

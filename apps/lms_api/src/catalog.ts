@@ -9,6 +9,8 @@ import {
 import type { Sql } from '@papers/server';
 
 type TrackRow = {
+  rating_average: number | null;
+  review_count: number;
   track_id: string;
   title: string;
   category_id: string;
@@ -32,6 +34,8 @@ type TrackRow = {
   video_sec: number;
 };
 const select = `SELECT t.*, cat.name AS category_name,
+ (SELECT ROUND(AVG(r.rating),1) FROM course_review r WHERE r.track_id=t.track_id) AS rating_average,
+ (SELECT COUNT(*) FROM course_review r WHERE r.track_id=t.track_id) AS review_count,
  (SELECT COUNT(*) FROM section s WHERE s.track_id=t.track_id) AS sections_count,
  (SELECT COUNT(*) FROM content c WHERE c.track_id=t.track_id AND c.content_type='video') AS videos_count,
  (SELECT COUNT(*) FROM content c WHERE c.track_id=t.track_id AND c.content_type='quiz') AS quizzes_count,
@@ -39,11 +43,10 @@ const select = `SELECT t.*, cat.name AS category_name,
  (SELECT COALESCE(SUM(c.duration_sec),0) FROM content c WHERE c.track_id=t.track_id AND c.content_type='video') AS video_sec
  FROM track t JOIN category cat ON cat.id=t.category_id`;
 function summary(row: TrackRow) {
-  // Reviews are not seeded from the UI's invented statistics. No review exists yet.
   return lmsTrackSummarySchema.parse({
     ...row,
-    rating_average: null,
-    review_count: 0,
+    rating_average: row.rating_average,
+    review_count: Number(row.review_count),
     counts: {
       sections: Number(row.sections_count),
       videos: Number(row.videos_count),
