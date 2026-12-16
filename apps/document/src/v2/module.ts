@@ -1,3 +1,6 @@
+import { CalendarController } from '../calendar/controller.js';
+import { Calendars } from '../calendar/service.js';
+import { DocumentHome } from './home.js';
 import { LearningReports } from '../reports/service.js';
 import { generateLearningReportRequestSchema } from '@papers/schemas';
 import { LearningQueries } from '../dashboard/query.js';
@@ -325,6 +328,7 @@ export class LearningReportsController {
 }
 @Module({
   controllers: [
+    CalendarController,
     LearningReportsController,
     LearningDashboardController,
     LibraryController,
@@ -334,6 +338,8 @@ export class LearningReportsController {
     CommentsController,
   ],
   providers: [
+    Calendars,
+    DocumentHome,
     LearningReports,
     LearningQueries,
     LibraryV2,
