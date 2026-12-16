@@ -140,6 +140,21 @@
      - **SSL 탭**: **`Use SSL` 체크 + `SSL mode: REQUIRED`** *(필수 — `require_secure_transport=ON` 미설정 시 접속 거부)*
      - *(드라이버 속성 탭에서 `allowPublicKeyRetrieval=true`가 필요할 수 있음 — MySQL 8.4 `caching_sha2_password` 사용 시)*
 
+    4. **Grafana 전체 스키마 읽기 전용 DB 계정** (한 번만 실행)
+    ```
+    CREATE USER IF NOT EXISTS 'svc_grafana_ro'@'%'
+      IDENTIFIED BY '<비밀번호>'
+      REQUIRE SSL;
+
+    GRANT SELECT ON identity.* TO 'svc_grafana_ro'@'%';
+    GRANT SELECT ON document.* TO 'svc_grafana_ro'@'%';
+    GRANT SELECT ON lms.*      TO 'svc_grafana_ro'@'%';
+    GRANT SELECT ON ailab.*    TO 'svc_grafana_ro'@'%';
+    GRANT SELECT ON rag.*      TO 'svc_grafana_ro'@'%';
+
+    FLUSH PRIVILEGES;
+    ```
+
 ---
 
 ## 4. 월간 예상 비용 비교 (도쿄 `ap-northeast-1` 기준)

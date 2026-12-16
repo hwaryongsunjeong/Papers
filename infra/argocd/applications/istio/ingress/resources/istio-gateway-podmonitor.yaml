@@ -1,0 +1,20 @@
+# Prometheus가 Gateway API로 자동 생성된 Istio Gateway(Envoy) Pod의 http-envoy-prom(15090) /stats/prometheus를 수집한다 (istio_requests_total 등).
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: istio-gateway
+  namespace: istio-system
+  labels:
+    app.kubernetes.io/part-of: papers
+spec:
+  # Istio 대시보드가 {app="istiod"}·{app="ztunnel"}로 필터링하므로 Pod의 app 라벨을 메트릭에 복사한다.
+  podTargetLabels:
+    - app
+  selector:
+    matchExpressions:
+      - key: gateway.networking.k8s.io/gateway-name
+        operator: Exists
+  podMetricsEndpoints:
+    - port: http-envoy-prom
+      path: /stats/prometheus
+      interval: 30s
