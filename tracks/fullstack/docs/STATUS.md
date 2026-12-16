@@ -2,6 +2,17 @@
 
 # fullstack STATUS
 
+## 2026-12-16 Document 변경 Outbox 발행·실제 오목이 전달
+
+- 사용자 요청에 따라 `feat/fullstack/document-outbox-publisher`에서 구현했다. 선행 AWS 연결 PR #151 위의 후속 작업이며 push/PR/상시 EKS 배포는 이번 범위에 포함하지 않았다. [ADR](adr/ADR-20261216-document-outbox-publisher.md), [실행·복구·인프라 인계](../../../apps/document/OUTBOX_DELIVERY.md).
+- 공유 Zod에 `document.document.changed` v1 봉투·메타데이터 검증을 추가했다. 본문/추가 payload 필드는 거절하고 삭제 플래그, 문서 ID/aggregate_id 일치, 지원 타입·버전을 확인한다. 기존 계약 문서와 오목이 구현은 변경하지 않았다.
+- 별도 발행 워커/SNS 전송기/수동 재예약 CLI를 추가했다. Document 변경 행만 `FOR UPDATE SKIP LOCKED`로 선점하고 60초 lease·10초 SNS 제한·2~300초 backoff를 적용한다. SNS 접수 후 published_at을 기록하며, DB 완료 기록 실패 시 동일 이벤트 ID/발생 시각으로 다시 전달한다. invalid는 DB blocked로 격리하고 오래된 lease는 타 워커의 완료 상태를 덮지 않는다.
+- 기존 데이터와 이전 마이그레이션을 보존하는 009를 실제 RDS에 적용했다. 백업 7일/최근 복구 시점을 확인했고 Document 전용 계정·TLS 터널을 사용했다. AWS 메시징은 기본 papers-user4로 기존 SNS/SQS/DLQ를 재사용했다. 큐·구독·인프라 파일과 오목이 배포를 변경하지 않았다.
+- 실제 공개 HTTPS API로 문서 생성·수정·검토 요청·반려·재요청·승인, 별도 draft 삭제를 검증했다. 최종 시나리오 9건 + 최초 실행/정리 7건 = 총 16건의 Outbox 발행을 확인했다. 실행 중인 오목이 소비자 로그는 indexed 5 / relabeled 8 / deleted 3, retrying/dead 0을 기록했다. 기본 큐와 DLQ의 visible/in-flight/delayed는 모두 0이었다. 기존 미발행 backlog는 건드리지 않았다.
+- 최초 검증은 확정 문서 DELETE가 정책상 409여서 중단됐다. 삭제 검사는 별도 draft 문서로 분리했으며 제품 정책을 완화하지 않았다. 검증용 확정 문서만 ID·작성자·제목을 검증한 운영 정리 트랜잭션으로 soft-delete + 삭제 Outbox 기록/발행했다. 임시 문서 3개는 soft-delete, 임시 LEAD 2개는 비활성화·세션 폐기했다.
+- 검증: 공유 Zod 61개·Document 20개 테스트, 두 패키지 타입/린트, 빌드와 변경 코드 포맷 통과. 실제 RDS에서 격리 Outbox로 동시 선점/재시도/invalid/lease 만료/SNS 성공 뒤 DB 실패/다른 lease 완료 방지 6개 시나리오를 통과하고 생성한 테스트 행은 정리했다. 스크립트 lint는 상대 경로 `..` 거부 후 저장소 루트 경로로 재실행해 통과했다.
+- 남은 운영 작업: `node dist/events/main.js` 상시 워커 배포, Document DB 설정·`DOCUMENT_EVENTS_TOPIC_ARN`·해당 토픽 sns:Publish 권한을 인프라 담당이 연결해야 한다. 이번 검증은 로컬 발행 프로세스 → 실제 RDS/SNS/SQS → 배포된 오목이 소비자 경로이며, 새 발행 워커가 EKS에 배포됐다는 의미는 아니다.
+
 ## 2026-12-16 AWS RDS 적용·Identity/Document 실연결·LMS 배포 연결 준비
 
 - 후속 요청으로 origin/feat/fullstack/aws-service-connection에 푸시하고 [PR #151](https://github.com/hwaryongsunjeong/Papers/pull/151)을 main 대상으로 생성했다. 기존 lms_api CI/Dockerfile을 확인했고, CI 신규 구축이 아닌 LMS 배포 매니페스트·워커·런타임 설정 연결이 남았음을 인계 문서/PR에 명시했다. 선행 #142/#143/#147은 OPEN이며 누적 diff 의존성을 표시했다. 머지·배포 CI 실행은 하지 않았다.
