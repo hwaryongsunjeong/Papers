@@ -1,5 +1,8 @@
 'use client';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { loginRequestSchema } from '@papers/schemas';
+import { identityV2Enabled, loginV2 } from '../api/identity-v2';
+import { setIdentitySession } from '../api/session-v2';
 import { readSession } from '@/features/auth/api/session';
 import { login } from '@/features/auth/api/auth';
 
@@ -27,6 +30,7 @@ export function useLoginState({
 }) {
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const router = useRouter();
+  const client = useQueryClient();
   const session = useSession(false);
   const [serverError, setServerError] = useState('');
   const [errors, setErrors] = useState({
@@ -35,9 +39,18 @@ export function useLoginState({
   });
   const mutation = useMutation({
     mutationFn: async (input: { email: string; password: string }) => {
+      if (identityV2Enabled()) {
+        const result = await loginV2({
+          login_id: input.email,
+          password: input.password,
+        });
+        await setIdentitySession(client, result);
+        return result;
+      }
       const current = await readSession();
       await login(input, current.csrfToken);
       await session.refresh();
+      return null;
     },
     retry: false,
   });
@@ -53,6 +66,19 @@ export function useLoginState({
       email: emailError(email.value),
       password: password.value ? '' : '비밀번호를 입력해 주세요.',
     };
+    if (identityV2Enabled()) {
+      const parsed = loginRequestSchema.safeParse({
+        login_id: email.value,
+        password: password.value,
+      });
+      if (!parsed.success)
+        for (const issue of parsed.error.issues) {
+          if (issue.path[0] === 'login_id')
+            next.email = '이메일 형식의 로그인 아이디를 확인해 주세요.';
+          if (issue.path[0] === 'password')
+            next.password = '비밀번호를 확인해 주세요.';
+        }
+    }
     setErrors(next);
     setFailed(false);
     if (next.email || next.password) {
@@ -65,11 +91,17 @@ export function useLoginState({
         if (preview === 'server' || preview === 'invalid') setFailed(true);
         return;
       }
-      await mutation.mutateAsync({
+      const authenticated = await mutation.mutateAsync({
         email: email.value.trim(),
         password: password.value,
       });
       password.value = '';
+      if (authenticated) {
+        router.replace(
+          authenticated.user.must_change_password ? '/change-password' : '/',
+        );
+        return;
+      }
       router.push(
         adminInvitation
           ? '/admin-invite/' + encodeURIComponent(adminInvitation)

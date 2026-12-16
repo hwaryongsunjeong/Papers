@@ -1,4 +1,4 @@
-// 로그인되어 있다고 가정한 가상 학습자와 수강 현황(LMS API README의 learner01 시드 이름을 따른다).
+// 이전 시연 자료의 참조 fixture. 현재 화면은 학습자/수강 현황 API를 사용한다.
 export const learner = {
   id: 'learner01',
   name: '학습자 1',

@@ -1,5 +1,9 @@
 'use client';
 import { useApiMutation } from '@/lib/api/use-api-mutation';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
+import { logoutV2 } from '@/features/auth/api/identity-v2';
+import { setIdentitySession } from '@/features/auth/api/session-v2';
 import { logout as requestLogout } from '@/features/auth/api/logout';
 
 import { useProduct } from '@/providers/ProductProvider';
@@ -32,6 +36,16 @@ export function useAppFrame({
   role?: '임원' | '팀장' | '직원';
 }) {
   const product = useProduct();
+  const authenticated = useAuthenticatedIdentity();
+  const client = useQueryClient();
+  const v2Logout = useMutation({
+    mutationFn: async () => {
+      if (!authenticated) return;
+      await logoutV2(authenticated);
+      await setIdentitySession(client, null);
+    },
+    retry: false,
+  });
   const session = useSession(false);
   const router = useRouter();
   const logoutMutation = useApiMutation({
@@ -41,8 +55,19 @@ export function useAppFrame({
     },
     errorToast: false,
   });
-  const logoutError = logoutMutation.error?.message ?? '';
+  const logoutError =
+    v2Logout.error?.message ?? logoutMutation.error?.message ?? '';
   async function logout() {
+    if (authenticated) {
+      if (v2Logout.isPending) return;
+      try {
+        await v2Logout.mutateAsync();
+        router.replace('/login');
+      } catch {
+        /* visible error */
+      }
+      return;
+    }
     if (!product || logoutMutation.isPending) return;
     try {
       await logoutMutation.mutateAsync();
@@ -74,7 +99,9 @@ export function useAppFrame({
     `v8-profile-${identity.role}-${identity.department}`,
     { name: '', email: '' },
   );
-  const profile = product?.account.user ?? {
+  const profile = (authenticated
+    ? { name: authenticated.user.name, email: authenticated.user.login_id }
+    : product?.account.user) ?? {
     name: savedProfile.name || roleName[identity.role],
     email: savedProfile.email || `${previewEmail[identity.role]}@example.com`,
   };
@@ -87,6 +114,7 @@ export function useAppFrame({
   return {
     children,
     product,
+    authenticated,
     session,
     router,
     logoutError,

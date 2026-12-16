@@ -11,10 +11,12 @@ import type { CustomTemplate } from '@/features/catalog/utils/customTemplates';
 
 export function TemplateEditorDialog({
   initial,
+  scopeField,
   onClose,
   onSave,
   nameTaken,
 }: {
+  scopeField?: React.ReactNode;
   initial: CustomTemplate;
   onClose: () => void;
   onSave: (template: CustomTemplate) => boolean | Promise<boolean>;
@@ -93,6 +95,7 @@ export function TemplateEditorDialog({
       wide
       onEscapeKeyDown={deferEscapeToEditor}
     >
+      {scopeField}
       <div className="grid min-h-0 gap-5 @min-[760px]/dialog:h-full @min-[760px]/dialog:grid-cols-[minmax(0,1fr)_280px]">
         <section className="flex min-h-96 min-w-0 flex-col rounded-xl bg-muted/40 p-4 @min-[760px]/dialog:min-h-0 @min-[760px]/dialog:overflow-auto">
           <p className={'mb-3 text-sm text-muted-foreground'}>

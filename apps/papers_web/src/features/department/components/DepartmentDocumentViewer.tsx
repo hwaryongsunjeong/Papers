@@ -1,4 +1,6 @@
 'use client';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
+import { DocumentV2View } from '@/features/documents/components/DocumentV2View';
 import { formatDay } from '@/lib/utils';
 import { LabReportDocument } from '@/features/ai-lab/components/LabReportDocument';
 import { CourseReportView } from '@/features/course-logs/components/CourseReportView';
@@ -34,6 +36,14 @@ import { DocumentComments } from '@/features/documents/components/DocumentCommen
 import { StatusPanel } from '@/components/common/StatusPanel';
 import { kindLabels } from '../schemas/board';
 export function DepartmentDocumentViewer({ id }: { id: string }) {
+  const session = useAuthenticatedIdentity();
+  return session ? (
+    <DocumentV2View id={id} />
+  ) : (
+    <PreviewDepartmentDocumentViewer id={id} />
+  );
+}
+function PreviewDepartmentDocumentViewer({ id }: { id: string }) {
   const model = useDepartmentViewer(id);
   const { doc, identity } = model;
   if (!model.ready) return <PageSkeleton variant="document" />;

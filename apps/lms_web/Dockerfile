@@ -12,6 +12,7 @@ FROM dependencies AS build
 COPY apps/lms_web ./apps/lms_web
 COPY packages ./packages
 RUN pnpm install --offline --frozen-lockfile
+RUN pnpm --filter @papers/schemas run build
 RUN pnpm --filter @papers/lms-web run build
 
 FROM node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS runtime

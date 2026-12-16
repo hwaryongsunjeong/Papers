@@ -73,9 +73,14 @@ describe('navItems', () => {
     expect(hrefs(identity)).toContain('/departments/lab/board');
     expect(hrefs(identity)).toContain('/ai-lab');
   });
-  it('대표는 통합 보고함과 직원 관리만 보고 대시보드·AI LAB은 쓰지 않는다', () => {
+  it('대표는 보고함·직원 관리·검색을 보고 대시보드·AI LAB은 쓰지 않는다', () => {
     const identity = normalizeIdentity({ role: 'ADMIN', department: null });
-    expect(hrefs(identity)).toEqual(['/', '/reports', '/admin/users']);
+    expect(hrefs(identity)).toEqual([
+      '/',
+      '/reports',
+      '/admin/users',
+      '/search',
+    ]);
     expect(labels(identity)).not.toContain('로그');
     expect(labels(identity)).not.toContain('AI LAB');
   });
@@ -84,7 +89,7 @@ describe('navItems', () => {
       for (const department of ['service', 'lab'] as const)
         expect(hrefs({ role, department })).not.toContain('/admin/users');
   });
-  it('모든 역할에 홈이 있고 우측 도구로 옮긴 캘린더와 삭제한 검색은 없다', () => {
+  it('모든 역할에 홈과 문서 검색이 있고 캘린더는 우측 도구에 있다', () => {
     for (const identity of [
       { role: 'ADMIN', department: null },
       { role: 'LEAD', department: 'service' },
@@ -92,7 +97,7 @@ describe('navItems', () => {
     ] as const) {
       expect(labels(identity)).toContain('홈');
       expect(hrefs(identity)).not.toContain('/calendar');
-      expect(hrefs(identity)).not.toContain('/search');
+      expect(hrefs(identity)).toContain('/search');
       expect(labels(identity).join(' ')).not.toContain('스페이스');
     }
   });

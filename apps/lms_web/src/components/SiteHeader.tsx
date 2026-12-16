@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import { Bell, Search } from 'lucide-react';
-import { learner } from '@/data/learner';
+import { Search } from 'lucide-react';
+import { LearnerPicker } from './LearnerPicker';
 import { Brand } from './Brand';
 
-/** 상단 헤더. 로그인된 학습자를 가정한다. */
+/** 로그인 없이 체험할 학습자를 선택한다. */
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
@@ -35,23 +35,8 @@ export function SiteHeader() {
             className="h-full w-full bg-transparent text-sm outline-none placeholder:text-sub"
           />
         </form>
-        <div className="ml-auto flex items-center gap-3 sm:ml-0">
-          <button
-            type="button"
-            aria-label="알림"
-            className="relative grid size-9 place-items-center rounded-full text-sub hover:bg-surface"
-          >
-            <Bell size={19} />
-            <span className="absolute top-2 right-2 size-1.5 rounded-full bg-bad" />
-          </button>
-          <span className="flex items-center gap-2">
-            <span className="grid size-9 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand">
-              {learner.name.slice(0, 1)}
-            </span>
-            <span className="hidden text-sm font-semibold lg:inline">
-              {learner.name}
-            </span>
-          </span>
+        <div className="ml-auto sm:ml-0">
+          <LearnerPicker />
         </div>
       </div>
     </header>

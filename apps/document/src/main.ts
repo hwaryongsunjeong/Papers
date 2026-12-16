@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Errors, webOrigin } from '@papers/server';
+import { DocumentV2Module, DocumentErrors } from './v2/module.js';
 import { IdentityGateway } from './identity.js';
 import { Documents } from './documents.js';
 import { Catalog } from './catalog.js';
@@ -14,16 +15,20 @@ import { DocumentController } from './controller.js';
 })
 class AppModule {}
 async function main() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    bodyParser: false,
-    logger: ['error', 'warn', 'log'],
-  });
+  const legacy = process.env.DOCUMENT_API_MODE === 'legacy';
+  const app = await NestFactory.create<NestExpressApplication>(
+    legacy ? AppModule : DocumentV2Module,
+    {
+      bodyParser: false,
+      logger: ['error', 'warn', 'log'],
+    },
+  );
   app.useBodyParser('json', { limit: '1mb' });
-  app.useGlobalFilters(new Errors());
+  app.useGlobalFilters(legacy ? new Errors() : new DocumentErrors());
   app.enableCors({
     origin: webOrigin(),
     credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
   });
   app.use(
