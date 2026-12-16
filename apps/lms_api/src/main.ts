@@ -1,6 +1,10 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import {
+  Body,
+  Post,
+  HttpCode,
+  Req,
   Catch,
   Controller,
   Get,
@@ -13,14 +17,46 @@ import {
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { parse } from '@papers/server';
-import { lmsIdSchema, lmsTrackQuerySchema } from '@papers/schemas';
-import type { Response } from 'express';
+import {
+  lmsIdSchema,
+  lmsTrackQuerySchema,
+  lmsEventSchema,
+  lmsQuizSubmitSchema,
+} from '@papers/schemas';
+import type { Request, Response } from 'express';
 import { Catalog } from './catalog.js';
 import { Learners } from './learners.js';
+import { Learning } from './learning.js';
+import { fail, safeDiagnosticCode } from '@papers/server';
+function writeOrigin(req: Request) {
+  if (
+    req.get('origin') !==
+    (process.env.LMS_WEB_ORIGIN ?? 'http://localhost:3001')
+  )
+    fail(403, 'ORIGIN_REJECTED', '허용되지 않은 요청입니다.');
+}
 
 @Catch()
 class CatalogErrors implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost) {
+    if (!(error instanceof HttpException)) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? error.code
+          : undefined;
+      const errno =
+        typeof error === 'object' &&
+        error !== null &&
+        'errno' in error &&
+        typeof error.errno === 'number'
+          ? error.errno
+          : undefined;
+      console.error(
+        'LMS request failed',
+        safeDiagnosticCode(code),
+        errno ?? '',
+      );
+    }
     const response = host.switchToHttp().getResponse<Response>();
     const status = error instanceof HttpException ? error.getStatus() : 503;
     const body = error instanceof HttpException ? error.getResponse() : null;
@@ -37,9 +73,44 @@ class CatalogErrors implements ExceptionFilter {
 @Controller()
 class CatalogController {
   constructor(
+    private readonly learning: Learning,
     private readonly catalog: Catalog,
     private readonly learners: Learners,
   ) {}
+  @Get('v1/contents/:id') content(@Param('id') id: string) {
+    return this.learning.detail(parse(lmsIdSchema, id));
+  }
+  @Get('v1/learners/:user/contents/:id/progress') progress(
+    @Param('user') user: string,
+    @Param('id') id: string,
+  ) {
+    return this.learning.progress(
+      parse(lmsIdSchema, user),
+      parse(lmsIdSchema, id),
+    );
+  }
+  @Post('v1/learners/:user/events') @HttpCode(200) event(
+    @Param('user') user: string,
+    @Req() req: Request,
+    @Body() body: unknown,
+  ) {
+    writeOrigin(req);
+    const input = parse(lmsEventSchema, body);
+    if (input.user_id !== parse(lmsIdSchema, user))
+      fail(400, 'LEARNER_MISMATCH', '학습자가 일치하지 않습니다.');
+    return this.learning.record(input);
+  }
+  @Post('v1/learners/:user/quiz-submissions') @HttpCode(200) submit(
+    @Param('user') user: string,
+    @Req() req: Request,
+    @Body() body: unknown,
+  ) {
+    writeOrigin(req);
+    const input = parse(lmsQuizSubmitSchema, body);
+    if (input.user_id !== parse(lmsIdSchema, user))
+      fail(400, 'LEARNER_MISMATCH', '학습자가 일치하지 않습니다.');
+    return this.learning.record(input);
+  }
   @Get('v1/learners') learnersList() {
     return this.learners.list();
   }
@@ -62,7 +133,10 @@ class CatalogController {
     return this.catalog.detail(parse(lmsIdSchema, id));
   }
 }
-@Module({ controllers: [CatalogController], providers: [Catalog, Learners] })
+@Module({
+  controllers: [CatalogController],
+  providers: [Catalog, Learners, Learning],
+})
 class AppModule {}
 async function main() {
   const app = await NestFactory.create(AppModule, {
@@ -71,7 +145,7 @@ async function main() {
   app.useGlobalFilters(new CatalogErrors());
   app.enableCors({
     origin: process.env.LMS_WEB_ORIGIN ?? 'http://localhost:3001',
-    methods: ['GET', 'OPTIONS'],
+    methods: ['GET', 'POST', 'OPTIONS'],
   });
   app.use((_req: unknown, res: Response, next: () => void) => {
     res.setHeader('Cache-Control', 'no-store');

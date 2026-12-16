@@ -37,7 +37,7 @@ node apps/lms_api/scripts/local-catalog.mjs
 ```
 
 - 소유 라벨과 포트를 확인한다. 기존 `lms`가 있으면 임시 폴더에 권한 0600으로 백업한 뒤 migration/seed를 적용한다.
-- 다른 서비스 DB·계정은 변경하지 않는다. 실행마다 임시 LMS 전용 계정을 만들고 DDL/seed 이후 SELECT만 허용한다. 종료 시 자기 자식 프로세스와 임시 계정만 정리하며 LMS 데이터는 유지한다.
+- 다른 서비스 DB·계정은 변경하지 않는다. 실행마다 임시 LMS 전용 계정을 만들고 DDL/seed 이후 카탈로그 SELECT와 학습 테이블 INSERT/UPDATE만 허용한다. 종료 시 자기 자식 프로세스와 임시 계정만 정리하며 LMS 데이터는 유지한다.
 - 웹 `http://localhost:3001/courses`, API `127.0.0.1:4030`. 포트가 사용 중이면 기존 프로세스를 종료하지 않고 실패한다. `.env`를 읽거나 비밀번호를 출력하지 않는다.
 
 외부에서 DB를 구성할 때 필요한 환경변수는 `LMS_DB_HOST`, `LMS_DB_PORT`, `LMS_DB_NAME`, `LMS_DB_USER`, `LMS_DB_PASSWORD`다. 원격 DB에는 TLS 검증을 적용하며 필요하면 `LMS_DB_CA`를 전달한다. `HOST`/`PORT` 기본값은 127.0.0.1/4030이다. 브라우저 직접 접근의 허용 출처는 `LMS_WEB_ORIGIN`(기본 http://localhost:3001)이다.
@@ -48,14 +48,14 @@ pnpm --filter @papers/lms-api seed
 pnpm --filter @papers/lms-api start
 ```
 
-migration 계정에는 DDL 권한, seed 계정에는 SELECT/INSERT 권한, 런타임에는 SELECT 권한만 필요하다. 실제 운영 배포·계정 생성·인프라는 이 변경에 포함하지 않는다.
+migration 계정에는 DDL 권한, seed 계정에는 SELECT/INSERT 권한, 런타임에는 전체 SELECT와 learning_lock/enrollment/completion/content_progress/learning_log/quiz_response/lms_outbox의 INSERT/UPDATE 권한이 필요하다. 실제 운영 배포·계정 생성·인프라는 이 변경에 포함하지 않는다.
 
 ## 시드와 검증
 
 - `seed/catalog.json`: 기존 화면을 바탕으로 한 가상 강좌 6개, 섹션 12개, 영상 24개, 퀴즈 12개, 문항 60개. 문항 ID는 콘텐츠 ID를 포함해 전역 고유하다. 가상 수강생 수·평점은 이관하지 않는다.
 - 시드는 전체 트랜잭션으로 실행하며 기존 강좌를 덮어쓰지 않는다. 스냅샷을 명시적으로 다시 만들 때만 `pnpm --filter @papers/lms-api seed:generate`를 사용한다. API 런타임은 프론트 fixture에 의존하지 않는다.
 - `pnpm --filter @papers/lms-api test`는 시드 무결성 검사다.
-- `pnpm --filter @papers/lms-api test:integration`은 Docker에 격리 MySQL을 만들고 migration/seed 재실행·데이터 보존·SELECT 전용 계정·조회·검색·오류·DB 제약을 실제 HTTP로 검증한 뒤 정리한다. 기존 DB는 사용하지 않는다.
+- `pnpm --filter @papers/lms-api test:integration`은 Docker에 격리 MySQL을 만들고 migration/seed 재실행·데이터 보존·범위를 제한한 런타임 계정·조회·검색·오류·DB 제약을 실제 HTTP로 검증한 뒤 정리한다. 기존 DB는 사용하지 않는다.
 - 설치된 Playwright 모듈의 절대 경로를 `LMS_TEST_PLAYWRIGHT_MODULE`로 전달하면 설치된 Chrome으로 모바일/데스크톱과 서버 중단 후 재연결도 검증한다. 포트는 자동 선택한다. 브라우저 검증 전 `pnpm --filter @papers/lms-web build`가 필요하다. 검증에서는 빌드된 앱을 `next start`로 실행해 개발 서버 HMR의 영향을 받지 않는다.
 
 [구현 결정](../../tracks/fullstack/docs/adr/ADR-20261216-lms-catalog.md) · [SPEC](../../docs/SPEC.md) · [기존 조회 명세](../../contracts/specs/lms.md)
@@ -64,7 +64,25 @@ migration 계정에는 DDL 권한, seed 계정에는 SELECT/INSERT 권한, 런�
 
 - migration 002와 seed를 실행하면 학습자 5명과 동의 원본이 생긴다. 학습자 5만 미동의다. 공개 API는 보호자 이메일을 마스킹하며 로그인·비밀번호는 없다. 없는 학습자는 404이고, 수강이 없는 유효 학습자는 빈 items다.
 - 학습자 1은 기존 시연의 integer-m1(50%), python-first(16%), tense-basic(0%)를 이관한다. 학습자 2~5는 수강 없음이다. 시드 재실행은 기존 학습자·동의·수강 데이터를 덮어쓰지 않는다.
-- 진도는 현재 영상·퀴즈 완료 비율을 정수 내림한다. completed_at이 있으면 콘텐츠가 늘어도 완강을 유지한다. 읽기 API는 수강/완료 기록을 생성하지 않는다. 최초 수강·완강 기록은 후속 이벤트 수신 트랜잭션에서 처리한다.
+- 진도는 현재 영상·퀴즈 완료 비율을 정수 내림한다. completed_at이 있으면 콘텐츠가 늘어도 완강을 유지한다. 읽기 API는 수강/완료 기록을 생성하지 않는다. 최초 수강·완강 기록은 학습 이벤트 수신 트랜잭션에서 처리한다.
 - 통합 검증은 학습자 분리, 마스킹, 빈 수강, 404, 16%/83% 내림, 과거 완강 유지와 브라우저 선택·새로고침·늦은 응답·오류 복구도 포함한다.
 
 [학습자 연결 결정](../../tracks/fullstack/docs/adr/ADR-20261216-lms-learners.md)
+
+## 학습 기록 저장 (migration 003)
+
+- GET `/v1/contents/:id`: 실제 영상 정보/퀴즈 문항·보기. 정답·해설 제외.
+- GET `/v1/learners/:user/contents/:id/progress`: 서버 재생 위치·시청량·완료 여부.
+- POST `/v1/learners/:user/events`: course_start, 영상 start/pause/resume/seek/rate_change/heartbeat/complete/replay, progress_update, quiz_start/retry. 공통 log_id(UUID), event_time(UTC ISO), user_id, content_id, device_os를 받는다. 영상은 position_sec/watched_sec/playback_rate 필수, seek는 previous_position_sec도 필수다.
+- POST `/v1/learners/:user/quiz-submissions`: 공통 필드와 answers[{question_id,choice_index}]. 중복/누락/다른 퀴즈 문항/없는 보기를 거부한다. score는 요청으로 받지 않고 서버에서 계산하며 제출 성공에만 정답·해설을 반환한다.
+- POST는 `LMS_WEB_ORIGIN`과 일치하는 Origin 헤더를 요구한다. 웹 프록시 실행 환경에도 같은 `LMS_WEB_ORIGIN`을 전달한다. 로그인 없는 데모이며 Origin 검사는 사용자 인증이 아니다.
+- 같은 요청 ID/내용의 재전송은 같은 결과, 다른 내용은 409. 원본·문항별 답·진도·수강·완료·Outbox는 함께 커밋/롤백한다. 최초 이벤트는 과거 24시간~미래 5분 범위만 허용한다. 시청량과 완료는 감소하지 않고 오래된 기록이 재생 위치/마지막 수업을 덮지 않는다.
+- 영상은 명세대로 90% 재생 위치에서 video_complete, 퀴즈는 제출 성공으로 완료한다. 강좌 진도는 완료 콘텐츠 비율, 강좌 진도 90% 도달 시 completed_at을 저장한다. 시연 영상의 재생 시간을 사용하는 데모이며 실제 영상 파일은 아직 연결하지 않았다.
+- 학습 화면·사이드바는 API 카탈로그를 사용한다. 기존 localStorage 미리보기 완료는 반영하지 않는다. 일반 이벤트는 이 탭의 sessionStorage 큐에서 같은 ID로 재시도하고 퀴즈 실패는 답을 보존해 재제출한다. 서버에 저장되기 전에는 완료/점수를 보여 주지 않는다.
+- 학습 로그와 상세 메시지를 lms_outbox에 기록한다. 외부 발행, Document 소비, 수강평/감정 분석, 보호자 동의 변경은 후속 범위다.
+
+`test:integration`은 실제 HTTP/MySQL의 동시 중복 요청·서버 채점·학습자 분리·오래된 이벤트·Outbox 실패 롤백을 포함한다. Playwright 옵션을 켜면 제출 실패 후 재시도, 완료 새로고침 유지와 학습자 전환도 확인한다.
+
+[학습 저장 설계](../../tracks/fullstack/docs/adr/ADR-20261216-lms-learning-events.md)
+
+구현 계약은 shared Zod를 기준으로 한다. 기존 초안 대비 학습자 ID를 경로/본문에서 교차 검사하며, 제출은 문항 ID별 선택(null은 미응답)으로 받는다. 저장 완료 응답은 200으로 통일하고 영상/퀴즈 조회는 공통 contents 경로를 사용한다. 공유 contracts 원문 변경은 포함하지 않는다.

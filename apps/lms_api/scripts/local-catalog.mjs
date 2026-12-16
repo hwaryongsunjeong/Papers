@@ -134,7 +134,17 @@ async function main() {
         );
     }
     sql(
-      `REVOKE ALL PRIVILEGES ON lms.* FROM '${user}'@'%'; GRANT SELECT ON lms.* TO '${user}'@'%';`,
+      `REVOKE ALL PRIVILEGES ON lms.* FROM '${user}'@'%'; GRANT SELECT ON lms.* TO '${user}'@'%'; ${[
+        'learning_lock',
+        'enrollment',
+        'completion',
+        'content_progress',
+        'learning_log',
+        'quiz_response',
+        'lms_outbox',
+      ]
+        .map((table) => `GRANT INSERT,UPDATE ON lms.${table} TO '${user}'@'%';`)
+        .join(' ')}`,
     );
     const api = spawn(process.execPath, ['apps/lms_api/dist/main.js'], {
       cwd: repo,
@@ -182,7 +192,7 @@ async function main() {
         ]);
         if (results.every((r) => r.ok)) {
           console.log(
-            'LMS ready: http://localhost:3001/courses (API :4030, SELECT-only account)',
+            'LMS ready: http://localhost:3001/courses (API :4030, scoped learning writer account)',
           );
           console.log('Private backup/log directory: ' + directory);
           return;

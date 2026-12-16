@@ -1,3 +1,5 @@
+import { checkLearningBrowser } from './check-learning-browser.mjs';
+import { checkLearning } from './check-learning.mjs';
 // Disposable MySQL + actual HTTP. No .env, existing schema, or existing account is used.
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -53,7 +55,10 @@ async function port() {
   return value;
 }
 function start(command, args, options) {
-  const child = spawn(command, args, { ...options, stdio: 'ignore' });
+  const child = spawn(command, args, {
+    ...options,
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
   children.push(child);
   return child;
 }
@@ -116,9 +121,21 @@ try {
     "UPDATE track SET title=CONCAT(title,' [보존]') WHERE track_id='fraction-5'",
   );
   await exec('node', ['dist/seed.js'], { cwd, env });
-  // Runtime uses a SELECT-only account in its own schema.
+  // Runtime can read the catalog and write only the learning tables.
   await db.query("CREATE USER 'lms_reader'@'%' IDENTIFIED BY ?", [password]);
   await db.query("GRANT SELECT ON lms_test.* TO 'lms_reader'@'%'");
+  for (const table of [
+    'learning_lock',
+    'enrollment',
+    'completion',
+    'content_progress',
+    'learning_log',
+    'quiz_response',
+    'lms_outbox',
+  ])
+    await db.query(
+      'GRANT INSERT,UPDATE ON lms_test.' + table + " TO 'lms_reader'@'%'",
+    );
   const api = start('node', ['dist/main.js'], {
     cwd,
     env: { ...env, LMS_DB_USER: 'lms_reader' },
@@ -221,7 +238,7 @@ try {
     ),
   );
   console.log(
-    'PASS: MySQL migration/seed reruns, preserved data, SELECT-only API, catalog counts/order, search/filter, input errors, no answer exposure, DB constraints',
+    'PASS: MySQL migration/seed reruns, preserved data, catalog read access and scoped learning writes, catalog counts/order, search/filter, input errors, no answer exposure, DB constraints',
   );
   const profiles = lmsLearnersSchema.parse(await get('/v1/learners')).items;
   assert.equal(profiles.length, 5);
@@ -296,6 +313,7 @@ try {
   console.log(
     'PASS: learner masking/consent, 404, isolation, empty enrollment, floor progress, retained completion, seed preservation',
   );
+  await checkLearning({ db, base });
   if (process.env.LMS_TEST_PLAYWRIGHT_MODULE) {
     const { chromium } = await import(process.env.LMS_TEST_PLAYWRIGHT_MODULE);
     const webPort = await port();
@@ -316,6 +334,7 @@ try {
         env: {
           ...process.env,
           LMS_API_URL: base,
+          LMS_WEB_ORIGIN: 'http://localhost:3001',
           NEXT_TELEMETRY_DISABLED: '1',
         },
       },
@@ -486,6 +505,7 @@ try {
     await page
       .getByRole('heading', { name: '커리큘럼', exact: true })
       .waitFor();
+    await checkLearningBrowser({ page, origin, db });
     assert.deepEqual(errors, []);
     console.log(
       'PASS: Chrome mobile/desktop API catalog, filters, detail, reload/back, empty/404, stopped-server retry recovery, no overflow/page errors',
