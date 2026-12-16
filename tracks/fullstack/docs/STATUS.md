@@ -1275,4 +1275,5 @@
 - 확인 못 한 것: 등장 모션은 캡처로 보이지 않음(움직임 줄이기는 공통 훅 코드로만 확인), 호버 툴팁 안 문구는 코드 검색으로만 확인.
 - `/check`(12/16, `a1f089c`): format·lint·typecheck·test(67파일 388개)·build 통과.
 - 다음 브랜치: 통합본·학부모용 문서 양식(`feat/fullstack/learning-report-forms`)은 이 브랜치 위에서 시작했다. STATUS 끝 충돌을 미리 막으려고 이 기록 커밋 위로 옮긴다(사용자 결정).
-- 다음: PR 본문 초안, 사용자 확인 뒤 push·PR, 새 세션 `/verify`, 담당자 리뷰.
+- push·PR(12/16, 사용자 확인 뒤): 이 브랜치 하나만 push했고(head `69de220`), PR #160 `style(fullstack): align learning dashboard UI with course log screen`을 main으로 만들었다(파일 20개, GitHub에서 머지 가능 상태). 본문에 9번 필터 칸의 글자 크기·칸반 보드와의 차이, 7번 미룸, PR #57 기록 포함, 뒤따를 문서 양식 PR을 밝혔다. 리뷰어는 사용자 결정으로 `maru-dev4905`를 지정했다.
+- 다음: 새 세션 `/verify 160`, 담당자 리뷰, squash merge. 머지 뒤 문서 양식 브랜치를 main 위로 옮기고 기록 속 커밋 번호를 새 번호로 고친다.
