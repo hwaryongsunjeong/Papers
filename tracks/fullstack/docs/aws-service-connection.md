@@ -132,3 +132,11 @@ LMS_WEB_ORIGIN=https://lms.paperbird.cloud
 - 이 브랜치는 PR #147 후속이다. #142/#143/#147과 main의 인프라 변경을 배포 전에 통합해야 한다.
 
 근거: [RDS TLS 공식 문서](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html), [SNS 필터 공식 문서](https://docs.aws.amazon.com/sns/latest/dg/sns-subscription-filter-policies.html). SNS 필터 변경은 전파 시간이 있으므로 apply 직후 성공을 단정하지 않는다.
+
+## LMS API CI 확인 (PR 생성 시점)
+
+main의 `.github/workflows/lms_api.yaml` 및 `apps/lms_api/Dockerfile`은 이미 존재한다. CI는 검사 후 ARM 이미지를 ECR `papers/lms-api:<sha>`에 게시하고 GitOps 이미지 태그 갱신을 시도한다. 따라서 CI를 새로 만드는 작업은 필요하지 않다.
+
+다만 현재 main에는 `infra/argocd/applications/lms-api/resources/deployment.yaml`이 없으며, CI도 해당 파일이 없으면 태그 갱신을 건너뛰도록 작성되어 있다. 인프라 담당의 Deployment/Service·DB 환경·Pod Identity·워커 구성 및 LMS 웹 환경변수 반영이 남아 있다.
+
+자동 실행 경로 필터는 `apps/lms_api/**`뿐이다. 이번 공유 `packages/server` 변경만 따로 머지하는 경우에는 자동 이미지 갱신을 보장하지 않으므로 기존 CI를 수동 실행하거나 공유 패키지 트리거 보완을 인프라/하네스 담당과 확인한다. 이 작업에서 CI 실행·수정은 하지 않았다.
