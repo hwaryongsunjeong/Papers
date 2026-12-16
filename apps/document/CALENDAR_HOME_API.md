@@ -68,7 +68,7 @@ ID는 UUID, color는 `#RRGGBB`. 기본 캘린더는 최초 목록 조회 때 생
 
 ## 운영·검증
 
-- 012 마이그레이션을 먼저 적용한 뒤 API를 배포한다. 이번 작업에서 운영 스키마에 적용하지 않는다.
+- 012 마이그레이션을 먼저 적용한 뒤 API를 배포한다. 2026-12-16 공용 RDS에 012 적용과 실제 MySQL/HTTP 격리 검증을 완료했다. 앱 배포는 별도다.
 - 시설은 `facility`에 운영자가 UUID·이름을 등록한다. 실제 설비가 미정이므로 임의 회의실을 시드하지 않는다. 등록 전 목록은 비어 있다.
 - 런타임에 calendar 관련 테이블 CRUD, facility SELECT, 기존 문서·이력·댓글 SELECT가 필요하다. DDL/설비 관리 권한은 별도다.
 - `node apps/document/scripts/check-calendar-home.mjs`: 빌드 후 DB 환경을 안전하게 주입한다. 랜덤 접두어 임시 테이블만 사용한다. 실제 MySQL/HTTP와 Identity HTTP 대역으로 권한·CSRF·동시 예약·원자성·활동 커서·관리자 집계를 확인하며 임시 테이블을 정리한다.

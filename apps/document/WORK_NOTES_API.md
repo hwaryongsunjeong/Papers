@@ -24,7 +24,7 @@ slug는 `weekly-report`, `review-ready`, `model-comparison`, `reading-reports`�
 
 ## 배포·검증 범위
 
-- `013_work_note_checks.sql` 추가만 완료했다. 운영 DB 적용은 수행하지 않았다. Document 전용 migration 계정으로 미적용 마이그레이션을 순서대로 적용한 뒤 Document/Papers 웹을 배포해야 한다. 런타임에는 새 테이블 SELECT/INSERT/UPDATE/DELETE 권한이 필요하다.
+- 2026-12-16 공용 RDS `papers-mysql/document`에 `013_work_note_checks.sql`을 적용하고 실제 MySQL 격리 테이블 검증을 완료했다. Document/Papers 웹 배포는 별도다. 런타임에는 새 테이블 SELECT/INSERT/UPDATE/DELETE 권한이 필요하다.
 - 공유 스키마·Document·웹 단위 테스트와 타입/린트/빌드를 검증한다.
-- Document 빌드 후 `node apps/document/scripts/check-work-notes-http.mjs`: 실제 Nest HTTP 라우트와 Identity HTTP 대역을 사용한다. SQL 실행은 메모리 대역이며 실제 MySQL DDL/운영 DB 검증이 아니다.
+- Document 빌드 후 `node apps/document/scripts/check-work-notes-http.mjs`: 실제 Nest HTTP 라우트와 Identity HTTP 대역을 사용한다. 기본 SQL 실행은 메모리 대역이다. `WORK_NOTES_TEST_DB=1`과 Document DB 환경 변수를 안전하게 주입하면 무작위 격리 테이블에 013 DDL을 적용하고 실제 MySQL에서 동시 멱등 저장·사용자 분리·초기화를 검증한 뒤 테스트 테이블을 제거한다.
 - 웹 실행 후 `WORK_NOTE_TEST_PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs WORK_NOTE_TEST_WEB_ORIGIN=http://localhost:4311 node apps/papers_web/scripts/check-work-note-checklist.mjs`: API 응답을 주입해 새로고침 복원·가이드/사용자 분리·관리자 이용·저장/초기화 실패 보존·조회 복구·모바일을 확인한다. Chrome이 필요하다.

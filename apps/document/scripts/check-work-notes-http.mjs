@@ -1,6 +1,9 @@
-// Real Nest/Identity HTTP; in-memory SQL adapter. No database credentials or production writes.
+// Actual Nest HTTP with Identity HTTP fixture. WORK_NOTES_TEST_DB=1 uses isolated MySQL tables.
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { database } from '@papers/server';
 import { createServer } from 'node:http';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -9,7 +12,7 @@ import { IdentityV2 } from '../dist/v2/identity.js';
 import { DocumentsV2 } from '../dist/v2/documents.js';
 import { DocumentErrors } from '../dist/v2/module.js';
 const state = new Map();
-const db = {
+const memory = {
   async execute(sql, args) {
     const [user, slug, item] = args,
       key = [user, slug, item].join('/');
@@ -33,6 +36,17 @@ const db = {
     return [{ affectedRows: 1 }, []];
   },
 };
+const real = process.env.WORK_NOTES_TEST_DB === '1';
+const source = real ? database('document') : null;
+const table =
+  'test_' + randomUUID().replaceAll('-', '').slice(0, 10) + '_work_note_check';
+let created = false;
+const db = source
+  ? {
+      execute: (sql, args) =>
+        source.execute(sql.replace(/\bwork_note_check\b/g, table), args),
+    }
+  : memory;
 const user = {
   id: '10000000-0000-4000-8000-000000000001',
   login_id: 'staff@example.test',
@@ -100,6 +114,14 @@ async function request(
   });
 }
 try {
+  if (source) {
+    const ddl = await readFile(
+      new URL('../migrations-v2/013_work_note_checks.sql', import.meta.url),
+      'utf8',
+    );
+    await source.query(ddl.replace(/\bwork_note_check\b/g, table));
+    created = true;
+  }
   assert.equal((await request('', 'GET', undefined, '')).status, 401);
   assert.equal(
     (await request('/scope', 'PUT', { checked: true }, 'fixture=me', 'wrong'))
@@ -115,11 +137,12 @@ try {
       .status,
     400,
   );
-  for (const item of ['scope', 'scope', 'facts'])
-    assert.equal(
-      (await request('/' + item, 'PUT', { checked: true })).status,
-      204,
-    );
+  const writes = await Promise.all(
+    ['scope', 'scope', 'facts'].map((item) =>
+      request('/' + item, 'PUT', { checked: true }),
+    ),
+  );
+  for (const result of writes) assert.equal(result.status, 204);
   assert.deepEqual((await (await request()).json()).checked_item_ids, [
     'scope',
     'facts',
@@ -145,9 +168,18 @@ try {
     ['sources'],
   );
   console.log(
-    'PASS: actual HTTP routes, Identity HTTP, CSRF, validation, idempotent writes, user isolation and reset (in-memory SQL adapter)',
+    'PASS: actual HTTP routes, Identity HTTP, CSRF, validation, idempotent writes, user isolation and reset; ' +
+      (real ? 'real isolated MySQL' : 'in-memory SQL adapter'),
   );
 } finally {
   await app.close();
   await new Promise((resolve) => identity.close(resolve));
+  if (source) {
+    try {
+      if (created) await source.query('DROP TABLE ' + table);
+    } finally {
+      await source.end();
+    }
+    console.log('Isolated test table removed:', table);
+  }
 }

@@ -18,6 +18,7 @@ import {
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { safeDiagnosticCode } from './diagnostics.js';
+import { migrationStatements } from './migration-sql.js';
 export { safeDiagnosticCode } from './diagnostics.js';
 export type Sql = Pool | PoolConnection;
 export const uuid = z.string().uuid();
@@ -167,10 +168,7 @@ export async function migrate(pool: Pool, dir: string) {
         continue;
       }
       // Migrations contain only explicit DDL, no stored procedures. MySQL DDL auto-commits.
-      for (const sql of source
-        .split(';')
-        .map((s) => s.trim())
-        .filter(Boolean))
+      for (const sql of migrationStatements(source))
         await write(connection, sql);
       await write(
         connection,

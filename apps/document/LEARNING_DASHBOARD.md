@@ -44,3 +44,5 @@ Query 실행 계정은 원본 로그/집계 테이블 SELECT, 집계 실행 계�
 ## 보고서 생성 후속
 
 학습 통합본·학부모용 생성은 [LEARNING_REPORTS.md](LEARNING_REPORTS.md)를 따른다. 현재 집계 워커는 011 마이그레이션도 필요하다. 011 적용 후 강제 집계로 퀴즈 목록 스냅샷을 채우고 새 API/워커를 배포한다.
+
+2026-12-16: 공용 RDS `papers-mysql/document`에 010·011 적용 및 실제 MySQL/HTTP 격리 검증 완료. 운영 데이터의 최초 집계 실행과 새 API/워커 배포는 별도다.
