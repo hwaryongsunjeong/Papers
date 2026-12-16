@@ -106,8 +106,57 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@22.20.7)(@vitest/coverage-v8@4.1.12)(vite@8.4.0(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4))
 
+  apps/lms_api:
+    dependencies:
+      '@nestjs/common':
+        specifier: ^12.6.3
+        version: 12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/core':
+        specifier: ^12.6.3
+        version: 12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/platform-express':
+        specifier: ^12.6.3
+        version: 12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(rxjs@7.8.2)
+      '@papers/schemas':
+        specifier: workspace:*
+        version: link:../../packages/schemas
+      '@papers/server':
+        specifier: workspace:*
+        version: link:../../packages/server
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/express':
+        specifier: ^5.0.0
+        version: 5.0.6
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      oxlint:
+        specifier: ^1.95.0
+        version: 1.95.0(oxlint-tsgolint@7.0.2009)
+      prettier:
+        specifier: ^3.10.1
+        version: 3.10.1
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.7)(@vitest/coverage-v8@4.1.12)(vite@8.4.0(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4))
+
   apps/lms_web:
     dependencies:
+      '@papers/schemas':
+        specifier: workspace:*
+        version: link:../../packages/schemas
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
