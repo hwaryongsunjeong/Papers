@@ -76,7 +76,7 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
 
     const history = messages
       .slice(-MAX_HISTORY_TURNS)
-      .map((item) => ({ role: item.role, content: item.text }));
+      .map((item) => ({ role: item.role, text: item.text }));
 
     setDraft('');
     setError('');
