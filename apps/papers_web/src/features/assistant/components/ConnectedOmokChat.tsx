@@ -193,9 +193,7 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
                 <br />
                 무엇을 도와드릴까요?
               </h2>
-              <p>
-                내 권한으로 볼 수 있는 문서를 찾아 근거와 함께 답해 드려요.
-              </p>
+              <p>내 권한으로 볼 수 있는 문서를 찾아 근거와 함께 답해 드려요.</p>
             </div>
           )}
           {messages.map((message) => (
