@@ -1,3 +1,4 @@
+import { WorkNotesController, WorkNotesV2 } from './work-notes.js';
 import { CalendarController } from '../calendar/controller.js';
 import { Calendars } from '../calendar/service.js';
 import { DocumentHome } from './home.js';
@@ -328,6 +329,7 @@ export class LearningReportsController {
 }
 @Module({
   controllers: [
+    WorkNotesController,
     CalendarController,
     LearningReportsController,
     LearningDashboardController,
@@ -338,6 +340,7 @@ export class LearningReportsController {
     CommentsController,
   ],
   providers: [
+    WorkNotesV2,
     Calendars,
     DocumentHome,
     LearningReports,

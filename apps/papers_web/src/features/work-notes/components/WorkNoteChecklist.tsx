@@ -1,11 +1,23 @@
 'use client';
-import { useId, useState } from 'react';
+import { useId } from 'react';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
+import { useWorkNoteChecklist } from '../hooks/useWorkNoteChecklist';
 import { CheckCheck, RotateCcw } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { WorkNote } from '../utils/notes';
 
 export function WorkNoteChecklist({ note }: { note: WorkNote }) {
-  const [checked, setChecked] = useState<number[]>([]);
+  const session = useAuthenticatedIdentity();
+  return (
+    <Checklist
+      key={`${session?.user.id ?? 'preview'}-${note.slug}`}
+      note={note}
+    />
+  );
+}
+function Checklist({ note }: { note: WorkNote }) {
+  const model = useWorkNoteChecklist(note.slug);
+  const { checked } = model;
   const id = useId();
   return (
     <section
@@ -18,29 +30,46 @@ export function WorkNoteChecklist({ note }: { note: WorkNote }) {
           적용하기 전에, 한 번 더
         </h2>
         <span aria-live="polite" className="text-xs font-medium text-[#347060]">
-          {checked.length} / {note.checklist.length} 확인
+          {model.loading
+            ? '불러오는 중…'
+            : model.error
+              ? '저장 상태 확인 필요'
+              : `${checked.length} / ${note.checklist.length} 확인`}
         </span>
       </header>
+      {model.error && (
+        <div role="alert" className="mb-3 text-sm text-destructive">
+          {model.error}
+          <button
+            type="button"
+            onClick={model.retry}
+            disabled={model.saving}
+            className="ml-2 underline"
+          >
+            다시 불러오기
+          </button>
+        </div>
+      )}
+      {model.saving && (
+        <p role="status" className="mb-3 text-xs">
+          저장 중…
+        </p>
+      )}
       <div className="space-y-2">
-        {note.checklist.map((text, i) => (
+        {note.checklist.map((item, i) => (
           <label
-            key={text}
+            key={item.id}
             htmlFor={`${id}-${i}`}
             className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl bg-white/80 px-4 py-3 text-sm leading-relaxed hover:bg-white"
           >
             <Checkbox
               id={`${id}-${i}`}
               className="mt-0.5"
-              checked={checked.includes(i)}
-              onCheckedChange={(value) =>
-                setChecked((current) =>
-                  value === true
-                    ? [...current.filter((n) => n !== i), i]
-                    : current.filter((n) => n !== i),
-                )
-              }
+              checked={checked.includes(item.id)}
+              disabled={model.disabled}
+              onCheckedChange={(value) => model.set(item.id, value === true)}
             />
-            {text}
+            {item.text}
           </label>
         ))}
       </div>
@@ -51,7 +80,8 @@ export function WorkNoteChecklist({ note }: { note: WorkNote }) {
         {checked.length > 0 && (
           <button
             type="button"
-            onClick={() => setChecked([])}
+            onClick={model.reset}
+            disabled={model.disabled}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#347060] hover:bg-white focus-visible:outline-2 focus-visible:outline-primary"
           >
             <RotateCcw size={13} aria-hidden />

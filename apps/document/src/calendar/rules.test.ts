@@ -9,10 +9,15 @@ import {
 import { weekBounds, activityExcerpt } from '../v2/home.js';
 const user = {
   id: 'staff',
+  login_id: 'staff@example.test',
+  name: '직원',
+  must_change_password: false,
+  created_at: '2026-12-01T00:00:00Z',
+  version: 1,
   role: 'STAFF',
   department_key: 'service',
   is_active: true,
-} as IdentityUser;
+} as const satisfies IdentityUser;
 it('keeps private calendars private even to leads/admin and attendees', () => {
   const personal = {
     scope: 'personal',
@@ -20,7 +25,14 @@ it('keeps private calendars private even to leads/admin and attendees', () => {
     owner_user_id: 'someone',
   };
   for (const role of ['STAFF', 'LEAD', 'ADMIN'] as const)
-    expect(visibleCalendar({ ...user, role }, personal)).toBe(false);
+    expect(
+      visibleCalendar(
+        role === 'ADMIN'
+          ? { ...user, role, department_key: null }
+          : { ...user, role },
+        personal,
+      ),
+    ).toBe(false);
   const team = {
     scope: 'team',
     department_key: 'service',

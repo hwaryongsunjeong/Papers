@@ -21,3 +21,4 @@ export * from './document/v2/learning';
 export * from './document/v2/reports';
 export * from './document/v2/calendar';
 export * from './document/v2/home';
+export * from './document/v2/work-notes';
