@@ -16,3 +16,4 @@ export * from './lms/v1/reference';
 export * from './lms/v1/reviews';
 
 export * from './document/v2/events';
+export * from './document/v2/learning';
