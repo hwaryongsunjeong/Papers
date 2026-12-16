@@ -38,7 +38,7 @@ import { ScoreHeatCard, TrackProgressCard } from './ProgressCards';
 import { DonutCard, TreemapCard } from './PartCharts';
 import { RadarCard, ScatterCard } from './ShapeCharts';
 
-const NO_FILTER = '트랙·난이도 필터는 이 차트에 적용되지 않아요.';
+const NO_FILTER = '강의·난이도 필터는 이 차트에 적용되지 않아요.';
 
 export function LearnerView({
   overview: ov,
@@ -110,7 +110,7 @@ export function LearnerView({
           desc={`색이 진할수록 그날 많이 학습했어요 · ${range}`}
           note={
             f.track || f.level
-              ? '트랙·난이도 필터는 이 달력에 적용되지 않아요.'
+              ? '강의·난이도 필터는 이 달력에 적용되지 않아요.'
               : undefined
           }
           unit="건"
@@ -119,18 +119,18 @@ export function LearnerView({
         />
         <TreemapCard
           rows={m.trackEvents}
-          desc={`면적 = 트랙별 이벤트 비중 · ${range}`}
+          desc={`면적 = 강의별 이벤트 비중 · ${range}`}
           note={NO_FILTER}
         />
         <RadarCard
           rows={m.radar}
-          desc={`트랙별 평균 퀴즈 점수 · ${range}`}
+          desc={`강의별 평균 퀴즈 점수 · ${range}`}
           note={NO_FILTER}
         />
         <ScatterCard
           span={7}
           desc={`콘텐츠 한 개가 한 점 · 가로 = 그 콘텐츠의 이벤트 건수, 세로 = 평균 퀴즈 점수 · ${range}`}
-          note="상관계수는 −1~1 사이 값이고 0에 가까우면 직선 관계가 거의 없다는 뜻이에요. 퀴즈를 제출한 콘텐츠만 점으로 그려요. 점이 몇 개 안 되면 상관계수는 참고용이에요. 트랙·난이도 필터는 적용되지 않아요."
+          note="상관계수는 −1~1 사이 값이고 0에 가까우면 직선 관계가 거의 없다는 뜻이에요. 퀴즈를 제출한 콘텐츠만 점으로 그려요. 점이 몇 개 안 되면 상관계수는 참고용이에요. 강의·난이도 필터는 적용되지 않아요."
           points={m.scatter}
           xLabel="콘텐츠별 이벤트 건수"
           unit="콘텐츠"
@@ -143,7 +143,7 @@ export function LearnerView({
           total={m.donut.total}
           desc={`관측 콘텐츠 중 완료 이벤트가 있는 비율 · ${range}`}
           unit=" 개"
-          note="관측 콘텐츠는 선택한 기간에 이 학습자가 학습한 콘텐츠예요. 트랙·난이도 필터가 적용돼요."
+          note="관측 콘텐츠는 선택한 기간에 이 학습자가 학습한 콘텐츠예요. 강의·난이도 필터가 적용돼요."
         />
         <ChartCard
           id="activity"

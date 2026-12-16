@@ -108,7 +108,7 @@ export function DayPanel({
               </Button>
             )}
             <p className="mt-3 text-muted-foreground">
-              이벤트가 많은 순이에요. 트랙·난이도·기기 필터와 상관없이 전체
+              이벤트가 많은 순이에요. 강의·난이도·기기 필터와 상관없이 전체
               학습자 기준이고, 학습자 ID를 누르면 그 학습자의 화면으로 이동해요.
             </p>
           </>

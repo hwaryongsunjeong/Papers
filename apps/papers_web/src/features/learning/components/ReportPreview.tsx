@@ -21,7 +21,7 @@ export function ReportPreview({
   const avg = a.quizzes ? a.scoreSum / a.quizzes : null;
   const top = a.tracks.slice(0, 5);
   const lead = top[0] ? overview.tracks[top[0].track] : null;
-  const summary = `${cal.dayLabel(a.firstDay)}부터 ${cal.dayLabel(a.lastDay)}까지 콘텐츠 ${num(a.started)}개를 학습했고 ${num(a.completed)}개를 완료했어요.${lead ? ` 가장 많이 학습한 트랙은 ${lead}예요.` : ''}${avg != null ? ` 퀴즈 평균은 ${avg.toFixed(1)}점이에요.` : ' 아직 제출한 퀴즈는 없어요.'}`;
+  const summary = `${cal.dayLabel(a.firstDay)}부터 ${cal.dayLabel(a.lastDay)}까지 콘텐츠 ${num(a.started)}개를 학습했고 ${num(a.completed)}개를 완료했어요.${lead ? ` 가장 많이 학습한 강의는 ${lead}예요.` : ''}${avg != null ? ` 퀴즈 평균은 ${avg.toFixed(1)}점이에요.` : ' 아직 제출한 퀴즈는 없어요.'}`;
   return (
     <article
       aria-label="리포트 미리보기"

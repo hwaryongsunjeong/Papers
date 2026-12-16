@@ -46,7 +46,7 @@ export function ContentTableCard({
               <tr>
                 {[
                   '콘텐츠',
-                  '트랙 · 난이도 · 종류',
+                  '강의 · 난이도 · 종류',
                   '단계',
                   '최고 진도',
                   '학습 기간',

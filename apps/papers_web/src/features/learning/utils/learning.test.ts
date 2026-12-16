@@ -141,6 +141,14 @@ describe('화면 계산', () => {
     );
     expect(whole.reliability).toBeGreaterThan(0.9);
   });
+  it('핵심 발견 문장은 필터 이름과 같은 "강의"를 쓴다', () => {
+    const { insights } = overviewModel(ov, dashboard.learners, all, cal);
+    const text = insights
+      .map((s) => [s.lead, s.em, s.tail, s.detail].join(''))
+      .join(' ');
+    expect(text).toContain('강의 간 차이');
+    expect(text).not.toContain('트랙');
+  });
   it('완료한 학습자 목록과 날짜별 학습자', () => {
     const rows = completedLearners(
       details,
