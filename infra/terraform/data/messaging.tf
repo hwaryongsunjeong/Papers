@@ -96,7 +96,7 @@ resource "aws_sns_topic_subscription" "consumer" {
   endpoint             = aws_sqs_queue.consumer[each.key].arn
   raw_message_delivery = true
   # Log/reference/review and large playback/quiz details have independent retry/DLQ lanes.
-  filter_policy_scope = "MessageAttributes"
+  filter_policy_scope = contains(["document_lms", "document_lms_detail"], each.key) ? "MessageAttributes" : null
   filter_policy = each.key == "document_lms" ? jsonencode({
     message_type = ["learning_log", "reference", "review"]
     }) : each.key == "document_lms_detail" ? jsonencode({
