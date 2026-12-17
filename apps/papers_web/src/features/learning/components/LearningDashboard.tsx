@@ -232,7 +232,6 @@ export function LearningDashboard() {
             search={(q) =>
               learnersInFilter(data.learners, data.overview, ef!, q)
             }
-            cal={state.cal}
           />
         </EnterOnMount>
       )}

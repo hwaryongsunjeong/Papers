@@ -4,7 +4,7 @@
 // 만들 문서를 그대로 미리 보여 주고, 만들면 칸반 확정 열에 들어가며 수정할 수 없다(과목 분석 리포트와 같은 흐름).
 import { useMemo, useState, type ReactNode } from 'react';
 import { FileCheck2, Info } from 'lucide-react';
-import { Button, Input } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import {
@@ -13,9 +13,9 @@ import {
 } from '../__fixtures__/previewLearningReport';
 import type { LearnerSummary } from '../schemas/learning';
 import { useCreateLearningReport } from '../hooks/useLearningActions';
-import { ACTIVITY_NAMES, num, type LearningCalendar } from '../utils/format';
 import { PERIOD_OPTIONS, type LearningReportPeriod } from '../utils/reports';
 import { Segmented } from './ChartCard';
+import { LearnerCombobox } from './LearnerCombobox';
 import { ParentReportDocument } from './ParentReportDocument';
 import { SummaryReportDocument } from './SummaryReportDocument';
 
@@ -67,23 +67,29 @@ function PeriodField({
   value,
   onChange,
   scope,
+  lead,
 }: {
   value: LearningReportPeriod;
   onChange: (value: LearningReportPeriod) => void;
   /** 범위 설명(예: "전체 학습자") */
-  scope: string;
+  scope?: string;
+  /** 같은 줄 앞에 둘 칸(학부모용: 학습자 고르기) */
+  lead?: ReactNode;
 }) {
   return (
     <div className="grid gap-1.5">
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
-        <span className="font-semibold">집계 기간</span>
-        <Segmented
-          label="집계 기간"
-          value={value}
-          options={PERIOD_OPTIONS}
-          onChange={onChange}
-        />
-        <span className="text-muted-foreground">{scope}</span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+        {lead}
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold">집계 기간</span>
+          <Segmented
+            label="집계 기간"
+            value={value}
+            options={PERIOD_OPTIONS}
+            onChange={onChange}
+          />
+        </span>
+        {scope && <span className="text-muted-foreground">{scope}</span>}
       </div>
       <p className="m-0 text-xs text-muted-foreground">{PERIOD_NOTE}</p>
     </div>
@@ -176,35 +182,28 @@ export function ParentReportDialog({
   initial,
   learners,
   search,
-  cal,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** 열 때 미리 골라 둘 학습자 */
   initial: string | null;
   learners: readonly LearnerSummary[];
+  /** 대시보드 필터에 맞는 학습자 검색(빈 검색어면 필터에 맞는 전체) */
   search: (q: string) => readonly LearnerSummary[];
-  cal: LearningCalendar;
 }) {
   const create = useCreateLearningReport();
-  const [q, setQ] = useState('');
   // DEFAULT: 서버 기본 기간(d30)
   const [period, setPeriod] = useState<LearningReportPeriod>('d30');
   // 실패해도 고른 학습자는 그대로 둔다(성공하거나 닫을 때만 초기화)
   const [pickedId, setPickedId] = useState<string | null>(initial);
   const picked = learners.find((a) => a.id === pickedId) ?? null;
-  // 고른 학습자가 검색 결과에 없으면 맨 앞에 붙인다
-  const found = search(q).slice(0, 6);
-  const list =
-    picked && !found.some((a) => a.id === picked.id)
-      ? [picked, ...found]
-      : found;
   // 학습자·기간을 바꿀 때마다 다시 만든다. 의존값은 상태·props 그대로 둔다
   const report = useMemo(
     () => (open && pickedId ? previewParentReport(period, pickedId) : null),
     [open, pickedId, period],
   );
-  // 학습자를 고르기 전후로 창 크기가 바뀌지 않게 처음부터 최대 높이(90dvh)로 열고(남는 높이는 본문 줄에),
+  // 과목 분석 리포트 미리보기와 같은 한 칸 배치(위: 학습자·기간, 아래: 종이).
+  // 학습자를 고르기 전후로 창 크기가 같게 처음부터 최대 높이(90dvh)로 열고,
   // 버튼 줄은 창 아래에 둔다
   return (
     <WorkspaceDialog
@@ -221,75 +220,41 @@ export function ParentReportDialog({
           <PeriodField
             value={period}
             onChange={setPeriod}
-            scope={picked ? `${picked.id} 학습자` : '학습자를 골라 주세요'}
+            lead={
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">학습자</span>
+                <LearnerCombobox
+                  learners={search('')}
+                  value={pickedId}
+                  onChange={setPickedId}
+                  search={search}
+                  allowAll={false}
+                  showConsent
+                />
+              </span>
+            }
           />
         </div>
-        <div className="mt-4 grid flex-1 gap-4 md:grid-cols-[280px_minmax(0,1fr)]">
-          <div className="grid gap-2 self-start">
-            <Input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="학습자 ID 검색"
-              aria-label="학습자 ID 검색"
-              autoComplete="off"
-              className="h-10 text-base md:text-base"
-            />
-            <div className="grid max-h-60 gap-1 overflow-auto md:max-h-[60vh]">
-              {list.length ? (
-                list.map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    aria-pressed={a.id === pickedId}
-                    onClick={() => setPickedId(a.id)}
-                    className="flex min-h-11 items-center justify-between gap-2.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-left text-[13px] aria-pressed:border-primary aria-pressed:bg-accent"
-                  >
-                    <span>
-                      <b>{a.id}</b>
-                      {!a.consent && (
-                        <span className="ml-1.5 rounded bg-(--pb-rejected-bg) px-1.5 py-0.5 text-[11px] font-semibold text-(--pb-warning)">
-                          동의 없음
-                        </span>
-                      )}
-                      <small className="block text-xs text-muted-foreground">
-                        {`활동 ${ACTIVITY_NAMES[a.activity] ?? '–'} · 이벤트 ${num(a.events)} · 완료 ${num(a.completed)}/${num(a.started)}`}
-                      </small>
-                    </span>
-                    <small className="text-xs text-muted-foreground">
-                      {cal.dayLabel(a.firstDay).slice(5)} ~{' '}
-                      {cal.dayLabel(a.lastDay).slice(5)}
-                    </small>
-                  </button>
-                ))
-              ) : (
-                <p className="text-[13px] text-muted-foreground">
-                  찾는 학습자가 없어요.
-                </p>
-              )}
-            </div>
-          </div>
-          <div className="flex min-w-0 flex-col gap-3">
-            {picked && !picked.consent && (
-              <p
-                role="note"
-                className="m-0 rounded-lg bg-(--pb-rejected-bg) px-3 py-2.5 text-[13px] text-(--pb-warning)"
-              >
-                {CONSENT_WARNING}
-              </p>
-            )}
-            {report ? (
-              <Paper>
-                <ParentReportDocument report={report} />
-              </Paper>
-            ) : picked ? (
-              <Waiting fill>
-                이 기간에는 이 학습자의 학습 로그가 없어요. 기간을 바꿔 보세요.
-              </Waiting>
-            ) : (
-              <Waiting fill>학습자를 고르면 리포트를 미리 보여 드려요.</Waiting>
-            )}
-          </div>
+        {picked && !picked.consent && (
+          <p
+            role="note"
+            className="m-0 mt-4 rounded-lg bg-(--pb-rejected-bg) px-3 py-2.5 text-[13px] text-(--pb-warning)"
+          >
+            {CONSENT_WARNING}
+          </p>
+        )}
+        <div className="mt-4 flex flex-1 flex-col">
+          {report ? (
+            <Paper>
+              <ParentReportDocument report={report} />
+            </Paper>
+          ) : picked ? (
+            <Waiting fill>
+              이 기간에는 이 학습자의 학습 로그가 없어요. 기간을 바꿔 보세요.
+            </Waiting>
+          ) : (
+            <Waiting fill>학습자를 고르면 리포트를 미리 보여 드려요.</Waiting>
+          )}
         </div>
         <Footer
           note="만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 학부모 전송 직전에 LMS에서 동의를 다시 확인해요."
