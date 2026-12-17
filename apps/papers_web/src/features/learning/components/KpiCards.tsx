@@ -64,6 +64,19 @@ export function DeltaBadge({ delta }: { delta: Delta | null }) {
   );
 }
 
+/** 지표 띠 i번째 칸의 구분선(1칸: 위, 2칸: 오른쪽 칸 왼쪽·아래 줄 위, 4칸: 왼쪽) */
+export function kpiCellBorders(i: number) {
+  return cn(
+    i > 0 && 'border-t border-border/70',
+    // 위 구분선은 2칸 배치의 첫 줄(1번 칸)에서만 없앤다. 3번 칸은 아래 줄이라 남긴다
+    i === 1 && '@min-[520px]/learning:border-t-0',
+    i % 2 === 1 && '@min-[520px]/learning:border-l',
+    i === 2 &&
+      '@min-[800px]/learning:border-t-0 @min-[800px]/learning:border-l',
+    i === 3 && '@min-[800px]/learning:border-t-0',
+  );
+}
+
 /** 요약 지표 띠: 강좌 로그 StatStrip처럼 테두리 하나에 칸을 나눠 담는다(1 → 2 → 4칸) */
 export function KpiRow({ kpis }: { kpis: Kpi[] }) {
   return (
@@ -78,12 +91,7 @@ export function KpiRow({ kpis }: { kpis: Kpi[] }) {
           key={k.label}
           className={cn(
             'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-0.5 px-5 py-4',
-            i > 0 && 'border-t border-border/70',
-            i % 2 === 1 &&
-              '@min-[520px]/learning:border-t-0 @min-[520px]/learning:border-l',
-            i === 2 &&
-              '@min-[800px]/learning:border-t-0 @min-[800px]/learning:border-l',
-            i === 3 && '@min-[800px]/learning:border-t-0',
+            kpiCellBorders(i),
           )}
         >
           <h3 className="col-span-full text-[13px] font-medium text-muted-foreground">

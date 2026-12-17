@@ -1,6 +1,6 @@
 'use client';
 // 학습 로그 대시보드 (기획서 v8 "학습 로그 대시보드와 문서 생성").
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui';
 import { StatusPanel } from '@/components/common/StatusPanel';
 import { useEnter } from '@/lib/motion/use-enter';
@@ -32,6 +32,20 @@ import { ParentReportDialog, SummaryDialog } from './LearningDialogs';
 import { LearningSkeleton } from './LearningSkeleton';
 import { OverviewView } from './OverviewView';
 
+/**
+ * 데이터가 준비된 뒤 클라이언트에서 붙는 본문에만 강좌 로그와 같은 등장 모션을 건다(움직임 줄이기 설정이면 하지 않음).
+ * 서버가 그린 머리말·루트에 걸면 보였다가 다시 나타나는 깜빡임이 생긴다(use-enter 주석, /verify M2).
+ */
+function EnterOnMount({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEnter(ref, { y: 10, duration: 0.4 });
+  return (
+    <div ref={ref} className="flex flex-col gap-6">
+      {children}
+    </div>
+  );
+}
+
 type DialogState = {
   kind: 'summary' | 'parent';
   learner: string | null;
@@ -46,16 +60,6 @@ export function LearningDashboard() {
   );
   const state = useLearningFilter(dashboard.data);
   const [rootRef, size] = useElementSize<HTMLDivElement>();
-  // 강좌 로그와 같은 등장 모션(움직임 줄이기 설정이면 하지 않음). 크기 측정 ref와 한 요소에 붙인다
-  const enterRef = useRef<HTMLDivElement | null>(null);
-  useEnter(enterRef, { y: 10, duration: 0.4 });
-  const setRoot = useCallback(
-    (node: HTMLDivElement | null) => {
-      enterRef.current = node;
-      rootRef(node);
-    },
-    [rootRef],
-  );
   const [dialog, setDialog] = useState<DialogState>(null);
   const mutation = useCreateLearningDocument();
   const data = dashboard.data;
@@ -135,7 +139,7 @@ export function LearningDashboard() {
 
   return (
     <div
-      ref={setRoot}
+      ref={rootRef}
       className="@container/learning flex w-full self-center max-w-[1320px] flex-col gap-6 pb-10 break-keep"
     >
       <DashboardHeader
@@ -166,7 +170,7 @@ export function LearningDashboard() {
       ) : !ready || !data || !state || !model ? (
         <LearningSkeleton />
       ) : (
-        <>
+        <EnterOnMount>
           <LearningFilters
             overview={data.overview}
             learners={data.learners}
@@ -260,7 +264,7 @@ export function LearningDashboard() {
             cal={state.cal}
             action={action}
           />
-        </>
+        </EnterOnMount>
       )}
     </div>
   );

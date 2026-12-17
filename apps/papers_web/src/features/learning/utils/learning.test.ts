@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { previewLearning } from '../__fixtures__/previewLearning';
+import { kpiCellBorders } from '../components/KpiCards';
 import { learningCsvRows } from '../hooks/useLearningActions';
 import { activityBuckets } from './charts';
 import { buildCsv, csvColumns, csvFileName } from './csv';
@@ -582,5 +583,21 @@ describe('재리뷰 지적(12/16): 기기·KPI·기간 끝 상태', () => {
       expect(cal.weekOfDay(c.first!)).toBe(w);
       expect(cal.weekOfDay(c.last!)).toBe(w);
     }
+  });
+});
+
+describe('지표 띠 칸 구분선 (/verify M1)', () => {
+  const wide2 = '@min-[520px]/learning:border-t-0';
+  it('2칸 배치에서 아래 줄 두 칸 모두 위 구분선을 남긴다', () => {
+    expect(kpiCellBorders(1)).toContain(wide2);
+    expect(kpiCellBorders(2)).not.toContain(wide2);
+    expect(kpiCellBorders(3)).not.toContain(wide2);
+    expect(kpiCellBorders(3)).toContain('border-t');
+  });
+  it('2칸·4칸 배치에서 오른쪽 칸은 왼쪽 구분선을 둔다', () => {
+    expect(kpiCellBorders(1)).toContain('@min-[520px]/learning:border-l');
+    expect(kpiCellBorders(3)).toContain('@min-[520px]/learning:border-l');
+    expect(kpiCellBorders(2)).toContain('@min-[800px]/learning:border-l');
+    expect(kpiCellBorders(0)).toBe('');
   });
 });
