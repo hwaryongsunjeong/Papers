@@ -281,13 +281,23 @@ class RunExecutor:
                             grouped[it.conversation_id].append(it)
                         with ThreadPoolExecutor(max_workers=workers) as pool:
                             futs = [pool.submit(_exec_conv, group) for group in grouped.values()]
-                            for fut in as_completed(futs):
-                                fut.result()
+                            try:
+                                for fut in as_completed(futs):
+                                    fut.result()
+                            except RunCancelled:
+                                for pending in futs:
+                                    pending.cancel()
+                                raise
                     else:
                         with ThreadPoolExecutor(max_workers=workers) as pool:
                             futs = [pool.submit(_exec_one, it) for it in pending_items]
-                            for fut in as_completed(futs):
-                                fut.result()
+                            try:
+                                for fut in as_completed(futs):
+                                    fut.result()
+                            except RunCancelled:
+                                for pending in futs:
+                                    pending.cancel()
+                                raise
 
                 check_cancelled()
                 elapsed = max(0.05, time.perf_counter() - slot_t0)
