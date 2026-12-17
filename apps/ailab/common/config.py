@@ -66,6 +66,7 @@ class Settings:
     max_concurrent_requests: int = 16
     saturation_concurrency: int = 4
     saturation_prompts: int = 4
+    orphan_stale_sec: float = 120.0
 
 
 def _read_env(env_file: Path = ENV_FILE) -> dict[str, str]:
@@ -158,4 +159,5 @@ def load_settings(values: Mapping[str, str] | None = None) -> Settings:
         max_concurrent_requests=max(1, _int(env, "AILAB_MAX_CONCURRENT_REQUESTS", 16)),
         saturation_concurrency=max(1, _int(env, "AILAB_SATURATION_CONCURRENCY", 4)),
         saturation_prompts=max(0, _int(env, "AILAB_SATURATION_PROMPTS", 4)),
+        orphan_stale_sec=float(_str(env, "AILAB_ORPHAN_STALE_SEC", "120")),
     )

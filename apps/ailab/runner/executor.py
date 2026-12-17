@@ -161,7 +161,19 @@ class RunExecutor:
                 mark_started=True,
             )
 
+            hb_stop = threading.Event()
+
+            def _heartbeat_loop() -> None:
+                while not hb_stop.wait(30.0):
+                    try:
+                        self.repo.touch_run_heartbeat(run_id, slot_id)
+                    except Exception:
+                        log.debug("Heartbeat update skipped for run=%s slot=%s", run_id, slot_id)
+
+            hb_thread = threading.Thread(target=_heartbeat_loop, daemon=True, name=f"ailab-hb-{slot_id[:8]}")
+            hb_thread.start()
             try:
+                self.repo.touch_run_heartbeat(run_id, slot_id)
                 load_sec, warmup_sec = self.runner.prepare(model)
                 self.repo.record_model_load(slot_id, 1, load_sec, warmup_sec)
 
@@ -255,6 +267,10 @@ class RunExecutor:
                         candidate_model_id=model["model_id"],
                         candidate_gateway_model=gw_model,
                     )
+                    self.repo.update_response_scores(
+                        slot_id,
+                        {r.item.prompt_no: r.accuracy_score for r in evaluated},
+                    )
 
                 sat_cps = self._run_saturation_probe(model, items)
                 metrics = aggregate_slot_metrics(
@@ -270,6 +286,7 @@ class RunExecutor:
                 any_failed = True
                 self.repo.update_slot_status(slot_id, "failed", mark_finished=True)
             finally:
+                hb_stop.set()
                 self.runner.release()
 
         self.repo.finish_run(run_id, "failed" if any_failed else "done")

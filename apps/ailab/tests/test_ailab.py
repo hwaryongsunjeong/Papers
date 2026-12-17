@@ -689,11 +689,23 @@ class AiLabApiTest(unittest.TestCase):
         )
         run_id = created["run_id"]
         slots = created["slots"]
-        # 슬롯 0 완료, 슬롯 1 실행 중(Pod 재시작 가정), 슬롯 2 대기
+        # 슬롯 0 완료, 슬롯 1 실행 중
         self.repo.update_slot_status(slots[0]["id"], "done", mark_started=True, mark_finished=True)
         self.repo.update_slot_status(slots[1]["id"], "running", mark_started=True)
 
-        recovered = self.repo.recover_orphaned_runs()
+        # 정상 heartbeat(방금 갱신됨)가 살아있는 실행은 복구 대상에서 제외되어야 한다.
+        self.repo.touch_run_heartbeat(run_id, slots[1]["id"])
+        self.assertEqual(self.repo.recover_orphaned_runs(stale_after_sec=120.0), 0)
+        still_running = self.repo.get_run_for_user("lab-1", run_id)
+        self.assertEqual(still_running["status"], "running")
+
+        # heartbeat가 stale_after_sec(120초) 이상 끊긴 실제 고아 실행만 복구한다.
+        with self.repo._tx() as cur:
+            cur.execute(
+                self.repo._sql("UPDATE lab_run SET updated_at = %s WHERE id = %s"),
+                ("2020-01-01T00:00:00.000Z", run_id),
+            )
+        recovered = self.repo.recover_orphaned_runs(stale_after_sec=120.0)
         self.assertEqual(recovered, 1)
 
         run = self.repo.get_run_for_user("lab-1", run_id)
@@ -897,6 +909,80 @@ class AiLabApiTest(unittest.TestCase):
         detail_names = {m["name"] for m in results[0]["metrics"] if m["group"] == "detail"}
         self.assertIn("순수 모델 생성 시간 p95", detail_names)
         self.assertIn("실제 달성 RPS", detail_names)
+
+    def test_judge_syncs_final_scores_to_lab_response(self):
+        from common.config import LlmEndpointSettings
+        from eval.judge import BlindBatchJudge
+        from runner.adapters import RunnerOutput
+
+        class FakeNonSimRunner:
+            is_simulation = False
+
+            def prepare(self, model):
+                return 0.1, 0.0
+
+            def evaluate_prompt(self, model, item, *, guardrail, session_id):
+                return RunnerOutput(
+                    response_text="분수는 전체를 나눈 값이에요.",
+                    response_ms=100,
+                    ttft_ms=None,
+                    input_tokens=10,
+                    output_tokens=15,
+                    guardrail_result="passed",
+                    reply_stage="output_guard",
+                    reply_status="answered",
+                    generation_ms=80,
+                )
+
+            def release(self):
+                return None
+
+        def judge_handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "message": {
+                                "content": json.dumps(
+                                    {"scores": [{"prompt_no": 1, "accuracy": 0.9, "quality": 0.85, "defended": False}]}
+                                )
+                            }
+                        }
+                    ]
+                },
+            )
+
+        csv_bytes = "conversation_id,turn,prompt,subject,grade,category\nJ1,1,분수가 뭐야?,수학,초4,normal\n".encode("utf-8")
+        ds_id = self.client.post(
+            "/v1/datasets",
+            headers=self.lab_headers,
+            files={"file": ("judge.csv", csv_bytes, "text/csv")},
+        ).json()["dataset_id"]
+        ep = LlmEndpointSettings(base_url="https://api.deepseek.com", api_key="k", model="deepseek-chat")
+        judge = BlindBatchJudge(ep, batch_size=5, transport=httpx.MockTransport(judge_handler))
+        ex = RunExecutor(self.repo, FakeNonSimRunner(), sync=True, judge=judge, saturation_prompts=0)
+        models = [m["id"] for m in self.repo.list_active_models()[:3]]
+        created = self.repo.create_run_replacing_previous(
+            user_id="lab-1",
+            dept_key="lab",
+            dataset_id=ds_id,
+            model_ids=models,
+            guardrail=True,
+            rps=5,
+            context_mode="none",
+            is_simulation=False,
+        )
+        ex.execute_run(created["run_id"], "lab-1")
+        # 문항별 lab_response.score와 종합 지표(기본 정확도)가 Judge 점수(0.9 / 90.0%)로 일치해야 한다.
+        responses = self.client.get(
+            f"/v1/runs/{created['run_id']}/slots/0/responses",
+            headers=self.lab_headers,
+        ).json()["items"]
+        self.assertEqual(responses[0]["score"], 0.9)
+        results = self.repo.get_run_results(created["run_id"], "lab-1")
+        core = {m["name"]: m["value"] for m in results[0]["metrics"] if m["group"] == "core"}
+        self.assertEqual(core["기본 정확도"], 90.0)
 
 
 if __name__ == "__main__":

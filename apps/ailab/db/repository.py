@@ -228,6 +228,10 @@ def utc_after_hours(hours: int) -> str:
     return (datetime.now(timezone.utc) + timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
+def utc_before_seconds(seconds: float) -> str:
+    return (datetime.now(timezone.utc) - timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+
 def _mysql_dt(iso: str | None) -> str | None:
     if not iso:
         return None
@@ -771,13 +775,42 @@ class AiLabRepository:
             )
             return self._rows(cur.fetchall())
 
-    def recover_orphaned_runs(self) -> int:
-        """Pod 재시작 등으로 고아가 된 running 실행만 복구한다.
-        Run 상태 계약(running|done|failed)을 유지하고, 중단된 슬롯만 interrupted로 표시한다.
-        """
+    def update_response_scores(self, slot_id: str, scores: dict[int, float | None]) -> None:
+        """블라인드 LLM Judge 최종 채점 결과를 문항별 lab_response.score에도 동기화한다."""
+        if not scores:
+            return
+        with self._tx() as cur:
+            for prompt_no, score in scores.items():
+                cur.execute(
+                    self._sql("UPDATE lab_response SET score = %s WHERE slot_id = %s AND prompt_no = %s"),
+                    (score, slot_id, int(prompt_no)),
+                )
+
+    def touch_run_heartbeat(self, run_id: str, slot_id: str | None = None) -> None:
+        """정상 실행 중인 run/slot의 updated_at heartbeat를 갱신해 롤링 업데이트 시 고아 오인을 막는다."""
         now = self._dt(utc_now())
         with self._tx() as cur:
-            cur.execute(self._sql("SELECT id FROM lab_run WHERE status = 'running'"))
+            cur.execute(
+                self._sql("UPDATE lab_run SET updated_at = %s WHERE id = %s AND status = 'running'"),
+                (now, run_id),
+            )
+            if slot_id:
+                cur.execute(
+                    self._sql("UPDATE lab_run_slot SET updated_at = %s WHERE id = %s AND status = 'running'"),
+                    (now, slot_id),
+                )
+
+    def recover_orphaned_runs(self, *, stale_after_sec: float = 120.0) -> int:
+        """heartbeat(updated_at)가 stale_after_sec 이상 끊긴 실제 고아 running 실행만 복구한다.
+        정상 실행 중인 Run과 GPU는 건드리지 않는다. Run은 기존 상태 계약(failed) 유지, Slot만 interrupted 표시.
+        """
+        now = self._dt(utc_now())
+        cutoff = self._dt(utc_before_seconds(stale_after_sec))
+        with self._tx() as cur:
+            cur.execute(
+                self._sql("SELECT id FROM lab_run WHERE status = 'running' AND updated_at < %s"),
+                (cutoff,),
+            )
             orphan_ids = [r["id"] for r in self._rows(cur.fetchall())]
             if not orphan_ids:
                 return 0

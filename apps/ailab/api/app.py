@@ -522,8 +522,8 @@ def create_default_app(settings: Settings | None = None) -> FastAPI:
     else:
         runner = SimulationRunner()
 
-    # Pod 재시작 시 고아가 된 running 실행만 복구하고, 실제로 복구된 실행이 있을 때만 잔여 GPU를 정리한다.
-    recovered = repo.recover_orphaned_runs()
+    # heartbeat(updated_at)가 stale_after_sec 이상 끊긴 실제 고아 running 실행만 복구한다.
+    recovered = repo.recover_orphaned_runs(stale_after_sec=cfg.orphan_stale_sec)
     if recovered > 0 and cfg.runner_mode == "vllm_swap":
         runner.release()
 
