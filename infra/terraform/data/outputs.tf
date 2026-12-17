@@ -32,3 +32,8 @@ output "ses_identity_arn" {
   description = "SES 도메인 신원 ARN"
   value       = aws_sesv2_email_identity.domain.arn
 }
+
+output "rds_bastion_instance_id" {
+  description = "SSM Session Manager RDS 포트포워딩용 Bastion EC2 인스턴스 ID"
+  value       = aws_instance.rds_bastion.id
+}
