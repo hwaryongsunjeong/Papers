@@ -25,7 +25,7 @@ function FormError({ message }: { message: string }) {
       ref={ref}
       tabIndex={-1}
       role="alert"
-      className="text-sm text-destructive"
+      className="mt-3 text-xs leading-relaxed text-destructive"
     >
       {message}
     </p>
@@ -56,7 +56,7 @@ export function EmployeeDialogs({
             </DialogTitle>
           </DialogHeader>
           <form
-            className="space-y-4"
+            className="flex flex-col"
             aria-busy={busy}
             onSubmit={(e) => {
               e.preventDefault();
@@ -113,16 +113,17 @@ export function EmployeeDialogs({
               </div>
             </fieldset>
             {error && <FormError message={error} />}
-            <div className="flex justify-end gap-2">
+            <div className="mt-6 flex justify-end gap-2">
               <Button
                 type="button"
+                className="w-24"
                 disabled={busy}
                 variant="outline"
                 onClick={() => setCreating(false)}
               >
                 닫기
               </Button>
-              <Button type="submit" disabled={busy}>
+              <Button type="submit" className="w-24" disabled={busy}>
                 {busy ? '생성 중…' : '계정 생성'}
               </Button>
             </div>

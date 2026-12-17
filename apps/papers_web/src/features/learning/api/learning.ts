@@ -1,12 +1,9 @@
-// 학습 로그 대시보드 조회 옵션.
-// 집계 응답은 필터와 무관한 전체 기간 값이고, 필터(기간·트랙·난이도·기기·학습자)는 화면에서 나눠 계산한다.
-// 그래서 키에는 사용자와 조회 범위(경로·프리뷰 상태)만 들어간다. 서버에서 필터를 받게 되면 경로에 넣어 키에 포함한다.
+// 프리뷰 전용 조회 옵션. 운영 집계/원본 로그는 dashboard-v2.ts에서 공유 계약으로 조회한다.
 import {
   queryOptions,
   type QueryKey,
   type UseQueryOptions,
 } from '@tanstack/react-query';
-import { privateQueryOptions } from '@/lib/api/query-options';
 import { previewLearning } from '../__fixtures__/previewLearning';
 import {
   learnerDetailsSchema,
@@ -15,17 +12,12 @@ import {
   type LearningDashboardData,
 } from '../schemas/learning';
 
-// 서버·프리뷰 두 옵션은 키 모양이 달라 하나의 useQuery에 넘길 수 없다.
-// 두 queryFn 모두 키를 읽지 않으므로 키 타입만 QueryKey로 넓힌다.
+// 프리뷰 쿼리의 키 타입을 공통 훅이 받을 수 있도록 넓힌다.
 type LearningQuery<T> = UseQueryOptions<T, Error, T, QueryKey>;
 const widen = <T, K extends QueryKey>(
   options: UseQueryOptions<T, Error, T, K>,
 ) => options as unknown as LearningQuery<T>;
 
-// DEFAULT: 학습 로그 API 계약은 contracts/specs/document.md의
-// GET /v2/dashboards/learning(`[설계 필요]` 초안)이다. 기간 값·응답 모양이 이 화면과 달라
-// 계약을 맞추기 전에는 서버 모드에서 요청하지 않는다. 차이는 contract-needs 문서 참고.
-export const LEARNING_API_READY = false;
 export const learningPaths = {
   dashboard: '/learning/dashboard',
   learnerDetails: '/learning/learner-details',
@@ -36,6 +28,8 @@ export type PreviewState = 'ready' | 'loading' | 'error' | 'empty';
 export type LearningScope =
   | { mode: 'preview'; identity: string; state: PreviewState }
   | { mode: 'server'; userId: string };
+
+export type PreviewScope = Extract<LearningScope, { mode: 'preview' }>;
 
 const never = () => new Promise<never>(() => {});
 const emptyDashboard = (
@@ -61,17 +55,8 @@ async function previewDashboard(state: PreviewState) {
 }
 
 export function learningDashboardQuery(
-  scope: LearningScope,
+  scope: PreviewScope,
 ): LearningQuery<LearningDashboardData> {
-  if (scope.mode === 'server')
-    return widen(
-      privateQueryOptions({
-        userId: scope.userId,
-        service: 'document',
-        path: learningPaths.dashboard,
-        schema: learningDashboardSchema,
-      }),
-    );
   return widen(
     queryOptions({
       queryKey: [
@@ -89,17 +74,8 @@ export function learningDashboardQuery(
 }
 
 export function learnerDetailsQuery(
-  scope: LearningScope,
+  scope: PreviewScope,
 ): LearningQuery<LearnerDetails> {
-  if (scope.mode === 'server')
-    return widen(
-      privateQueryOptions({
-        userId: scope.userId,
-        service: 'document',
-        path: learningPaths.learnerDetails,
-        schema: learnerDetailsSchema,
-      }),
-    );
   return widen(
     queryOptions({
       queryKey: [

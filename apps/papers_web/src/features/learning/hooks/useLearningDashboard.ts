@@ -6,10 +6,10 @@ import { useProduct } from '@/providers/ProductProvider';
 import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
 import { usePreviewIdentity } from '@/features/department/hooks/usePreviewIdentity';
 import {
-  LEARNING_API_READY,
   learnerDetailsQuery,
   learningDashboardQuery,
   type LearningScope,
+  type PreviewScope,
   type PreviewState,
 } from '../api/learning';
 import {
@@ -38,14 +38,14 @@ export function useLearningScope() {
   // 로그인 세션(실서비스)은 프리뷰 데이터로 돌아가지 않는다(?preview= 값도 쓰지 않는다)
   if (session) {
     const scope: LearningScope = { mode: 'server', userId: session.user.id };
-    return { scope, ready: true, allowed, available: LEARNING_API_READY };
+    return { scope, ready: true, allowed, available: true };
   }
   if (product) {
     const scope: LearningScope = {
       mode: 'server',
       userId: product.account.user?.id ?? 'anonymous',
     };
-    return { scope, ready: true, allowed: true, available: LEARNING_API_READY };
+    return { scope, ready: true, allowed: true, available: true };
   }
   const raw = params.get('preview') as PreviewState | null;
   const scope: LearningScope = {
@@ -57,7 +57,7 @@ export function useLearningScope() {
 }
 
 /** 집계 데이터와 (따로 늦게 오는) 학습자 상세 기록 */
-export function useLearningData(scope: LearningScope, enabled: boolean) {
+export function useLearningData(scope: PreviewScope, enabled: boolean) {
   const dashboard = useQuery({ ...learningDashboardQuery(scope), enabled });
   const details = useQuery({
     ...learnerDetailsQuery(scope),
