@@ -15,8 +15,13 @@ import {
   type LearningFilter,
 } from './filters';
 import { calendarOf, contentId, niceMax, pearson, pct, sum } from './format';
-import { learnerModel, learnerRangeEvents } from './learner';
-import { delta, dimensionOf, overviewModel } from './overview';
+import {
+  learnerModel,
+  learnerRangeEvents,
+  scoreBin,
+  scoreBinText,
+} from './learner';
+import { delta, dimensionOf, metricIndex, overviewModel } from './overview';
 
 const { raw, dashboard, details } = previewLearning();
 const ov = dashboard.overview;
@@ -599,5 +604,71 @@ describe('지표 띠 칸 구분선 (/verify M1)', () => {
     expect(kpiCellBorders(3)).toContain('@min-[520px]/learning:border-l');
     expect(kpiCellBorders(2)).toContain('@min-[800px]/learning:border-l');
     expect(kpiCellBorders(0)).toBe('');
+  });
+});
+
+describe('대시보드 숫자 버그(12/17)', () => {
+  it('퀴즈 점수 칸: 55점 미만은 첫 칸이고 첫 칸 이름도 그렇게 쓴다', () => {
+    expect([0, 54, 55, 59, 60, 64, 95, 99, 100].map(scoreBin)).toEqual([
+      0, 0, 0, 0, 1, 1, 8, 8, 9,
+    ]);
+    expect(scoreBinText(0)).toEqual({ axis: '~59', title: '59점 이하' });
+    expect(scoreBinText(1)).toEqual({ axis: '60', title: '60~64점' });
+    expect(scoreBinText(8)).toEqual({ axis: '95', title: '95~99점' });
+    expect(scoreBinText(9)).toEqual({ axis: '100', title: '100점' });
+  });
+
+  // 가짜 데이터 복사본에서 문제 로그 수만 바꿔 신뢰도를 손으로 계산한다
+  const withIssues = (beforeJoin: number, unknownLearner: number) => {
+    const copy = structuredClone(ov);
+    const zero = (a: number[]) => a.map(() => 0);
+    copy.quality = {
+      unknownLearner: zero(copy.quality.unknownLearner),
+      unknownContent: zero(copy.quality.unknownContent),
+      scoreOutOfRange: zero(copy.quality.scoreOutOfRange),
+      progressOutOfRange: zero(copy.quality.progressOutOfRange),
+    };
+    copy.quality.unknownLearner[0] = unknownLearner;
+    copy.insights.beforeJoin = zero(copy.insights.beforeJoin);
+    copy.insights.beforeJoin[0] = beforeJoin;
+    return overviewModel(copy, dashboard.learners, all, cal);
+  };
+  const logs = sum(ov.cells.map((c) => c[metricIndex('events')]));
+
+  it('신뢰도: 가입 전 로그는 분모에 다시 더하지 않는다', () => {
+    const m = withIssues(30, 0);
+    expect(m.bad).toBe(30);
+    expect(m.reliability).toBeCloseTo(1 - 30 / logs, 10);
+    expect(m.quality.at(-1)!.share).toBeCloseTo(30 / logs, 10);
+  });
+
+  it('신뢰도: 따로 걸러진 로그는 분모에 더한다', () => {
+    const m = withIssues(0, 20);
+    expect(m.reliability).toBeCloseTo(1 - 20 / (logs + 20), 10);
+    expect(m.quality[0].share).toBeCloseTo(20 / (logs + 20), 10);
+    const both = withIssues(30, 20);
+    expect(both.reliability).toBeCloseTo(1 - 50 / (logs + 20), 10);
+  });
+
+  const trend = (weekly: number[]) => {
+    const copy = structuredClone(ov);
+    copy.weeklyLearners = weekly;
+    return overviewModel(copy, dashboard.learners, all, cal).insights[0];
+  };
+
+  it('활동 추이: 뒤에 온전한 주가 없으면 "이후 주차"를 뺀다', () => {
+    const s = trend([100, 90, 80, 40, 30]);
+    expect(s.lead).toBe('4주차부터 활동 학습자 ');
+    expect(s.detail).toBe('80명 → 40명.');
+    expect(trend([100, 90, 50, 48, 46, 20]).detail).toBe(
+      '90명 → 50명. 이후 주차도 47명 안팎에 머물러요.',
+    );
+  });
+
+  it('활동 추이: 학습자 0명인 주와는 비교하지 않는다', () => {
+    const s = trend([0, 0, 10, 5, 4]);
+    expect(s.lead).toBe('4주차부터 활동 학습자 ');
+    expect(s.em).toBe('50% 감소');
+    expect(s.detail).toBe('10명 → 5명.');
   });
 });
