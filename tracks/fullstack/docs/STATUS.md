@@ -4,6 +4,14 @@
 
 
 
+## 2026-12-17 Document 강좌 분석 집계·조회
+
+- `feat/fullstack/course-analytics`에서 지표 정의 v1, 공유 Zod, 019 사전 집계 테이블, 별도 집계 CLI/watch와 목록/상세 조회 API를 구현했다. [API·지표·검증](../../../apps/document/COURSE_ANALYTICS.md), [ADR](adr/ADR-20261217-course-analytics.md).
+- 신규 수강 cohort·완강률·동일 분류/난이도 가중 비교, 단계별 완료 인원, 30초 heartbeat 구간·미완료 위치·되감기, 문항 응답/오답, 별점·완료 분석 항목을 집계한다. 누락/부적합 상세·미분석 상태·null 비율을 분리한다. 원천에 없는 정답 키·개념 구간·인과/AI 문장은 추정하지 않는다.
+- Document 사본만 읽으며 현재 서비스팀 STAFF/LEAD만 조회한다. advisory lock/repeatable-read/원자적 세대 교체, 실패 시 이전 결과 보존, 10분 지연 이벤트 재집계를 제공한다. 초기 소스별 20만 행 제한을 문서화했다.
+- 공유 스키마·Document 테스트/타입/린트/빌드와 실제 RDS 격리 테이블/Nest HTTP 검증을 수행했다. 동시 실행 차단·롤백·수신 중복/역순·지연 상세·권한·학기·과거 cutoff 거부를 확인하고 임시 테이블을 삭제했다. Identity는 HTTP 대역이다.
+- PR #186 위의 후속 브랜치다. 운영 019 적용·집계/워커 배포·프론트 연결·강좌 분석 보고서 초안/확정·push/PR은 미실행이다.
+
 ## 2026-12-17 Document 내보내기·학부모 메일 push/PR
 
 - `feat/fullstack/document-export-api`의 내보내기 Zod/API/워커와 학부모 메일 API/예약/SES 워커 구현 5개 커밋을 푸시하고 [PR #186](https://github.com/hwaryongsunjeong/Papers/pull/186)을 main 대상으로 생성했다.
