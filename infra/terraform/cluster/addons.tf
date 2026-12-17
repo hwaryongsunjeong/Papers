@@ -23,9 +23,42 @@ resource "aws_eks_addon" "pod_identity" {
   addon_name   = "eks-pod-identity-agent"
 }
 
+locals {
+  # 단일 CPU 노드 환경에서 HA 의미가 없는 애드온의 복제본·CPU Request를 경량화한다.
+  # 추후 CPU 노드를 2대 이상으로 늘릴 때 replicaCount/replicas를 2로 복원한다.
+  system_addon_config = {
+    coredns = jsonencode({
+      replicaCount = 1
+      resources = {
+        requests = {
+          cpu    = "50m"
+          memory = "70Mi"
+        }
+      }
+    })
+    metrics-server = jsonencode({
+      replicas = 1
+      resources = {
+        requests = {
+          cpu    = "50m"
+          memory = "200Mi"
+        }
+      }
+    })
+  }
+}
+
 resource "aws_eks_addon" "ebs_csi" {
-  cluster_name = aws_eks_cluster.papers.name
-  addon_name   = "aws-ebs-csi-driver"
+  cluster_name                = aws_eks_cluster.papers.name
+  addon_name                  = "aws-ebs-csi-driver"
+  resolve_conflicts_on_create = "OVERWRITE"
+  resolve_conflicts_on_update = "OVERWRITE"
+
+  configuration_values = jsonencode({
+    controller = {
+      replicaCount = 1
+    }
+  })
 
   pod_identity_association {
     role_arn        = data.aws_ssm_parameter.eks_roles["ebs-csi"].value
@@ -35,8 +68,11 @@ resource "aws_eks_addon" "ebs_csi" {
 }
 
 resource "aws_eks_addon" "system" {
-  for_each     = toset(["coredns", "kube-proxy", "metrics-server", "snapshot-controller"])
-  cluster_name = aws_eks_cluster.papers.name
-  addon_name   = each.value
-  depends_on   = [aws_eks_node_group.cpu]
+  for_each                    = toset(["coredns", "kube-proxy", "metrics-server", "snapshot-controller"])
+  cluster_name                = aws_eks_cluster.papers.name
+  addon_name                  = each.value
+  resolve_conflicts_on_create = "OVERWRITE"
+  resolve_conflicts_on_update = "OVERWRITE"
+  configuration_values        = lookup(local.system_addon_config, each.value, null)
+  depends_on                  = [aws_eks_node_group.cpu]
 }
