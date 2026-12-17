@@ -44,3 +44,11 @@
 GitHub Terraform workflow는 main 전용이다. 에이전트 머지 금지 규칙에 따라 사람의 머지 또는 이번 PR에 대한 명시적 예외 승인이 필요하다.
 
 장애 시 신규 worker를 0으로 내려 중지한다. 큐·DLQ·Outbox를 삭제/purge하지 않는다.
+
+## PR #164 반영 후
+
+- main 5ae38f2 반영. LMS 웹 프록시 /api/catalog/tracks가 503 → 200(6개)으로 전환.
+- foundation 실제 plan: 3 add / 1 change / 0 destroy (LMS 역할/정책/SSM와 Document 상세 큐 권한만).
+- data 실제 plan에서 필터 없는 기존 구독에도 filter_policy_scope를 지정한 오류 발견. validate에서는 발견되지 않았고 plan은 실패했으므로 data apply는 실행하지 않음.
+- 후속 수정: scope를 LMS 두 구독에만 지정. 필터 있음/없음 3개 경우를 실제 provider의 격리 plan으로 검증(3 add / 0 change / 0 destroy, apply 없음).
+- RDS require_secure_transport의 기존 ON 표기를 AWS가 반환하는 1로 정규화하여 실제 계획에서 드러난 범위 외 DB 설정 drift를 제거. TLS 필수 의미는 동일하며 운영 DB 변경 목적이 아님.
