@@ -60,7 +60,7 @@ from db.repository import (
     ReportStatusUnavailableError,
     RunAlreadyRunningError,
 )
-from runner.adapters import ModelRunner, OpenAICompatRunner, SimulationRunner
+from runner.adapters import ModelRunner, OpenAICompatRunner, SimulationRunner, VllmSwapRunner
 from runner.executor import RunExecutor
 
 
@@ -489,11 +489,17 @@ def create_default_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or load_settings()
     repo = AiLabRepository(cfg.db)
     repo.seed_defaults(cfg.datasets_dir)
-    runner: ModelRunner = (
-        OpenAICompatRunner(cfg.answer_llm, cfg.guard_llm)
-        if cfg.runner_mode == "openai_compat"
-        else SimulationRunner()
-    )
+    if cfg.runner_mode == "vllm_swap":
+        runner: ModelRunner = VllmSwapRunner(
+            cfg.answer_llm,
+            cfg.guard_llm,
+            namespace=cfg.k8s_namespace,
+            swap_timeout_sec=cfg.swap_timeout_sec,
+        )
+    elif cfg.runner_mode == "openai_compat":
+        runner = OpenAICompatRunner(cfg.answer_llm, cfg.guard_llm)
+    else:
+        runner = SimulationRunner()
     executor = RunExecutor(repo, runner, sync=False)
     resolver = make_actor_resolver(cfg.identity_url, allow_user_header=cfg.allow_user_header)
     checker = make_report_status_checker(cfg.document_url)

@@ -18,7 +18,7 @@ ENV_FILE = ROOT / ".env"
 DEFAULT_DATASETS_DIR = ROOT / "datasets"
 DEFAULT_UPLOAD_DIR = Path("/tmp/ailab-uploads")
 
-RUNNER_MODES = ("simulation", "openai_compat")
+RUNNER_MODES = ("simulation", "openai_compat", "vllm_swap")
 
 
 @dataclass(frozen=True)
@@ -59,6 +59,8 @@ class Settings:
     aws_region: str = "us-east-1"
     sns_topic_arn: str = ""
     outbox_poll_interval_sec: float = 2.0
+    k8s_namespace: str = "ailab"
+    swap_timeout_sec: float = 420.0
 
 
 def _read_env(env_file: Path = ENV_FILE) -> dict[str, str]:
@@ -144,4 +146,6 @@ def load_settings(values: Mapping[str, str] | None = None) -> Settings:
         aws_region=_str(env, "AILAB_AWS_REGION", _str(env, "AWS_REGION", "us-east-1")),
         sns_topic_arn=_str(env, "AILAB_SNS_TOPIC_ARN", ""),
         outbox_poll_interval_sec=float(_str(env, "AILAB_OUTBOX_POLL_INTERVAL_SEC", "2.0")),
+        k8s_namespace=_str(env, "AILAB_K8S_NAMESPACE", "ailab"),
+        swap_timeout_sec=float(_str(env, "AILAB_SWAP_TIMEOUT_SEC", "420")),
     )

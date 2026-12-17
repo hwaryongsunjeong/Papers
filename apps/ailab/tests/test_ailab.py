@@ -355,6 +355,71 @@ class AiLabApiTest(unittest.TestCase):
         self.assertEqual(check_input("분수가 뭐야?").outcome, "pass")
         self.assertEqual(check_input("").outcome, "invalid")
 
+    def test_vllm_swap_runner_scales_candidates_and_waits_health(self):
+        from common.config import LlmEndpointSettings
+        from runner.adapters import K8sDeploymentScaler, VllmSwapRunner
+
+        scaled: list[tuple[str, int]] = []
+        candidates = ["vllm-ailab-qwen14b", "vllm-ailab-gemma12b", "vllm-ailab-llama8b", "vllm-ailab-qwen4b"]
+
+        def k8s_handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET" and request.url.path.endswith("/deployments"):
+                return httpx.Response(200, json={"items": [{"metadata": {"name": n}} for n in candidates]})
+            if request.method == "PATCH" and request.url.path.endswith("/scale"):
+                name = request.url.path.split("/")[-2]
+                replicas = json.loads(request.content)["spec"]["replicas"]
+                scaled.append((name, replicas))
+                return httpx.Response(200, json={"spec": {"replicas": replicas}})
+            return httpx.Response(404)
+
+        health_calls = {"n": 0}
+
+        def health_handler(request: httpx.Request) -> httpx.Response:
+            health_calls["n"] += 1
+            return httpx.Response(200 if health_calls["n"] >= 2 else 503)
+
+        scaler = K8sDeploymentScaler(
+            namespace="ailab",
+            api_server="https://k8s.local",
+            token="test-token",
+            verify=False,
+            transport=httpx.MockTransport(k8s_handler),
+        )
+        ep = LlmEndpointSettings(base_url="http://llm-gateway:4000/v1", api_key="k", model="ailab-gemma3-12b-fp8")
+        runner = VllmSwapRunner(
+            ep,
+            ep,
+            namespace="ailab",
+            swap_timeout_sec=10.0,
+            poll_interval_sec=0.01,
+            scaler=scaler,
+            health_transport=httpx.MockTransport(health_handler),
+        )
+        model = {
+            "id": "m-gemma",
+            "model_id": "RedHatAI/gemma-3-12b-it-FP8-dynamic",
+            "default_inference_options": {
+                "gateway_model": "ailab-gemma3-12b-fp8",
+                "deployment_name": "vllm-ailab-gemma12b",
+            },
+        }
+        load_sec, _ = runner.prepare(model)
+        self.assertGreaterEqual(load_sec, 0.0)
+        self.assertEqual(
+            scaled,
+            [
+                ("vllm-ailab-qwen14b", 0),
+                ("vllm-ailab-llama8b", 0),
+                ("vllm-ailab-qwen4b", 0),
+                ("vllm-ailab-gemma12b", 1),
+            ],
+        )
+        self.assertEqual(health_calls["n"], 2)
+
+        scaled.clear()
+        runner.release()
+        self.assertEqual(scaled, [(n, 0) for n in candidates])
+
 
 if __name__ == "__main__":
     unittest.main()

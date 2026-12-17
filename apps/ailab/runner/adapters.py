@@ -7,9 +7,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
+import os
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Protocol
+
+import httpx
 
 from badugi.core.config import Endpoint, Settings as BadugiSettings
 from badugi.core.contracts import AskRequest
@@ -234,6 +239,131 @@ class OpenAICompatRunner:
 
     def release(self) -> None:
         self._pipelines.clear()
+
+
+log = logging.getLogger(__name__)
+
+CANDIDATE_LABEL_SELECTOR = "papers.io/ailab-candidate=true"
+K8S_TOKEN_PATH = Path("/var/run/secrets/kubernetes.io/serviceaccount/token")
+K8S_CA_PATH = Path("/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
+
+
+def _parse_options(model: dict[str, Any]) -> dict[str, Any]:
+    opts = model.get("default_inference_options") or {}
+    if isinstance(opts, str):
+        try:
+            opts = json.loads(opts)
+        except ValueError:
+            return {}
+    return opts if isinstance(opts, dict) else {}
+
+
+class K8sDeploymentScaler:
+    """In-cluster ServiceAccount 토큰으로 ailab 네임스페이스 후보 vLLM Deployment replicas를 스왑한다."""
+
+    def __init__(
+        self,
+        namespace: str = "ailab",
+        *,
+        api_server: str | None = None,
+        token: str | None = None,
+        verify: str | bool | None = None,
+        transport: httpx.BaseTransport | None = None,
+    ):
+        self.namespace = namespace
+        host = os.environ.get("KUBERNETES_SERVICE_HOST", "kubernetes.default.svc")
+        port = os.environ.get("KUBERNETES_SERVICE_PORT", "443")
+        self.api_server = (api_server or f"https://{host}:{port}").rstrip("/")
+        self._token = token
+        self._verify = verify if verify is not None else (str(K8S_CA_PATH) if K8S_CA_PATH.exists() else True)
+        self._transport = transport
+
+    def _headers(self) -> dict[str, str]:
+        token = self._token
+        if token is None:
+            if not K8S_TOKEN_PATH.exists():
+                raise RuntimeError("Kubernetes ServiceAccount token not found")
+            token = K8S_TOKEN_PATH.read_text(encoding="utf-8").strip()
+        return {"Authorization": f"Bearer {token}"}
+
+    def _client(self) -> httpx.Client:
+        return httpx.Client(verify=self._verify, timeout=15.0, transport=self._transport)
+
+    def list_candidate_deployments(self) -> list[str]:
+        url = f"{self.api_server}/apis/apps/v1/namespaces/{self.namespace}/deployments"
+        with self._client() as client:
+            res = client.get(url, params={"labelSelector": CANDIDATE_LABEL_SELECTOR}, headers=self._headers())
+            res.raise_for_status()
+            items = res.json().get("items") or []
+        return [item["metadata"]["name"] for item in items if item.get("metadata", {}).get("name")]
+
+    def scale(self, name: str, replicas: int) -> None:
+        url = f"{self.api_server}/apis/apps/v1/namespaces/{self.namespace}/deployments/{name}/scale"
+        headers = {**self._headers(), "Content-Type": "application/merge-patch+json"}
+        with self._client() as client:
+            res = client.patch(url, json={"spec": {"replicas": replicas}}, headers=headers)
+            res.raise_for_status()
+
+
+class VllmSwapRunner(OpenAICompatRunner):
+    """GPU 2번(ailab)에서 후보 모델 Deployment를 0↔1 스왑하고 /health 준비 후 추론을 실행한다."""
+
+    def __init__(
+        self,
+        answer_llm: LlmEndpointSettings,
+        guard_llm: LlmEndpointSettings,
+        *,
+        namespace: str = "ailab",
+        swap_timeout_sec: float = 420.0,
+        poll_interval_sec: float = 5.0,
+        scaler: K8sDeploymentScaler | None = None,
+        health_transport: httpx.BaseTransport | None = None,
+    ):
+        super().__init__(answer_llm, guard_llm)
+        self.namespace = namespace
+        self.swap_timeout_sec = swap_timeout_sec
+        self.poll_interval_sec = poll_interval_sec
+        self.scaler = scaler or K8sDeploymentScaler(namespace=namespace)
+        self._health_transport = health_transport
+
+    def _wait_ready(self, deployment_name: str) -> None:
+        health_url = f"http://{deployment_name}.{self.namespace}.svc.cluster.local:8000/health"
+        deadline = time.monotonic() + self.swap_timeout_sec
+        with httpx.Client(timeout=5.0, transport=self._health_transport) as client:
+            while time.monotonic() < deadline:
+                try:
+                    res = client.get(health_url)
+                    if res.status_code == 200:
+                        return
+                except httpx.HTTPError:
+                    pass
+                time.sleep(self.poll_interval_sec)
+        raise TimeoutError(f"vLLM deployment {deployment_name} not ready within {self.swap_timeout_sec}s")
+
+    def prepare(self, model: dict[str, Any]) -> tuple[float, float]:
+        t0 = time.perf_counter()
+        self._pipelines.clear()
+        opts = _parse_options(model)
+        target = opts.get("deployment_name")
+        if not target:
+            raise ValueError(f"candidate_model {model.get('id')} is missing default_inference_options.deployment_name")
+
+        for name in self.scaler.list_candidate_deployments():
+            if name != target:
+                self.scaler.scale(name, 0)
+        self.scaler.scale(target, 1)
+        self._wait_ready(target)
+        load_sec = round(time.perf_counter() - t0, 2)
+        log.info("vLLM swap ready: deployment=%s load_sec=%.2f", target, load_sec)
+        return load_sec, 0.0
+
+    def release(self) -> None:
+        super().release()
+        try:
+            for name in self.scaler.list_candidate_deployments():
+                self.scaler.scale(name, 0)
+        except Exception:
+            log.warning("Failed to scale down ailab candidate deployments on release", exc_info=True)
 
 
 def _hash_int(text: str) -> int:
