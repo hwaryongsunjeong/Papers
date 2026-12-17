@@ -585,16 +585,19 @@ class AiLabApiTest(unittest.TestCase):
             health_transport=httpx.MockTransport(lambda req: httpx.Response(200)),
         )
         ex = RunExecutor(self.repo, runner, sync=True)
-        models = [m["id"] for m in self.repo.list_models()[:3]]
-        ds = self.repo.list_prepared_datasets()[0]
-        run_id, _ = self.repo.create_run(
+        models = [m["id"] for m in self.repo.list_active_models()[:3]]
+        ds = self.repo.list_datasets_for_user("u-lab")[0]
+        created = self.repo.create_run_replacing_previous(
             user_id="u-lab",
-            model_ids=models,
+            dept_key="lab",
             dataset_id=ds["id"],
+            model_ids=models,
+            guardrail=True,
             rps=10,
             context_mode="none",
-            guardrail=True,
+            is_simulation=False,
         )
+        run_id = created["run_id"]
         ex.execute_run(run_id, "u-lab")
         run = self.repo.get_run_for_user("u-lab", run_id)
         self.assertEqual(run["status"], "failed")
