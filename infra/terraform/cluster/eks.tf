@@ -39,6 +39,27 @@ resource "aws_eks_cluster" "papers" {
 resource "aws_launch_template" "cpu" {
   name_prefix = "papers-cpu-"
 
+  # AL2023 Managed Node Group은 EKS가 생성하는 NodeConfig(spec.cluster 등)에
+  # 아래 MIME 파트를 자동 병합하므로 kubelet 설정만 선언한다.
+  # VPC CNI Prefix Delegation과 함께 노드당 maxPods를 100으로 제한한다.
+  user_data = base64encode(<<-EOF
+    MIME-Version: 1.0
+    Content-Type: multipart/mixed; boundary="BOUNDARY"
+
+    --BOUNDARY
+    Content-Type: application/node.eks.aws
+
+    ---
+    apiVersion: node.eks.aws/v1alpha1
+    kind: NodeConfig
+    spec:
+      kubelet:
+        config:
+          maxPods: 100
+    --BOUNDARY--
+  EOF
+  )
+
   credit_specification {
     cpu_credits = "standard"
   }
