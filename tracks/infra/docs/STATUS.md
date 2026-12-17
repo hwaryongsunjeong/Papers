@@ -1,5 +1,11 @@
 # 인프라 STATUS 및 인수인계
 
+## 2026-12-17 Identity 계정 관리 설정 복구 준비
+
+- 관리자 계정 생성 503 원인은 `IDENTITY_IDEMPOTENCY_HMAC_KEY` 누락. 사용자 승인으로 Secrets Manager `papers/identity/auth`를 생성했고 값은 출력/저장하지 않았다.
+- 기존 ExternalSecret에 참조 추가. 운영 반영·Identity 재시작·계정 생성 재검증은 main 반영 후 진행한다.
+- [결정과 복구 절차](adr/ADR-20261217-identity-idempotency-secret.md).
+
 ## 2026-12-17 학습로그 상시 집계 활성화 (main 반영 대기)
 
 - document-learning-aggregator replicas=1, CPU requests=50m 준비. 기존 75m 예약 여유 내 배치, 한도 500m/512Mi 유지.
