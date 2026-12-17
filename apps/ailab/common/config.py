@@ -60,7 +60,7 @@ class Settings:
     sns_topic_arn: str = ""
     outbox_poll_interval_sec: float = 2.0
     k8s_namespace: str = "ailab"
-    swap_timeout_sec: float = 420.0
+    swap_timeout_sec: float = 900.0
 
 
 def _read_env(env_file: Path = ENV_FILE) -> dict[str, str]:
@@ -147,5 +147,5 @@ def load_settings(values: Mapping[str, str] | None = None) -> Settings:
         sns_topic_arn=_str(env, "AILAB_SNS_TOPIC_ARN", ""),
         outbox_poll_interval_sec=float(_str(env, "AILAB_OUTBOX_POLL_INTERVAL_SEC", "2.0")),
         k8s_namespace=_str(env, "AILAB_K8S_NAMESPACE", "ailab"),
-        swap_timeout_sec=float(_str(env, "AILAB_SWAP_TIMEOUT_SEC", "420")),
+        swap_timeout_sec=float(_str(env, "AILAB_SWAP_TIMEOUT_SEC", "900")),
     )

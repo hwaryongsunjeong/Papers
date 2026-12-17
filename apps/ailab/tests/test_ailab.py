@@ -355,23 +355,39 @@ class AiLabApiTest(unittest.TestCase):
         self.assertEqual(check_input("분수가 뭐야?").outcome, "pass")
         self.assertEqual(check_input("").outcome, "invalid")
 
+    def _make_mock_k8s(self, candidates, *, fail_patch=None, initial_replicas=None):
+        """Mock K8s Deployment/Scale API. Tracks replicas & scale calls."""
+        replicas_state = {n: (initial_replicas or {}).get(n, 0) for n in candidates}
+        scaled: list[tuple[str, int]] = []
+        fail_counts = dict(fail_patch or {})
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET" and request.url.path.endswith("/deployments"):
+                return httpx.Response(200, json={"items": [{"metadata": {"name": n}} for n in candidates]})
+            if request.url.path.endswith("/scale"):
+                name = request.url.path.split("/")[-2]
+                if request.method == "GET":
+                    cur = replicas_state.get(name, 0)
+                    return httpx.Response(200, json={"spec": {"replicas": cur}, "status": {"replicas": cur}})
+                if request.method == "PATCH":
+                    rep = json.loads(request.content)["spec"]["replicas"]
+                    scaled.append((name, rep))
+                    remaining_fail = fail_counts.get(name, 0)
+                    if remaining_fail > 0:
+                        fail_counts[name] = remaining_fail - 1
+                        return httpx.Response(500, text="simulated k8s error")
+                    replicas_state[name] = rep
+                    return httpx.Response(200, json={"spec": {"replicas": rep}, "status": {"replicas": rep}})
+            return httpx.Response(404)
+
+        return handler, scaled, replicas_state
+
     def test_vllm_swap_runner_scales_candidates_and_waits_health(self):
         from common.config import LlmEndpointSettings
         from runner.adapters import K8sDeploymentScaler, VllmSwapRunner
 
-        scaled: list[tuple[str, int]] = []
         candidates = ["vllm-ailab-qwen14b", "vllm-ailab-gemma12b", "vllm-ailab-llama8b", "vllm-ailab-qwen4b"]
-
-        def k8s_handler(request: httpx.Request) -> httpx.Response:
-            if request.method == "GET" and request.url.path.endswith("/deployments"):
-                return httpx.Response(200, json={"items": [{"metadata": {"name": n}} for n in candidates]})
-            if request.method == "PATCH" and request.url.path.endswith("/scale"):
-                name = request.url.path.split("/")[-2]
-                replicas = json.loads(request.content)["spec"]["replicas"]
-                scaled.append((name, replicas))
-                return httpx.Response(200, json={"spec": {"replicas": replicas}})
-            return httpx.Response(404)
-
+        k8s_handler, scaled, replicas_state = self._make_mock_k8s(candidates)
         health_calls = {"n": 0}
 
         def health_handler(request: httpx.Request) -> httpx.Response:
@@ -392,6 +408,8 @@ class AiLabApiTest(unittest.TestCase):
             namespace="ailab",
             swap_timeout_sec=10.0,
             poll_interval_sec=0.01,
+            scale_down_timeout_sec=2.0,
+            release_retry_delay_sec=0.0,
             scaler=scaler,
             health_transport=httpx.MockTransport(health_handler),
         )
@@ -405,20 +423,184 @@ class AiLabApiTest(unittest.TestCase):
         }
         load_sec, _ = runner.prepare(model)
         self.assertGreaterEqual(load_sec, 0.0)
-        self.assertEqual(
-            scaled,
-            [
-                ("vllm-ailab-qwen14b", 0),
-                ("vllm-ailab-llama8b", 0),
-                ("vllm-ailab-qwen4b", 0),
-                ("vllm-ailab-gemma12b", 1),
-            ],
-        )
+        self.assertEqual(replicas_state["vllm-ailab-gemma12b"], 1)
         self.assertEqual(health_calls["n"], 2)
 
         scaled.clear()
         runner.release()
-        self.assertEqual(scaled, [(n, 0) for n in candidates])
+        self.assertEqual(runner.last_release_errors, [])
+        self.assertTrue(all(v == 0 for v in replicas_state.values()))
+
+    def test_vllm_swap_runner_timeout_triggers_release(self):
+        from common.config import LlmEndpointSettings
+        from runner.adapters import K8sDeploymentScaler, VllmSwapRunner
+
+        candidates = ["vllm-ailab-qwen14b", "vllm-ailab-gemma12b", "vllm-ailab-llama8b", "vllm-ailab-qwen4b"]
+        k8s_handler, _, replicas_state = self._make_mock_k8s(candidates)
+        scaler = K8sDeploymentScaler(
+            namespace="ailab",
+            api_server="https://k8s.local",
+            token="test-token",
+            verify=False,
+            transport=httpx.MockTransport(k8s_handler),
+        )
+        ep = LlmEndpointSettings(base_url="http://llm-gateway:4000/v1", api_key="k", model="ailab-qwen3-14b-fp8")
+        runner = VllmSwapRunner(
+            ep,
+            ep,
+            namespace="ailab",
+            swap_timeout_sec=0.03,
+            poll_interval_sec=0.01,
+            scale_down_timeout_sec=1.0,
+            release_retry_delay_sec=0.0,
+            scaler=scaler,
+            health_transport=httpx.MockTransport(lambda req: httpx.Response(503)),
+        )
+        model = {
+            "id": "m-qwen14b",
+            "model_id": "Qwen/Qwen3-14B-FP8",
+            "default_inference_options": {"deployment_name": "vllm-ailab-qwen14b"},
+        }
+        with self.assertRaises(TimeoutError):
+            runner.prepare(model)
+        # 타임아웃 후에도 GPU 후보 Deployment는 전부 0으로 정리되어야 한다.
+        self.assertTrue(all(v == 0 for v in replicas_state.values()))
+
+    def test_vllm_swap_runner_release_retry_and_partial_failure(self):
+        from common.config import LlmEndpointSettings
+        from runner.adapters import K8sDeploymentScaler, VllmSwapRunner
+
+        candidates = ["vllm-ailab-qwen14b", "vllm-ailab-gemma12b", "vllm-ailab-llama8b", "vllm-ailab-qwen4b"]
+        # qwen14b는 1회 실패 후 재시도 성공, gemma12b는 3회 모두 영구 실패
+        k8s_handler, _, replicas_state = self._make_mock_k8s(
+            candidates,
+            fail_patch={"vllm-ailab-qwen14b": 1, "vllm-ailab-gemma12b": 10},
+            initial_replicas={n: 1 for n in candidates},
+        )
+        scaler = K8sDeploymentScaler(
+            namespace="ailab",
+            api_server="https://k8s.local",
+            token="test-token",
+            verify=False,
+            transport=httpx.MockTransport(k8s_handler),
+        )
+        ep = LlmEndpointSettings(base_url="http://llm-gateway:4000/v1", api_key="k", model="ailab-qwen3-14b-fp8")
+        runner = VllmSwapRunner(
+            ep,
+            ep,
+            namespace="ailab",
+            poll_interval_sec=0.01,
+            scale_down_timeout_sec=1.0,
+            release_retries=3,
+            release_retry_delay_sec=0.0,
+            scaler=scaler,
+        )
+        runner.release()
+        # gemma12b 실패가 나머지 3개 후보 종료를 막지 않아야 한다.
+        self.assertEqual(replicas_state["vllm-ailab-qwen14b"], 0)
+        self.assertEqual(replicas_state["vllm-ailab-llama8b"], 0)
+        self.assertEqual(replicas_state["vllm-ailab-qwen4b"], 0)
+        self.assertEqual(replicas_state["vllm-ailab-gemma12b"], 1)
+        self.assertEqual(len(runner.last_release_errors), 1)
+        self.assertIn("vllm-ailab-gemma12b", runner.last_release_errors[0])
+
+    def test_vllm_swap_runner_rejects_disallowed_deployment(self):
+        from common.config import LlmEndpointSettings
+        from runner.adapters import K8sDeploymentScaler, VllmSwapRunner
+
+        candidates = ["vllm-ailab-qwen14b", "vllm-ailab-gemma12b", "vllm-ailab-llama8b", "vllm-ailab-qwen4b"]
+        k8s_handler, scaled, _ = self._make_mock_k8s(candidates)
+        scaler = K8sDeploymentScaler(
+            namespace="ailab",
+            api_server="https://k8s.local",
+            token="test-token",
+            verify=False,
+            transport=httpx.MockTransport(k8s_handler),
+        )
+        ep = LlmEndpointSettings(base_url="http://llm-gateway:4000/v1", api_key="k", model="x")
+        runner = VllmSwapRunner(ep, ep, namespace="ailab", scaler=scaler)
+        for bad_name in ("vllm-shared", "omoki-api", ""):
+            with self.subTest(bad_name=bad_name):
+                with self.assertRaises(ValueError):
+                    runner.prepare({"id": "bad", "default_inference_options": {"deployment_name": bad_name}})
+        self.assertEqual(scaled, [])
+
+    def test_vllm_swap_runner_verifies_previous_model_down_before_next(self):
+        from common.config import LlmEndpointSettings
+        from runner.adapters import K8sDeploymentScaler, VllmSwapRunner
+
+        candidates = ["vllm-ailab-qwen14b", "vllm-ailab-gemma12b", "vllm-ailab-llama8b", "vllm-ailab-qwen4b"]
+        k8s_handler, _, replicas_state = self._make_mock_k8s(candidates)
+        scaler = K8sDeploymentScaler(
+            namespace="ailab",
+            api_server="https://k8s.local",
+            token="test-token",
+            verify=False,
+            transport=httpx.MockTransport(k8s_handler),
+        )
+        ep = LlmEndpointSettings(base_url="http://llm-gateway:4000/v1", api_key="k", model="x")
+        runner = VllmSwapRunner(
+            ep,
+            ep,
+            namespace="ailab",
+            poll_interval_sec=0.01,
+            scale_down_timeout_sec=1.0,
+            release_retry_delay_sec=0.0,
+            scaler=scaler,
+            health_transport=httpx.MockTransport(lambda req: httpx.Response(200)),
+        )
+        runner.prepare({"id": "m1", "default_inference_options": {"deployment_name": "vllm-ailab-qwen14b"}})
+        self.assertEqual(replicas_state["vllm-ailab-qwen14b"], 1)
+        runner.prepare({"id": "m2", "default_inference_options": {"deployment_name": "vllm-ailab-gemma12b"}})
+        self.assertEqual(replicas_state["vllm-ailab-qwen14b"], 0)
+        self.assertEqual(replicas_state["vllm-ailab-gemma12b"], 1)
+
+    def test_executor_releases_gpu_on_evaluation_exception(self):
+        from common.config import LlmEndpointSettings
+        from runner.adapters import K8sDeploymentScaler, VllmSwapRunner
+
+        candidates = ["vllm-ailab-qwen14b", "vllm-ailab-gemma12b", "vllm-ailab-llama8b", "vllm-ailab-qwen4b"]
+        k8s_handler, _, replicas_state = self._make_mock_k8s(candidates)
+        scaler = K8sDeploymentScaler(
+            namespace="ailab",
+            api_server="https://k8s.local",
+            token="test-token",
+            verify=False,
+            transport=httpx.MockTransport(k8s_handler),
+        )
+        ep = LlmEndpointSettings(base_url="http://llm-gateway:4000/v1", api_key="k", model="x")
+
+        class ExplodingSwapRunner(VllmSwapRunner):
+            def evaluate_prompt(self, model, item, *, guardrail, session_id):
+                raise RuntimeError("boom during eval")
+
+        runner = ExplodingSwapRunner(
+            ep,
+            ep,
+            namespace="ailab",
+            poll_interval_sec=0.01,
+            scale_down_timeout_sec=1.0,
+            release_retry_delay_sec=0.0,
+            scaler=scaler,
+            health_transport=httpx.MockTransport(lambda req: httpx.Response(200)),
+        )
+        ex = RunExecutor(self.repo, runner, sync=True)
+        models = [m["id"] for m in self.repo.list_models()[:3]]
+        ds = self.repo.list_prepared_datasets()[0]
+        run_id, _ = self.repo.create_run(
+            user_id="u-lab",
+            model_ids=models,
+            dataset_id=ds["id"],
+            rps=10,
+            context_mode="none",
+            guardrail=True,
+        )
+        ex.execute_run(run_id, "u-lab")
+        run = self.repo.get_run_for_user("u-lab", run_id)
+        self.assertEqual(run["status"], "failed")
+        self.assertTrue(all(s["status"] == "failed" for s in run["slots"]))
+        # 평가 중 예외가 발생해도 모든 후보 Deployment가 0으로 정리되어야 한다.
+        self.assertTrue(all(v == 0 for v in replicas_state.values()))
 
 
 if __name__ == "__main__":

@@ -244,6 +244,12 @@ class OpenAICompatRunner:
 log = logging.getLogger(__name__)
 
 CANDIDATE_LABEL_SELECTOR = "papers.io/ailab-candidate=true"
+ALLOWED_CANDIDATE_DEPLOYMENTS = frozenset({
+    "vllm-ailab-qwen14b",
+    "vllm-ailab-gemma12b",
+    "vllm-ailab-llama8b",
+    "vllm-ailab-qwen4b",
+})
 K8S_TOKEN_PATH = Path("/var/run/secrets/kubernetes.io/serviceaccount/token")
 K8S_CA_PATH = Path("/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
 
@@ -297,6 +303,17 @@ class K8sDeploymentScaler:
             items = res.json().get("items") or []
         return [item["metadata"]["name"] for item in items if item.get("metadata", {}).get("name")]
 
+    def get_scale(self, name: str) -> tuple[int, int]:
+        """Deployment scale의 (spec.replicas, status.replicas)를 반환한다."""
+        url = f"{self.api_server}/apis/apps/v1/namespaces/{self.namespace}/deployments/{name}/scale"
+        with self._client() as client:
+            res = client.get(url, headers=self._headers())
+            res.raise_for_status()
+            body = res.json()
+        spec_rep = int((body.get("spec") or {}).get("replicas") or 0)
+        status_rep = int((body.get("status") or {}).get("replicas") or 0)
+        return spec_rep, status_rep
+
     def scale(self, name: str, replicas: int) -> None:
         url = f"{self.api_server}/apis/apps/v1/namespaces/{self.namespace}/deployments/{name}/scale"
         headers = {**self._headers(), "Content-Type": "application/merge-patch+json"}
@@ -306,7 +323,7 @@ class K8sDeploymentScaler:
 
 
 class VllmSwapRunner(OpenAICompatRunner):
-    """GPU 2번(ailab)에서 후보 모델 Deployment를 0↔1 스왑하고 /health 준비 후 추론을 실행한다."""
+    """GPU 2번(ailab)에서 허용된 후보 모델 Deployment만 0↔1 스왑하고 /health 준비 후 추론을 실행한다."""
 
     def __init__(
         self,
@@ -314,8 +331,12 @@ class VllmSwapRunner(OpenAICompatRunner):
         guard_llm: LlmEndpointSettings,
         *,
         namespace: str = "ailab",
-        swap_timeout_sec: float = 420.0,
+        swap_timeout_sec: float = 900.0,
         poll_interval_sec: float = 5.0,
+        scale_down_timeout_sec: float = 60.0,
+        release_retries: int = 3,
+        release_retry_delay_sec: float = 1.0,
+        allowed_deployments: frozenset[str] = ALLOWED_CANDIDATE_DEPLOYMENTS,
         scaler: K8sDeploymentScaler | None = None,
         health_transport: httpx.BaseTransport | None = None,
     ):
@@ -323,20 +344,56 @@ class VllmSwapRunner(OpenAICompatRunner):
         self.namespace = namespace
         self.swap_timeout_sec = swap_timeout_sec
         self.poll_interval_sec = poll_interval_sec
+        self.scale_down_timeout_sec = scale_down_timeout_sec
+        self.release_retries = max(1, release_retries)
+        self.release_retry_delay_sec = release_retry_delay_sec
+        self.allowed_deployments = allowed_deployments
         self.scaler = scaler or K8sDeploymentScaler(namespace=namespace)
         self._health_transport = health_transport
+        self.last_release_errors: list[str] = []
+
+    def _allowed_candidates(self) -> list[str]:
+        discovered = self.scaler.list_candidate_deployments()
+        return [name for name in discovered if name in self.allowed_deployments]
+
+    def _wait_scaled_down(self, deployment_name: str) -> bool:
+        deadline = time.monotonic() + self.scale_down_timeout_sec
+        while True:
+            spec_rep, status_rep = self.scaler.get_scale(deployment_name)
+            if spec_rep == 0 and status_rep == 0:
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(self.poll_interval_sec)
+
+    def _scale_down_one(self, deployment_name: str) -> str | None:
+        """단일 후보 Deployment를 재시도하며 0으로 내리고 실제 종료 상태를 확인한다. 실패 시 오류 문자열 반환."""
+        last_err: str | None = None
+        for attempt in range(1, self.release_retries + 1):
+            try:
+                self.scaler.scale(deployment_name, 0)
+                if self._wait_scaled_down(deployment_name):
+                    return None
+                last_err = f"{deployment_name}: scale-down verification timed out"
+            except Exception as err:
+                last_err = f"{deployment_name}: {err}"
+            if attempt < self.release_retries and self.release_retry_delay_sec > 0:
+                time.sleep(self.release_retry_delay_sec)
+        return last_err
 
     def _wait_ready(self, deployment_name: str) -> None:
         health_url = f"http://{deployment_name}.{self.namespace}.svc.cluster.local:8000/health"
         deadline = time.monotonic() + self.swap_timeout_sec
         with httpx.Client(timeout=5.0, transport=self._health_transport) as client:
-            while time.monotonic() < deadline:
+            while True:
                 try:
                     res = client.get(health_url)
                     if res.status_code == 200:
                         return
                 except httpx.HTTPError:
                     pass
+                if time.monotonic() >= deadline:
+                    break
                 time.sleep(self.poll_interval_sec)
         raise TimeoutError(f"vLLM deployment {deployment_name} not ready within {self.swap_timeout_sec}s")
 
@@ -345,25 +402,55 @@ class VllmSwapRunner(OpenAICompatRunner):
         self._pipelines.clear()
         opts = _parse_options(model)
         target = opts.get("deployment_name")
-        if not target:
-            raise ValueError(f"candidate_model {model.get('id')} is missing default_inference_options.deployment_name")
+        if not target or target not in self.allowed_deployments:
+            raise ValueError(f"Deployment {target!r} is not an allowed AI Lab candidate")
 
-        for name in self.scaler.list_candidate_deployments():
+        candidates = self._allowed_candidates()
+        if target not in candidates:
+            raise ValueError(f"Deployment {target!r} is not in discovered AI Lab candidates")
+
+        scale_down_errors: list[str] = []
+        for name in candidates:
             if name != target:
-                self.scaler.scale(name, 0)
-        self.scaler.scale(target, 1)
-        self._wait_ready(target)
+                err = self._scale_down_one(name)
+                if err:
+                    scale_down_errors.append(err)
+        if scale_down_errors:
+            msg = "; ".join(scale_down_errors)
+            log.error("Failed to scale down previous AI Lab candidate deployments before swap: %s", msg)
+            raise RuntimeError(f"Previous candidate scale-down failed: {msg}")
+
+        try:
+            self.scaler.scale(target, 1)
+            self._wait_ready(target)
+        except Exception:
+            self.release()
+            raise
         load_sec = round(time.perf_counter() - t0, 2)
         log.info("vLLM swap ready: deployment=%s load_sec=%.2f", target, load_sec)
         return load_sec, 0.0
 
     def release(self) -> None:
         super().release()
+        self.last_release_errors = []
         try:
-            for name in self.scaler.list_candidate_deployments():
-                self.scaler.scale(name, 0)
-        except Exception:
-            log.warning("Failed to scale down ailab candidate deployments on release", exc_info=True)
+            candidates = self._allowed_candidates()
+        except Exception as err:
+            msg = f"list_candidate_deployments failed: {err}"
+            self.last_release_errors.append(msg)
+            log.error("AI Lab GPU release failed (manual check required): %s", msg)
+            return
+
+        for name in candidates:
+            err = self._scale_down_one(name)
+            if err:
+                self.last_release_errors.append(err)
+
+        if self.last_release_errors:
+            log.error(
+                "AI Lab GPU release incomplete after retries (manual check required): %s",
+                "; ".join(self.last_release_errors),
+            )
 
 
 def _hash_int(text: str) -> int:
