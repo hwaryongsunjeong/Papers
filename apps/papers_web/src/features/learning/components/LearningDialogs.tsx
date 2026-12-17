@@ -5,6 +5,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { FileCheck2, Info } from 'lucide-react';
 import { Button, Input } from '@/components/ui';
+import { cn } from '@/lib/utils';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import {
   previewParentReport,
@@ -20,6 +21,10 @@ import { SummaryReportDocument } from './SummaryReportDocument';
 
 const NO_SUMMARY_LOGS =
   '이 기간에는 학습 로그가 없어 통합본을 만들 수 없어요. 기간을 바꿔 보세요.';
+const PARENT_INTRO =
+  '학습자를 골라 학습 리포트를 미리 보고 만들어요. 로그 원본 값(log_id, 기기 등)은 넣지 않아요.';
+const CONSENT_WARNING =
+  '보호자 전달 동의가 없어요. 리포트는 만들 수 있지만 학부모에게 보낼 수는 없어요.';
 const PERIOD_NOTE =
   '문서는 서버 집계 기간(오늘 0시 전까지, 한국 시간)으로 만들어요. 대시보드의 주차·강의·난이도·기기 필터는 적용하지 않아요.';
 
@@ -34,9 +39,21 @@ function Paper({ children }: { children: ReactNode }) {
   );
 }
 
-function Waiting({ children }: { children: ReactNode }) {
+function Waiting({
+  children,
+  fill = false,
+}: {
+  children: ReactNode;
+  /** 미리보기 자리를 채운다(창 크기가 학습자를 고르기 전후로 같게) */
+  fill?: boolean;
+}) {
   return (
-    <p className="m-0 rounded-xl bg-[#f7f7f9] p-4 text-sm text-muted-foreground">
+    <p
+      className={cn(
+        'm-0 rounded-xl bg-[#f7f7f9] p-4 text-sm text-muted-foreground',
+        fill && 'grid flex-1 place-items-center text-center',
+      )}
+    >
       {children}
     </p>
   );
@@ -80,7 +97,7 @@ function Footer({
   children: ReactNode;
 }) {
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
       <p className="m-0 flex items-center gap-1.5 text-xs text-muted-foreground">
         <Info size={13} aria-hidden />
         {note}
@@ -184,105 +201,106 @@ export function ParentReportDialog({
     () => (open && pickedId ? previewParentReport(period, pickedId) : null),
     [open, pickedId, period],
   );
+  // 학습자를 고르기 전후로 창 크기가 바뀌지 않게 처음부터 최대 높이(90dvh)로 열고(남는 높이는 본문 줄에),
+  // 버튼 줄은 창 아래에 둔다
   return (
     <WorkspaceDialog
       open={open}
       onOpenChange={onOpenChange}
       title="학부모용 문서 미리보기"
-      className="break-keep sm:max-w-[920px]"
+      className="h-[90dvh] grid-rows-[auto_minmax(0,1fr)] break-keep sm:max-w-[920px]"
     >
-      <p className="m-0 mt-1 text-[13px] text-muted-foreground">
-        학습자를 골라 학습 리포트를 미리 보고 만들어요. 로그 원본 값(log_id,
-        기기 등)은 넣지 않아요.
-      </p>
-      <div className="mt-4">
-        <PeriodField
-          value={period}
-          onChange={setPeriod}
-          scope={picked ? `${picked.id} 학습자` : '학습자를 골라 주세요'}
-        />
-      </div>
-      <div className="mt-4 grid gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:items-start">
-        <div className="grid gap-2">
-          <Input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="학습자 ID 검색"
-            aria-label="학습자 ID 검색"
-            autoComplete="off"
-            className="h-10 text-base md:text-base"
+      <div className="flex min-h-full flex-col">
+        <p className="m-0 mt-1 text-[13px] text-muted-foreground">
+          {PARENT_INTRO}
+        </p>
+        <div className="mt-4">
+          <PeriodField
+            value={period}
+            onChange={setPeriod}
+            scope={picked ? `${picked.id} 학습자` : '학습자를 골라 주세요'}
           />
-          <div className="grid max-h-60 gap-1 overflow-auto md:max-h-[60vh]">
-            {list.length ? (
-              list.map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  aria-pressed={a.id === pickedId}
-                  onClick={() => setPickedId(a.id)}
-                  className="flex min-h-11 items-center justify-between gap-2.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-left text-[13px] aria-pressed:border-primary aria-pressed:bg-accent"
-                >
-                  <span>
-                    <b>{a.id}</b>
-                    {!a.consent && (
-                      <span className="ml-1.5 rounded bg-(--pb-rejected-bg) px-1.5 py-0.5 text-[11px] font-semibold text-(--pb-warning)">
-                        동의 없음
-                      </span>
-                    )}
-                    <small className="block text-xs text-muted-foreground">
-                      활동 {ACTIVITY_NAMES[a.activity] ?? '–'} · 이벤트{' '}
-                      {num(a.events)} · 완료 {num(a.completed)}/{num(a.started)}
+        </div>
+        <div className="mt-4 grid flex-1 gap-4 md:grid-cols-[280px_minmax(0,1fr)]">
+          <div className="grid gap-2 self-start">
+            <Input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="학습자 ID 검색"
+              aria-label="학습자 ID 검색"
+              autoComplete="off"
+              className="h-10 text-base md:text-base"
+            />
+            <div className="grid max-h-60 gap-1 overflow-auto md:max-h-[60vh]">
+              {list.length ? (
+                list.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    aria-pressed={a.id === pickedId}
+                    onClick={() => setPickedId(a.id)}
+                    className="flex min-h-11 items-center justify-between gap-2.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-left text-[13px] aria-pressed:border-primary aria-pressed:bg-accent"
+                  >
+                    <span>
+                      <b>{a.id}</b>
+                      {!a.consent && (
+                        <span className="ml-1.5 rounded bg-(--pb-rejected-bg) px-1.5 py-0.5 text-[11px] font-semibold text-(--pb-warning)">
+                          동의 없음
+                        </span>
+                      )}
+                      <small className="block text-xs text-muted-foreground">
+                        {`활동 ${ACTIVITY_NAMES[a.activity] ?? '–'} · 이벤트 ${num(a.events)} · 완료 ${num(a.completed)}/${num(a.started)}`}
+                      </small>
+                    </span>
+                    <small className="text-xs text-muted-foreground">
+                      {cal.dayLabel(a.firstDay).slice(5)} ~{' '}
+                      {cal.dayLabel(a.lastDay).slice(5)}
                     </small>
-                  </span>
-                  <small className="text-xs text-muted-foreground">
-                    {cal.dayLabel(a.firstDay).slice(5)} ~{' '}
-                    {cal.dayLabel(a.lastDay).slice(5)}
-                  </small>
-                </button>
-              ))
-            ) : (
-              <p className="text-[13px] text-muted-foreground">
-                찾는 학습자가 없어요.
+                  </button>
+                ))
+              ) : (
+                <p className="text-[13px] text-muted-foreground">
+                  찾는 학습자가 없어요.
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex min-w-0 flex-col gap-3">
+            {picked && !picked.consent && (
+              <p
+                role="note"
+                className="m-0 rounded-lg bg-(--pb-rejected-bg) px-3 py-2.5 text-[13px] text-(--pb-warning)"
+              >
+                {CONSENT_WARNING}
               </p>
+            )}
+            {report ? (
+              <Paper>
+                <ParentReportDocument report={report} />
+              </Paper>
+            ) : picked ? (
+              <Waiting fill>
+                이 기간에는 이 학습자의 학습 로그가 없어요. 기간을 바꿔 보세요.
+              </Waiting>
+            ) : (
+              <Waiting fill>학습자를 고르면 리포트를 미리 보여 드려요.</Waiting>
             )}
           </div>
         </div>
-        <div className="grid min-w-0 gap-3">
-          {picked && !picked.consent && (
-            <p
-              role="note"
-              className="m-0 rounded-lg bg-(--pb-rejected-bg) px-3 py-2.5 text-[13px] text-(--pb-warning)"
-            >
-              보호자 전달 동의가 없어요. 리포트는 만들 수 있지만 학부모에게 보낼
-              수는 없어요.
-            </p>
-          )}
-          {report ? (
-            <Paper>
-              <ParentReportDocument report={report} />
-            </Paper>
-          ) : picked ? (
-            <Waiting>
-              이 기간에는 이 학습자의 학습 로그가 없어요. 기간을 바꿔 보세요.
-            </Waiting>
-          ) : (
-            <Waiting>학습자를 고르면 리포트를 미리 보여 드려요.</Waiting>
-          )}
-        </div>
-      </div>
-      <Footer
-        note="만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 학부모 전송 직전에 LMS에서 동의를 다시 확인해요."
-        onClose={() => onOpenChange(false)}
-      >
-        <Button
-          disabled={!report}
-          onClick={() => report && create(report, picked?.consent ?? null)}
+        <Footer
+          note="만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 학부모 전송 직전에 LMS에서 동의를 다시 확인해요."
+          onClose={() => onOpenChange(false)}
         >
-          <FileCheck2 size={15} aria-hidden />
-          리포트 만들기
-        </Button>
-      </Footer>
+          <Button
+            disabled={!report}
+            onClick={() => report && create(report, picked?.consent ?? null)}
+          >
+            <FileCheck2 size={15} aria-hidden />
+            리포트 만들기
+          </Button>
+        </Footer>
+      </div>
     </WorkspaceDialog>
   );
 }
