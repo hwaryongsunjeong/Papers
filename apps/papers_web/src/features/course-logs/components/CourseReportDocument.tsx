@@ -1,4 +1,6 @@
 'use client';
+import { kstDate } from '@/features/learning/utils/live-format';
+import type { CourseReportData } from '@papers/schemas';
 import type { ReactNode } from 'react';
 import { ArrowRight, CircleHelp, Lightbulb, Lock } from 'lucide-react';
 import { aspectLabels, timeLabel } from '../utils/analysis';
@@ -363,3 +365,224 @@ const Sub = ({ children }: { children: ReactNode }) => (
     {children}
   </span>
 );
+
+/** Production snapshots reuse the existing report blocks, spacing and colors. */
+export function LiveCourseReportDocument({
+  report,
+}: {
+  report: CourseReportData;
+}) {
+  const {
+    analytics: a,
+    insights,
+    evidence,
+    improvements,
+    generated_at,
+    text_source,
+  } = report.data;
+  const c = a.course;
+  const percent = (v: number | null) => (v === null ? '—' : `${v}%`);
+  const labels: Record<string, string> = {
+    completion: '수강·완강',
+    quiz: '퀴즈',
+    reviews: '후기',
+    coverage: '데이터 범위',
+  };
+  return (
+    <div className="@container/report grid gap-8" data-course-report>
+      <header className="rounded-2xl bg-[#f6f2ee] p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-primary">
+            서비스팀 · 과목 분석 리포트
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] text-muted-foreground">
+            <Lock size={11} /> 정형 문서 · 수정 불가
+          </span>
+        </div>
+        <h2 className="mt-5 mb-2 text-2xl font-bold tracking-tight">
+          {c.title}
+        </h2>
+        <p className="m-0 text-xs text-muted-foreground">
+          {c.category_name} ·{' '}
+          {
+            { basic: '입문', intermediate: '중급', advanced: '고급' }[
+              c.difficulty
+            ]
+          }
+        </p>
+        <p className="m-0 mt-1 text-xs text-muted-foreground">
+          집계 {kstDate(a.period.from)} ~{' '}
+          {kstDate(new Date(Date.parse(a.period.to) - 1).toISOString())} · 생성{' '}
+          {kstDate(generated_at)}
+        </p>
+      </header>
+      <Block title="1. 요약">
+        <dl className="m-0 grid grid-cols-2 overflow-hidden rounded-xl border border-border/70 @min-[640px]/report:grid-cols-4">
+          <Cell label="별점 평균" first>
+            {c.average_rating?.toFixed(1) ?? '—'}
+            <Sub>후기 {c.reviews}건</Sub>
+          </Cell>
+          <Cell label="수강 시작">
+            {formatNumber(c.cohort_learners)}
+            <Unit>명</Unit>
+            <Sub>완강 {formatNumber(c.completed_learners)}명</Sub>
+          </Cell>
+          <Cell label="완강률">
+            {percent(c.completion_rate)}
+            <Sub>동일 분류 {percent(a.category_benchmark.completion_rate)}</Sub>
+          </Cell>
+          <Cell label="평균 퀴즈 점수">
+            {c.average_quiz_score ?? '—'}
+            <Sub>응시 {c.quiz_attempts}회 · 재응시 포함</Sub>
+          </Cell>
+        </dl>
+      </Block>
+      <Block title="2. 개선 포인트">
+        <ol className="m-0 grid list-none gap-3 p-0">
+          {insights.map((i, index) => (
+            <li
+              key={i.evidence_id}
+              className="rounded-xl border border-border/70 p-4"
+            >
+              <span className="text-xs font-semibold text-muted-foreground">
+                {index + 1} · 원인 미확정
+              </span>
+              <p className="m-0 mt-1.5 text-[15px] font-bold leading-snug">
+                {labels[i.evidence_id] ?? i.evidence_id}
+              </p>
+              <p className="m-0 mt-3 text-[13px] leading-relaxed text-[#3a3a42]">
+                {evidence.find((e) => e.id === i.evidence_id)?.text}
+              </p>
+              <div className="mt-3 grid gap-2 @min-[640px]/report:grid-cols-2">
+                <p className="m-0 rounded-lg bg-[#f7f7f9] p-3 text-[13px] leading-relaxed">
+                  <span className="mb-1 flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                    <CircleHelp size={12} /> 원인 가설
+                  </span>
+                  {i.hypothesis}
+                </p>
+                <div
+                  className="rounded-lg p-3 text-[13px] leading-relaxed"
+                  style={{ background: tone.goodSoft }}
+                >
+                  <span
+                    className="mb-1 flex items-center gap-1 text-xs font-semibold"
+                    style={{ color: tone.good }}
+                  >
+                    <Lightbulb size={12} /> 개선 제안
+                  </span>
+                  {i.suggestion}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Block>
+      <Block title="3. 학습 흐름">
+        <Figure title="수업별 도달·완료 학생">
+          <ul className="m-0 grid list-none gap-3 p-0 text-[13px]">
+            {a.stages.map((s) => (
+              <li key={s.content_id}>
+                <span>{s.title}</span>
+                <span className="float-right tabular-nums">
+                  도달 {s.reached_learners}명 · 완료 {s.completed_learners}명
+                </span>
+                <div className="mt-1 h-2 rounded-full bg-[#f3f3f6]">
+                  <div
+                    className="h-2 rounded-full bg-primary"
+                    style={{
+                      width: `${s.reached_learners ? (s.completed_learners / s.reached_learners) * 100 : 0}%`,
+                    }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+          {!a.stages.length && (
+            <p className="text-sm text-muted-foreground">
+              학습 단계 데이터가 없어요.
+            </p>
+          )}
+        </Figure>
+      </Block>
+      <Block title="4. 퀴즈">
+        {a.questions.length ? (
+          <table className="w-full border-collapse text-[13px]">
+            <thead>
+              <tr className="border-b border-border/70 text-left text-xs text-muted-foreground">
+                <th className="py-2 pr-3 font-medium">문제</th>
+                <th className="py-2 pr-3 text-right font-medium">응답</th>
+                <th className="py-2 text-right font-medium">정답률</th>
+              </tr>
+            </thead>
+            <tbody>
+              {a.questions.map((q) => (
+                <tr
+                  key={`${q.content_id}-${q.question_id}`}
+                  className="border-b border-border/50"
+                >
+                  <td className="py-2 pr-3">{q.prompt}</td>
+                  <td className="py-2 pr-3 text-right">{q.responses}</td>
+                  <td className="py-2 text-right">{percent(q.correct_rate)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="m-0 text-sm text-muted-foreground">
+            집계된 퀴즈 응답이 없어요.
+          </p>
+        )}
+      </Block>
+      <Block title="5. 후기">
+        <div className="grid gap-4 @min-[720px]/report:grid-cols-2">
+          <Figure title="별점 분포">
+            <ul className="m-0 grid list-none gap-2 p-0 text-[13px]">
+              {a.reviews.rating_distribution.map((r) => (
+                <li key={r.rating}>
+                  {r.rating}점 <span className="float-right">{r.count}건</span>
+                </li>
+              ))}
+            </ul>
+          </Figure>
+          <Figure title="후기 분석 상태">
+            <p className="text-sm">
+              분석 완료 {a.reviews.analysis.completed}건 · 대기{' '}
+              {a.reviews.analysis.pending}건
+            </p>
+            <p className="text-xs text-muted-foreground">
+              분석되지 않은 후기를 긍정·부정으로 추정하지 않아요.
+            </p>
+          </Figure>
+        </div>
+      </Block>
+      <Block title="6. 개선 기록">
+        {improvements.length ? (
+          <ul className="m-0 grid list-none gap-2 p-0 text-[13px]">
+            {improvements.map((i) => (
+              <li key={i.id} className="rounded-lg bg-[#f7f7f9] px-3.5 py-2.5">
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {formatDate(i.action_date)} ·{' '}
+                  {i.status === 'completed' ? '완료' : '예정'}
+                </span>
+                <p className="m-0 mt-0.5 font-medium">{i.action}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-sm text-muted-foreground">기록 없음</p>
+        )}
+      </Block>
+      <p
+        className="m-0 pt-3 text-[11px] text-muted-foreground"
+        style={{ border: 0, borderTop: '1px dashed #d9cfc2' }}
+      >
+        숫자는 생성 시점의 집계값입니다.{' '}
+        {text_source === 'model'
+          ? 'AI가 작성한 가설·제안은 확인이 필요해요.'
+          : 'AI 분석 대신 기본 안내 문구를 표시하고 있어요.'}{' '}
+        상세 기록 누락 {a.coverage.missing_details}건 · 부적합{' '}
+        {a.coverage.invalid_details}건.
+      </p>
+    </div>
+  );
+}

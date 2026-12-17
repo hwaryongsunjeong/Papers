@@ -1,4 +1,4 @@
-import { afterEach, it, expect } from 'vitest';
+import { afterEach, it, expect, vi } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import { CourseSentenceGenerator, evidenceFor } from './generator.js';
 import { computeCourses } from '../course-analytics/compute.js';
@@ -21,6 +21,7 @@ const original = {
 };
 let server: Server | undefined;
 afterEach(async () => {
+  vi.restoreAllMocks();
   if (server) {
     await new Promise<void>((r) => server!.close(() => r()));
     server = undefined;
@@ -38,7 +39,11 @@ async function endpoint(content: unknown, status = 200) {
     let text = '';
     for await (const b of req) text += b;
     expect(req.headers.authorization).toBe('Bearer test');
-    expect(JSON.parse(text).model).toBe('papers-report-generator');
+    expect(JSON.parse(text).model).toBe('document-report');
+    expect(JSON.parse(text).chat_template_kwargs).toEqual({
+      enable_thinking: false,
+    });
+    expect(JSON.parse(text).response_format.type).toBe('json_schema');
     expect(text).not.toContain('guardian_email');
     res.writeHead(status, { 'content-type': 'application/json' });
     res.end(
@@ -120,4 +125,27 @@ it('falls back when gateway rejects the request', async () => {
   expect(
     (await new CourseSentenceGenerator().generate(evidence)).model,
   ).toBeNull();
+});
+it('does not infer causes or call the model for an empty cohort', async () => {
+  await endpoint({
+    insights: [
+      { evidence_id: 'completion', hypothesis: '추측', suggestion: '제안' },
+    ],
+  });
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  const result = await new CourseSentenceGenerator().generate(evidence, []);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(result.source).toBe('template');
+  expect(
+    result.insights.every((i) => i.hypothesis.includes('확정할 수 없습니다')),
+  ).toBe(true);
+});
+it('rejects model claims for excluded evidence', async () => {
+  await endpoint({
+    insights: [{ evidence_id: 'quiz', hypothesis: '추측', suggestion: '제안' }],
+  });
+  expect(
+    (await new CourseSentenceGenerator().generate(evidence, ['completion']))
+      .source,
+  ).toBe('template');
 });

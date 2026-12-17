@@ -20,12 +20,28 @@ export function evidenceFor(analytics: CourseAnalytics) {
     },
     {
       id: 'coverage',
-      text: `상세 기대 ${analytics.coverage.detail_expected}건 중 누락 ${analytics.coverage.missing_details}건, 부적합 ${analytics.coverage.invalid_details}건.`,
+      text: `학습 이벤트 상세 수집 기대 ${analytics.coverage.detail_expected}건 중 누락 ${analytics.coverage.missing_details}건, 부적합 ${analytics.coverage.invalid_details}건.`,
     },
   ];
 }
+export const COURSE_REPORT_PROMPT_VERSION = 'qwen-course-v2';
+export const courseReportModel = () =>
+  process.env.DOCUMENT_REPORT_GENERATOR_MODEL ?? 'document-report';
+
+export function modelEvidenceIds(a: CourseAnalytics) {
+  return [
+    ...(a.course.cohort_learners > 0 ? ['completion'] : []),
+    ...(a.course.quiz_attempts > 0 ? ['quiz'] : []),
+    ...(a.course.reviews > 0 ? ['reviews'] : []),
+    ...(a.coverage.detail_expected > 0 ? ['coverage'] : []),
+  ];
+}
+
 export class CourseSentenceGenerator {
-  async generate(evidence: ReturnType<typeof evidenceFor>) {
+  async generate(
+    evidence: ReturnType<typeof evidenceFor>,
+    eligibleIds = evidence.map((e) => e.id),
+  ) {
     const fallback = {
       source: 'template' as const,
       model: null,
@@ -37,7 +53,8 @@ export class CourseSentenceGenerator {
     };
     const endpoint = process.env.DOCUMENT_REPORT_GENERATOR_URL,
       token = process.env.DOCUMENT_REPORT_GENERATOR_TOKEN;
-    if (!endpoint || !token) return fallback;
+    const modelEvidence = evidence.filter((e) => eligibleIds.includes(e.id));
+    if (!endpoint || !token || !modelEvidence.length) return fallback;
     try {
       const url = new URL(endpoint);
       if (
@@ -57,17 +74,51 @@ export class CourseSentenceGenerator {
           'content-type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'papers-report-generator',
+          model: courseReportModel(),
           temperature: 0,
           max_tokens: 1500,
-          response_format: { type: 'json_object' },
+          response_format: {
+            type: 'json_schema',
+            json_schema: {
+              name: 'course_report',
+              strict: true,
+              schema: z.toJSONSchema(
+                courseReportSentencesSchema.extend({
+                  insights: z
+                    .array(
+                      z.strictObject({
+                        evidence_id: z.enum(
+                          modelEvidence.map((e) => e.id) as [
+                            string,
+                            ...string[],
+                          ],
+                        ),
+                        hypothesis: z
+                          .string()
+                          .min(1)
+                          .max(220)
+                          .regex(/^[^\d<>]*$/),
+                        suggestion: z
+                          .string()
+                          .min(1)
+                          .max(220)
+                          .regex(/^[^\d<>]*$/),
+                      }),
+                    )
+                    .min(1)
+                    .max(modelEvidence.length),
+                }),
+              ),
+            },
+          },
+          chat_template_kwargs: { enable_thinking: false },
           messages: [
             {
               role: 'system',
               content:
-                '주어진 근거에만 연결한 한국어 원인 가설과 개선 검토 제안을 JSON으로 작성하세요. 가설은 확정 사실이 아닙니다. 새 숫자나 통계를 만들지 말고 숫자를 문장에 반복하지 마세요. 형태: {"insights":[{"evidence_id":"근거 ID","hypothesis":"가설","suggestion":"제안"}]}. 근거마다 최대 한 개, HTML/URL 없이 작성하세요.',
+                '주어진 근거에만 연결한 한국어 원인 가설과 개선 검토 제안을 JSON으로 작성하세요. 가설은 확정 사실이 아닙니다. 새 숫자나 통계를 만들지 말고 숫자를 문장에 반복하지 마세요. 형태: {"insights":[{"evidence_id":"근거 ID","hypothesis":"가설","suggestion":"제안"}]}. 각 가설과 제안은 짧은 한 문장으로 작성하세요. 숫자/HTML/URL을 포함하지 마세요. completion은 신규 수강자 집단의 완강 현황이며 수강자가 존재하면 유입이 없다고 쓰지 마세요. reviews는 후기 수와 평점일 뿐 만족도 원인이나 후기 작성 비율을 알 수 없습니다. coverage는 이벤트 수집 파이프라인 누락이며 교육 콘텐츠 품질과 관계없습니다. 적은 표본으로 원인이나 품질을 단정하지 말고 추가 관찰을 제안하세요. 근거마다 최대 한 개로 작성하세요. 데이터가 없거나 부족하면 원인을 추측하지 말고 근거 부족을 설명하세요.',
             },
-            { role: 'user', content: JSON.stringify(evidence) },
+            { role: 'user', content: JSON.stringify(modelEvidence) },
           ],
         }),
       });
@@ -113,15 +164,19 @@ export class CourseSentenceGenerator {
           value.insights.length ||
         value.insights.some(
           (i) =>
-            !evidence.some((e) => e.id === i.evidence_id) ||
+            !modelEvidence.some((e) => e.id === i.evidence_id) ||
             /[\d<>]|https?:/i.test(i.hypothesis + i.suggestion),
         )
       )
         return fallback;
       return {
         source: 'model' as const,
-        model: 'papers-report-generator',
-        insights: value.insights,
+        model: courseReportModel(),
+        insights: evidence.map(
+          (e) =>
+            value.insights.find((i) => i.evidence_id === e.id) ??
+            fallback.insights.find((i) => i.evidence_id === e.id)!,
+        ),
       };
     } catch {
       return fallback;

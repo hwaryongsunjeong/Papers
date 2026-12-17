@@ -13,7 +13,7 @@
 
 ## 문장 생성과 대체
 
-`DOCUMENT_REPORT_GENERATOR_URL`은 게이트웨이의 OpenAI 호환 chat completions 전체 URL, `DOCUMENT_REPORT_GENERATOR_TOKEN`은 런타임 Bearer 토큰이다. 가상 모델은 `papers-report-generator`, 최대 30초이며 자동 재호출하지 않는다. 아직 실제 게이트웨이 주소/Secret/모델 배포를 연결하지 않았다.
+`DOCUMENT_REPORT_GENERATOR_URL`은 게이트웨이의 OpenAI 호환 chat completions 전체 URL, `DOCUMENT_REPORT_GENERATOR_TOKEN`은 런타임 Bearer 토큰이다. 가상 모델은 기본 `document-report`이며 `DOCUMENT_REPORT_GENERATOR_MODEL`로 설정한다. 운영 Gateway의 기존 Qwen3-14B-FP8 라우팅을 재사용한다. 최대 30초, JSON schema 출력, thinking 비활성, 자동 재호출 없음. URL 예시는 `http://llm-gateway.ailab.svc.cluster.local:4000/v1/chat/completions`이며 토큰은 런타임 Secret으로만 전달한다.
 
 숫자와 근거 문장은 서버가 만든다. 생성기에 전달하는 것은 완강·퀴즈·후기·커버리지의 근거 ID와 숫자 문장뿐이다. 학습자 ID·보호자 주소·개별 답안·후기 원문·개선 기록은 전송하지 않는다. 모델은 알려진 근거 ID에 연결된 원인 가설/검토 제안만 응답한다. 중복/없는 근거, 추가 수치 필드, 숫자/HTML/URL이 들어간 문장, 과대/잘못된 응답은 대체한다. 응답 스트림은 64KiB로 제한한다.
 
@@ -45,3 +45,9 @@ schemas/server/Document 빌드 후 `COURSE_ANALYTICS_TEST_DB=1 node apps/documen
 ### 2026-12-17 검증 결과
 
 공유 스키마 84개·Document 72개 테스트, 타입·린트·빌드·변경 파일 포맷을 통과했다. 실제 RDS 격리 테이블에서 020 적용, Nest HTTP의 권한/Origin/CSRF, 초안 재사용과 소유권, Outbox 실패 롤백, 동시 확정(201/200) 시 단일 문서·이력·이벤트, 집계 변경 후 스냅샷 불변, 만료/정리/만료 후 완료 receipt 재조회, 새 집계 초안 교체, 삭제된 문서의 재시도 차단을 확인했다. 테스트 테이블은 삭제했다. 격리 SQL 치환은 실제 CREATE TABLE 목록만 사용하며 열 이름(document_id 등)을 바꾸지 않는다. Identity와 생성기는 대역이며 실제 게이트웨이/운영 020 적용/배포는 수행하지 않았다.
+
+## Qwen 연결과 화면
+
+표본 없는 지표는 모델에 전달하지 않는다. 다른 요청이 모델을 사용 중이면 `REPORT_GENERATOR_BUSY`(409)를 반환한다. 기존 DB named lock으로 여러 API replica에서도 동시에 하나만 생성하며 실제 호출 전에 트랜잭션을 끝낸다. 모델/프롬프트 버전/연결 여부에 따라 캐시를 구분한다.
+
+웹 강좌 상세의 기존 분석 리포트 버튼은 실제 PUT 초안과 POST 확정 API를 호출한다. 생성 요청만 웹 제한 45초이며 나머지 요청은 기존 15초다. 기존 모달·보고서 스타일을 유지하고 저장된 `report_data`를 같은 컴포넌트로 다시 표시한다. 서버 집계에 없는 감성/신뢰도는 임의로 채우지 않는다.

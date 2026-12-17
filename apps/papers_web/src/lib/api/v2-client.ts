@@ -24,6 +24,7 @@ export function createV2Client(base: () => string) {
       csrf?: string;
       idempotencyKey?: string;
       signal?: AbortSignal;
+      timeoutMs?: number;
     } = {},
   ): Promise<T> {
     const abort = new AbortController();
@@ -31,7 +32,7 @@ export function createV2Client(base: () => string) {
     const timer = setTimeout(() => {
       timedOut = true;
       abort.abort();
-    }, 15_000);
+    }, options.timeoutMs ?? 15_000);
     const cancel = () => abort.abort();
     if (options.signal?.aborted) cancel();
     else options.signal?.addEventListener('abort', cancel, { once: true });

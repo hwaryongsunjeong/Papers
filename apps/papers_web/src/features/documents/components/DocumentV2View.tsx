@@ -1,4 +1,6 @@
 'use client';
+import { courseReportDataSchema } from '@papers/schemas';
+import { LiveCourseReportDocument } from '@/features/course-logs/components/CourseReportDocument';
 import {
   WorkspaceEditorSplit,
   WorkspaceDocumentStage,
@@ -434,7 +436,12 @@ export function DocumentV2View({ id }: { id: string }) {
               })}{' '}
               수정
             </p>
-            {doc.kind === 'general' ? (
+            {doc.kind === 'lms_course' &&
+            courseReportDataSchema.safeParse(doc.report_data).success ? (
+              <LiveCourseReportDocument
+                report={courseReportDataSchema.parse(doc.report_data)}
+              />
+            ) : doc.kind === 'general' ? (
               <DynamicEditor {...content(doc.body)} editable={false} />
             ) : (
               <p className="text-sm text-muted-foreground">
