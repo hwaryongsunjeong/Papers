@@ -4,6 +4,7 @@ import { Bar, BarChart, Cell, LabelList, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip } from '@/components/ui';
 import { columnRows, type Tip } from '../utils/chartData';
 import { num } from '../utils/format';
+import { scoreBinText } from '../utils/learner';
 import { countConfig } from './BarCharts';
 import { ChartCard, EmptyNote, Legend, Swatch, type Span } from './ChartCard';
 import { C, chartBox, strongTick, tick, tipContent } from './ChartFigure';
@@ -172,9 +173,9 @@ export function ScoreDistCard({
         <Columns
           name="5점 구간별 퀴즈 제출 횟수"
           bins={bins}
-          label={(i) => String(55 + i * 5)}
+          label={(i) => scoreBinText(i).axis}
           tip={(n, i) => ({
-            title: `${55 + i * 5}~${i === 9 ? 100 : 59 + i * 5}점`,
+            title: scoreBinText(i).title,
             rows: [{ label: '제출', value: `${n}회` }],
           })}
           highlight={() => false}
