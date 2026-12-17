@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: papers-web
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/web:08d783168e03a593d001f57ee4a016645cda00fe
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/web:6dd2574b2aeb268ba2732744c89862be9039adbb
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
