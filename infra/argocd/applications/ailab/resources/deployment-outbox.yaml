@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: ailab-outbox
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/ailab:40124f7c3bafc8c7b4e47bb4eb082f6d546befb8
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/ailab:79cdb365b981d78834dfc1f27ba8b133ebb1b0d9
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "outbox.publisher"]
           envFrom:
