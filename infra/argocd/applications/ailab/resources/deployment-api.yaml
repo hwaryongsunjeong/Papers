@@ -1,0 +1,92 @@
+# AI Lab HTTP API (초기 replicas: 0).
+# ECR(papers/ailab) 리포지토리 생성 및 첫 이미지 푸시 후 replicas: 1로 전환한다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ailab-api
+  namespace: ailab
+  labels:
+    app.kubernetes.io/name: ailab-api
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ailab-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ailab-api
+        app.kubernetes.io/part-of: papers
+    spec:
+      serviceAccountName: ailab-api
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ailab-api
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/ailab:placeholder
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "api.run"]
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: ailab-config
+            - secretRef:
+                name: ailab-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 200m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ailab-api
+  namespace: ailab
+  labels:
+    app.kubernetes.io/name: ailab-api
+    app.kubernetes.io/part-of: papers
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: ailab-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
