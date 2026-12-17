@@ -2,6 +2,22 @@
 
 # fullstack STATUS
 
+
+
+## 2026-12-17 Document 내보내기 계약·API 기반
+
+- `feat/fullstack/document-export-api`에서 공유 Zod와 POST 문서 내보내기 요청, GET 상태, GET 다운로드 링크 API를 구현했다. 문서 버전/스냅샷·사용자별 멱등 키·작업·Outbox를 원자적으로 저장하는 015를 준비했다. [API/워커 인계](../../../apps/document/EXPORTS_API.md), [ADR](adr/ADR-20261217-document-export-api.md).
+- 현재 문서 권한 및 요청자 검사, 버전 변경/삭제/만료 차단, S3 VersionId 고정·파일 메타데이터 대조·최대 60초 서명 링크를 적용했다. 기본 요청 비활성이며 렌더링/발행 워커가 준비된 뒤 명시적으로 켠다.
+- 스키마 76개·Document 44개 테스트, 타입/린트/빌드/변경 파일 포맷과 실제 RDS 격리 테이블/Nest HTTP 통합 검증 통과. Identity/S3는 대역이다. 동시 멱등·Outbox 실패 롤백·권한/버전/만료·다운로드 중 권한 재검사를 확인했다. 테스트 테이블과 임시 터널을 정리했다.
+- 미실행: 운영 015 적용·S3/큐/IAM 설정·렌더링 및 export 이벤트 발행 워커·API 활성화·프론트 연결·push/PR. 기존 Document publisher는 새 export 이벤트를 아직 외부 발행하지 않는다.
+
+## 2026-12-17 PR #181 머지·운영 웹 배포 대기
+
+- 사용자 승인으로 PR #181을 squash 머지했다(`6dd2574`). papers_web CI [49976021501](https://github.com/hwaryongsunjeong/Papers/actions/runs/49976021501)의 검사·프로덕션 빌드·ECR 발행·GitOps 이미지 태그 갱신이 성공했다.
+- Argo CD는 새 이미지 태그로 Synced/Progressing이다. 일반 노드 CPU 예약 3895m/3920m, 노드 그룹 min/desired/max=1이며 웹 교체 Pod와 waypoint가 Pending이다. 기존 웹은 de9dba4로 계속 응답한다. 새 버전의 운영 화면 검증은 아직 완료하지 않았다.
+- 사용자가 인프라 담당의 자원 확보를 기다리도록 지시했다. 노드 증설·웹 축소/종료·예약량 변경은 하지 않았다. 자원 확보 후 rollout/실행 이미지와 새 화면을 확인한다.
+- 별도 운영 브라우저의 실제 직원 로그인으로 Identity 세션/프로필, Document d7/d30 집계·강좌·템플릿·블록·문서·알림·캘린더 10개 GET 응답 200을 확인했다. 집계 이벤트 2건/학습자 1명/영상 조회 1건/퀴즈 제출 0건이다. 조회만 수행했고 운영 데이터를 변경하지 않았다.
+
 ## 2026-12-17 학습 로그·기존 디자인 복원 push/PR
 
 - `feat/fullstack/learning-dashboard-live`를 푸시하고 main 대상 [PR #181](https://github.com/hwaryongsunjeong/Papers/pull/181)을 만들었다. 실제 학습 로그 연결·계정 생성 모달 조정·API 화면 디자인 복원과 검증 기록을 포함한다.

@@ -1,0 +1,28 @@
+-- Immutable source snapshot and request claim are committed with the export Outbox intent.
+CREATE TABLE document_export (
+ id CHAR(36) NOT NULL PRIMARY KEY,
+ document_id CHAR(36) NOT NULL,
+ source_version INT UNSIGNED NOT NULL,
+ format VARCHAR(3) NOT NULL,
+ requested_by CHAR(36) NOT NULL,
+ request_id CHAR(36) NOT NULL,
+ request_hash CHAR(64) NOT NULL,
+ snapshot JSON NOT NULL,
+ status VARCHAR(12) NOT NULL DEFAULT 'queued',
+ size_bytes BIGINT UNSIGNED NULL,
+ object_version_id VARCHAR(1024) NULL,
+ error_code VARCHAR(32) NULL,
+ created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+ updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+ expires_at DATETIME(3) NOT NULL,
+ UNIQUE KEY export_request(requested_by,request_id),
+ INDEX export_expiry(expires_at),
+ INDEX export_document(document_id),
+ CHECK(format IN ('pdf','csv')),
+ CHECK(status IN ('queued','processing','ready','failed')),
+ CHECK(source_version>0),
+ CHECK(size_bytes IS NULL OR (size_bytes>0 AND size_bytes<=104857600)),
+ CHECK(status<>'ready' OR (size_bytes IS NOT NULL AND object_version_id IS NOT NULL AND LENGTH(object_version_id)>0 AND object_version_id<>'null')),
+ CHECK(error_code IS NULL OR error_code IN ('RENDER_FAILED','SOURCE_UNAVAILABLE','FILE_TOO_LARGE','STORAGE_FAILED')),
+ CHECK((status='failed' AND error_code IS NOT NULL) OR (status<>'failed' AND error_code IS NULL))
+);
