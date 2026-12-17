@@ -2,6 +2,12 @@
 
 # fullstack STATUS
 
+## 2026-12-17 학습 로그·기존 디자인 복원 push/PR
+
+- `feat/fullstack/learning-dashboard-live`를 푸시하고 main 대상 [PR #181](https://github.com/hwaryongsunjeong/Papers/pull/181)을 만들었다. 실제 학습 로그 연결·계정 생성 모달 조정·API 화면 디자인 복원과 검증 기록을 포함한다.
+- 배포 설정·DB·공개 계약 변경 없음. 기존 검증 결과와 미실행 빌드/독립 리뷰/운영 배포를 PR에 구분했다. 머지는 수행하지 않는다.
+- Document 배포 설정을 확인했다. 동일 이미지로 공개 API, 내부 API, 이벤트 발행, LMS 수신, 학습 집계의 5개 Deployment를 실행한다. 이번 PR은 이 구성을 변경하지 않는다.
+
 ## 2026-12-17 실제 API 화면의 기존 디자인 복원
 
 - 실제 API용 간소한 별도 UI를 기존 갤러리/학습 로그 카드/강좌 표/문서 용지/프로필 카드/검색·알림 스타일로 변경했다. 실제 API 호출·인증·권한·저장 흐름은 유지한다.
