@@ -2,10 +2,16 @@
 
 # fullstack STATUS
 
+## 2026-12-17 AI LAB 취소 운영 DB 적용
+
+- 사용자 승인으로 #198을 79cdb365로 머지했다. EKS Stop과 동시 작업이 확인되어 사용자 지시에 따라 EKS/GPU 종료 유지, DB 적용·이미지 발행까지만 진행한다.
+- SSM Bastion으로 운영 ailab 001 마이그레이션 적용, nullable DATETIME(3) 컬럼 2개 및 기존 상태 제약/데이터 보존 확인. 실제 MySQL repository 취소 상태·소유권·중복·늦은 응답·재개 차단을 격리 데이터로 검증하고 정리했다.
+- AI LAB·웹 CI 및 ECR 이미지 발행 성공. main GitOps의 API/Outbox/웹 태그가 모두 79cdb365인지 확인했다. EKS Stop도 성공 완료. [운영 기록 및 다음 기동 절차](operations/2026-12-17-ailab-cancellation-release.md). 운영 Pod/로그인 UI 검증은 미수행이다.
+
 ## 2026-12-17 AI LAB 취소 · Qwen 운영 검증 완료
 
 - AI LAB 기존 테스트 21개 + 취소 테스트 7개, 관련 웹 20개, 타입/변경 파일 린트 통과. 브라우저 390px 모의 평가 취소·결과 유지·추가 타이머 중단·가로 넘침 없음 확인.
-- AI LAB 취소 API/프론트, durable cancelling/cancelled, 소유권/CSRF, 로딩·평가·채점 체크포인트와 늦은 결과 저장 차단 구현. 기존 화면 구성 유지. [설계/배포 선행 조건](../../ai/docs/adr/ADR-20261217-ailab-cancellation.md). 운영 DB 마이그레이션/취소 기능 배포는 미실행. 커밋·푸시 및 [PR #198](https://github.com/hwaryongsunjeong/Papers/pull/198) 생성, AI Lab CI 성공.
+- AI LAB 취소 API/프론트, durable cancelling/cancelled, 소유권/CSRF, 로딩·평가·채점 체크포인트와 늦은 결과 저장 차단 구현. 기존 화면 구성 유지. [설계/배포 선행 조건](../../ai/docs/adr/ADR-20261217-ailab-cancellation.md). 후속으로 운영 DB 마이그레이션까지 적용했으며 Pod 배포는 EKS 종료로 대기한다. 커밋·푸시 및 [PR #198](https://github.com/hwaryongsunjeong/Papers/pull/198) 생성, AI Lab CI 성공.
 - #196/#197 머지 및 Document·웹 89a76e7 이미지 배포, SecretSynced/HTTPRoute/Ready 확인. 운영 모델 생성 시 공유 Qwen이 replicas=0으로 503, 안전한 template 대체를 확인하고 테스트 초안을 만료 처리했다. 운영 model 생성 성공으로 보고하지 않는다. 후속 사용자 승인으로 공유 Qwen replicas=1을 기동했고 GPU g6.2xlarge Spot 1대가 생성됐다. Ready 1/1 및 운영 Gateway HTTP 200, 실제 로그인 UI 초안 생성/확정 저장/새로고침/중복 확정, model 스냅샷/RDS/Outbox 발행/390px 가로 넘침 없음을 확인했다. 검증용 문서·초안을 정리했다. 이후 사용자 지시로 공유 Qwen replicas=0 및 GPU EC2 terminated를 확인했다. 앞으로 검증용 GPU는 완료 후 종료한다. AI LAB 후보 GPU는 기동하지 않았다. [운영 검증 기록](operations/2026-12-17-qwen-course-verification.md).
 - #142/#143/#147/#151/#157 원본 head가 #162 원본 head 3280940의 선행 커밋임을 확인. #162는 ed4d550으로 이미 main 반영되어 다섯 PR에 근거를 남기고 중복 PR로 닫았다. 추가 머지 없음.
 
