@@ -1,8 +1,8 @@
 import { SNSClient, PublishCommand } from '@aws-sdk/client-sns';
-import type { DocumentChangedEvent } from '@papers/schemas';
+import type { DocumentEvent } from './publisher.js';
 
 export function documentSnsPublisher(client: SNSClient, topic: string) {
-  return async (event: DocumentChangedEvent) => {
+  return async (event: DocumentEvent) => {
     const result = await client.send(
       new PublishCommand({
         TopicArn: topic,

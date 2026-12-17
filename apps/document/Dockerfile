@@ -15,12 +15,14 @@ RUN pnpm install --offline --frozen-lockfile
 RUN pnpm --filter "@papers/document..." run build
 
 FROM node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-noto-cjk && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production PORT=4020 HOST=0.0.0.0
 WORKDIR /app/apps/document
 COPY --from=build --chown=node:node /app/node_modules /app/node_modules
 COPY --from=build --chown=node:node /app/apps/document/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/apps/document/dist ./dist
 COPY --from=build --chown=node:node /app/apps/document/migrations ./migrations
+COPY --from=build --chown=node:node /app/apps/document/migrations-v2 ./migrations-v2
 COPY --from=build --chown=node:node /app/apps/document/catalog.json ./catalog.json
 COPY --from=build --chown=node:node /app/apps/document/package.json ./package.json
 COPY --from=build --chown=node:node /app/packages /app/packages

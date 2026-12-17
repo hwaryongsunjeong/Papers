@@ -2,6 +2,48 @@
 
 # fullstack STATUS
 
+
+
+## 2026-12-17 Document 내보내기·학부모 메일 push/PR
+
+- `feat/fullstack/document-export-api`의 내보내기 Zod/API/워커와 학부모 메일 API/예약/SES 워커 구현 5개 커밋을 푸시하고 [PR #186](https://github.com/hwaryongsunjeong/Papers/pull/186)을 main 대상으로 생성했다.
+- PR에 실제 검증 범위와 대역·운영 미실행 항목, 015~018 및 큐/SES/S3 배포 준비를 기록했다. 머지·운영 배포는 진행하지 않았다.
+
+## 2026-12-17 학부모 메일 예약 실행·SES 워커
+
+- 018 마이그레이션, due 스케줄러, 메일 Outbox 발행 모드, SQS/SES 워커를 구현했다. [실행·검증](../../../apps/document/PARENT_MAIL_WORKER.md), [ADR](adr/ADR-20261217-parent-mail-worker.md).
+- PDF 생성 뒤 현재 Identity 권한과 LMS 동의·보호자 주소를 다시 확인한다. 동의 철회/주소 변경은 차단하고 일시 오류는 최대 3회 재시도한다. 실패는 DLQ 기록 후 ACK하며, 발송 시작 기록과 lease/dispatch fencing으로 불명확 발송의 자동 재전송을 막는다.
+- 공유 스키마 80개·Document 56개 테스트 및 타입/린트/빌드 통과. 실제 RDS 격리 테이블에서 예약·동시 실행·취소·동의 철회·주소/원문 변경·장애·재시도·응답 유실·DB 실패·lease 복구를 검증했다. 실제 Chromium PDF와 SES SDK의 HTTP/MIME을 로컬 수신함으로 확인했고 첨부 PDF 한글/95점 및 단일 수신자를 대조했다.
+- 테스트 테이블은 삭제했다. Identity/LMS HTTP·SNS/큐·SES 수신 서버는 대역이며 실제 이메일은 발송하지 않았다. 운영 018 적용·SES 발신 주소/IAM·메일 전용 SNS/SQS/DLQ·상시 배포·프론트 연결·push/PR은 미실행이다. sent는 SES 접수이며 실제 전달/반송 이벤트 수신은 후속 범위다.
+
+## 2026-12-17 학부모 메일 접수·예약·취소 API
+
+- 공유 Zod와 확인 조회·즉시/예약 접수·문서별 목록·단건 상태·취소·이력 API, 017 메일/이력 테이블을 구현했다. [API·검증](../../../apps/document/PARENT_MAIL_API.md), [ADR](adr/ADR-20261217-parent-mail-api.md).
+- 서비스팀 전용·확정 학부모 보고서 제한, LMS 동의/수신자 사본 revision 확인, 서버 지정 주소·보고서 스냅샷, 요청자/팀장 취소, 문서 버전별 중복 및 불명확 발송 재요청 차단, UTC 30일 예약 기본값을 적용했다. 요청/취소·이력·Outbox를 원자적으로 저장하며 조회는 주소를 마스킹한다(확인 조회 제외).
+- 공유 스키마 79개·Document 51개 테스트, 타입/린트/빌드/포맷 및 실제 RDS 격리 테이블/Nest HTTP 검증 통과. 6회 동시 멱등, 생성/취소 롤백, 취소 경합, 원문 삭제 뒤 취소, 권한·동의·UTC·커서·종료 상태를 확인했다. Identity는 대역이며 테스트 테이블을 삭제했다.
+- 운영 017 적용·메일 Outbox 발행·due 스케줄러·SES 실행/직전 동의 확인·프론트·배포·push/PR은 미실행이다. 접수는 기본 비활성이고, 더미 주소를 포함해 실제 이메일을 발송하지 않았다.
+
+## 2026-12-17 Document 내보내기 워커·실제 파일 검증
+
+- `feat/fullstack/document-export-api`에 SQS/Nest 워커, export Outbox publisher 모드, Chromium PDF/정형 CSV, 버전 관리 S3 업로드, 016 lease/재시도/만료 정리를 추가했다. [API·실행·검증](../../../apps/document/EXPORTS_API.md), [ADR](adr/ADR-20261217-document-export-worker.md).
+- 원문 버전/삭제·현재 요청자 권한을 재확인하고 lease fencing으로 늦은 작업의 덮어쓰기를 막는다. 3회 제한, 완료 후 ACK, Identity/저장소 장애, 만료 스냅샷 정리와 CSV 수식 방어를 적용했다. Chromium sandbox를 끄지 않으며 사용자 HTML/외부 리소스를 실행하지 않는다.
+- Document 49개 테스트, 타입/린트/빌드/포맷, 실제 RDS 격리 HTTP·워커 검증과 실제 S3 PDF/CSV 서명 다운로드를 확인했다. PDF 한글·표와 5페이지 일반 문서도 파싱/이미지로 확인했다. Identity/SNS/큐 ACK는 대역이다.
+- S3에는 합성 PDF/CSV 두 버전만 보존했다(버전 삭제 권한 없음, 정확한 key/VersionId는 API 문서). 운영 015/016 적용·SNS export 구독/IAM/수명 주기·상시 배포·기능 활성화·프론트·push/PR은 미실행이다. 기존 웹/API 운영 워크로드는 변경하지 않았다.
+
+## 2026-12-17 Document 내보내기 계약·API 기반
+
+- `feat/fullstack/document-export-api`에서 공유 Zod와 POST 문서 내보내기 요청, GET 상태, GET 다운로드 링크 API를 구현했다. 문서 버전/스냅샷·사용자별 멱등 키·작업·Outbox를 원자적으로 저장하는 015를 준비했다. [API/워커 인계](../../../apps/document/EXPORTS_API.md), [ADR](adr/ADR-20261217-document-export-api.md).
+- 현재 문서 권한 및 요청자 검사, 버전 변경/삭제/만료 차단, S3 VersionId 고정·파일 메타데이터 대조·최대 60초 서명 링크를 적용했다. 기본 요청 비활성이며 렌더링/발행 워커가 준비된 뒤 명시적으로 켠다.
+- 스키마 76개·Document 44개 테스트, 타입/린트/빌드/변경 파일 포맷과 실제 RDS 격리 테이블/Nest HTTP 통합 검증 통과. Identity/S3는 대역이다. 동시 멱등·Outbox 실패 롤백·권한/버전/만료·다운로드 중 권한 재검사를 확인했다. 테스트 테이블과 임시 터널을 정리했다.
+- 미실행: 운영 015 적용·S3/큐/IAM 설정·렌더링 및 export 이벤트 발행 워커·API 활성화·프론트 연결·push/PR. 기존 Document publisher는 새 export 이벤트를 아직 외부 발행하지 않는다.
+
+## 2026-12-17 PR #181 머지·운영 웹 배포 대기
+
+- 사용자 승인으로 PR #181을 squash 머지했다(`6dd2574`). papers_web CI [49976021501](https://github.com/hwaryongsunjeong/Papers/actions/runs/49976021501)의 검사·프로덕션 빌드·ECR 발행·GitOps 이미지 태그 갱신이 성공했다.
+- Argo CD는 새 이미지 태그로 Synced/Progressing이다. 일반 노드 CPU 예약 3895m/3920m, 노드 그룹 min/desired/max=1이며 웹 교체 Pod와 waypoint가 Pending이다. 기존 웹은 de9dba4로 계속 응답한다. 새 버전의 운영 화면 검증은 아직 완료하지 않았다.
+- 사용자가 인프라 담당의 자원 확보를 기다리도록 지시했다. 노드 증설·웹 축소/종료·예약량 변경은 하지 않았다. 자원 확보 후 rollout/실행 이미지와 새 화면을 확인한다.
+- 별도 운영 브라우저의 실제 직원 로그인으로 Identity 세션/프로필, Document d7/d30 집계·강좌·템플릿·블록·문서·알림·캘린더 10개 GET 응답 200을 확인했다. 집계 이벤트 2건/학습자 1명/영상 조회 1건/퀴즈 제출 0건이다. 조회만 수행했고 운영 데이터를 변경하지 않았다.
+
 ## 2026-12-17 학습 로그·기존 디자인 복원 push/PR
 
 - `feat/fullstack/learning-dashboard-live`를 푸시하고 main 대상 [PR #181](https://github.com/hwaryongsunjeong/Papers/pull/181)을 만들었다. 실제 학습 로그 연결·계정 생성 모달 조정·API 화면 디자인 복원과 검증 기록을 포함한다.

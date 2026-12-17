@@ -21,11 +21,16 @@
     "start:publisher": "node dist/events/main.js",
     "outbox:retry": "node dist/events/retry.js",
     "aggregate:learning": "node dist/dashboard/main.js",
-    "start:learning-aggregator": "node dist/dashboard/main.js --watch"
+    "start:learning-aggregator": "node dist/dashboard/main.js --watch",
+    "start:export-worker": "node dist/exports/main.js",
+    "start:parent-mail-worker": "node dist/parent-mail/main.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1191.0",
+    "@aws-sdk/client-sesv2": "3.1191.0",
     "@aws-sdk/client-sns": "^3.1191.0",
     "@aws-sdk/client-sqs": "^3.1191.0",
+    "@aws-sdk/s3-request-presigner": "^3.1191.0",
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",

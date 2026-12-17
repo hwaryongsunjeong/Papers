@@ -1,3 +1,8 @@
+import { ParentMailController } from '../parent-mail/controller.js';
+import { ParentMail } from '../parent-mail/service.js';
+import { DocumentExportsController } from '../exports/controller.js';
+import { DocumentExports } from '../exports/service.js';
+import { ExportStorage } from '../exports/storage.js';
 import { ImprovementsController } from '../improvements/controller.js';
 import { CourseImprovements } from '../improvements/service.js';
 import { WorkNotesController, WorkNotesV2 } from './work-notes.js';
@@ -331,6 +336,8 @@ export class LearningReportsController {
 }
 @Module({
   controllers: [
+    ParentMailController,
+    DocumentExportsController,
     ImprovementsController,
     WorkNotesController,
     CalendarController,
@@ -343,6 +350,9 @@ export class LearningReportsController {
     CommentsController,
   ],
   providers: [
+    ParentMail,
+    DocumentExports,
+    ExportStorage,
     CourseImprovements,
     WorkNotesV2,
     Calendars,

@@ -1,10 +1,18 @@
 import { SNSClient } from '@aws-sdk/client-sns';
 import { database } from '@papers/server';
-import { DocumentOutboxPublisher } from './publisher.js';
+import {
+  DocumentOutboxPublisher,
+  outboxSelectors,
+  type OutboxSelector,
+} from './publisher.js';
 import { documentSnsPublisher } from './sns.js';
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 async function main() {
+  const eventType =
+    process.env.DOCUMENT_OUTBOX_EVENT_TYPE ?? 'document.document.changed';
+  if (!outboxSelectors.includes(eventType as OutboxSelector))
+    throw new Error('Unsupported Outbox event type');
   const region = process.env.AWS_REGION;
   const topic = process.env.DOCUMENT_EVENTS_TOPIC_ARN;
   if (!region || !topic || !/^arn:[^:]+:sns:[^:]+:\d{12}:[\w-]+$/.test(topic))
@@ -23,6 +31,7 @@ async function main() {
   const publisher = new DocumentOutboxPublisher(
     db,
     documentSnsPublisher(client, topic),
+    eventType as OutboxSelector,
   );
   let stopped = false;
   process.once('SIGINT', () => {
