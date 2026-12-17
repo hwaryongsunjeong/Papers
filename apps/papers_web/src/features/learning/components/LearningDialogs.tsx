@@ -235,6 +235,7 @@ export function ParentReportDialog({
                   search={search}
                   allowAll={false}
                   showConsent
+                  compact
                 />
               </span>
             }

@@ -36,8 +36,11 @@ const COHORT_NOTE =
   '이 기간에 강좌를 처음 시작한 학습자만 셌어요. 그래서 수강자 수는 활동 학습자 수와 기준이 달라요. 완강은 영상·퀴즈의 90% 이상을 마친 경우예요.';
 const NO_INSIGHT =
   '규칙에 걸린 항목이 없어요. 진도와 점수가 기준(진도 50%, 점수 70점) 안에 있어요.';
-const NO_COMPLETED =
-  '이 기간에 강좌를 끝까지 마친 학습자가 아직 없어요. 완강은 영상·퀴즈의 90% 이상이에요.';
+// 두 문장을 줄로 나눠 보여 준다(완강 기준 설명은 다음 줄)
+const NO_COMPLETED = [
+  '이 기간에 강좌를 끝까지 마친 학습자가 아직 없어요.',
+  '완강은 영상·퀴즈의 90% 이상이에요.',
+];
 // DEFAULT: report_data v1에는 강좌별 이벤트 수가 없어 수강자 수 비중을 그린다.
 // v2(설계안 2026-12-17)에 tracks[].events가 들어오면 '강의별 활동 비중'으로 바꾼다.
 const SHARE_NOTE =
@@ -131,8 +134,10 @@ export function SummaryReportDocument({
                   }))}
                 />
               ) : (
-                <p className="m-0 text-sm text-muted-foreground">
-                  {NO_COMPLETED}
+                <p className="m-0 grid text-sm text-muted-foreground">
+                  {NO_COMPLETED.map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
                 </p>
               )}
             </ReportFigure>

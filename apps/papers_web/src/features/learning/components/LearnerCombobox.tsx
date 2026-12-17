@@ -18,10 +18,13 @@ export function Avatar({
   text,
   on,
   large,
+  small,
 }: {
   text: string;
   on?: boolean;
   large?: boolean;
+  /** 작은 칸(compact 드롭다운)용 */
+  small?: boolean;
 }) {
   return (
     <span
@@ -29,7 +32,9 @@ export function Avatar({
         'inline-grid shrink-0 place-items-center rounded-md bg-muted font-bold text-secondary-foreground tabular-nums',
         large
           ? 'size-8 rounded-lg bg-primary text-xs text-white'
-          : 'size-[26px] text-[11px]',
+          : small
+            ? 'h-5 min-w-5 rounded px-1 text-[10px]'
+            : 'size-[26px] text-[11px]',
         on && 'bg-primary text-white',
       )}
     >
@@ -53,6 +58,7 @@ export function LearnerCombobox({
   search,
   allowAll = true,
   showConsent = false,
+  compact = false,
 }: {
   /** 지금 필터에 맞는 학습자 */
   learners: readonly LearnerSummary[];
@@ -63,6 +69,8 @@ export function LearnerCombobox({
   allowAll?: boolean;
   /** 보호자 전달 동의가 없는 학습자에 '동의 없음'을 붙인다 */
   showConsent?: boolean;
+  /** 옆의 기간 토글(Segmented)과 같은 높이·테두리·모서리로 작게 */
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -96,12 +104,15 @@ export function LearnerCombobox({
           // 강좌 로그의 공통 FormSelect와 같은 칸 모양(회색 바탕, 테두리 없음)
           // min-h-0: 문서 대화상자 기본 button 최소 높이를 따르지 않게
           'inline-flex h-9 min-h-0 w-full min-w-[230px] items-center gap-2 rounded-lg border-0 bg-muted/60 pr-3 pl-1.5 text-left text-xs hover:bg-muted narrow:w-auto',
+          compact &&
+            'h-[29px] rounded-[9px] border border-border bg-muted pl-1 hover:bg-muted',
           value && 'bg-accent text-primary hover:bg-accent',
         )}
       >
         <Avatar
           text={value ? learnerNo(value) : allowAll ? '전' : '?'}
           on={!!value}
+          small={compact}
         />
         <span className="truncate">
           {value ??
