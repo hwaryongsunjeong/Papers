@@ -8,7 +8,6 @@ import {
   type ParentReportData,
 } from '../utils/reports';
 import {
-  ProgressBar,
   ReportBlock,
   ReportCell,
   ReportCells,
@@ -17,6 +16,8 @@ import {
   Sub,
   Unit,
 } from './ReportParts';
+import { parentPoints } from '../utils/reportInsights';
+import { PercentBars, ReportFigure, ScoreTrend } from './ReportCharts';
 
 const FOOT_NOTE =
   '숫자는 문서를 만든 시점의 학습 로그 집계값이에요. 보호자 연락처와 동의 여부는 담지 않고, 보내기 직전에 LMS에서 동의를 다시 확인해요. 프리뷰의 학습 로그는 가짜 데이터예요.';
@@ -29,6 +30,8 @@ const FOOT_NOTE =
 export function ParentReportDocument({ report }: { report: ParentReportData }) {
   const { period, learner, quizzes, narrative } = report.data;
   const periodLine = `${periodName(period.kind)} · 학습 기간 ${reportPeriodText(period)} (한국 시간) · 생성 ${reportDate(report.data.generated_at)}`;
+  const points = parentPoints(report);
+  const scored = quizzes.filter((q) => q.score !== null);
   const finished = learner.progress.filter((t) => t.completed).length;
   return (
     <div className="@container/report grid gap-8" data-learning-report="parent">
@@ -65,42 +68,59 @@ export function ParentReportDocument({ report }: { report: ParentReportData }) {
         </ReportCells>
       </ReportBlock>
 
-      <ReportBlock title="2. 수강 강좌와 진도">
+      <ReportBlock title="2. 잘한 점과 보강할 점">
+        <div className="grid gap-3 @min-[640px]/report:grid-cols-2">
+          <PointList title="잘한 점" items={points.strengths} className="bg-[#e6f2ee]" empty="이 기간 기록이 적어요." />
+          <PointList title="보강할 점" items={points.needs} className="bg-[#fbeee3]" empty="눈에 띄게 보강할 점이 없어요." />
+        </div>
+      </ReportBlock>
+
+      <ReportBlock title="3. 강좌별 진도">
         {learner.progress.length ? (
-          <ReportTable
-            caption="수강 강좌와 진도"
-            head={['강좌', '진도', '완강 여부']}
-            numeric={[1]}
-            rows={learner.progress.map((t) => [
-              t.title,
-              <span key="p" className="inline-flex items-center gap-2">
-                <ProgressBar value={t.progress} label={`${t.title} 진도`} />
-                {t.progress}%
-              </span>,
-              t.completed ? '완강' : '학습 중',
-            ])}
-          />
+          <ReportFigure title="진도" meta="완강 = 90% 이상">
+            <PercentBars
+              name="강좌별 진도"
+              rows={learner.progress.map((t) => ({ label: t.title, value: t.progress }))}
+            />
+          </ReportFigure>
         ) : (
           <Empty text="이 기간에 학습한 강좌가 없어요." />
         )}
       </ReportBlock>
 
-      <ReportBlock title="3. 퀴즈 점수">
+      <ReportBlock title="4. 퀴즈 점수">
         {quizzes.length ? (
-          <ReportTable
-            caption="퀴즈 점수"
-            head={['강좌', '퀴즈', '응시일', '점수']}
-            numeric={[3]}
-            rows={quizzes.map((q) => [
-              q.track_title,
-              q.title,
-              reportDate(q.submitted_at),
-              scoreText(q.score),
-            ])}
-          />
+          <div className="grid gap-4">
+            {scored.length > 1 && (
+              <ReportFigure
+                title="점수 추이"
+                meta={`응시 순서 · 점선 = 평균 ${learner.average_score ?? '–'}점`}
+              >
+                <ScoreTrend
+                  avg={learner.average_score}
+                  rows={scored.map((q, i) => ({ label: `${i + 1}회`, value: q.score ?? 0 }))}
+                />
+              </ReportFigure>
+            )}
+            <ReportTable
+              caption="퀴즈 점수"
+              head={['강좌', '퀴즈', '응시일', '점수']}
+              numeric={[3]}
+              rows={quizzes.map((q) => [
+                q.track_title,
+                q.title,
+                reportDate(q.submitted_at),
+                scoreText(q.score),
+              ])}
+            />
+          </div>
         ) : (
           <Empty text="이 기간에 응시한 퀴즈가 없어요." />
         )}
+      </ReportBlock>
+
+      <ReportBlock title="5. 다음 단계 · 가정에서 도울 일">
+        <PointList title="" items={points.next} className="bg-[#f7f7f9]" empty="" />
       </ReportBlock>
 
       <p
@@ -118,5 +138,32 @@ function Empty({ text }: { text: string }) {
     <p className="m-0 rounded-xl bg-[#f7f7f9] p-4 text-sm text-muted-foreground">
       {text}
     </p>
+  );
+}
+
+function PointList({
+  title,
+  items,
+  className,
+  empty,
+}: {
+  title: string;
+  items: string[];
+  className: string;
+  empty: string;
+}) {
+  return (
+    <div className={`rounded-xl p-4 ${className}`}>
+      {title && <p className="m-0 mb-2 text-sm font-semibold">{title}</p>}
+      {items.length ? (
+        <ul className="m-0 grid gap-1 pl-4 text-sm">
+          {items.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 text-sm text-muted-foreground">{empty}</p>
+      )}
+    </div>
   );
 }
