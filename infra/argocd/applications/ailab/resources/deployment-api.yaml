@@ -68,10 +68,16 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: rds-ca
+              mountPath: /etc/ssl/rds
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir:
             sizeLimit: 128Mi
+        - name: rds-ca
+          configMap:
+            name: rds-ca-bundle
 ---
 apiVersion: v1
 kind: Service

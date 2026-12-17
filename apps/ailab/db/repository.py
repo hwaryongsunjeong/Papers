@@ -306,7 +306,7 @@ class AiLabRepository:
                 "connect_timeout": 5,
             }
             if self.settings.ssl:
-                kwargs["ssl"] = ssl.create_default_context()
+                kwargs["ssl"] = ssl.create_default_context(cafile=self.settings.ca_file or None)
             conn = pymysql.connect(**kwargs)
             cur = conn.cursor()
             try:

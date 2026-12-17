@@ -30,6 +30,7 @@ class DbSettings:
     password: str = field(default="", repr=False)
     database: str = "ailab"
     ssl: bool = True
+    ca_file: str = ""
     sqlite_path: str = ":memory:"
 
 
@@ -100,6 +101,7 @@ def load_settings(values: Mapping[str, str] | None = None) -> Settings:
         password=_str(env, "AILAB_DB_PASSWORD", ""),
         database=_str(env, "AILAB_DB_NAME", "ailab"),
         ssl=_bool(env, "AILAB_DB_SSL", True),
+        ca_file=_str(env, "AILAB_DB_CA_FILE", ""),
         sqlite_path=_str(env, "AILAB_SQLITE_PATH", ":memory:"),
     )
 
