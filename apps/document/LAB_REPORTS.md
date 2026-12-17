@@ -12,11 +12,11 @@ AI Lab은 평가와 보고서 요청 원본을 소유한다. Document는 `ailab.
 
 ## API
 
-| 경로 | 권한 / 동작 |
-|---|---|
-| `GET /v2/lab-reports/:request_id` | 활성 LAB 직원·팀장, 요청자 본인. 요청 ID·상태·문서 ID·누적 시도·최종 오류 코드 |
+| 경로                                      | 권한 / 동작                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------- |
+| `GET /v2/lab-reports/:request_id`         | 활성 LAB 직원·팀장, 요청자 본인. 요청 ID·상태·문서 ID·누적 시도·최종 오류 코드  |
 | `POST /v2/lab-reports/:request_id/cancel` | 위 권한 + 기존 Origin/CSRF 검증. 생성 완료는 409, 나머지는 취소. 반복 취소 가능 |
-| `POST /internal/v2/lab-reports/status` | 내부 리스너 전용 + AI Lab Bearer. `{request_ids}` 1~4개. 없는 요청은 pending |
+| `POST /internal/v2/lab-reports/status`    | 내부 리스너 전용 + AI Lab Bearer. `{request_ids}` 1~4개. 없는 요청은 pending    |
 
 이벤트 도착 전 공개 조회·취소는 사용자 세션 쿠키로 AI Lab의 `GET /v1/runs/current`, `GET /v1/runs/:run_id/reports`를 호출해 소유권을 확인한다. 확인되지 않은 임의 UUID를 취소 행으로 선점할 수 없다. AI Lab 확인 장애는 503, 없는 요청은 404다. 이미 수신한 요청은 Document의 저장된 소유권으로 판단한다.
 
