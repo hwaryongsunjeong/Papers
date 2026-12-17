@@ -16,6 +16,8 @@ import { DocumentExportsController } from '../dist/exports/controller.js';
 import { DocumentExports } from '../dist/exports/service.js';
 import { IdentityV2 } from '../dist/v2/identity.js';
 import { DocumentErrors } from '../dist/v2/module.js';
+import { ExportStorage } from '../dist/exports/storage.js';
+import { checkExportWorker } from './check-export-worker.mjs';
 
 const local = process.env.EXPORT_TEST_LOCAL_DOCKER === '1';
 if (!local && process.env.EXPORT_TEST_DB !== '1')
@@ -52,6 +54,8 @@ if (local) {
   });
 }
 const tables = [];
+let useRealStorage = false;
+const realStorage = new ExportStorage();
 let db,
   app,
   identity,
@@ -72,7 +76,7 @@ const wrap = (target) =>
             throw Error('Injected Outbox failure');
           return obj[key](
             sql.replace(
-              /\b(document_export|document_outbox|document)\b/g,
+              /(?<![\w.])(document_export|document_outbox|document)(?![\w.])/g,
               (name) => prefix + name,
             ),
             args,
@@ -121,6 +125,24 @@ try {
   );
   await db.query(exportDdl);
   tables.push('document_export');
+  await db.query(
+    await readFile(
+      new URL(
+        '../migrations-v2/016_document_export_worker.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  );
+  await db.query(
+    await readFile(
+      new URL(
+        '../migrations-v2/009_document_outbox_delivery.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  );
   await db.execute(
     'INSERT INTO document(id,dept_key,title,author_user_id,author_name,body_blocks) VALUES(?,?,?,?,?,?)',
     [
@@ -163,6 +185,7 @@ try {
   const storage = {
     configuration: () => ({}),
     download: async (input) => {
+      if (useRealStorage) return realStorage.download(input);
       storageCalls++;
       if (afterStorage) await afterStorage();
       return {
@@ -374,7 +397,17 @@ try {
   console.log(
     'PASS processing/failed/ready/expired states, requester isolation, immutable snapshot, source changes/deletion, post-storage permission recheck',
   );
+  await checkExportWorker({
+    db,
+    call,
+    actor,
+    sourceId,
+    enableRealStorage: () => {
+      useRealStorage = true;
+    },
+  });
 } finally {
+  realStorage.onModuleDestroy();
   await app?.close();
   if (identity) await new Promise((r) => identity.close(r));
   outboxFailure = false;
@@ -385,5 +418,5 @@ try {
   await admin?.end();
 }
 console.log(
-  'PASS isolated test tables removed; no application tables, migration history or AWS objects changed',
+  'PASS isolated test tables removed; no application tables or migration history changed; S3 mode reports its synthetic artifacts separately',
 );

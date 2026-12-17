@@ -21,7 +21,8 @@
     "start:publisher": "node dist/events/main.js",
     "outbox:retry": "node dist/events/retry.js",
     "aggregate:learning": "node dist/dashboard/main.js",
-    "start:learning-aggregator": "node dist/dashboard/main.js --watch"
+    "start:learning-aggregator": "node dist/dashboard/main.js --watch",
+    "start:export-worker": "node dist/exports/main.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1191.0",

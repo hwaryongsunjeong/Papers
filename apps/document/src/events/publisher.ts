@@ -2,9 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { database, rows, write, transaction } from '@papers/server';
 import {
   documentChangedEventSchema,
+  documentExportRequestedEventSchema,
   type DocumentChangedEvent,
 } from '@papers/schemas';
-export type Publish = (event: DocumentChangedEvent) => Promise<void>;
+export type DocumentEvent =
+  | DocumentChangedEvent
+  | import('zod').infer<typeof documentExportRequestedEventSchema>;
+export type Publish = (event: DocumentEvent) => Promise<void>;
 type Pool = ReturnType<typeof database>;
 type Pending = {
   event_id: string;
@@ -19,6 +23,7 @@ export class DocumentOutboxPublisher {
   constructor(
     private readonly db: Pool,
     private readonly publish: Publish,
+    private readonly eventType: DocumentEvent['type'] = 'document.document.changed',
   ) {}
   async runOnce(
     eventId?: string,
@@ -28,8 +33,8 @@ export class DocumentOutboxPublisher {
     const row = await transaction(this.db, async (db) => {
       const [next] = await rows<Pending>(
         db,
-        `SELECT o.event_id,o.event_type,o.payload,o.attempts,o.aggregate_id,o.occurred_at FROM document_outbox o WHERE o.event_type='document.document.changed' AND o.published_at IS NULL AND o.blocked_at IS NULL AND o.available_at<=UTC_TIMESTAMP(3) AND (o.leased_until IS NULL OR o.leased_until<UTC_TIMESTAMP(3)) ${eventId ? 'AND o.event_id=?' : ''} ORDER BY o.available_at,o.event_id LIMIT 1 FOR UPDATE SKIP LOCKED`,
-        eventId ? [eventId] : [],
+        `SELECT o.event_id,o.event_type,o.payload,o.attempts,o.aggregate_id,o.occurred_at FROM document_outbox o WHERE o.event_type=? AND o.published_at IS NULL AND o.blocked_at IS NULL AND o.available_at<=UTC_TIMESTAMP(3) AND (o.leased_until IS NULL OR o.leased_until<UTC_TIMESTAMP(3)) ${eventId ? 'AND o.event_id=?' : ''} ORDER BY o.available_at,o.event_id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+        eventId ? [this.eventType, eventId] : [this.eventType],
       );
       if (!next) return null;
       await write(
@@ -40,9 +45,13 @@ export class DocumentOutboxPublisher {
       return next;
     });
     if (!row) return 'idle';
-    let event: DocumentChangedEvent;
+    let event: DocumentEvent;
     try {
-      event = documentChangedEventSchema.parse({
+      event = (
+        this.eventType === 'document.export.requested'
+          ? documentExportRequestedEventSchema
+          : documentChangedEventSchema
+      ).parse({
         event_id: row.event_id,
         type: row.event_type,
         version: 1,
@@ -53,7 +62,11 @@ export class DocumentOutboxPublisher {
             ? JSON.parse(row.payload)
             : row.payload,
       });
-      if (event.payload.document_id !== row.aggregate_id)
+      if (
+        (event.type === 'document.export.requested'
+          ? event.payload.export_id
+          : event.payload.document_id) !== row.aggregate_id
+      )
         throw new Error('Aggregate mismatch');
     } catch {
       await write(

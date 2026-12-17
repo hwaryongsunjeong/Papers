@@ -1,6 +1,6 @@
 # Document 내보내기 API
 
-구현: API와 영속 접수 기반. PDF/CSV 파일 생성 워커·실제 SNS/SQS 발행·운영 S3 연결은 아직 없다. 기본값으로 요청이 비활성화되어 있으며, 배포만으로 파일이 생성되지 않는다.
+구현: 요청·상태·서명 다운로드 API, PDF/CSV 생성 SQS 워커, export Outbox 발행 모드. 기본 요청은 비활성이며 운영 015/016·권한·큐 구독·워커 배포를 완료한 뒤 활성화한다. 아래 과거 API 검증 기록과 현재 워커 검증 범위를 구분한다.
 
 ## HTTP 계약
 
@@ -39,17 +39,25 @@ POST 예시:
 
 원자적으로 추가되는 Outbox는 `event_type=document.export.requested`, `event_id=export_id`, `aggregate_id=export_id`이며 payload에는 export_id/document_id/source_version/format만 있다. 기존 changed-event publisher가 이 이벤트를 처리한다고 가정하면 안 된다. 별도 전달 연결이 필요하다.
 
-후속 워커가 해야 할 일:
+## 워커 실행과 처리
 
-1. 만료/문서 접근 정책 확인 후 작업을 lease로 선점하고 `processing`으로 전환한다. 중복 수신/재시도 정책은 후속 구현이다.
-2. 스냅샷만 렌더링하고 최대 100MiB를 제한한다. 외부 URL/본문 HTML 실행을 제한하는 렌더러 정책도 함께 구현한다.
-3. 버전 관리가 켜진 비공개 버킷에 `document-exports/<id>/document.pdf|csv`로 저장한다. MIME은 `application/pdf` 또는 `text/csv; charset=utf-8`. S3 메타데이터는 `export-id=<id>`, `source-version=<정수>`다.
-4. 성공한 업로드 응답의 실제 VersionId와 size_bytes를 저장한 뒤 `ready`로 전환한다. VersionId 누락/문자열 `null`은 금지한다. 실패 시 제한된 재시도 후 `failed`와 `RENDER_FAILED|SOURCE_UNAVAILABLE|FILE_TOO_LARGE|STORAGE_FAILED`만 저장한다.
-5. 큐 ACK는 상태 커밋 후 한다. 만료된 스냅샷과 S3 현재/과거 버전을 정리한다. URL 발급만으로 파일을 읽었다고 기록하지 않는다.
+```sh
+# 별도 Outbox 프로세스: 기본 publisher는 기존 changed 이벤트만 처리한다.
+DOCUMENT_OUTBOX_EVENT_TYPE=document.export.requested pnpm --filter @papers/document start:publisher
+pnpm --filter @papers/document start:export-worker
+```
+
+016은 attempts/lease_token/leased_until/cleaned_at을 추가한다. 작업을 DB 잠금으로 선점하고 180초 lease, SQS visibility 240초, 최대 3회 처리한다. 완료/실패/만료를 커밋한 뒤 ACK하며 busy/retry/lease_lost와 잘못된 메시지는 ACK하지 않는다. 원문 삭제/버전 변경/요청자 비활성 또는 부서 권한 회수는 SOURCE_UNAVAILABLE이다. Identity 통신 장애는 제한적으로 재시도한다. 렌더링 전후·업로드 후 권한을 확인한다. 늦게 완료된 워커는 lease token 검사로 ready를 덮어쓸 수 없다.
+
+PDF는 Chromium sandbox를 유지한 A4 인쇄다. 한글 글꼴·텍스트·제목·표·중첩 블록·상태/교육 지표를 표시한다. 본문 HTML/JS/외부 URL을 실행하거나 가져오지 않으며 외부 첨부는 이름/설명만 표시한다. 보고서 PDF는 검증된 report_data의 고정 본문으로 생성한다. 웹 화면의 차트/임의 CSS를 그대로 캡처하는 방식은 아니다. CSV는 `lms_summary`/`lms_parent`만 지원하며 UTF-8 BOM, CRLF, 따옴표 이스케이프와 수식 삽입 방어를 적용한다.
+
+S3 업로드의 실제 VersionId·크기를 ready 상태에 저장한다. 메타데이터 `export-id`, `source-version`과 MIME을 다운로드 시 대조한다. 워커는 1분마다 만료 작업의 알려진 파일 버전을 삭제하고 스냅샷을 비운다. 요청 ID와 상태 기록은 보존한다. 업로드 응답 유실/중단으로 DB가 모르는 고아 버전까지 정리하려면 S3 현재/과거 버전 수명 주기 정책이 필요하다.
 
 ## 운영 활성화 전 준비
 
-015 적용, worker 및 Outbox/SNS/SQS 연결을 먼저 완료한다. API 환경은 `DOCUMENT_EXPORT_BUCKET`, `AWS_REGION`, 마지막으로 `DOCUMENT_EXPORT_REQUESTS_ENABLED=true`. API IAM은 해당 prefix의 버전별 Head/Get 조회에 필요한 `s3:GetObjectVersion`으로 제한하고 워커의 쓰기 역할과 분리한다. 버킷 public access block/버전 관리/만료 정책이 필요하다. 이번 변경에는 인프라 매니페스트·큐·버킷 생성·운영 DB 적용을 포함하지 않는다.
+015/016 적용, worker 및 Outbox/SNS/SQS 연결을 먼저 완료한다. API 환경은 `DOCUMENT_EXPORT_BUCKET`, `AWS_REGION`, 마지막으로 `DOCUMENT_EXPORT_REQUESTS_ENABLED=true`. API IAM은 해당 prefix의 버전별 Head/Get 조회에 필요한 `s3:GetObjectVersion`으로 제한하고 워커의 쓰기 역할과 분리한다. 버킷 public access block/버전 관리/만료 정책이 필요하다. 워커는 `DOCUMENT_EXPORT_QUEUE_URL`, `IDENTITY_INTERNAL_URL`, `DOCUMENT_EXPORT_BUCKET`, `AWS_REGION`, Document DB 환경이 필요하다. Chromium 기본 경로는 `/usr/bin/chromium`, 로컬은 `DOCUMENT_EXPORT_CHROMIUM_PATH`로 지정한다. Docker 이미지에 Chromium/Noto CJK를 포함하며 sandbox 지원·임시 디스크·메모리 예산을 배포 환경에서 확인해야 한다.
+
+워커 IAM: prefix의 `s3:PutObject`, `s3:DeleteObjectVersion`, 버킷 `s3:GetBucketVersioning`, 큐 `sqs:ReceiveMessage/DeleteMessage/GetQueueAttributes`. publisher는 SNS Publish. SNS 구독은 `type=document.export.requested`, raw delivery와 소스 토픽 전용 SQS 정책을 사용한다. DLQ/redrive 설정은 필수다. 이번 변경에는 인프라 매니페스트·큐·버킷 생성·운영 DB 적용을 포함하지 않는다.
 
 ## 검증 실행
 
@@ -73,3 +81,18 @@ EXPORT_TEST_LOCAL_DOCKER=1 node apps/document/scripts/check-export-api.mjs
 - 테스트의 `Request failed Error UNCLASSIFIED` 한 줄은 의도적인 Outbox 저장 실패 주입이며 검증은 종료 코드 0이다. 테스트 테이블은 모두 삭제했다. 기존 애플리케이션 테이블/마이그레이션 이력은 변경하지 않았다.
 - 로컬 Docker MySQL은 기존 디스크 I/O 오류로 DB 생성이 실패했다. RDS 대체 검증은 인계서의 임시 터널 Pod를 통해 수행했고 작업 후 정리했다. 노드 증설이나 다른 워크로드 변경은 하지 않았다.
 - Identity/S3는 대역이며 실제 렌더링·업로드·메시지 전달·운영 활성화는 미실행이다.
+
+## 워커 통합 검증
+
+`check-export-api.mjs`는 016/009까지 임시 테이블에 적용하고 worker 동시 수신, lease 만료 복구, 재시도 상한, ACK 순서, 권한 회수, 원문 변경, fencing, 저장소 장애, 만료 정리와 export publisher를 검증한다.
+
+실제 파일 검증은 위 DB 환경에 `EXPORT_TEST_S3=1`, `EXPORT_TEST_OUTPUT=<로컬 결과 폴더>`, `DOCUMENT_EXPORT_BUCKET`, `AWS_REGION`, Chromium 경로를 추가한다. 이 모드는 실제 버전 관리 버킷에 합성 학부모 보고서 PDF/CSV를 업로드하며 실제 HTTP 다운로드 API가 발급한 HTTPS URL의 바이트·헤더·해시를 검증한다. 결과 폴더에 파일과 정확한 S3 VersionId를 기록하되 서명 URL은 기록하지 않는다. Identity는 대역이며 운영 사용자 데이터는 사용하지 않는다. S3 검증 산출물은 검사/별도 버전 삭제를 위해 보존한다.
+
+## 워커 검증 결과 (2026-12-17)
+
+- Document 단위 테스트 16파일/49개, 타입·린트·빌드·변경 파일 포맷 검사 통과.
+- 실제 RDS TLS/격리 테이블/Nest HTTP로 API 회귀와 worker 동시 중복·lease 복구·3회 제한·Identity 장애/권한 회수·원문 변경·stale worker·저장소 실패·스냅샷 정리·export Outbox 발행 모드 검증. API 테스트의 `Request failed Error UNCLASSIFIED`는 의도적인 Outbox 실패 주입이다.
+- 실제 Chromium PDF 93,453바이트, CSV 593바이트를 `papers-document-exports-prod`에 올리고 실제 다운로드 API의 서명 HTTPS URL로 GET 200, attachment, 크기, 바이트 일치와 SHA-256을 확인했다. PDF 파서로 한글 학습자/강좌/점수를 검사하고 첫 페이지 이미지의 표/한글 표시를 확인했다. 일반 문서 120문단은 5페이지 PDF로 생성되고 마지막 문단·진도·상태가 보존됐다.
+- 실제 PDF 산출물: `document-exports/e6a52b56-0d87-4d5d-8b23-689a348e1804/document.pdf`, VersionId `_b7USnVOgLf6fwH.L01MVWyNNcj89r.W`. CSV: `document-exports/6b6ab29e-d345-43cd-b764-ae786350ca43/document.csv`, VersionId `S9SHN.etR7rusnjxH67_5vH.w3I2MQHr`. 개인정보 없는 합성 데이터이며 검증 계정의 `s3:DeleteObjectVersion` 권한이 없어 검사 자료로 보존했다. 별도 권한으로 이 두 버전만 정리할 수 있다.
+- 실제 S3/Chromium/MySQL/다운로드 HTTP는 실행했다. Identity 내부/세션 응답과 SNS publish/큐 ACK는 대역으로 검증했으며, 운영 SNS→SQS 전송·워커 Deployment·Docker 이미지 실행 검증은 미실행이다.
+- 운영 조회에서 전용 버킷은 versioning/public access block 활성, export 큐·DLQ는 존재하지만 Document SNS 토픽의 export 큐 구독은 없다. 버킷 수명 주기에는 과거 버전 30일 정리만 있어 현재 객체 만료 정책을 추가해야 한다. 운영 설정은 변경하지 않았다. Chromium 컨테이너 sandbox와 종료 유예(진행 중 렌더링/업로드를 마칠 수 있도록 최소 90초 권장)는 배포 시 확인한다.

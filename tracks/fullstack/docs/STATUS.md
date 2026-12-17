@@ -4,6 +4,13 @@
 
 
 
+## 2026-12-17 Document 내보내기 워커·실제 파일 검증
+
+- `feat/fullstack/document-export-api`에 SQS/Nest 워커, export Outbox publisher 모드, Chromium PDF/정형 CSV, 버전 관리 S3 업로드, 016 lease/재시도/만료 정리를 추가했다. [API·실행·검증](../../../apps/document/EXPORTS_API.md), [ADR](adr/ADR-20261217-document-export-worker.md).
+- 원문 버전/삭제·현재 요청자 권한을 재확인하고 lease fencing으로 늦은 작업의 덮어쓰기를 막는다. 3회 제한, 완료 후 ACK, Identity/저장소 장애, 만료 스냅샷 정리와 CSV 수식 방어를 적용했다. Chromium sandbox를 끄지 않으며 사용자 HTML/외부 리소스를 실행하지 않는다.
+- Document 49개 테스트, 타입/린트/빌드/포맷, 실제 RDS 격리 HTTP·워커 검증과 실제 S3 PDF/CSV 서명 다운로드를 확인했다. PDF 한글·표와 5페이지 일반 문서도 파싱/이미지로 확인했다. Identity/SNS/큐 ACK는 대역이다.
+- S3에는 합성 PDF/CSV 두 버전만 보존했다(버전 삭제 권한 없음, 정확한 key/VersionId는 API 문서). 운영 015/016 적용·SNS export 구독/IAM/수명 주기·상시 배포·기능 활성화·프론트·push/PR은 미실행이다. 기존 웹/API 운영 워크로드는 변경하지 않았다.
+
 ## 2026-12-17 Document 내보내기 계약·API 기반
 
 - `feat/fullstack/document-export-api`에서 공유 Zod와 POST 문서 내보내기 요청, GET 상태, GET 다운로드 링크 API를 구현했다. 문서 버전/스냅샷·사용자별 멱등 키·작업·Outbox를 원자적으로 저장하는 015를 준비했다. [API/워커 인계](../../../apps/document/EXPORTS_API.md), [ADR](adr/ADR-20261217-document-export-api.md).
