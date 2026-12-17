@@ -24,6 +24,7 @@ metadata:
   name: papers
   labels:
     istio.io/dataplane-mode: ambient
+    istio.io/use-waypoint: waypoint
 ---
 apiVersion: v1
 kind: Namespace
@@ -31,6 +32,7 @@ metadata:
   name: lms
   labels:
     istio.io/dataplane-mode: ambient
+    istio.io/use-waypoint: waypoint
 ---
 apiVersion: v1
 kind: Namespace
@@ -38,6 +40,7 @@ metadata:
   name: omoki
   labels:
     istio.io/dataplane-mode: ambient
+    istio.io/use-waypoint: waypoint
 ---
 apiVersion: v1
 kind: Namespace
@@ -45,6 +48,7 @@ metadata:
   name: ailab
   labels:
     istio.io/dataplane-mode: ambient
+    istio.io/use-waypoint: waypoint
 ---
 apiVersion: v1
 kind: Namespace
