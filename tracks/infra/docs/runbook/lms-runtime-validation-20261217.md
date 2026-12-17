@@ -1,5 +1,9 @@
 # LMS runtime 운영 검증 — 2026-12-17
 
+> **최종 결과: 배포 및 실제 전달 검증 완료** (2026-12-17 11:35~11:37 KST).
+> 아래 단계별 기록의 “대기/미완료”는 당시 상태이며, 최종 결과는 이 요약과 마지막 절을 기준으로 한다.
+> #164/#165/#166/#168 모두 main 반영. LMS API·웹 및 이벤트 워커 정상, 두 검증 이벤트의 Document 저장 확인.
+
 ## 실제 적용
 
 클러스터 papers / us-east-1. 운영자 papers-user4, Kubernetes 인증만 papers-eks-admin.
@@ -61,3 +65,27 @@ GitHub Terraform workflow는 main 전용이다. 에이전트 머지 금지 규�
 - Document receiver는 Insufficient cpu로 Pending. CPU 노드 allocatable=3920m, requests=3895m, 실제 CPU=14%. GPU taint 유지.
 - 실제 publisher CPU는 Document 3m / LMS 4m. 새 이벤트 워커 3개만 requests 100m→50m 조정하고 limits 500m 유지한다. 기존 API/다른 서비스/노드 수는 변경하지 않는다.
 - receiver 기동 후 두 log_id의 Document 저장 및 Inbox, DLQ를 최종 확인해야 한다.
+
+## 최종 수신 검증 완료
+
+- #168 merge: `3463e68ef9600d7734e0a6150b072b6a45ea2794`. 3개 이벤트 워커 CPU requests 50m 반영.
+- Document receiver rollout 성공, Running 1/1, 재시작 0. 로그 `Document LMS receive: stored` 4회.
+- 검증 로그 `68c51357-f07c-4a6b-a17d-e0542fa2a25b`(video_start), `8242116c-f645-4adb-b600-55bf21365527`(video_pause)가 Document에 각각 1행씩 저장됨.
+- document_learning_detail도 각 log_id당 1행, document_inbox 4개 event_id가 모두 processed_at 설정됨(2026-12-17 02:35:44 UTC).
+- 두 번째 로그 이벤트 ID: `95c8c89b-fa8a-43b9-86a9-7b760316ed19`, 상세 이벤트 ID: `52e393ca-96bd-4a5c-a008-b14cd6efd205`.
+- LMS Outbox 검증 대상 4건 모두 attempts=1 / published_at 설정 / blocked_at 없음. 공개 웹 POST 재전송은 같은 응답을 반환했고 중복 로그·이벤트를 생성하지 않음.
+- papers-document-lms-events / papers-document-lms-details / 각각의 DLQ: visible=0, in-flight=0 확인.
+- LMS API·LMS 웹·Document Argo 앱 Synced/Healthy, 공개 웹 /api/catalog/tracks 최종 HTTP 200.
+- 대기 중 이벤트가 있었던 검증용 임시 publisher Pod는 삭제했으며 상시 Deployment가 운영한다. DB 테스트 로그는 추적용으로 유지, 큐 purge/DB 삭제 없음.
+
+### 적용 workflow 기록
+
+- foundation plan `49956619645`, apply `49957044425`: 3 added / 1 changed / 0 destroyed.
+- data 수정 후 plan `49957393944`, apply `49957607198`: 6 added / 1 changed / 0 destroyed.
+- cluster plan `49957401402`, apply `49957607174`: 1 added / 0 changed / 0 destroyed.
+- data 최초 plan `49956623641`은 필터 설정 오류로 실패; 해당 계획을 apply하지 않고 #165로 수정했다.
+
+### 검증 범위
+
+이번 완료는 API·웹 프록시 연결, Outbox 발행, 두 큐 라우팅, Document 수신·멱등성의 운영 확인이다.
+집계 상시 워커 활성화, 학부모 메일 발송, 기타 Document 기능 전체의 완료를 의미하지 않는다.
