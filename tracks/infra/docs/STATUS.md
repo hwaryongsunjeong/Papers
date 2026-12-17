@@ -1,5 +1,11 @@
 # 인프라 STATUS 및 인수인계
 
+## 2026-12-17 Document 신규 워커 배포 준비
+
+- #191 메시징/IAM PR 머지. Access Analyzer 지적 0, foundation plan 0/2/0, data plan 12/4/0(추가/변경/삭제) 확인 후 저장 plan apply 실행.
+- 운영 API 이미지 f1806f2 CI 성공. 신규 Document 워커 7개와 LMS 내부 동의 API, 런타임 Secret 연결을 준비하고 server dry-run 통과. 신규 요청 플래그는 검증 전 비활성이다.
+- Chromium seccomp 예외는 사용자 확인 중이며 이 커밋에는 포함하지 않는다.
+
 ## 2026-12-17 Document 후속 운영 연결
 
 - 사용자 승인으로 #186 → #190 머지 완료. 운영 015~021 마이그레이션 Job 성공, 기존 checksum 유지.

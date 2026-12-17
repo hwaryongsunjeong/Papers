@@ -1,5 +1,3 @@
-# 공개 Document API (4020) + 오목이용 내부 Document API (4021, start:internal).
-# document CI는 이 파일의 papers/document:<sha> 이미지 태그를 자동 갱신한다.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -28,47 +26,50 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: document
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
-          imagePullPolicy: IfNotPresent
-          ports:
-            - name: http
-              containerPort: 4020
-              protocol: TCP
-          env:
-            - name: DOCUMENT_DB_CA
-              valueFrom:
-                configMapKeyRef:
-                  name: rds-ca-bundle
-                  key: us-east-1-bundle.pem
-          envFrom:
-            - configMapRef:
-                name: document-config
-            - secretRef:
-                name: document-db-secrets
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
-          readinessProbe:
-            tcpSocket:
-              port: http
-            initialDelaySeconds: 5
-            periodSeconds: 10
-          livenessProbe:
-            tcpSocket:
-              port: http
-            initialDelaySeconds: 15
-            periodSeconds: 20
-          resources:
-            requests:
-              cpu: 100m
-              memory: 192Mi
-            limits:
-              cpu: 500m
-              memory: 512Mi
+      - name: document
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 4020
+          protocol: TCP
+        env:
+        - name: DOCUMENT_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        envFrom:
+        - configMapRef:
+            name: document-config
+        - secretRef:
+            name: document-db-secrets
+        - configMapRef:
+            name: document-runtime-config
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 15
+          periodSeconds: 20
+        resources:
+          requests:
+            cpu: 100m
+            memory: 192Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+      serviceAccountName: document
 ---
 apiVersion: v1
 kind: Service
@@ -83,12 +84,11 @@ spec:
   selector:
     app.kubernetes.io/name: document
   ports:
-    - name: http
-      port: 4020
-      targetPort: http
-      protocol: TCP
+  - name: http
+    port: 4020
+    targetPort: http
+    protocol: TCP
 ---
-# 클러스터 내부 전용 Document -> 오목이 내부 API (4021, HTTPRoute 노출 금지).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -117,50 +117,54 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: document-internal
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
-          imagePullPolicy: IfNotPresent
-          command: ["node", "dist/internal-main.js"]
-          ports:
-            - name: http
-              containerPort: 4021
-              protocol: TCP
-          env:
-            - name: DOCUMENT_DB_CA
-              valueFrom:
-                configMapKeyRef:
-                  name: rds-ca-bundle
-                  key: us-east-1-bundle.pem
-          envFrom:
-            - configMapRef:
-                name: document-config
-            - secretRef:
-                name: document-db-secrets
-            - secretRef:
-                name: document-internal-secrets
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
-          readinessProbe:
-            tcpSocket:
-              port: http
-            initialDelaySeconds: 5
-            periodSeconds: 10
-          livenessProbe:
-            tcpSocket:
-              port: http
-            initialDelaySeconds: 15
-            periodSeconds: 20
-          resources:
-            requests:
-              cpu: 100m
-              memory: 192Mi
-            limits:
-              cpu: 500m
-              memory: 512Mi
+      - name: document-internal
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
+        imagePullPolicy: IfNotPresent
+        command:
+        - node
+        - dist/internal-main.js
+        ports:
+        - name: http
+          containerPort: 4021
+          protocol: TCP
+        env:
+        - name: DOCUMENT_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        envFrom:
+        - configMapRef:
+            name: document-config
+        - secretRef:
+            name: document-db-secrets
+        - secretRef:
+            name: document-internal-secrets
+        - secretRef:
+            name: document-runtime-secrets
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 15
+          periodSeconds: 20
+        resources:
+          requests:
+            cpu: 100m
+            memory: 192Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
 ---
 apiVersion: v1
 kind: Service
@@ -175,14 +179,11 @@ spec:
   selector:
     app.kubernetes.io/name: document-internal
   ports:
-    - name: http
-      port: 4021
-      targetPort: http
-      protocol: TCP
+  - name: http
+    port: 4021
+    targetPort: http
+    protocol: TCP
 ---
-# Daily KST aggregation: persistent scheduler, one replica, DB advisory lock.
-# Run each minute after 09:00 KST; an already refreshed date is not recomputed.
-# Kept in this file so document CI updates API and worker images together.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -214,37 +215,38 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: aggregator
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
-          imagePullPolicy: IfNotPresent
-          command: ["node", "dist/dashboard/main.js", "--watch"]
-          env:
-            - name: DOCUMENT_DB_CA
-              valueFrom:
-                configMapKeyRef:
-                  name: rds-ca-bundle
-                  key: us-east-1-bundle.pem
-          envFrom:
-            - configMapRef:
-                name: document-config
-            - secretRef:
-                name: document-db-secrets
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
-          resources:
-            requests:
-              cpu: 50m
-              memory: 128Mi
-            limits:
-              cpu: 500m
-              memory: 512Mi
-
+      - name: aggregator
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
+        imagePullPolicy: IfNotPresent
+        command:
+        - node
+        - dist/dashboard/main.js
+        - --watch
+        env:
+        - name: DOCUMENT_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        envFrom:
+        - configMapRef:
+            name: document-config
+        - secretRef:
+            name: document-db-secrets
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
 ---
-# I/O-bound event worker: reserve 50m, retain 500m burst limit.
-# LMS receiver retries until its detail queue and IAM permissions are available.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -310,7 +312,6 @@ spec:
   strategy:
     type: Recreate
 ---
-# I/O-bound event worker: reserve 50m, retain 500m burst limit.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -373,5 +374,524 @@ spec:
         - dist/learning/main.js
       serviceAccountName: document
       terminationGracePeriodSeconds: 60
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-course-aggregator
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-course-aggregator
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-course-aggregator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-course-aggregator
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: worker
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: DOCUMENT_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        envFrom:
+        - configMapRef:
+            name: document-config
+        - secretRef:
+            name: document-db-secrets
+        - configMapRef:
+            name: document-event-config
+        - configMapRef:
+            name: document-runtime-config
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        command:
+        - node
+        - dist/course-analytics/main.js
+        - --watch
+      serviceAccountName: document
+      terminationGracePeriodSeconds: 60
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-course-draft-cleanup
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-course-draft-cleanup
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-course-draft-cleanup
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-course-draft-cleanup
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: worker
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: DOCUMENT_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        envFrom:
+        - configMapRef:
+            name: document-config
+        - secretRef:
+            name: document-db-secrets
+        - configMapRef:
+            name: document-event-config
+        - configMapRef:
+            name: document-runtime-config
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        command:
+        - node
+        - dist/course-reports/cleanup.js
+        - --watch
+      serviceAccountName: document
+      terminationGracePeriodSeconds: 60
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-lab-receiver
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-lab-receiver
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-lab-receiver
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-lab-receiver
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: worker
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: DOCUMENT_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        envFrom:
+        - configMapRef:
+            name: document-config
+        - secretRef:
+            name: document-db-secrets
+        - configMapRef:
+            name: document-event-config
+        - configMapRef:
+            name: document-runtime-config
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        command:
+        - node
+        - dist/lab-reports/main.js
+      serviceAccountName: document
+      terminationGracePeriodSeconds: 60
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-export-publisher
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-export-publisher
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-export-publisher
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-export-publisher
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: worker
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: DOCUMENT_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        - name: DOCUMENT_OUTBOX_EVENT_TYPE
+          value: document.export.requested
+        - name: DOCUMENT_EVENTS_TOPIC_ARN
+          value: arn:aws:sns:us-east-1:973042980684:papers-document-export-events
+        envFrom:
+        - configMapRef:
+            name: document-config
+        - secretRef:
+            name: document-db-secrets
+        - configMapRef:
+            name: document-event-config
+        - configMapRef:
+            name: document-runtime-config
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        command:
+        - node
+        - dist/events/main.js
+      serviceAccountName: document
+      terminationGracePeriodSeconds: 60
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-parent-mail-publisher
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-parent-mail-publisher
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-parent-mail-publisher
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-parent-mail-publisher
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: worker
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: DOCUMENT_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        - name: DOCUMENT_OUTBOX_EVENT_TYPE
+          value: parent-mail
+        - name: DOCUMENT_EVENTS_TOPIC_ARN
+          value: arn:aws:sns:us-east-1:973042980684:papers-document-parent-mail-events
+        envFrom:
+        - configMapRef:
+            name: document-config
+        - secretRef:
+            name: document-db-secrets
+        - configMapRef:
+            name: document-event-config
+        - configMapRef:
+            name: document-runtime-config
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        command:
+        - node
+        - dist/events/main.js
+      serviceAccountName: document
+      terminationGracePeriodSeconds: 60
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-export-worker
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-export-worker
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-export-worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-export-worker
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: worker
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: DOCUMENT_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        envFrom:
+        - configMapRef:
+            name: document-config
+        - secretRef:
+            name: document-db-secrets
+        - configMapRef:
+            name: document-event-config
+        - configMapRef:
+            name: document-runtime-config
+        - secretRef:
+            name: document-runtime-secrets
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 25m
+            memory: 256Mi
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+        command:
+        - node
+        - dist/exports/main.js
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: home
+          mountPath: /home/node
+        - name: shm
+          mountPath: /dev/shm
+      serviceAccountName: doc-export
+      terminationGracePeriodSeconds: 60
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+      - name: home
+        emptyDir:
+          sizeLimit: 64Mi
+      - name: shm
+        emptyDir:
+          medium: Memory
+          sizeLimit: 128Mi
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-parent-mail-worker
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-parent-mail-worker
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-parent-mail-worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-parent-mail-worker
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: worker
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: DOCUMENT_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        envFrom:
+        - configMapRef:
+            name: document-config
+        - secretRef:
+            name: document-db-secrets
+        - configMapRef:
+            name: document-event-config
+        - configMapRef:
+            name: document-runtime-config
+        - secretRef:
+            name: document-runtime-secrets
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 25m
+            memory: 256Mi
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+        command:
+        - node
+        - dist/parent-mail/main.js
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: home
+          mountPath: /home/node
+        - name: shm
+          mountPath: /dev/shm
+      serviceAccountName: doc-export
+      terminationGracePeriodSeconds: 60
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+      - name: home
+        emptyDir:
+          sizeLimit: 64Mi
+      - name: shm
+        emptyDir:
+          medium: Memory
+          sizeLimit: 128Mi
   strategy:
     type: Recreate
