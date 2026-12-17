@@ -31,6 +31,21 @@ import {
   type Kpi,
 } from './overview';
 
+/**
+ * 퀴즈 점수 분포 칸(10칸): 0번은 59점 이하, 1~8번은 60점부터 5점씩,
+ * 9번은 100점. 55점 미만도 0번에 들어가므로 이름을 "59점 이하"로 쓴다
+ */
+export const scoreBin = (score: number) =>
+  Math.max(0, Math.min(9, Math.floor((score - 55) / 5)));
+
+/** 점수 분포 칸 이름: 가로축 글자(axis)와 툴팁 제목(title) */
+export function scoreBinText(i: number) {
+  if (i === 0) return { axis: '~59', title: '59점 이하' };
+  if (i === 9) return { axis: '100', title: '100점' };
+  const lo = 55 + i * 5;
+  return { axis: String(lo), title: `${lo}~${lo + 4}점` };
+}
+
 /** 학습자의 선택 기간 이벤트 수(트랙·난이도 필터 적용). CSV 행 수와 같아야 한다 */
 export function learnerRangeEvents(
   details: LearnerDetails,
@@ -320,8 +335,7 @@ export function learnerModel(
   for (const c of open)
     stalled[Math.min(9, Math.floor(endOf(c).progress / 10))] += 1;
   const dist = Array(10).fill(0);
-  for (const s of scores)
-    dist[Math.max(0, Math.min(9, Math.floor((s[1] - 55) / 5)))] += 1;
+  for (const s of scores) dist[scoreBin(s[1])] += 1;
   const trend: ScorePoint[] = scoresAll
     .filter((s) => dimC(s[2]))
     .map((s) => ({

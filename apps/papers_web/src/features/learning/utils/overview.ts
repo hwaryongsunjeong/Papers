@@ -140,10 +140,12 @@ export function overviewModel(
   ];
 
   // 핵심 발견(전체 기간): 가장 크게 줄어든 주, 활동 등급별 완료율, 멈춘 진도
+  // 마지막(덜 찬) 주는 비교하지 않고, 학습자 0명인 주와는 비교하지 않는다
   const w = ov.weeklyLearners;
+  const drop = (i: number) =>
+    w[i - 1] ? (w[i - 1] - w[i]) / w[i - 1] : -Infinity;
   let k = 1;
-  for (let i = 1; i < w.length - 1; i++)
-    if ((w[i - 1] - w[i]) / w[i - 1] > (w[k - 1] - w[k]) / w[k - 1]) k = i;
+  for (let i = 2; i < w.length - 1; i++) if (drop(i) > drop(k)) k = i;
   const after = w.slice(k + 1, w.length - 1);
   const ratio = (x: [number, number]) => (x[0] ? x[1] / x[0] : 0);
   const fa = ov.insights.activityFactor.map(ratio),
@@ -155,9 +157,14 @@ export function overviewModel(
     {
       label: '활동 추이',
       lead: `${k + 1}주차부터 활동 학습자 `,
-      em: `${pct((w[k - 1] - w[k]) / w[k - 1], 0)} 감소`,
+      em: `${pct(w[k - 1] ? drop(k) : null, 0)} 감소`,
       tail: '',
-      detail: `${num(w[k - 1])}명 → ${num(w[k])}명. 이후 주차도 ${num(sum(after) / Math.max(1, after.length))}명 안팎에 머물러요.`,
+      // 뒤에 온전한 주가 없으면 "이후 주차" 문장을 뺀다(0명으로 보이지 않게)
+      detail:
+        `${num(w[k - 1])}명 → ${num(w[k])}명.` +
+        (after.length
+          ? ` 이후 주차도 ${num(sum(after) / after.length)}명 안팎에 머물러요.`
+          : ''),
     },
     {
       label: '완료 요인',
@@ -177,18 +184,26 @@ export function overviewModel(
 
   // 데이터 품질과 신뢰도(선택 기간)
   const R2 = (arr: number[]) => sum(arr.slice(f.from, f.to + 1));
-  const quality = [
+  // 집계 전에 걸러진 로그(집계 칸에 없음)
+  const filtered = [
     { label: '등록 안 된 학습자', value: R2(ov.quality.unknownLearner) },
     { label: '등록 안 된 콘텐츠', value: R2(ov.quality.unknownContent) },
     { label: '점수 범위 오류', value: R2(ov.quality.scoreOutOfRange) },
     { label: '진도율 범위 오류', value: R2(ov.quality.progressOutOfRange) },
-    { label: '가입일보다 앞선 로그', value: R2(ov.insights.beforeJoin) },
+  ];
+  // 가입일보다 앞선 로그는 집계 칸에 이미 들어 있다
+  const beforeJoin = R2(ov.insights.beforeJoin);
+  const quality = [
+    ...filtered,
+    { label: '가입일보다 앞선 로그', value: beforeJoin },
   ];
   const rangeLogs = ov.cells
     .filter((c) => c[0] >= f.from && c[0] <= f.to)
     .reduce((s, c) => s + c[metricIndex('events')], 0);
   const bad = sum(quality.map((q) => q.value));
-  const reliability = rangeLogs ? Math.max(0, 1 - bad / (rangeLogs + bad)) : 1;
+  // 분모 = 집계된 로그 + 걸러진 로그. 가입 전 로그는 두 번 세지 않는다
+  const total = rangeLogs + sum(filtered.map((q) => q.value));
+  const reliability = rangeLogs ? Math.max(0, 1 - bad / total) : 1;
 
   // 일별 값(선택 기간): 학습자 수(달력)와 필터를 적용한 이벤트 수(활동량)
   const d0 = f.from * 7,
@@ -237,7 +252,7 @@ export function overviewModel(
     bad,
     quality: quality.map((q) => ({
       ...q,
-      share: rangeLogs ? q.value / (rangeLogs + bad) : null,
+      share: rangeLogs ? q.value / total : null,
     })),
     calendar: { d0, learners: ov.daily.learners.slice(d0, d1 + 1) },
     activity: { d0, values: dayEvents, gapText },
