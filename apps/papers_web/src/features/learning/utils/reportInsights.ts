@@ -1,9 +1,11 @@
-// 정형 문서의 핵심 발견·다음 조치. 저장된 report_data만 읽고 규칙으로 정한다(AI·추가 집계 없음).
+// 정형 문서의 핵심 발견(통합본)·잘한 점과 다음 단계(학부모용).
+// 저장된 report_data만 읽고 규칙으로 정한다(AI·추가 집계 없음).
 import { num, pct } from './format';
 import type { ParentReportData, SummaryReportData } from './reports';
 
 /**
- * 강좌 로그 분석 리포트 인사이트 카드와 같은 칸(증상·근거·원인 가설·개선 제안).
+ * 강좌 로그 분석 리포트 인사이트 카드의 칸 중 증상·근거만 쓴다
+ * (원인 가설·개선 제안은 통합본에서 뺐다. 12/17 사용자 결정).
  * 학습자 이름은 넣지 않는다(이름은 학습자별 표에만 둔다. 나중에 문장을 LLM으로 바꿀 때 입력에 개인정보가 없게).
  */
 export type Insight = {
@@ -11,8 +13,6 @@ export type Insight = {
   /** 대표 지표와 비교 기준 차이 */
   symptom: string;
   evidence: string[];
-  hypothesis: string;
-  suggestions: string[];
   tone: 'good' | 'bad';
 };
 
@@ -48,11 +48,6 @@ export function summaryInsights(report: SummaryReportData): Insight[] {
         `이 기간 수강자 ${lowTrack.learners}명 중 완강 ${lowTrack.completed}명`,
         `전체 강좌 평균 진도 ${round1(avgProgress)}%`,
       ],
-      hypothesis: '앞부분 콘텐츠에서 학습을 이어 가지 못했을 가능성이 있어요.',
-      suggestions: [
-        '앞부분 영상 길이와 난도를 점검해요.',
-        '진도가 멈춘 수강자에게 다음 강의 안내를 보내요.',
-      ],
       tone: 'bad',
     });
   const scored = learners.filter((l) => l.average_score !== null);
@@ -63,12 +58,7 @@ export function summaryInsights(report: SummaryReportData): Insight[] {
       symptom: `응시한 학습자 ${scored.length}명 중 ${Math.round((lowScore.length / scored.length) * 100)}%`,
       evidence: [
         `응시 학습자 평균 점수 중앙값 ${round1(median(scored.map((l) => l.average_score ?? 0)))}점`,
-        '명단은 5. 학습자별 상세 표의 평균 점수 칸에서 확인해요.',
-      ],
-      hypothesis: '퀴즈 앞 영상의 개념을 충분히 익히지 못했을 가능성이 있어요.',
-      suggestions: [
-        '틀린 퀴즈의 강의를 다시 보도록 안내해요.',
-        '자주 틀리는 문항의 보충 자료를 준비해요.',
+        '명단은 학습자별 상세 표의 평균 점수 칸에서 확인해요.',
       ],
       tone: 'bad',
     });
@@ -81,11 +71,8 @@ export function summaryInsights(report: SummaryReportData): Insight[] {
         symptom: `이벤트 수가 중앙값(${round1(mid)}건)의 절반 미만`,
         evidence: [
           `활동 학습자 ${learners.length}명 중 ${Math.round((quiet.length / learners.length) * 100)}%`,
-          '명단은 5. 학습자별 상세 표의 이벤트 수 칸에서 확인해요.',
+          '명단은 학습자별 상세 표의 이벤트 수 칸에서 확인해요.',
         ],
-        hypothesis:
-          '수강을 시작한 뒤 학습 습관이 자리 잡지 못했을 가능성이 있어요.',
-        suggestions: ['학습 독려 연락 대상에 넣어요.'],
         tone: 'bad',
       });
   }
@@ -99,8 +86,6 @@ export function summaryInsights(report: SummaryReportData): Insight[] {
       evidence: [
         `이 기간 수강자 ${bestTrack.learners}명 중 완강 ${bestTrack.completed}명`,
       ],
-      hypothesis: '강좌 구성이 학습을 이어 가기 쉬웠을 가능성이 있어요.',
-      suggestions: ['구성을 다른 강좌에 참고할 사례로 남겨요.'],
       tone: 'good',
     });
   return out;

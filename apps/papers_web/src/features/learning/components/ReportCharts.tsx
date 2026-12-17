@@ -1,7 +1,6 @@
 'use client';
 // 정형 문서 차트(대시보드와 같은 shadcn chart + Recharts, ADR-20261212). report_data만 그린다.
 import type { ReactNode } from 'react';
-import { CircleHelp, Lightbulb } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -188,9 +187,9 @@ export function ScoreTrend({
 }
 
 // 강좌 로그 화면의 의미 색(course-logs parts.tsx의 tone과 같은 값)
-const tone = { bad: '#b45317', good: '#3f8a7c', goodSoft: '#e6f2ee' } as const;
+const tone = { bad: '#b45317', good: '#3f8a7c' } as const;
 
-/** 핵심 발견 카드(강좌 로그 분석 리포트의 개선 포인트 카드와 같은 칸) */
+/** 핵심 발견 카드(강좌 로그 분석 리포트의 개선 포인트 카드 모양, 증상·근거) */
 export function InsightCards({
   items,
   empty,
@@ -225,30 +224,6 @@ export function InsightCards({
               <li key={e}>{e}</li>
             ))}
           </ul>
-          <div className="mt-3 grid gap-2 @min-[640px]/report:grid-cols-2">
-            <p className="m-0 rounded-lg bg-[#f7f7f9] p-3 text-[13px] leading-relaxed">
-              <span className="mb-1 flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-                <CircleHelp size={12} /> 원인 가설
-              </span>
-              {it.hypothesis}
-            </p>
-            <div
-              className="rounded-lg p-3 text-[13px] leading-relaxed"
-              style={{ background: tone.goodSoft }}
-            >
-              <span
-                className="mb-1 flex items-center gap-1 text-xs font-semibold"
-                style={{ color: tone.good }}
-              >
-                <Lightbulb size={12} /> 개선 제안
-              </span>
-              <ol className="m-0 grid gap-1 pl-4">
-                {it.suggestions.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ol>
-            </div>
-          </div>
         </li>
       ))}
     </ol>

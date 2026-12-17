@@ -105,7 +105,7 @@ export function SummaryReportDocument({
         </ReportCells>
       </ReportBlock>
 
-      <ReportBlock title="2. 핵심 발견과 다음 조치">
+      <ReportBlock title="2. 핵심 발견">
         <InsightCards items={insights} empty={NO_INSIGHT} />
       </ReportBlock>
 
