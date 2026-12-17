@@ -82,7 +82,10 @@ export function LearningFilters({
       aria-label="대시보드 필터"
       className={cn(
         cardBox,
-        'sticky top-0 z-20 flex flex-wrap items-center gap-2 p-2.5 shadow-[0_1px_2px_rgb(0_0_0/.04)]',
+        // 강좌 로그 탭 줄처럼 테두리·그림자 없이(12/17 사용자 요청),
+        // 칸은 본문 왼쪽 끝에 맞춘다. 위아래 간격은 카드 사이(24px)보다
+        // 좁게 -my-3으로 당긴다(12/17 사용자 요청)
+        'sticky top-0 z-20 -my-3 flex flex-wrap items-center gap-2 rounded-none border-0 px-0 py-1.5',
       )}
     >
       <div className="w-full narrow:w-auto">
