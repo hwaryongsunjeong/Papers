@@ -45,6 +45,17 @@ locals {
         }
       }
     })
+    snapshot-controller = jsonencode({
+      resources = {
+        requests = {
+          cpu    = "25m"
+          memory = "40Mi"
+        }
+        limits = {
+          memory = "256Mi"
+        }
+      }
+    })
   }
 }
 
