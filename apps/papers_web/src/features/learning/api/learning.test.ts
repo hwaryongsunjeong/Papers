@@ -14,15 +14,14 @@ import {
 import {
   learnerDetailsQuery,
   learningDashboardQuery,
-  type LearningScope,
+  type PreviewScope,
 } from './learning';
 
 const preview = (
   identity: string,
   state: 'ready' | 'loading' | 'error' | 'empty' = 'ready',
-): LearningScope => ({ mode: 'preview', identity, state });
-const server = (userId: string): LearningScope => ({ mode: 'server', userId });
-const fetchDashboard = (scope: LearningScope) =>
+): PreviewScope => ({ mode: 'preview', identity, state });
+const fetchDashboard = (scope: PreviewScope) =>
   new QueryClient().fetchQuery(learningDashboardQuery(scope));
 
 describe('학습 로그 쿼리 키', () => {
@@ -46,19 +45,7 @@ describe('학습 로그 쿼리 키', () => {
     );
   });
 
-  it('서버 모드는 사용자마다 캐시를 나눈다', () => {
-    expect(learningDashboardQuery(server('a')).queryKey).not.toEqual(
-      learningDashboardQuery(server('b')).queryKey,
-    );
-    expect(learnerDetailsQuery(server('a')).queryKey).not.toEqual(
-      learnerDetailsQuery(server('b')).queryKey,
-    );
-  });
-
   it('집계와 학습자 상세는 서로 다른 키를 쓴다', () => {
-    expect(learningDashboardQuery(server('a')).queryKey).not.toEqual(
-      learnerDetailsQuery(server('a')).queryKey,
-    );
     expect(
       learningDashboardQuery(preview('STAFF:service')).queryKey,
     ).not.toEqual(learnerDetailsQuery(preview('STAFF:service')).queryKey);

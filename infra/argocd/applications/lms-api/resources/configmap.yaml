@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lms-api-config
+  namespace: lms
+data:
+  NODE_ENV: production
+  HOST: "0.0.0.0"
+  PORT: "4030"
+  LMS_WEB_ORIGIN: "https://lms.paperbird.cloud"
+  LMS_DB_HOST: "papers-mysql.capqaqw2al4l.us-east-1.rds.amazonaws.com"
+  LMS_DB_PORT: "3306"
+  LMS_DB_NAME: lms
+  LMS_DB_USER: svc_lms
+  AWS_REGION: us-east-1
+  LMS_EVENTS_TOPIC_ARN: "arn:aws:sns:us-east-1:973042980684:papers-lms-events"

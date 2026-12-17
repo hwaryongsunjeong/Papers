@@ -1,0 +1,59 @@
+# AI Lab Outbox -> SNS(papers-ailab-events) 발행 워커 (초기 replicas: 0).
+# ECR(papers/ailab) 첫 이미지 푸시 및 ailab-outbox Pod Identity 연결 후 replicas: 1로 전환한다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ailab-outbox
+  namespace: ailab
+  labels:
+    app.kubernetes.io/name: ailab-outbox
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ailab-outbox
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ailab-outbox
+        app.kubernetes.io/part-of: papers
+    spec:
+      serviceAccountName: ailab-outbox
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ailab-outbox
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/ailab:62e9f645be19f890bc38488898ac1fd9ef4a7370
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "outbox.publisher"]
+          envFrom:
+            - configMapRef:
+                name: ailab-config
+            - secretRef:
+                name: ailab-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+          volumeMounts:
+            - name: rds-ca
+              mountPath: /etc/ssl/rds
+              readOnly: true
+      volumes:
+        - name: rds-ca
+          configMap:
+            name: rds-ca-bundle

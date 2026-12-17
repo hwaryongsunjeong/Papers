@@ -1,4 +1,7 @@
 'use client';
+import { Search as SearchIcon, X, FileText } from 'lucide-react';
+import { Workspace } from '@/features/workspace/components/UI';
+import { searchClassNames } from './searchStyles';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -9,7 +12,7 @@ import {
   documentStatusSchema,
   type DocumentSummary,
 } from '@papers/schemas';
-import { Button, Input, FormSelect } from '@/components/ui';
+import { Button, FormSelect } from '@/components/ui';
 import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
 import { documentListKey } from '@/features/documents/api/documents-v2';
 import { kindLabels } from '@/features/department/schemas/board';
@@ -78,24 +81,20 @@ export function DocumentSearchV2({
     router.push('/search?' + params.toString());
   }
   return (
-    <main className="mx-auto grid w-full max-w-5xl gap-5 p-4 sm:p-8">
-      <header>
-        <h1 className="text-2xl font-bold">문서 검색</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {session.user.role === 'ADMIN'
-            ? '두 부서의 확정 문서를 검색합니다.'
-            : '내 부서 문서의 제목과 본문을 검색합니다.'}
-        </p>
-      </header>
+    <Workspace title="통합 검색">
       <form
-        className="flex gap-2"
+        className={searchClassNames('discoverySearchForm')}
         role="search"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') router.push('/');
+        }}
         onSubmit={(event) => {
           event.preventDefault();
           search();
         }}
       >
-        <Input
+        <SearchIcon size={20} />
+        <input
           type="search"
           aria-label="문서 검색어"
           name="q"
@@ -104,82 +103,117 @@ export function DocumentSearchV2({
           placeholder="제목 또는 본문 검색"
           onChange={(event) => setText(event.target.value)}
         />
-        <Button type="submit">검색</Button>
+        <button
+          className={searchClassNames('searchClose')}
+          type="button"
+          onClick={() => router.push('/')}
+        >
+          <span>Esc로 닫기</span>
+          <X size={16} />
+        </button>
+        <button className="sr-only" type="submit">
+          검색
+        </button>
       </form>
-      <div className="flex flex-wrap items-end gap-3">
-        {session.user.role === 'ADMIN' && (
-          <label className="grid gap-1 text-sm">
-            부서
-            <FormSelect
-              aria-label="검색 부서"
-              value={filters.department_key ?? ''}
-              onValueChange={(value) => search({ department_key: value })}
+      <div className={searchClassNames('discoverySearchControls')}>
+        <div
+          className={searchClassNames('discoveryFilterChips')}
+          role="group"
+          aria-label="검색 유형"
+        >
+          <button
+            type="button"
+            aria-pressed={!filters.kind}
+            onClick={() => search({ kind: '' })}
+          >
+            전체
+          </button>
+          {documentKindSchema.options.map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              aria-pressed={filters.kind === kind}
+              onClick={() => search({ kind })}
             >
-              <option value="">전체 부서</option>
-              <option value="service">서비스팀</option>
-              <option value="lab">LAB팀</option>
+              {kindLabels[kind]}
+            </button>
+          ))}
+        </div>
+        <div className={searchClassNames('discoverySearchFilters')}>
+          {session.user.role === 'ADMIN' && (
+            <label className="grid gap-1 text-sm">
+              부서
+              <FormSelect
+                aria-label="검색 부서"
+                value={filters.department_key ?? ''}
+                onValueChange={(value) => search({ department_key: value })}
+              >
+                <option value="">전체 부서</option>
+                <option value="service">서비스팀</option>
+                <option value="lab">LAB팀</option>
+              </FormSelect>
+            </label>
+          )}
+          <label className="grid gap-1 text-sm">
+            문서 상태
+            <FormSelect
+              aria-label="검색 상태"
+              value={filters.status ?? ''}
+              onValueChange={(value) => search({ status: value })}
+            >
+              <option value="">전체 상태</option>
+              {documentStatusSchema.options.map((status) => (
+                <option key={status} value={status}>
+                  {statuses[status]}
+                </option>
+              ))}
             </FormSelect>
           </label>
-        )}
-        <label className="grid gap-1 text-sm">
-          문서 상태
-          <FormSelect
-            aria-label="검색 상태"
-            value={filters.status ?? ''}
-            onValueChange={(value) => search({ status: value })}
+          <label className="grid gap-1 text-sm">
+            문서 종류
+            <FormSelect
+              aria-label="검색 문서 종류"
+              value={filters.kind ?? ''}
+              onValueChange={(value) => search({ kind: value })}
+            >
+              <option value="">전체 종류</option>
+              {documentKindSchema.options.map((kind) => (
+                <option key={kind} value={kind}>
+                  {kindLabels[kind]}
+                </option>
+              ))}
+            </FormSelect>
+          </label>
+          <label className="grid gap-1 text-sm">
+            정렬
+            <FormSelect
+              aria-label="검색 정렬"
+              value={filters.sort ?? 'updated_at:desc'}
+              onValueChange={(value) => search({ sort: value })}
+            >
+              <option value="updated_at:desc">최근 수정순</option>
+              <option value="title:asc">제목순</option>
+              <option value="priority:desc">우선순위순</option>
+            </FormSelect>
+          </label>
+          <Button
+            variant="outline"
+            aria-pressed={filters.starred === 'true'}
+            onClick={() =>
+              search({ starred: filters.starred === 'true' ? '' : 'true' })
+            }
           >
-            <option value="">전체 상태</option>
-            {documentStatusSchema.options.map((status) => (
-              <option key={status} value={status}>
-                {statuses[status]}
-              </option>
-            ))}
-          </FormSelect>
-        </label>
-        <label className="grid gap-1 text-sm">
-          문서 종류
-          <FormSelect
-            aria-label="검색 문서 종류"
-            value={filters.kind ?? ''}
-            onValueChange={(value) => search({ kind: value })}
+            즐겨찾기만
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() =>
+              router.push('/search?q=' + encodeURIComponent(text.trim()))
+            }
           >
-            <option value="">전체 종류</option>
-            {documentKindSchema.options.map((kind) => (
-              <option key={kind} value={kind}>
-                {kindLabels[kind]}
-              </option>
-            ))}
-          </FormSelect>
-        </label>
-        <label className="grid gap-1 text-sm">
-          정렬
-          <FormSelect
-            aria-label="검색 정렬"
-            value={filters.sort ?? 'updated_at:desc'}
-            onValueChange={(value) => search({ sort: value })}
-          >
-            <option value="updated_at:desc">최근 수정순</option>
-            <option value="title:asc">제목순</option>
-            <option value="priority:desc">우선순위순</option>
-          </FormSelect>
-        </label>
-        <Button
-          variant="outline"
-          aria-pressed={filters.starred === 'true'}
-          onClick={() =>
-            search({ starred: filters.starred === 'true' ? '' : 'true' })
-          }
-        >
-          즐겨찾기만
-        </Button>
-        <Button
-          variant="ghost"
-          onClick={() =>
-            router.push('/search?q=' + encodeURIComponent(text.trim()))
-          }
-        >
-          필터 초기화
-        </Button>
+            필터 초기화
+          </Button>
+        </div>
       </div>
       {!parsed.success ? (
         <p role="alert">
@@ -221,31 +255,39 @@ export function DocumentSearchV2({
               검색 결과가 없어요. 다른 검색어나 필터를 사용해 보세요.
             </p>
           )}
-          <ul className="grid gap-3" aria-label="문서 검색 결과">
-            {items.map((doc) => (
-              <li key={doc.id}>
-                <Link
-                  href={'/documents/' + doc.id}
-                  aria-label={doc.title + ' 문서 열기'}
-                  className="block rounded-2xl border border-border bg-background p-5 hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
-                >
-                  <h2 className="break-words text-lg font-semibold">
-                    {highlight(doc.title, term)}
-                  </h2>
-                  <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                    <span>{departmentName[doc.department_key]}</span>
-                    <span>{kindLabels[doc.kind]}</span>
-                    <span>{statuses[doc.status]}</span>
-                    <span>{doc.author.name}</span>
-                    <time dateTime={doc.updated_at}>
-                      {new Date(doc.updated_at).toLocaleDateString('ko-KR')}
-                    </time>
-                    {doc.starred && <span>즐겨찾기</span>}
-                  </p>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <section
+            className={searchClassNames('discoveryResults')}
+            aria-label="문서 검색 결과"
+          >
+            <ul>
+              {items.map((doc) => (
+                <li key={doc.id}>
+                  <Link
+                    href={'/documents/' + doc.id}
+                    aria-label={doc.title + ' 문서 열기'}
+                    className={searchClassNames('discoveryResult')}
+                  >
+                    <span className={searchClassNames('discoveryItemIcon')}>
+                      <FileText size={17} />
+                    </span>
+                    <div>
+                      <h2>{highlight(doc.title, term)}</h2>
+                      <p className={searchClassNames('discoveryResultMeta')}>
+                        <span>{departmentName[doc.department_key]}</span>
+                        <span>{kindLabels[doc.kind]}</span>
+                        <span>{statuses[doc.status]}</span>
+                        <span>{doc.author.name}</span>
+                        <time dateTime={doc.updated_at}>
+                          {new Date(doc.updated_at).toLocaleDateString('ko-KR')}
+                        </time>
+                        {doc.starred && <span>즐겨찾기</span>}
+                      </p>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
           {query.hasNextPage && (
             <Button
               variant="outline"
@@ -257,6 +299,9 @@ export function DocumentSearchV2({
           )}
         </>
       )}
-    </main>
+      <p className={searchClassNames('discoverySearchNote')}>
+        내가 볼 수 있는 부서와 문서만 검색돼요.
+      </p>
+    </Workspace>
   );
 }

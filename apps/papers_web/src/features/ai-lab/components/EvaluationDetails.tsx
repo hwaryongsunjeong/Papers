@@ -8,9 +8,12 @@ import {
 } from '@/components/ui';
 import { modelTones } from '../utils/comparison';
 import { demoMetrics, demoMetricDetails } from '../utils/metrics';
+import type { LabMetric } from '../hooks/useLabExperiment';
 import { LabModelDashboard } from './LabModelDashboard';
 export function EvaluationDetails({
   model,
+  metricsOverride,
+  isConnected,
   index,
   fileName,
   guardrail,
@@ -18,6 +21,8 @@ export function EvaluationDetails({
   onReport,
 }: {
   model: string;
+  metricsOverride?: LabMetric[] | null;
+  isConnected?: boolean;
   index: number;
   fileName?: string;
   guardrail: boolean;
@@ -35,7 +40,9 @@ export function EvaluationDetails({
           <div>
             <DialogTitle>{model.split(' · ')[0]} 평가 상세</DialogTitle>
             <DialogDescription>
-              모의 평가 결과 · 실제 모델 성능 측정값이 아닙니다.
+              {isConnected
+                ? '실제 AI LAB 모델 평가 결과입니다.'
+                : '모의 평가 결과 · 실제 모델 성능 측정값이 아닙니다.'}
             </DialogDescription>
           </div>
           <Button variant="outline" onClick={onClose}>
@@ -52,7 +59,7 @@ export function EvaluationDetails({
         <LabModelDashboard
           model={{
             name: model,
-            metrics: demoMetrics(model),
+            metrics: metricsOverride ?? demoMetrics(model),
             details: demoMetricDetails(model),
           }}
           color={modelTones[index]}

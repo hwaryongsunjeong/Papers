@@ -110,6 +110,43 @@ data "aws_iam_policy_document" "operator_data_plane" {
     ]
   }
 
+  # EKS 종료 상태에서도 RDS에 접속할 수 있도록 papers-rds-bastion 대상 SSM 포트포워딩 및 전원 제어를 허용한다.
+  statement {
+    sid       = "StartBastionSsmPortForwardInstance"
+    actions   = ["ssm:StartSession"]
+    resources = ["arn:aws:ec2:us-east-1:${var.expected_account_id}:instance/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Name"
+      values   = ["papers-rds-bastion"]
+    }
+  }
+
+  statement {
+    sid     = "StartBastionSsmPortForwardDocument"
+    actions = ["ssm:StartSession"]
+    resources = [
+      "arn:aws:ssm:us-east-1::document/AWS-StartPortForwardingSessionToRemoteHost",
+    ]
+  }
+
+  statement {
+    sid       = "ManageOwnBastionSsmSession"
+    actions   = ["ssm:TerminateSession", "ssm:ResumeSession"]
+    resources = ["arn:aws:ssm:us-east-1:${var.expected_account_id}:session/$${aws:username}-*"]
+  }
+
+  statement {
+    sid       = "ToggleBastionInstancePower"
+    actions   = ["ec2:StartInstances", "ec2:StopInstances"]
+    resources = ["arn:aws:ec2:us-east-1:${var.expected_account_id}:instance/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Name"
+      values   = ["papers-rds-bastion"]
+    }
+  }
+
   # Terraform state·plan·Velero 백업 버킷은 실수 방지를 위해 쓰기·삭제를 명시적으로 차단한다.
   statement {
     sid    = "ProtectInfraAndBackupBuckets"

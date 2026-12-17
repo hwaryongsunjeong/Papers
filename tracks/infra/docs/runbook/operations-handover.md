@@ -18,7 +18,7 @@
 
 - **항상 켜져 있는 영속 계층** (`bootstrap-*` · `foundation` · `data`):
   - VPC, S3 Gateway(무료), ECR, CloudFront(무료 티어), Route 53, ACM 인증서, IAM 역할
-  - **RDS MySQL (`papers-mysql`)**, 비공개 S3 버킷 3종(`papers-document-exports-prod`, `papers-ailab-artifacts-prod`, `papers-observability-prod`), SNS/SQS/DLQ, SES(`paperbird.cloud`)
+  - **RDS MySQL (`papers-mysql`)**, **SSM Bastion (`papers-rds-bastion`, `t4g.nano`, Inbound 0개)**, 비공개 S3 버킷 4종(`papers-document-exports-prod`, `papers-ailab-artifacts-prod`, `papers-observability-prod`, `papers-llm-models-prod`), SNS/SQS/DLQ, SES(`paperbird.cloud`)
 - **퇴근 시 끄고 출근 시 켜는 컴퓨팅 계층** (`cluster` · `platform`):
   - EKS 클러스터, `t4g.xlarge` CPU 노드, NAT Gateway, 내부 NLB, Argo CD/Istio/ESO/Qdrant/관측성 Pod
   - **데이터는 안 사라집니다!** `EKS Stop`이 Qdrant와 Prometheus의 `gp3` 볼륨을 Velero로 자동 백업하고, `EKS Start`가 앱을 띄우기 전에 먼저 복원합니다.
@@ -76,10 +76,14 @@
 
 ### 시나리오 F. GPU Spot(`g6.xlarge`) 켜고 끄기 (AI Lab · 오목이 테스트)
 평소에는 `vllm-ailab`과 `vllm-shared`가 **`replicas: 0`**이라 GPU 비용이 **\$0**입니다.
-- **GPU 켜기**: `kubectl -n ailab scale deployment/vllm-ailab --replicas=1` (또는 YAML 수정 PR)
-  - Karpenter가 1~2분 안에 버지니아(`us-east-1`) `g6.xlarge` Spot(NVIDIA L4 24GB)을 자동으로 띄우고, GPU Operator가 Device Plugin과 DCGM Exporter를 올려 Grafana에 GPU 메트릭이 찍힙니다.
-- **GPU 끄기**: `kubectl -n ailab scale deployment/vllm-ailab --replicas=0`
-  - 5분 뒤 Karpenter(`consolidateAfter: 5m`)가 빈 GPU 노드를 자동 종료해 다시 **\$0**이 됩니다.
+- **GPU 켜기**: `kubectl -n omoki scale deployment/vllm-shared --replicas=1` (또는 Argo CD GUI — `llm-gateway`는 `/spec/replicas`가 `selfHeal` 제외 설정됨)
+  - Karpenter가 Spot 우선(`gpu-spot`: `g6.xlarge`, `g6.2xlarge`) → 용량 부족 시 On-Demand 폴백(`gpu-ondemand`: `g6.xlarge`)으로 1~2분 안에 GPU 노드를 자동 프로비저닝합니다.
+- **GPU 끄기**: `kubectl -n omoki scale deployment/vllm-shared --replicas=0`
+  - **2분 뒤** Karpenter(`consolidateAfter: 2m`)가 빈 GPU 노드를 자동 종료해 다시 **\$0**이 됩니다.
+
+### 시나리오 G. Istio Ambient Waypoint(L7) · 분산 트레이싱 확인하기
+- 비즈니스 4개 네임스페이스(`papers`, `lms`, `omoki`, `ailab`)는 `istio.io/use-waypoint: waypoint` 라벨과 네임스페이스별 공유 Envoy Waypoint로 **L7 메트릭(`istio_requests_total`) + L7 보안 정책 + 분산 트레이싱**이 동작합니다. (`observability`는 대량 메트릭·로그 특성상 L4 `ztunnel`만 유지)
+- Istio Ingress / Waypoint 트레이스는 기존 **Grafana Alloy OTLP (`alloy.observability.svc.cluster.local:4317`) → Tempo → S3** 파이프라인으로 자동 수집되며, 앱 OTel SDK와 W3C `traceparent` 헤더를 공유해 Grafana Tempo에서 단일 워터폴로 통합 조회됩니다.
 
 ---
 
@@ -123,7 +127,28 @@
 
   *(참고: 최초 1회 `.github/workflows/rds-bootstrap.yaml` 실행으로 5개 스키마·계정·시크릿을 자동 생성하며, 완료 후 보안을 위해 해당 워크플로우와 `data-policies.tf`의 `GetSecretValue` 권한은 제거합니다.)*
 
-- **노트북에서 DBeaver 접속하기 (`EKS Start` 상태에서만 가능, 추가 비용 \$0)**
+- **노트북에서 DBeaver 접속하기 — 방법 1 (권장): SSM Bastion 포트포워딩 (`EKS Stop` 상태에서도 24시간 가능)**
+  - `papers-rds-bastion` (`t4g.nano`, Public Subnet, Inbound 0개 / SSH 미사용)을 경유해 로컬에서 바로 터널링합니다. (`papers-user1~4`에 SSM 포트포워딩 및 전원 제어 권한 부여 완료)
+  - 최초 1회 로컬에 AWS `session-manager-plugin` 설치가 필요합니다.
+  1. **터미널에서 SSM 포트포워딩 실행** (`Ctrl+C`로 종료):
+     ```bash
+     aws ssm start-session \
+       --profile papers-user1 \
+       --region us-east-1 \
+       --target i-00ca0f9610e57fda6 \
+       --document-name AWS-StartPortForwardingSessionToRemoteHost \
+       --parameters '{"host":["papers-mysql.capqaqw2al4l.us-east-1.rds.amazonaws.com"],"portNumber":["3306"],"localPortNumber":["13306"]}'
+     ```
+     *(인스턴스 ID가 바뀌었거나 기억나지 않을 때: `aws ec2 describe-instances --region us-east-1 --filters Name=tag:Name,Values=papers-rds-bastion --query 'Reservations[0].Instances[0].InstanceId' --output text`)*
+     *(미사용 시 비용 절약용 중지/시작: `aws ec2 stop-instances --region us-east-1 --instance-ids i-00ca0f9610e57fda6` / `start-instances`)*
+  2. **DBeaver 연결 설정** (MySQL 8 드라이버):
+     - **Server Host**: `127.0.0.1` / **Port**: `13306`
+     - **Database**: 접속할 스키마명 (예: `document`, `lms`, `identity`)
+     - **Username / Password**: N. Virginia(`us-east-1`) 리전 AWS Secrets Manager `papers/<service>/db` 값
+     - **SSL 탭**: **`Use SSL` 체크 + `SSL mode: REQUIRED`** *(필수 — `require_secure_transport=ON` 미설정 시 접속 거부)*
+     - *(드라이버 속성 탭에서 `allowPublicKeyRetrieval=true`가 필요할 수 있음 — MySQL 8.4 `caching_sha2_password` 사용 시)*
+
+- **노트북에서 DBeaver 접속하기 — 방법 2 (대안): `kubectl` 임시 파드 (`EKS Start` 상태에서만 가능)**
   1. **터미널 1** — 임시 포트 중계 Pod 실행 (`Ctrl+C`로 종료하면 자동 삭제):
      ```bash
      kubectl run rds-proxy --rm -it --restart=Never --image=alpine/socat \
@@ -133,12 +158,7 @@
      ```bash
      kubectl port-forward pod/rds-proxy 13306:3306
      ```
-  3. **DBeaver 연결 설정** (MySQL 8 드라이버):
-     - **Server Host**: `127.0.0.1` / **Port**: `13306`
-     - **Database**: 접속할 스키마명 (예: `document`, `lms`, `identity`)
-     - **Username / Password**: N. Virginia(`us-east-1`) 리전 AWS Secrets Manager `papers/<service>/db` 값
-     - **SSL 탭**: **`Use SSL` 체크 + `SSL mode: REQUIRED`** *(필수 — `require_secure_transport=ON` 미설정 시 접속 거부)*
-     - *(드라이버 속성 탭에서 `allowPublicKeyRetrieval=true`가 필요할 수 있음 — MySQL 8.4 `caching_sha2_password` 사용 시)*
+  3. **DBeaver 연결 설정**: 위 방법 1의 2번과 동일 (`127.0.0.1:13306`, SSL `REQUIRED`).
 
     4. **Grafana 전체 스키마 읽기 전용 DB 계정** (한 번만 실행)
     ```

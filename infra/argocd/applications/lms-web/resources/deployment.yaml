@@ -34,6 +34,10 @@ spec:
               containerPort: 3001
               protocol: TCP
           env:
+            - name: LMS_API_URL
+              value: "http://lms-api.lms.svc.cluster.local:4030"
+            - name: LMS_WEB_ORIGIN
+              value: "https://lms.paperbird.cloud"
             - name: NODE_ENV
               value: production
             - name: PORT

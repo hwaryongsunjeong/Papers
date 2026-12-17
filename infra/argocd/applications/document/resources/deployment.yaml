@@ -180,8 +180,8 @@ spec:
       targetPort: http
       protocol: TCP
 ---
-# First rollout is staged at zero until document CI publishes an image containing
-# dist/dashboard/main.js. Set replicas to 1 after verifying that image.
+# Daily KST aggregation: persistent scheduler, one replica, DB advisory lock.
+# Run each minute after 09:00 KST; an already refreshed date is not recomputed.
 # Kept in this file so document CI updates API and worker images together.
 apiVersion: apps/v1
 kind: Deployment
@@ -192,7 +192,7 @@ metadata:
     app.kubernetes.io/name: document-learning-aggregator
     app.kubernetes.io/part-of: papers
 spec:
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -236,8 +236,142 @@ spec:
               drop: ["ALL"]
           resources:
             requests:
-              cpu: 100m
+              cpu: 50m
               memory: 128Mi
             limits:
               cpu: 500m
               memory: 512Mi
+
+---
+# I/O-bound event worker: reserve 50m, retain 500m burst limit.
+# LMS receiver retries until its detail queue and IAM permissions are available.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-event-publisher
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-event-publisher
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-event-publisher
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-event-publisher
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: worker
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:ed4d550a3d7eac8789ae2a53376d62e80a05f646
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: DOCUMENT_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        envFrom:
+        - configMapRef:
+            name: document-config
+        - secretRef:
+            name: document-db-secrets
+        - configMapRef:
+            name: document-event-config
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 50m
+            memory: 192Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        command:
+        - node
+        - dist/events/main.js
+      serviceAccountName: document
+      terminationGracePeriodSeconds: 60
+  strategy:
+    type: Recreate
+---
+# I/O-bound event worker: reserve 50m, retain 500m burst limit.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-lms-receiver
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-lms-receiver
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-lms-receiver
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-lms-receiver
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: worker
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:ed4d550a3d7eac8789ae2a53376d62e80a05f646
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: DOCUMENT_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        envFrom:
+        - configMapRef:
+            name: document-config
+        - secretRef:
+            name: document-db-secrets
+        - configMapRef:
+            name: document-event-config
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 50m
+            memory: 192Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        command:
+        - node
+        - dist/learning/main.js
+      serviceAccountName: document
+      terminationGracePeriodSeconds: 60
+  strategy:
+    type: Recreate

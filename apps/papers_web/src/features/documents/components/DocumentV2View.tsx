@@ -1,4 +1,27 @@
 'use client';
+import {
+  WorkspaceEditorSplit,
+  WorkspaceDocumentStage,
+  WorkspacePaper,
+  WorkspacePanel,
+} from '@/features/workspace/components/WorkspacePrimitives';
+import { WorkspaceDocumentToolbar } from '@/features/workspace/components/WorkspacePrimitives2';
+import {
+  EditorSidebarFrame,
+  EditorSidebarContent,
+} from '@/features/editor/components/EditorLayout';
+import { Surface } from '@/features/workspace/components/styles';
+import {
+  DocumentReadHeader,
+  DocumentBreadcrumb,
+  DocumentHeaderActions,
+  DocumentStatus,
+  DocumentMetadata,
+  DocumentReadLayout,
+  DocumentReadStage,
+  DocumentReadPaper,
+  DocumentTypeBadge,
+} from './DocumentReadLayout';
 import { homeKey } from '@/features/home/api/home-v2';
 import Link from 'next/link';
 import { editorDocumentBody } from '@/features/editor/utils/documentBody';
@@ -82,8 +105,12 @@ function DocumentDraft({
     if (error) errorRef.current?.focus();
   }, [error]);
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <Surface
+      data-view="문서 작성"
+      data-document-view="write"
+      className="m-0 flex min-h-0 flex-1 flex-col"
+    >
+      <DocumentReadHeader className="justify-between @max-[700px]/workspace:flex @max-[700px]/workspace:flex-wrap">
         <Button
           variant="outline"
           disabled={busy}
@@ -142,7 +169,7 @@ function DocumentDraft({
             {busy ? '저장 중…' : '저장'}
           </Button>
         </div>
-      </div>
+      </DocumentReadHeader>
       {error && (
         <p
           ref={errorRef}
@@ -164,43 +191,110 @@ function DocumentDraft({
           </Button>
         </div>
       )}
-      <article className="rounded-2xl bg-white p-5 shadow-sm sm:p-10">
-        <div className="mb-6 flex flex-wrap items-end gap-4">
-          <label className="grid flex-1 gap-2 text-sm">
-            문서 제목
-            <Input
-              value={title}
-              maxLength={120}
-              disabled={busy || conflict}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </label>
-          <label className="grid gap-2 text-sm">
-            우선순위
-            <FormSelect
-              value={priority ?? ''}
-              disabled={busy || conflict}
-              onValueChange={(value) =>
-                setPriority(
-                  value === '' ? null : (value as 'high' | 'normal' | 'low'),
-                )
-              }
-            >
-              <option value="">없음</option>
-              <option value="high">높음</option>
-              <option value="normal">보통</option>
-              <option value="low">낮음</option>
-            </FormSelect>
-          </label>
+      <WorkspaceEditorSplit>
+        <div className="editorSplit grid">
+          <WorkspaceDocumentStage>
+            <div className="documentStage">
+              <WorkspaceDocumentToolbar>
+                <div id="document-toolbar" />
+              </WorkspaceDocumentToolbar>
+              <WorkspacePaper>
+                <article className="paper">
+                  <div className="mb-6 flex flex-wrap items-end gap-4">
+                    <label className="grid flex-1 gap-2 text-sm">
+                      문서 제목
+                      <Input
+                        value={title}
+                        maxLength={120}
+                        disabled={busy || conflict}
+                        onChange={(event) => setTitle(event.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <DynamicEditor
+                    actionsRef={editorActions}
+                    {...content(blocks)}
+                    editable={!busy && !conflict}
+                    toolbar={!conflict}
+                    onChange={(change) => {
+                      try {
+                        setBlocks(
+                          editorDocumentBody(
+                            change.sections?.flatMap(
+                              (section) => section.blocks,
+                            ) ?? [],
+                          ),
+                        );
+                        return true;
+                      } catch (error) {
+                        setError(
+                          error instanceof Error
+                            ? error.message
+                            : '본문을 확인해 주세요.',
+                        );
+                        return false;
+                      }
+                    }}
+                  />
+                </article>
+              </WorkspacePaper>
+            </div>
+          </WorkspaceDocumentStage>
+          <WorkspacePanel>
+            <EditorSidebarFrame>
+              <aside className="panel writeSidebar" aria-label="문서 작성 도구">
+                <EditorSidebarContent>
+                  <div data-tab="개요">
+                    <h2 className="text-sm font-semibold">개요</h2>
+                    <div className="mt-5 grid gap-5">
+                      <p className="text-sm text-muted-foreground">
+                        작성자 {base.author.name}
+                      </p>
+                      <label className="grid gap-2 text-sm">
+                        우선순위
+                        <FormSelect
+                          value={priority ?? ''}
+                          disabled={busy || conflict}
+                          onValueChange={(value) =>
+                            setPriority(
+                              value === ''
+                                ? null
+                                : (value as 'high' | 'normal' | 'low'),
+                            )
+                          }
+                        >
+                          <option value="">없음</option>
+                          <option value="high">높음</option>
+                          <option value="normal">보통</option>
+                          <option value="low">낮음</option>
+                        </FormSelect>
+                      </label>
+                      <Button
+                        variant="outline"
+                        disabled={busy || conflict}
+                        onClick={() => setLibraryOpen(true)}
+                      >
+                        블록 라이브러리
+                      </Button>
+                    </div>
+                  </div>
+                </EditorSidebarContent>
+              </aside>
+            </EditorSidebarFrame>
+          </WorkspacePanel>
         </div>
-        <Button
-          variant="outline"
-          disabled={busy || conflict}
-          onClick={() => setLibraryOpen(!libraryOpen)}
-        >
-          블록 라이브러리
-        </Button>
-        {libraryOpen && !busy && !conflict && (
+      </WorkspaceEditorSplit>
+      <Dialog
+        open={libraryOpen && !busy && !conflict}
+        onOpenChange={setLibraryOpen}
+      >
+        <DialogContent className="max-w-[1200px] sm:max-w-[90vw] max-h-[90vh] overflow-auto">
+          <DialogHeader>
+            <DialogTitle>블록 라이브러리</DialogTitle>
+            <DialogDescription>
+              문서에 삽입할 블록을 선택하세요.
+            </DialogDescription>
+          </DialogHeader>
           <LibraryV2
             kind="block"
             onInsert={(inserted) => {
@@ -208,32 +302,8 @@ function DocumentDraft({
               setLibraryOpen(false);
             }}
           />
-        )}
-        <div id="document-toolbar" />
-        <DynamicEditor
-          actionsRef={editorActions}
-          {...content(blocks)}
-          editable={!busy && !conflict}
-          toolbar={!conflict}
-          onChange={(change) => {
-            try {
-              setBlocks(
-                editorDocumentBody(
-                  change.sections?.flatMap((section) => section.blocks) ?? [],
-                ),
-              );
-              return true;
-            } catch (error) {
-              setError(
-                error instanceof Error
-                  ? error.message
-                  : '본문을 확인해 주세요.',
-              );
-              return false;
-            }
-          }}
-        />
-      </article>
+        </DialogContent>
+      </Dialog>
       <Dialog
         open={navigation.open}
         onOpenChange={(open) => {
@@ -257,7 +327,7 @@ function DocumentDraft({
           </div>
         </DialogContent>
       </Dialog>
-    </section>
+    </Surface>
   );
 }
 export function DocumentV2View({ id }: { id: string }) {
@@ -309,8 +379,12 @@ export function DocumentV2View({ id }: { id: string }) {
   }
   const doc = query.data;
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-4 sm:p-6">
-      <header className="flex flex-wrap items-center gap-3">
+    <Surface
+      data-view="문서 열람"
+      data-document-view="read"
+      className="m-0 flex min-h-0 flex-1 flex-col"
+    >
+      <DocumentReadHeader>
         <Button variant="ghost" asChild>
           <Link
             href={
@@ -323,63 +397,77 @@ export function DocumentV2View({ id }: { id: string }) {
             목록
           </Link>
         </Button>
-        <span className="text-sm text-muted-foreground">
-          {departmentName[doc.department_key]} · {kindLabels[doc.kind]} ·{' '}
+        <DocumentBreadcrumb aria-label="문서 위치">
+          <span>{departmentName[doc.department_key]}</span>
+          <span>/</span>
+          <strong>{doc.title}</strong>
+        </DocumentBreadcrumb>
+        <DocumentStatus data-status={stage[doc.status]}>
           {stage[doc.status]}
-        </span>
-        {doc.editable && (
-          <Button className="ml-auto" onClick={() => setEditing(doc)}>
-            <Pencil size={16} />
-            수정
-          </Button>
-        )}
-        <DocumentPersonalActions key={doc.id} document={doc} />
-        <DocumentWorkflowActions
-          key={doc.id}
-          document={doc}
-          onChanged={saved}
-          reload={() => query.refetch()}
-        />
-      </header>
-      <article className="rounded-2xl bg-white p-5 shadow-sm sm:p-10">
-        <h1 className="mb-3 text-2xl font-bold sm:text-3xl">{doc.title}</h1>
-        <p className="mb-8 text-sm text-muted-foreground">
-          {doc.author.name} ·{' '}
-          {new Date(doc.updated_at).toLocaleString('ko-KR', {
-            timeZone: 'Asia/Seoul',
-          })}{' '}
-          수정
-        </p>
-        {doc.kind === 'general' ? (
-          <DynamicEditor {...content(doc.body)} editable={false} />
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            자동 생성 보고서는 수정할 수 없어요.
-          </p>
-        )}
-      </article>
-      <dl className="grid gap-2 text-sm text-muted-foreground">
-        <div>
-          우선순위:{' '}
-          {doc.priority === 'high'
-            ? '높음'
-            : doc.priority === 'low'
-              ? '낮음'
-              : doc.priority === 'normal'
-                ? '보통'
-                : '없음'}
-        </div>
-        <div>리뷰어: {doc.reviewer?.name ?? '미지정'}</div>
-        <div>
-          참조자: {doc.cc.map((person) => person.name).join(', ') || '없음'}
-        </div>
-      </dl>
-      <DocumentActivity key={doc.id} id={doc.id} authorId={doc.author.id} />
-      {doc.rejection_reason && (
-        <p className="rounded-xl bg-amber-50 p-4 text-sm">
-          반려 사유: {doc.rejection_reason}
-        </p>
-      )}
-    </section>
+        </DocumentStatus>
+        <DocumentMetadata>{doc.author.name}</DocumentMetadata>
+        <DocumentHeaderActions>
+          {doc.editable && (
+            <Button className="ml-auto" onClick={() => setEditing(doc)}>
+              <Pencil size={16} />
+              수정
+            </Button>
+          )}
+          <DocumentPersonalActions key={doc.id} document={doc} />
+          <DocumentWorkflowActions
+            key={doc.id}
+            document={doc}
+            onChanged={saved}
+            reload={() => query.refetch()}
+          />
+        </DocumentHeaderActions>
+      </DocumentReadHeader>
+      <DocumentReadLayout>
+        <DocumentReadStage>
+          <DocumentReadPaper>
+            <DocumentTypeBadge>{kindLabels[doc.kind]}</DocumentTypeBadge>
+            <h1 className="mb-3 text-2xl font-bold sm:text-3xl">{doc.title}</h1>
+            <p className="mb-8 text-sm text-muted-foreground">
+              {doc.author.name} ·{' '}
+              {new Date(doc.updated_at).toLocaleString('ko-KR', {
+                timeZone: 'Asia/Seoul',
+              })}{' '}
+              수정
+            </p>
+            {doc.kind === 'general' ? (
+              <DynamicEditor {...content(doc.body)} editable={false} />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                자동 생성 보고서는 수정할 수 없어요.
+              </p>
+            )}
+          </DocumentReadPaper>
+        </DocumentReadStage>
+        <aside className="min-w-0 overflow-y-auto border-l border-border p-5">
+          <dl className="grid gap-2 text-sm text-muted-foreground">
+            <div>
+              우선순위:{' '}
+              {doc.priority === 'high'
+                ? '높음'
+                : doc.priority === 'low'
+                  ? '낮음'
+                  : doc.priority === 'normal'
+                    ? '보통'
+                    : '없음'}
+            </div>
+            <div>리뷰어: {doc.reviewer?.name ?? '미지정'}</div>
+            <div>
+              참조자: {doc.cc.map((person) => person.name).join(', ') || '없음'}
+            </div>
+          </dl>
+          <DocumentActivity key={doc.id} id={doc.id} authorId={doc.author.id} />
+          {doc.rejection_reason && (
+            <p className="rounded-xl bg-amber-50 p-4 text-sm">
+              반려 사유: {doc.rejection_reason}
+            </p>
+          )}
+        </aside>
+      </DocumentReadLayout>
+    </Surface>
   );
 }

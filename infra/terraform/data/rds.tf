@@ -60,8 +60,9 @@ resource "aws_db_parameter_group" "mysql84" {
   }
 
   parameter {
-    name  = "require_secure_transport"
-    value = "ON"
+    name = "require_secure_transport"
+    # AWS returns this boolean as 1; use its canonical value to avoid unrelated drift.
+    value = "1"
   }
 
   parameter {

@@ -18,6 +18,8 @@ locals {
     "sns/lms-events-arn"              = aws_sns_topic.events["lms"].arn
     "sns/document-events-arn"         = aws_sns_topic.events["document"].arn
     "sns/ailab-events-arn"            = aws_sns_topic.events["ailab"].arn
+    "sqs/document-lms-details-url"    = aws_sqs_queue.consumer["document_lms_detail"].url
+    "sqs/document-lms-details-arn"    = aws_sqs_queue.consumer["document_lms_detail"].arn
     "sqs/document-lms-events-url"     = aws_sqs_queue.consumer["document_lms"].url
     "sqs/document-lms-events-arn"     = aws_sqs_queue.consumer["document_lms"].arn
     "sqs/omoki-document-events-url"   = aws_sqs_queue.consumer["omoki_document"].url

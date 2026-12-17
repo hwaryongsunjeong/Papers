@@ -134,7 +134,7 @@ jobs:
           # Karpenter가 프로비저닝한 GPU Spot 노드(NodeClaim)가 남아 있으면 cluster destroy 시 ENI 충돌을 막기 위해 먼저 정리한다.
           if kubectl get crd nodeclaims.karpenter.sh >/dev/null 2>&1; then
             kubectl -n argocd patch application llm-gateway --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}' || true
-            kubectl -n ailab scale deployment/vllm-ailab --replicas=0 2>/dev/null || true
+            kubectl -n ailab scale deployment -l papers.io/ailab-candidate=true --replicas=0 2>/dev/null || true
             kubectl -n omoki scale deployment/vllm-shared --replicas=0 2>/dev/null || true
             kubectl -n omoki scale deployment/vllm-guard --replicas=0 2>/dev/null || true
             kubectl delete nodeclaims.karpenter.sh --all --ignore-not-found

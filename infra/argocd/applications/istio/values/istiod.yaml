@@ -1,1 +1,13 @@
 profile: ambient
+pilot:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+meshConfig:
+  enableTracing: true
+  extensionProviders:
+    - name: otel-alloy
+      opentelemetry:
+        service: alloy.observability.svc.cluster.local
+        port: 4317

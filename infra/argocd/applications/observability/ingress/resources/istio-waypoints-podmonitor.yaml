@@ -1,0 +1,24 @@
+# 비즈니스 4개 네임스페이스의 Istio Waypoint(Envoy) 파드에서 L7 메트릭(istio_requests_total 등)을 수집한다.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: istio-waypoints
+  namespace: observability
+  labels:
+    app.kubernetes.io/part-of: papers
+spec:
+  namespaceSelector:
+    matchNames:
+      - papers
+      - lms
+      - omoki
+      - ailab
+  podTargetLabels:
+    - app
+  selector:
+    matchLabels:
+      gateway.istio.io/managed: istio.io-mesh-controller
+  podMetricsEndpoints:
+    - port: http-envoy-prom
+      path: /stats/prometheus
+      interval: 30s
