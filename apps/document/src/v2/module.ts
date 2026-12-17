@@ -1,3 +1,5 @@
+import { ParentMailController } from '../parent-mail/controller.js';
+import { ParentMail } from '../parent-mail/service.js';
 import { DocumentExportsController } from '../exports/controller.js';
 import { DocumentExports } from '../exports/service.js';
 import { ExportStorage } from '../exports/storage.js';
@@ -334,6 +336,7 @@ export class LearningReportsController {
 }
 @Module({
   controllers: [
+    ParentMailController,
     DocumentExportsController,
     ImprovementsController,
     WorkNotesController,
@@ -347,6 +350,7 @@ export class LearningReportsController {
     CommentsController,
   ],
   providers: [
+    ParentMail,
     DocumentExports,
     ExportStorage,
     CourseImprovements,

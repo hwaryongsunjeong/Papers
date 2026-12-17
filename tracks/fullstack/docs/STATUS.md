@@ -4,6 +4,13 @@
 
 
 
+## 2026-12-17 학부모 메일 접수·예약·취소 API
+
+- 공유 Zod와 확인 조회·즉시/예약 접수·문서별 목록·단건 상태·취소·이력 API, 017 메일/이력 테이블을 구현했다. [API·검증](../../../apps/document/PARENT_MAIL_API.md), [ADR](adr/ADR-20261217-parent-mail-api.md).
+- 서비스팀 전용·확정 학부모 보고서 제한, LMS 동의/수신자 사본 revision 확인, 서버 지정 주소·보고서 스냅샷, 요청자/팀장 취소, 문서 버전별 중복 및 불명확 발송 재요청 차단, UTC 30일 예약 기본값을 적용했다. 요청/취소·이력·Outbox를 원자적으로 저장하며 조회는 주소를 마스킹한다(확인 조회 제외).
+- 공유 스키마 79개·Document 51개 테스트, 타입/린트/빌드/포맷 및 실제 RDS 격리 테이블/Nest HTTP 검증 통과. 6회 동시 멱등, 생성/취소 롤백, 취소 경합, 원문 삭제 뒤 취소, 권한·동의·UTC·커서·종료 상태를 확인했다. Identity는 대역이며 테스트 테이블을 삭제했다.
+- 운영 017 적용·메일 Outbox 발행·due 스케줄러·SES 실행/직전 동의 확인·프론트·배포·push/PR은 미실행이다. 접수는 기본 비활성이고, 더미 주소를 포함해 실제 이메일을 발송하지 않았다.
+
 ## 2026-12-17 Document 내보내기 워커·실제 파일 검증
 
 - `feat/fullstack/document-export-api`에 SQS/Nest 워커, export Outbox publisher 모드, Chromium PDF/정형 CSV, 버전 관리 S3 업로드, 016 lease/재시도/만료 정리를 추가했다. [API·실행·검증](../../../apps/document/EXPORTS_API.md), [ADR](adr/ADR-20261217-document-export-worker.md).

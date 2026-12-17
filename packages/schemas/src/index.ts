@@ -25,3 +25,4 @@ export * from './document/v2/work-notes';
 export * from './document/v2/improvements';
 
 export * from './document/v2/exports';
+export * from './document/v2/parent-mail';
