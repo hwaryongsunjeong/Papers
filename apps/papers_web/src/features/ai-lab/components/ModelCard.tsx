@@ -5,10 +5,13 @@ import { Button, FormSelect } from '@/components/ui';
 import { demoModels } from '../utils/models';
 import { modelTones } from '../utils/comparison';
 import { useModelCardMotion } from '../hooks/useModelCardMotion';
+import type { LabMetric } from '../hooks/useLabExperiment';
 import { ModelEvaluation } from './ModelEvaluation';
 export function ModelCard({
   index,
   model,
+  availableModels,
+  metrics,
   onChange,
   running,
   active,
@@ -18,6 +21,8 @@ export function ModelCard({
 }: {
   index: number;
   model: string;
+  availableModels?: string[];
+  metrics?: LabMetric[] | null;
   onChange: (value: string) => void;
   running: boolean;
   active: boolean;
@@ -26,6 +31,7 @@ export function ModelCard({
   onDetails: () => void;
 }) {
   const name = useModelCardMotion(model);
+  const modelOptions = availableModels ?? demoModels;
   const letter = String.fromCharCode(65 + index),
     tone = modelTones[index];
   const evaluated = score !== null && !active;
@@ -77,6 +83,7 @@ export function ModelCard({
       </div>
       <ModelEvaluation
         model={model}
+        metricsOverride={metrics}
         score={score}
         active={active}
         tone={tone}
@@ -106,7 +113,7 @@ export function ModelCard({
           onValueChange={onChange}
           className="h-9 min-h-9 border-0 bg-white/80 text-xs shadow-none"
         >
-          {demoModels.map((m) => (
+          {modelOptions.map((m) => (
             <option key={m} value={m}>
               {m}
             </option>

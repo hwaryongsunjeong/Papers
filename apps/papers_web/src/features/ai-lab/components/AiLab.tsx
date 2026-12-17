@@ -8,6 +8,8 @@ import { Dialog } from '@/components/ui';
 import { EvaluationDetails } from './EvaluationDetails';
 import { SkeletonState } from '@/components/common/LoadingState';
 import { useDepartmentDocuments } from '@/features/department/hooks/useDepartmentDocuments';
+import { useProduct } from '@/providers/ProductProvider';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
 import { useLabExperiment } from '../hooks/useLabExperiment';
 import { ModelCard } from './ModelCard';
 import { LabRunControls } from './LabRunControls';
@@ -35,7 +37,10 @@ function AiLabWorkspace({
 }: {
   repository: ReturnType<typeof useDepartmentDocuments>;
 }) {
-  const lab = useLabExperiment(),
+  const product = useProduct();
+  const authIdentity = useAuthenticatedIdentity();
+  const connected = Boolean(product || authIdentity);
+  const lab = useLabExperiment({ connected }),
     router = useRouter();
   const [detail, setDetail] = useState(0);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -44,16 +49,24 @@ function AiLabWorkspace({
   useEnter(root, { y: 10, duration: 0.4 });
   const running = lab.phase === 'running',
     done = lab.phase === 'done';
-  const report = (selectedModel?: number) => {
+  const report = async (selectedModel?: number) => {
     const scope = selectedModel === undefined ? 'all' : String(selectedModel);
     const reportId = reportIds[scope];
     if (reportId) {
       router.push(`/documents/${reportId}`);
       return;
     }
+    if (connected && lab.runId) {
+      const docId = await lab.requestReport(selectedModel);
+      if (docId) {
+        setReportIds((ids) => ({ ...ids, [scope]: docId }));
+        router.push(`/documents/${docId}`);
+      }
+      return;
+    }
     const snapshot = createLabSnapshot(
       lab.models,
-      lab.file?.name ?? '',
+      lab.fileName || lab.file?.name || '',
       lab.guardrail,
       selectedModel,
     );
@@ -95,6 +108,8 @@ function AiLabWorkspace({
               key={i}
               index={i}
               model={model}
+              availableModels={lab.availableModels}
+              metrics={lab.slotMetrics[i]}
               onChange={(value) =>
                 lab.setModels((current) =>
                   current.map((m, j) => (i === j ? value : m)),
@@ -120,13 +135,15 @@ function AiLabWorkspace({
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
         <EvaluationDetails
           model={lab.models[detail]}
+          metricsOverride={lab.slotMetrics[detail]}
+          isConnected={lab.isConnected}
           index={detail}
-          fileName={lab.file?.name}
+          fileName={lab.fileName || lab.file?.name}
           guardrail={lab.guardrail}
           onClose={() => setDetailOpen(false)}
           onReport={() => {
             setDetailOpen(false);
-            report(detail);
+            void report(detail);
           }}
         />
       </Dialog>
