@@ -2,7 +2,48 @@
 
 # fullstack STATUS
 
+## 2026-12-17 Document 후속 PR 범위·머지 순서
 
+- 완료: `16788cb` 구현과 상태 기록을 push하고 [PR #190](https://github.com/hwaryongsunjeong/Papers/pull/190)을 main 대상으로 생성했다. 확인 도중 #176이 2026-12-17 17:00 KST에 `d0dd0f7`로 머지됐으므로 현재 남은 순서는 **#186 → #190**이다. 최신 main(`#176`·`#189` 포함)과도 병합 계산상 충돌이 없었다. 이 에이전트는 머지하지 않았다.
+
+- 사용자 요청: 완료 커밋을 push하고 main 대상 PR 생성. `feat/fullstack/lab-report-receiver`는 #186의 내보내기/학부모 메일 위에 강좌 분석(019), 보고서 초안/확정(020), 강좌 CSV, AI Lab 수신(021)을 누적한 후속 브랜치다.
+- 권장 순서: #176(학습 보고서 프론트 양식) → #186(내보내기/메일 기반) → 이번 후속 PR. 필수 의존성은 #186 → 후속 PR뿐이다. #186 squash 후에는 후속 브랜치에 main을 동기화해 상속 diff를 정리한 다음 머지한다.
+- #176의 실제 호출/스키마를 확인했다. v1 `learningReportDataSchema`와 #162(이미 main) 기반이며, 이번 강좌 분석/AI Lab 계약과 독립적이다. `report_data v2`는 제안 문서일 뿐 구현 선행 조건이 아니다. 실제 생성 API 연결은 #176에도 별도 범위로 명시돼 있다.
+- #176 head `68c123f`와 이 브랜치의 변경 파일 교집합은 STATUS뿐이다. `git merge-tree`로 작업 트리 변경 없이 #176 및 현재 main과 각각 병합을 계산했고 충돌 없이 종료했다. 이는 코드 실행/통합 검증을 대신하지 않는다. #176 GitHub 자동 검사 항목은 조회 시 비어 있었다.
+- 새 PR은 main 대상 정책을 따라 #186 상속 변경도 포함하며 의존성을 본문에 명시한다. 실제 머지·운영 마이그레이션·배포는 이번 요청 범위가 아니다.
+
+## 2026-12-17 강좌 보고서 내보내기 push·AI Lab 보고서 수신
+
+- 사용자 요청으로 `feat/fullstack/course-report-exports`의 `5ec3480`을 origin에 push했다. 새 PR은 만들지 않았다.
+- 후속 `feat/fullstack/lab-report-receiver`에서 공유 Zod, 021 요청/Inbox, AI Lab 이벤트 수신 워커, 확정 보고서/본문/상태 이력/Document 변경 Outbox, 공개 상태·취소 및 내부 묶음 조회를 구현했다. [연결·검증 문서](../../../apps/document/LAB_REPORTS.md), [ADR](adr/ADR-20261217-lab-report-receiver.md).
+- 이벤트 전 취소는 AI Lab 사용자용 읽기 API로 소유권을 검증한다. 현재 Identity 권한 확인, 요청/이벤트 멱등, lease 토큰, 제한 재시도, DLQ 성공 뒤 ACK, 취소/완료 직렬화를 적용했다.
+- 공유 스키마 84개·Document 80개 테스트, 타입/린트/빌드 및 변경 코드 포맷 검사를 통과했다. 실제 RDS 격리 테이블/Nest HTTP에서 중복·권한·CSRF·취소·실패 재시도·Outbox 롤백·lease 회수·이전 워커 저장 차단·과거 이벤트 무시를 확인하고 임시 테이블과 접속 Pod를 정리했다. Identity/AI Lab은 HTTP 대역이며 실제 SNS/SQS 전달은 수행하지 않았다.
+- 운영 021 적용·큐/DLQ/IAM/환경 설정·워커 배포·웹 연결은 미실행. AI Lab의 현재 상태 조회 코드는 무인증이므로 담당자가 전용 Bearer 전달을 연결해야 한다. 응답은 명세 items와 실제 호출자의 statuses를 함께 지원한다. AI 트랙 소스는 변경하지 않았다. 후속 브랜치는 로컬 커밋만 하며 push/PR은 생성하지 않는다.
+
+
+
+
+## 2026-12-17 보고서 초안 push·강좌 CSV 내보내기
+
+- 사용자 요청으로 `feat/fullstack/course-report-drafts`의 `da3823a`까지 푸시했다. 새 PR은 만들지 않았다.
+- 후속 `feat/fullstack/course-report-exports`에서 기존 export API/워커에 CourseReportData v1의 CSV를 연결했다. 현재 집계/LLM을 재호출하지 않고 확정 문서 스냅샷을 사용하며, 예전 프리뷰/잘못된 형식은 접수 시 422로 거절한다. [API/검증](../../../apps/document/EXPORTS_API.md), [ADR](adr/ADR-20261217-course-report-exports.md).
+- 단계·영상 구간·문항/보기·별점/후기 분석 상태·커버리지·근거/제안·개선 기록을 포함하고 null/0과 단위를 구별한다. CSV 수식 방어·BOM/CRLF를 재사용하고 PDF는 확정 본문을 유지한다. 신규 DB 마이그레이션/큐/환경 변수는 없다.
+- Document 76개 테스트·타입/린트/빌드/포맷과 실제 RDS 격리 HTTP/워커 검증을 통과했다. 81행 CSV를 재파싱하고 Chromium PDF 2페이지의 한글·표·수치를 확인했다. 중복 업로드 방지·소유권/부서 차단·잘못된 CSV 거절 및 기존 집계/초안 회귀도 통과했다. 임시 테이블/터널은 정리했다. Identity·저장소는 대역이며 운영 배포·프론트 연결·실제 S3 재검증·새 브랜치 push/PR은 미실행이다.
+
+## 2026-12-17 강좌 분석 push·보고서 초안 후속
+
+- 사용자 요청으로 `feat/fullstack/course-analytics`의 `dec2dfa`까지 푸시했다. 새 PR은 만들지 않았다.
+- 후속 `feat/fullstack/course-report-drafts`에서 공유 Zod, 020, PUT 초안 재사용·POST 확정, 24시간 본문 정리 CLI/watch를 구현했다. [API/실행](../../../apps/document/COURSE_REPORTS.md), [ADR](adr/ADR-20261217-course-report-drafts.md).
+- 서버 집계·개선 기록을 스냅샷으로 고정한다. 생성기는 근거 ID에 연결된 가설/검토 제안만 작성하고 설정 없음/장애/검증 실패 시 template 출처를 명시한다. 확정은 문서·이력·Outbox·receipt와 초안 삭제를 원자적으로 처리한다.
+- 공유 스키마 84개·Document 72개 테스트, 타입/린트/빌드/포맷과 실제 RDS 격리 테이블/Nest HTTP 검증을 통과했다. 권한/CSRF·재사용·소유권·롤백·동시 확정·스냅샷 불변·만료/정리·삭제 재시도를 확인하고 임시 테이블을 삭제했다. Identity/생성기는 대역이다. 운영 020 적용·실제 생성기 호출·정리 워커 배포·프론트 연결·새 브랜치 push/PR은 미실행이다.
+
+## 2026-12-17 Document 강좌 분석 집계·조회
+
+- `feat/fullstack/course-analytics`에서 지표 정의 v1, 공유 Zod, 019 사전 집계 테이블, 별도 집계 CLI/watch와 목록/상세 조회 API를 구현했다. [API·지표·검증](../../../apps/document/COURSE_ANALYTICS.md), [ADR](adr/ADR-20261217-course-analytics.md).
+- 신규 수강 cohort·완강률·동일 분류/난이도 가중 비교, 단계별 완료 인원, 30초 heartbeat 구간·미완료 위치·되감기, 문항 응답/오답, 별점·완료 분석 항목을 집계한다. 누락/부적합 상세·미분석 상태·null 비율을 분리한다. 원천에 없는 정답 키·개념 구간·인과/AI 문장은 추정하지 않는다.
+- Document 사본만 읽으며 현재 서비스팀 STAFF/LEAD만 조회한다. advisory lock/repeatable-read/원자적 세대 교체, 실패 시 이전 결과 보존, 10분 지연 이벤트 재집계를 제공한다. 초기 소스별 20만 행 제한을 문서화했다.
+- 공유 스키마·Document 테스트/타입/린트/빌드와 실제 RDS 격리 테이블/Nest HTTP 검증을 수행했다. 동시 실행 차단·롤백·수신 중복/역순·지연 상세·권한·학기·과거 cutoff 거부를 확인하고 임시 테이블을 삭제했다. Identity는 HTTP 대역이다.
+- PR #186 위의 후속 브랜치다. 운영 019 적용·집계/워커 배포·프론트 연결·강좌 분석 보고서 초안/확정·push/PR은 미실행이다.
 
 ## 2026-12-17 Document 내보내기·학부모 메일 push/PR
 

@@ -11,6 +11,7 @@ import {
 } from '@papers/server';
 import {
   documentExportSchema,
+  courseReportDataSchema,
   documentExportDownloadSchema,
   documentExportRequestedEventSchema,
   type CreateDocumentExport,
@@ -106,13 +107,30 @@ export class DocumentExports {
         );
       if (
         input.format === 'csv' &&
-        (!['lms_summary', 'lms_parent'].includes(doc.kind) || !doc.report_data)
+        (!['lms_summary', 'lms_parent', 'lms_course'].includes(doc.kind) ||
+          !doc.report_data)
       )
         fail(
           422,
           'EXPORT_FORMAT_UNSUPPORTED',
           '이 문서는 CSV 내보내기를 지원하지 않습니다.',
         );
+      if (input.format === 'csv' && doc.kind === 'lms_course') {
+        let valid = false;
+        try {
+          valid = courseReportDataSchema.safeParse(
+            json(doc.report_data),
+          ).success;
+        } catch {
+          /* legacy or invalid snapshot */
+        }
+        if (!valid)
+          fail(
+            422,
+            'EXPORT_FORMAT_UNSUPPORTED',
+            '이 강좌 보고서의 저장 형식은 CSV를 지원하지 않습니다.',
+          );
+      }
       const hash = digest(
         JSON.stringify([id, input.expected_version, input.format]),
       );

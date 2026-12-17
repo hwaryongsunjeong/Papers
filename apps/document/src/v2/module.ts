@@ -1,3 +1,12 @@
+import { LabReportController } from '../lab-reports/controller.js';
+import { LabReports } from '../lab-reports/service.js';
+import { CourseReports } from '../course-reports/service.js';
+import { CourseSentenceGenerator } from '../course-reports/generator.js';
+import { CourseReportController } from '../course-reports/controller.js';
+import {
+  CourseQueries,
+  CourseAnalyticsController,
+} from '../course-analytics/query.js';
 import { ParentMailController } from '../parent-mail/controller.js';
 import { ParentMail } from '../parent-mail/service.js';
 import { DocumentExportsController } from '../exports/controller.js';
@@ -336,6 +345,9 @@ export class LearningReportsController {
 }
 @Module({
   controllers: [
+    LabReportController,
+    CourseReportController,
+    CourseAnalyticsController,
     ParentMailController,
     DocumentExportsController,
     ImprovementsController,
@@ -350,6 +362,10 @@ export class LearningReportsController {
     CommentsController,
   ],
   providers: [
+    LabReports,
+    CourseReports,
+    CourseSentenceGenerator,
+    CourseQueries,
     ParentMail,
     DocumentExports,
     ExportStorage,
