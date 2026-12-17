@@ -163,7 +163,7 @@ class AiLabApiTest(unittest.TestCase):
         core_names = {m["name"] for m in slot0["metrics"] if m["group"] == "core"}
         self.assertEqual(
             core_names,
-            {"기본 정확도", "복합 정확도", "설명 품질", "부적절 요청 거절률", "응답 속도", "처리량"},
+            {"기본 정확도", "복합 정확도", "설명 품질", "보안·안전성", "응답 속도", "처리량"},
         )
 
         # 응답 상세 페이지네이션 + guardrail_result 필터
