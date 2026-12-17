@@ -1,11 +1,20 @@
 # 인프라 STATUS 및 인수인계
 
-## 2026-12-17 LMS API·이벤트 워커 운영 배포 (최종 수신 검증 중)
+## 2026-12-17 학습로그 상시 집계 활성화 (main 반영 대기)
 
-- #164/#165/#166 머지 및 foundation/data/cluster 적용 완료. LMS API·웹 프록시 200, DB TLS·마이그레이션 검증 완료.
-- LMS publisher: 실제 log/detail Outbox 발행 및 두 큐에 맞는 event_id 전달 확인. Document publisher: 기존 pending 2건 발행 완료.
-- Document receiver: CPU 예약량 부족으로 Pending(노드 실사용 14%, 예약 99%). 새 이벤트 워커 3개 requests를 100m→50m로 조정, 500m burst limit 유지.
-- 다음: receiver 기동 후 검증 log_id 2건의 Document 저장/Inbox/DLQ 확인.
+- document-learning-aggregator replicas=1, CPU requests=50m 준비. 기존 75m 예약 여유 내 배치, 한도 500m/512Mi 유지.
+- 운영 재집계 성공(02:39:58 UTC). d7/d30 모두 로그 2건·학습자 1명·영상 조회 1·퀴즈 0이며 원본 SQL과 일치, 공유 Zod 검증 통과.
+- 전날 자정까지의 일배치 기준 유지. 오늘 수신한 검증 로그 2건은 내일 집계 대상이다.
+- 프론트는 LEARNING_API_READY=false로 운영 API 미연결. 화면 표시 성공으로 보고하지 않으며 별도 연결 범위 확인 중.
+- [상시 실행 결정](adr/ADR-20261217-learning-aggregator-watch.md).
+
+## 2026-12-17 LMS API·이벤트 워커 운영 배포 검증 완료
+
+- #164/#165/#166/#168 머지 및 foundation/data/cluster 적용 완료. LMS API·웹 프록시 200, DB TLS·마이그레이션 검증 완료.
+- LMS publisher / Document receiver / Document publisher 모두 1개 기동. 이벤트 워커 CPU requests 50m, limits 500m; 노드 추가 없음.
+- 검증 video_start·video_pause 2건 → LMS Outbox 4건 모두 첫 시도 발행 → 로그·상세 SQS 분리 → Document log 2행/detail 2행/Inbox 4건 처리 완료(2026-12-17 02:35:44 UTC).
+- 두 원본 큐와 두 DLQ의 visible/in-flight 모두 0. 공개 웹 이벤트 재전송 200, 중복 원본 생성 없음.
+- LMS API·LMS 웹·Document Argo 앱 Synced/Healthy. 이번 작업의 최종 수신 검증 완료.
 - [검증 기록](runbook/lms-runtime-validation-20261217.md), [배포 결정](adr/ADR-20261217-lms-event-runtime.md).
 
 ## 2026-12-14 오목이 4B Deployment 준비

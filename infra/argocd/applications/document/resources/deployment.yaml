@@ -180,8 +180,8 @@ spec:
       targetPort: http
       protocol: TCP
 ---
-# First rollout is staged at zero until document CI publishes an image containing
-# dist/dashboard/main.js. Set replicas to 1 after verifying that image.
+# Daily KST aggregation: persistent scheduler, one replica, DB advisory lock.
+# Run each minute after 09:00 KST; an already refreshed date is not recomputed.
 # Kept in this file so document CI updates API and worker images together.
 apiVersion: apps/v1
 kind: Deployment
@@ -192,7 +192,7 @@ metadata:
     app.kubernetes.io/name: document-learning-aggregator
     app.kubernetes.io/part-of: papers
 spec:
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -236,7 +236,7 @@ spec:
               drop: ["ALL"]
           resources:
             requests:
-              cpu: 100m
+              cpu: 50m
               memory: 128Mi
             limits:
               cpu: 500m
