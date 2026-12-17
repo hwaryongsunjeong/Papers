@@ -1,5 +1,13 @@
 # 인프라 STATUS 및 인수인계
 
+## 2026-12-17 학습로그 상시 집계 활성화 (main 반영 대기)
+
+- document-learning-aggregator replicas=1, CPU requests=50m 준비. 기존 75m 예약 여유 내 배치, 한도 500m/512Mi 유지.
+- 운영 재집계 성공(02:39:58 UTC). d7/d30 모두 로그 2건·학습자 1명·영상 조회 1·퀴즈 0이며 원본 SQL과 일치, 공유 Zod 검증 통과.
+- 전날 자정까지의 일배치 기준 유지. 오늘 수신한 검증 로그 2건은 내일 집계 대상이다.
+- 프론트는 LEARNING_API_READY=false로 운영 API 미연결. 화면 표시 성공으로 보고하지 않으며 별도 연결 범위 확인 중.
+- [상시 실행 결정](adr/ADR-20261217-learning-aggregator-watch.md).
+
 ## 2026-12-17 LMS API·이벤트 워커 운영 배포 검증 완료
 
 - #164/#165/#166/#168 머지 및 foundation/data/cluster 적용 완료. LMS API·웹 프록시 200, DB TLS·마이그레이션 검증 완료.
