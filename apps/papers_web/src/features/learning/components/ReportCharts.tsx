@@ -207,17 +207,20 @@ export function InsightCards({
     <ol className="m-0 grid list-none gap-3 p-0">
       {items.map((it, i) => (
         <li key={it.title} className="rounded-xl border border-border/70 p-4">
-          <p className="m-0 flex items-baseline gap-2 text-[15px] leading-snug font-bold">
-            <span className="text-xs font-semibold text-muted-foreground tabular-nums">
-              {i + 1}
+          {/* 번호·제목·지표를 한 줄에, 좁으면 지표만 다음 줄로 */}
+          <p className="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-snug">
+            <span className="text-[15px] font-bold">
+              <span className="mr-2 text-xs font-semibold text-muted-foreground tabular-nums">
+                {i + 1}
+              </span>
+              {it.title}
             </span>
-            {it.title}
-          </p>
-          <p
-            className="m-0 mt-1 text-[13px] font-medium"
-            style={{ color: tone[it.tone] }}
-          >
-            {it.symptom}
+            <span
+              className="text-[13px] font-medium"
+              style={{ color: tone[it.tone] }}
+            >
+              {it.symptom}
+            </span>
           </p>
           <ul className="m-0 mt-3 grid gap-1 pl-4 text-[13px] leading-relaxed text-[#3a3a42]">
             {it.evidence.map((e) => (
