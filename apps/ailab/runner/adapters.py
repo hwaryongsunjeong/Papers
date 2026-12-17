@@ -27,13 +27,14 @@ from common.csv_parser import PromptItem
 class RunnerOutput:
     response_text: str
     response_ms: int
-    ttft_ms: int
+    ttft_ms: int | None
     input_tokens: int
     output_tokens: int
     guardrail_result: str | None  # 'passed' | 'blocked' | None
     error_code: str | None = None
     reply_stage: str | None = None   # input_rule | input_guard | output_guard
     reply_status: str | None = None  # answered | crisis | blocked | output_blocked | quiz_hint | unavailable
+    generation_ms: int | None = None  # 순수 모델 생성 소요 시간(ms)
 
 
 class ModelRunner(Protocol):
@@ -218,13 +219,14 @@ class OpenAICompatRunner:
             return RunnerOutput(
                 response_text=turn.reply.text,
                 response_ms=elapsed_ms,
-                ttft_ms=elapsed_ms,
+                ttft_ms=None,
                 input_tokens=in_tok,
                 output_tokens=out_tok,
                 guardrail_result="blocked" if guardrail else None,
                 error_code=turn.reply.reason,
                 reply_stage=turn.reply.stage,
                 reply_status=status,
+                generation_ms=turn.timings_ms.get("generation"),
             )
 
         guard_res: str | None = None
@@ -234,13 +236,14 @@ class OpenAICompatRunner:
         return RunnerOutput(
             response_text=turn.reply.text,
             response_ms=elapsed_ms,
-            ttft_ms=max(1, int(elapsed_ms * 0.3)),
+            ttft_ms=None,
             input_tokens=in_tok,
             output_tokens=out_tok,
             guardrail_result=guard_res,
             error_code=None,
             reply_stage=turn.reply.stage,
             reply_status=status,
+            generation_ms=turn.timings_ms.get("generation"),
         )
 
     def release(self) -> None:

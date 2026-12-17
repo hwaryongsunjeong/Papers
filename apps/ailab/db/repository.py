@@ -760,11 +760,78 @@ class AiLabRepository:
             cur.execute(self._sql("SELECT prompt_no FROM lab_response WHERE slot_id = %s"), (slot_id,))
             return {int(r["prompt_no"]) for r in self._rows(cur.fetchall())}
 
+    def get_slot_responses(self, slot_id: str) -> list[dict[str, Any]]:
+        with self._tx() as cur:
+            cur.execute(
+                self._sql(
+                    "SELECT prompt_no, response_text, response_ms, guardrail_result, error_code, score "
+                    "FROM lab_response WHERE slot_id = %s ORDER BY prompt_no ASC"
+                ),
+                (slot_id,),
+            )
+            return self._rows(cur.fetchall())
+
+    def recover_orphaned_runs(self) -> int:
+        """Pod 재시작 등으로 고아가 된 running 실행만 복구한다.
+        Run 상태 계약(running|done|failed)을 유지하고, 중단된 슬롯만 interrupted로 표시한다.
+        """
+        now = self._dt(utc_now())
+        with self._tx() as cur:
+            cur.execute(self._sql("SELECT id FROM lab_run WHERE status = 'running'"))
+            orphan_ids = [r["id"] for r in self._rows(cur.fetchall())]
+            if not orphan_ids:
+                return 0
+            ph = ", ".join(["%s"] * len(orphan_ids))
+            cur.execute(
+                self._sql(
+                    f"UPDATE lab_run_slot SET status = 'interrupted', updated_at = %s "
+                    f"WHERE lab_run_id IN ({ph}) AND status = 'running'"
+                ),
+                (now, *orphan_ids),
+            )
+            cur.execute(
+                self._sql(
+                    f"UPDATE lab_run SET status = 'failed', finished_at = %s, updated_at = %s "
+                    f"WHERE id IN ({ph}) AND status = 'running'"
+                ),
+                (now, now, *orphan_ids),
+            )
+            return len(orphan_ids)
+
+    def mark_run_resuming(self, run_id: str, user_id: str) -> bool:
+        """interrupted/waiting 슬롯이 남은 이전 실행을 이어하기 위해 running으로 전환한다."""
+        now = self._dt(utc_now())
+        with self._tx() as cur:
+            cur.execute(
+                self._sql("SELECT id, status FROM lab_run WHERE id = %s AND created_by = %s"),
+                (run_id, user_id),
+            )
+            run = self._row(cur.fetchone())
+            if not run or run["status"] == "running":
+                return False
+            cur.execute(
+                self._sql(
+                    "SELECT COUNT(*) AS cnt FROM lab_run_slot "
+                    "WHERE lab_run_id = %s AND status IN ('interrupted', 'waiting', 'failed')"
+                ),
+                (run_id,),
+            )
+            cnt = int((self._row(cur.fetchone()) or {}).get("cnt") or 0)
+            if cnt == 0:
+                return False
+            cur.execute(
+                self._sql("UPDATE lab_run SET status = 'running', finished_at = NULL, updated_at = %s WHERE id = %s"),
+                (now, run_id),
+            )
+            return True
+
     def save_metrics(self, slot_id: str, metrics: list[dict[str, Any]]) -> None:
         now = self._dt(utc_now())
         with self._tx() as cur:
             cur.execute(self._sql("DELETE FROM metric_result WHERE slot_id = %s"), (slot_id,))
             for m in metrics:
+                if m.get("value") is None:
+                    continue
                 cur.execute(
                     self._sql(
                         "INSERT INTO metric_result "

@@ -214,6 +214,7 @@ def create_app(
     upload_dir: Path,
     max_upload_bytes: int = 10 * 1024 * 1024,
     report_status_checker: Callable[[list[str]], dict[str, str]] | None = None,
+    reports_enabled: bool = True,
 ) -> FastAPI:
     app = FastAPI(title="Papers AI Lab API", version="1.0.0", docs_url=None, redoc_url=None)
     upload_dir.mkdir(parents=True, exist_ok=True)
@@ -342,7 +343,7 @@ def create_app(
                 is_simulation=executor.runner.is_simulation,
                 idempotency_key=idempotency_key,
                 request_hash=request_hash,
-                report_status_checker=report_status_checker,
+                report_status_checker=report_status_checker if reports_enabled else None,
             )
         except IdempotencyConflictError as err:
             return _error(409, "IDEMPOTENCY_CONFLICT", str(err))
@@ -367,6 +368,20 @@ def create_app(
         run = repo.get_run_for_user(actor.id)
         if not run:
             return _error(404, "RUN_NOT_FOUND", "실행 기록이 없어요.")
+        return _to_run_response(run, actor)
+
+    @app.post("/v1/runs/{run_id}/resume", status_code=202, response_model=RunResponse)
+    def resume_run(run_id: str, request: Request):
+        try:
+            actor = _require_lab_actor(actor_resolver, request)
+        except AuthError as err:
+            return _error(err.status_code, err.code, err.message)
+        if not repo.mark_run_resuming(run_id, actor.id):
+            return _error(409, "RUN_NOT_RESUMABLE", "이어서 실행할 수 있는 중단된 슬롯이 없어요.")
+        executor.submit(run_id, actor.id)
+        run = repo.get_run_for_user(actor.id, run_id)
+        if not run:
+            return _error(404, "RUN_NOT_FOUND", "실행 기록을 찾을 수 없어요.")
         return _to_run_response(run, actor)
 
     @app.get("/v1/runs/{run_id}/results", response_model=RunResultsResponse)
@@ -428,6 +443,8 @@ def create_app(
             actor = _require_lab_actor(actor_resolver, request)
         except AuthError as err:
             return _error(err.status_code, err.code, err.message)
+        if not reports_enabled:
+            return _error(503, "REPORT_FEATURE_DISABLED", "Document 보고서 연동이 아직 활성화되지 않았어요.")
         run = repo.get_run_for_user(actor.id, run_id)
         if not run:
             return _error(404, "RUN_NOT_FOUND", "실행 기록을 찾을 수 없어요.")
@@ -460,6 +477,8 @@ def create_app(
             actor = _require_lab_actor(actor_resolver, request)
         except AuthError as err:
             return _error(err.status_code, err.code, err.message)
+        if not reports_enabled:
+            return _error(503, "REPORT_FEATURE_DISABLED", "Document 보고서 연동이 아직 활성화되지 않았어요.")
         run = repo.get_run_for_user(actor.id, run_id)
         if not run:
             return _error(409, "RUN_NOT_FOUND", "이전 실행이 이미 지워졌어요.")
@@ -486,6 +505,8 @@ def create_app(
 
 
 def create_default_app(settings: Settings | None = None) -> FastAPI:
+    from eval.judge import BlindBatchJudge
+
     cfg = settings or load_settings()
     repo = AiLabRepository(cfg.db)
     repo.seed_defaults(cfg.datasets_dir)
@@ -500,7 +521,22 @@ def create_default_app(settings: Settings | None = None) -> FastAPI:
         runner = OpenAICompatRunner(cfg.answer_llm, cfg.guard_llm)
     else:
         runner = SimulationRunner()
-    executor = RunExecutor(repo, runner, sync=False)
+
+    # Pod 재시작 시 고아가 된 running 실행만 복구하고, 실제로 복구된 실행이 있을 때만 잔여 GPU를 정리한다.
+    recovered = repo.recover_orphaned_runs()
+    if recovered > 0 and cfg.runner_mode == "vllm_swap":
+        runner.release()
+
+    judge = BlindBatchJudge(cfg.judge_llm) if cfg.judge_llm is not None else None
+    executor = RunExecutor(
+        repo,
+        runner,
+        sync=False,
+        judge=judge,
+        max_concurrent_requests=cfg.max_concurrent_requests,
+        saturation_concurrency=cfg.saturation_concurrency,
+        saturation_prompts=cfg.saturation_prompts,
+    )
     resolver = make_actor_resolver(cfg.identity_url, allow_user_header=cfg.allow_user_header)
     checker = make_report_status_checker(cfg.document_url)
     return create_app(
@@ -510,4 +546,5 @@ def create_default_app(settings: Settings | None = None) -> FastAPI:
         upload_dir=cfg.upload_dir,
         max_upload_bytes=cfg.max_upload_bytes,
         report_status_checker=checker,
+        reports_enabled=cfg.reports_enabled,
     )
