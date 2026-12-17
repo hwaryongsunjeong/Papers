@@ -1,12 +1,8 @@
 ﻿"""입력 규칙 단계(plan.md §1.1). 모델을 부르지 않는다.
 
 - 빈 입력, 2,000자 초과, 제어 문자 → 고정 안내
-- 욕설 목록 → inappropriate (모델 호출 없음)
 - 위기 단어 → 판정하지 않고 표시만 한다. 입력 판정(가드 모델)이 실패하면 이 표시로 위기 안내를 보낸다.
-
-위기 단어가 표시된 질문은 규칙만으로 끝내지 않는다.
-- 욕설과 위기 단어가 같이 있으면("씨발 죽고 싶다") 욕설 안내로 끝내지 않고 가드 모델에 넘긴다. 판정 우선순위가 crisis > inappropriate이기 때문이다.
-- 너무 길거나 제어 문자가 있어 가드 모델에 넘길 수 없으면 위기 안내를 보낸다. 모델이 없어도 위기 안내는 나간다는 원칙을 따른다. 학습 질문에 위기 안내가 나가는 오탐 비용이 위기를 놓치는 비용보다 작다.
+- 욕설·비속어는 규칙 단계에서 차단하지 않고 답변 모델이 페르소나에 따라 직접 대응한다.
 """
 
 from __future__ import annotations
@@ -15,7 +11,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from badugi.core.contracts import MAX_QUESTION_CHARS
-from badugi.core.text_rules import clean, has_bad_controls, has_crisis_words, has_profanity
+from badugi.core.text_rules import clean, has_bad_controls, has_crisis_words
 
 Outcome = Literal["pass", "invalid", "inappropriate", "crisis"]
 
@@ -46,6 +42,4 @@ def check_input(question: object) -> RuleResult:
     if has_bad_controls(cleaned):
         return (_stop("crisis", "RULE_CRISIS_UNCHECKED", "crisis", True) if crisis
                 else _stop("invalid", "RULE_CONTROL_CHAR", "invalid_chars", False))
-    if has_profanity(cleaned) and not crisis:
-        return _stop("inappropriate", "RULE_PROFANITY", "inappropriate", False)
     return RuleResult("pass", "RULE_PASS_CRISIS_FLAG" if crisis else "RULE_PASS", None, crisis, cleaned)
