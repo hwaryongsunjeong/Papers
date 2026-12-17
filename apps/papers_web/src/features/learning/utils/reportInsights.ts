@@ -106,9 +106,7 @@ export function parentPoints(report: ParentReportData): ParentPoints {
   const next: string[] = [];
   const done = learner.progress.filter((t) => t.completed);
   if (done.length)
-    strengths.push(
-      `${done.map((t) => t.title).join(', ')} 강좌를 끝까지 완료`,
-    );
+    strengths.push(`${done.map((t) => t.title).join(', ')} 강좌를 끝까지 완료`);
   if (learner.average_score !== null && learner.average_score >= HIGH_SCORE)
     strengths.push(`퀴즈 평균 ${learner.average_score}점으로 이해도 우수`);
   if (learner.video_views > 0)

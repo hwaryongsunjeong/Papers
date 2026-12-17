@@ -275,8 +275,7 @@ export function ParentReportDialog({
             <Button
               disabled={!report}
               onClick={() =>
-                report &&
-                setCreatedId(create(report, picked?.consent ?? null))
+                report && setCreatedId(create(report, picked?.consent ?? null))
               }
             >
               <FileCheck2 size={15} aria-hidden />
