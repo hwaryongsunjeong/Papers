@@ -1,0 +1,64 @@
+# CPU 버스트/롤링 배포 완충용 EC2NodeClass & NodePool (t4g.large 1대 상한, Spot 우선 + On-Demand 폴백).
+# - 단일 NodePool에 ["spot", "on-demand"]를 함께 지정하면 Karpenter가 Spot을 우선 선택하고 용량 부족 시 On-Demand로 폴백한다.
+# - limits.cpu: "2" (t4g.large = 2 vCPU)로 최대 1대까지만 프로비저닝된다.
+# - 기존 papers-cpu(t4g.xlarge)로 다시 수용 가능해지면 5분 뒤 자동으로 축소한다.
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: cpu-spot
+spec:
+  amiSelectorTerms:
+    - alias: al2023@latest
+  role: papers-eks-node
+  subnetSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: papers
+  securityGroupSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: papers
+  kubelet:
+    maxPods: 100
+  blockDeviceMappings:
+    - deviceName: /dev/xvda
+      ebs:
+        volumeSize: 30Gi
+        volumeType: gp3
+        encrypted: true
+        deleteOnTermination: true
+  tags:
+    Project: Papers
+    Environment: prod
+    Workload: cpu
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: cpu-spot
+spec:
+  template:
+    metadata:
+      labels:
+        papers.io/workload: cpu
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: cpu-spot
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["spot", "on-demand"]
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values: ["t4g.large"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["arm64"]
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+  limits:
+    cpu: "2"
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 5m

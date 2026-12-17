@@ -4,6 +4,15 @@ pilot:
     requests:
       cpu: 100m
       memory: 256Mi
+global:
+  waypoint:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: "2"
+        memory: 1Gi
 meshConfig:
   enableTracing: true
   extensionProviders:
