@@ -155,6 +155,7 @@ export function SummaryReportDocument({
               unit="명"
               height={300}
               minHeight={300}
+              soft
             />
             <ul className="m-0 mt-3 grid gap-x-6 gap-y-1 pl-4 text-[13px] @min-[640px]/report:grid-cols-2">
               {shares.map((line) => (

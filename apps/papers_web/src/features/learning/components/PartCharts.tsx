@@ -7,7 +7,7 @@ import {
   type ChartConfig,
 } from '@/components/ui';
 import { donutRows, treemapRows, type Tip } from '../utils/chartData';
-import { heatColor } from '../utils/charts';
+import { brandTint, heatColor } from '../utils/charts';
 import { num, pct } from '../utils/format';
 import { ChartCard, EmptyNote, Note } from './ChartCard';
 import { C, chartBox, tipContent } from './ChartFigure';
@@ -23,6 +23,8 @@ type Box = {
   heat: number;
   count: number;
   tip: Tip;
+  /** 정형 문서용 색 범위. 대시보드보다 좁혀 한 페이지에서 튀지 않게 한다 */
+  soft: boolean;
 };
 
 /** 트리맵 상자 하나. 상자 사이 간격 4px(테두리 2px씩)·모서리 8px은 캘린더·히트맵과 같다 */
@@ -35,11 +37,17 @@ function TreemapBox(props: {
   name?: string;
   share?: number;
   heat?: number;
+  soft?: boolean;
 }) {
   const { x = 0, y = 0, width = 0, height = 0, depth = 1 } = props;
   if (depth < 1 || width <= 0 || height <= 0) return <g />;
   const heat = props.heat ?? 0;
-  const dark = heat > 0.45;
+  // DEFAULT: 정형 문서는 브랜드색 14~72%(대시보드 10~94%보다 좁게). 진한 상자만 흰 글자
+  const soft = props.soft ?? false;
+  const dark = soft ? heat > 0.7 : heat > 0.45;
+  const fill = soft
+    ? brandTint(14 + 58 * heat)
+    : heatColor((2 + 84 * heat) / 78, 78, 8);
   return (
     <g>
       <rect
@@ -48,7 +56,7 @@ function TreemapBox(props: {
         width={width}
         height={height}
         rx={8}
-        fill={heatColor((2 + 84 * heat) / 78, 78, 8)}
+        fill={fill}
         stroke={C.card}
         strokeWidth={2}
       />
@@ -82,6 +90,7 @@ export function ShareTreemap({
   unit,
   minHeight = 364,
   height,
+  soft = false,
 }: {
   rows: { label: string; value: number }[];
   /** 화면 낭독기용 차트 이름 */
@@ -92,6 +101,8 @@ export function ShareTreemap({
   minHeight?: number;
   /** 고정 높이. 카드처럼 남은 높이를 채우지 않는 틀(정형 문서)에서 준다 */
   height?: number;
+  /** 정형 문서용 색 범위(대시보드보다 좁다) */
+  soft?: boolean;
 }) {
   const data: Box[] = treemapRows(rows).map((r) => ({
     name: r.name,
@@ -99,6 +110,7 @@ export function ShareTreemap({
     share: r.share,
     heat: r.heat,
     count: r.value,
+    soft,
     tip: {
       title: r.name,
       rows: [
