@@ -1,16 +1,6 @@
 'use client';
 // 학습 활동량 차트 (shadcn chart + Recharts, ADR-20261212).
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  LabelList,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import {
   ChartContainer,
   ChartTooltip,
@@ -25,7 +15,7 @@ const activityConfig = {
   v: { label: '이벤트', color: 'var(--chart-1)' },
 } satisfies ChartConfig;
 
-/** 학습 활동량: 일별은 영역 선, 주·월별은 막대(일부 날짜만 있는 구간은 연한 색) */
+/** 학습 활동량: 일·주·월 모두 영역 선(일부 날짜만 있는 구간은 속이 빈 점) */
 export function ActivityChart({
   unit,
   values,
@@ -63,108 +53,88 @@ export function ActivityChart({
     style: { minHeight: 240 },
     'aria-label': `${unitName} 이벤트 건수 추이 · 최대 ${num(peak)}건`,
   };
-  if (unit === 'day')
+  // 일·주·월 모두 같은 영역 선으로 그린다(12/17 사용자 결정, 전엔 주·월 막대).
+  // 일부 날짜만 있는 구간(*)은 속이 빈 점으로 표시한다
+  const dot = (raw: unknown) => {
+    const p = raw as { cx?: number; cy?: number; index?: number };
+    if (p.cx === undefined || p.cy === undefined) return <g key={p.index} />;
+    const part = data[p.index ?? 0]?.part;
     return (
-      <ChartContainer {...common}>
-        <AreaChart
-          data={data}
-          margin={{ top: 18, right: 14, bottom: 0, left: -6 }}
-          accessibilityLayer
-        >
-          {grid}
-          <XAxis
-            dataKey="label"
-            ticks={data
-              .filter((_, i) => i === 0 || (d0 + i) % 7 === 0)
-              .map((b) => b.label)}
-            tickLine={false}
-            axisLine={false}
-            tick={tick}
-            minTickGap={6}
-          />
-          {yAxis}
-          <ChartTooltip cursor={{ stroke: C.line }} content={tipContent} />
-          <Area
-            dataKey="v"
-            type="linear"
-            stroke="var(--color-v)"
-            strokeWidth={2}
-            fill="var(--color-v)"
-            fillOpacity={0.12}
-            dot={{
-              r: 3,
-              fill: 'var(--color-v)',
-              stroke: C.card,
-              strokeWidth: 1.5,
-            }}
-            activeDot={{ r: 5 }}
-            isAnimationActive={false}
-          />
-        </AreaChart>
-      </ChartContainer>
+      <circle
+        key={p.index}
+        cx={p.cx}
+        cy={p.cy}
+        r={3}
+        fill={part ? C.card : 'var(--color-v)'}
+        stroke={part ? 'var(--color-v)' : C.card}
+        strokeWidth={1.5}
+      />
+    );
+  };
+  const xAxis =
+    unit === 'day' ? (
+      <XAxis
+        dataKey="label"
+        ticks={data
+          .filter((_, i) => i === 0 || (d0 + i) % 7 === 0)
+          .map((b) => b.label)}
+        tickLine={false}
+        axisLine={false}
+        tick={tick}
+        minTickGap={6}
+      />
+    ) : (
+      <XAxis
+        dataKey="label"
+        interval={0}
+        tickLine={false}
+        axisLine={false}
+        height={unit === 'week' ? 40 : 24}
+        tick={(raw: unknown) => {
+          const props = raw as {
+            x?: number | string;
+            y?: number | string;
+            payload?: { index?: number };
+          };
+          const b = data[props.payload?.index ?? 0];
+          return (
+            <g transform={`translate(${props.x},${props.y})`}>
+              <text dy={12} textAnchor="middle" style={strongTick}>
+                {b?.label}
+              </text>
+              {b?.sub && (
+                <text dy={28} textAnchor="middle" style={tick}>
+                  {b.sub}
+                </text>
+              )}
+            </g>
+          );
+        }}
+      />
     );
   return (
     <ChartContainer {...common}>
-      <BarChart
+      <AreaChart
         data={data}
-        margin={{ top: 22, right: 14, bottom: 0, left: -6 }}
+        margin={{ top: 18, right: 14, bottom: 0, left: -6 }}
         accessibilityLayer
       >
         {grid}
-        <XAxis
-          dataKey="label"
-          interval={0}
-          tickLine={false}
-          axisLine={false}
-          height={unit === 'week' ? 40 : 24}
-          tick={(raw: unknown) => {
-            const props = raw as {
-              x?: number | string;
-              y?: number | string;
-              payload?: { index?: number };
-            };
-            const b = data[props.payload?.index ?? 0];
-            return (
-              <g transform={`translate(${props.x},${props.y})`}>
-                <text dy={12} textAnchor="middle" style={strongTick}>
-                  {b?.label}
-                </text>
-                {b?.sub && (
-                  <text dy={28} textAnchor="middle" style={tick}>
-                    {b.sub}
-                  </text>
-                )}
-              </g>
-            );
-          }}
-        />
+        {xAxis}
         {yAxis}
-        <ChartTooltip cursor={{ fill: C.soft }} content={tipContent} />
-        <Bar
+        <ChartTooltip cursor={{ stroke: C.line }} content={tipContent} />
+        <Area
           dataKey="v"
-          radius={[4, 4, 0, 0]}
-          maxBarSize={72}
+          type="linear"
+          stroke="var(--color-v)"
+          strokeWidth={2}
+          fill="var(--color-v)"
+          fillOpacity={0.12}
+          dot={dot}
+          activeDot={{ r: 5 }}
           isAnimationActive={false}
-        >
-          {data.map((b, i) => (
-            <Cell
-              key={i}
-              fill={
-                b.part
-                  ? `color-mix(in oklab, var(--color-v) 45%, ${C.card})`
-                  : 'var(--color-v)'
-              }
-            />
-          ))}
-          <LabelList
-            dataKey="v"
-            position="top"
-            offset={6}
-            formatter={(v: unknown) => num(Number(v))}
-            style={strongTick}
-          />
-        </Bar>
-      </BarChart>
+        />
+      </AreaChart>
     </ChartContainer>
   );
 }
