@@ -58,6 +58,21 @@ resource "aws_ecr_repository" "omoki" {
   }
 }
 
+# AI Lab(API · Outbox 워커) 공용 ARM64 이미지 저장소.
+resource "aws_ecr_repository" "ailab" {
+  name                 = "papers/ailab"
+  image_tag_mutability = "IMMUTABLE"
+  force_delete         = false
+
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+
+  image_scanning_configuration {
+    scan_on_push = false
+  }
+}
+
 # NestJS 백엔드 서비스(identity · document · lms-api) ARM64 이미지 저장소.
 resource "aws_ecr_repository" "identity" {
   name                 = "papers/identity"
