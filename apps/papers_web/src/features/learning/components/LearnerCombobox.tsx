@@ -59,6 +59,7 @@ export function LearnerCombobox({
   allowAll = true,
   showConsent = false,
   compact = false,
+  pill = false,
 }: {
   /** 지금 필터에 맞는 학습자 */
   learners: readonly LearnerSummary[];
@@ -71,6 +72,8 @@ export function LearnerCombobox({
   showConsent?: boolean;
   /** 옆의 기간 토글(Segmented)과 같은 높이·테두리·모서리로 작게 */
   compact?: boolean;
+  /** 학습 로그 필터 줄: 강좌 로그 탭과 같은 알약 모양(고르면 검정 바탕) */
+  pill?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -106,7 +109,12 @@ export function LearnerCombobox({
           'inline-flex h-9 min-h-0 w-full min-w-[230px] items-center gap-2 rounded-lg border-0 bg-muted/60 pr-3 pl-1.5 text-left text-xs hover:bg-muted narrow:w-auto',
           compact &&
             'h-[29px] rounded-[9px] border border-border bg-muted pl-1 hover:bg-muted',
-          value && 'bg-accent text-primary hover:bg-accent',
+          pill &&
+            'w-auto min-w-0 rounded-full bg-transparent text-sm font-medium text-muted-foreground hover:bg-[#f3f3f6] hover:text-foreground',
+          value &&
+            (pill
+              ? 'bg-[#1f1f24] text-white hover:bg-[#1f1f24] hover:text-white'
+              : 'bg-accent text-primary hover:bg-accent'),
         )}
       >
         <Avatar

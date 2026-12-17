@@ -1,6 +1,7 @@
 'use client';
 // 필터 바: 학습자 → 기간(시작·끝 주차) → 강의·난이도·기기 → 초기화 · 데이터 신뢰도. 스크롤해도 위에 붙어 있다.
-// 칸 모양은 강좌 로그의 정렬 선택과 같은 공통 FormSelect(회색 바탕, 테두리 없음)를 쓴다.
+// 칸은 공통 FormSelect를 쓰고, 모양은 강좌 로그 분석 탭과 같은 알약으로 바꾼다
+// (12/17 사용자 결정, 공통 파일은 그대로 두고 className으로만).
 import { RotateCcw, ShieldCheck } from 'lucide-react';
 import { Button, FormSelect } from '@/components/ui';
 import { cn } from '@/lib/utils';
@@ -21,8 +22,11 @@ import { cardBox, HoverTip } from './ChartCard';
 import { LearnerCombobox } from './LearnerCombobox';
 
 const ALL = 'all';
-// 고른 필터는 버건디로 표시한다
-const onClass = 'bg-accent text-primary';
+// 강좌 로그 탭처럼: 평소엔 바탕 없이 회색 글자, 마우스를 올리면 연한 회색.
+// 고른 필터(기본값과 다른 칸)는 탭의 선택 상태처럼 검정 바탕·흰 글자
+const pillClass =
+  'rounded-full bg-transparent px-3.5 text-sm font-medium text-muted-foreground hover:bg-[#f3f3f6] hover:text-foreground';
+const onClass = 'bg-[#1f1f24] text-white hover:bg-[#1f1f24] hover:text-white';
 
 export function LearningFilters({
   overview,
@@ -62,7 +66,7 @@ export function LearningFilters({
         value={(!disabled && filter[key]) || ALL}
         disabled={disabled}
         onValueChange={(v) => onChange({ [key]: v === ALL ? null : v })}
-        className={cn('w-auto', filter[key] && !disabled && onClass)}
+        className={cn('w-auto', pillClass, filter[key] && !disabled && onClass)}
       >
         {[{ value: ALL, label: allLabel }, ...options].map((o) => (
           <option key={o.value} value={o.value}>
@@ -87,6 +91,7 @@ export function LearningFilters({
           search={(q) => learnersInFilter(learners, overview, ef, q)}
           value={filter.learner}
           onChange={(learner) => onChange({ learner })}
+          pill
         />
       </div>
       {/* 기간은 시작·끝 주차를 한 묶음으로 둬 줄이 바뀔 때 "–"만 혼자 남지 않게 한다 */}
@@ -95,7 +100,7 @@ export function LearningFilters({
           aria-label="시작 주차"
           value={String(filter.from)}
           onValueChange={(v) => onChange({ from: +v })}
-          className="w-44"
+          className={cn('w-auto', pillClass, filter.from !== 0 && onClass)}
         >
           {weekOptions}
         </FormSelect>
@@ -106,7 +111,11 @@ export function LearningFilters({
           aria-label="끝 주차"
           value={String(filter.to)}
           onValueChange={(v) => onChange({ to: +v })}
-          className="w-44"
+          className={cn(
+            'w-auto',
+            pillClass,
+            filter.to !== cal.lastWeek && onClass,
+          )}
         >
           {weekOptions}
         </FormSelect>
