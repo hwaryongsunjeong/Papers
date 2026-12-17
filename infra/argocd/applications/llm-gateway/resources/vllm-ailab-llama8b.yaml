@@ -1,0 +1,147 @@
+# vLLM 2번(AI LAB 후보 3/4): Meta Llama 3.1 8B Instruct FP8 (기본 replicas: 0 -> 유휴 GPU 비용 $0).
+# 평가 실행 시 replicas를 1로 스위치하면 S3 Gateway Endpoint(NAT $0)로 오프라인 고속 로드한다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-ailab-llama8b
+  namespace: ailab
+  labels:
+    app.kubernetes.io/name: vllm-ailab-llama8b
+    app.kubernetes.io/part-of: papers
+    papers.io/ailab-candidate: "true"
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vllm-ailab-llama8b
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vllm-ailab-llama8b
+        app.kubernetes.io/part-of: papers
+    spec:
+      serviceAccountName: vllm-runner
+      nodeSelector:
+        papers.io/workload: gpu
+        kubernetes.io/arch: amd64
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      terminationGracePeriodSeconds: 60
+      initContainers:
+        - name: model-sync
+          image: public.ecr.aws/aws-cli/aws-cli:2.24.21
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              S3_URI="s3://papers-llm-models-prod/models/RedHatAI--Meta-Llama-3.1-8B-Instruct-FP8/5bbe28ab517619a8766527ab71c5df1f6f162f1d"
+              aws s3 ls "${S3_URI}/.complete" >/dev/null
+              aws s3 sync "${S3_URI}/" /model-cache/model/ --only-show-errors
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: model-cache
+              mountPath: /model-cache
+      containers:
+        - name: vllm
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/vllm-openai:v0.35.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - --model
+            - /model-cache/model
+            - --served-model-name
+            - llama-3.1-8b-instruct-fp8
+            - --host
+            - 0.0.0.0
+            - --port
+            - '8000'
+            - --max-model-len
+            - '8192'
+            - --max-num-seqs
+            - '16'
+            - --gpu-memory-utilization
+            - '0.90'
+            - --enable-prefix-caching
+            - --enable-chunked-prefill
+          env:
+            - name: HF_HOME
+              value: /model-cache/huggingface
+            - name: HF_HUB_OFFLINE
+              value: '1'
+            - name: TRANSFORMERS_OFFLINE
+              value: '1'
+            - name: HF_HUB_DISABLE_TELEMETRY
+              value: '1'
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 180
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: '2'
+              memory: 8Gi
+              ephemeral-storage: 14Gi
+              nvidia.com/gpu: '1'
+            limits:
+              memory: 12Gi
+              ephemeral-storage: 20Gi
+              nvidia.com/gpu: '1'
+          volumeMounts:
+            - name: shm
+              mountPath: /dev/shm
+            - name: model-cache
+              mountPath: /model-cache
+      volumes:
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 2Gi
+        - name: model-cache
+          emptyDir:
+            sizeLimit: 18Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm-ailab-llama8b
+  namespace: ailab
+  labels:
+    app.kubernetes.io/name: vllm-ailab-llama8b
+    app.kubernetes.io/part-of: papers
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: vllm-ailab-llama8b
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
