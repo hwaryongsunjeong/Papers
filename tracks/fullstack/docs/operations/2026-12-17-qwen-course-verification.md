@@ -42,3 +42,9 @@
 - RDS 저장 스냅샷과 생성 Outbox 발행(`published_at=2026-12-17 09:23:26.363 UTC`) 확인. 검증 문서만 UUID·원본 초안·작성자·종류·모델 출처를 검증한 후 soft delete + 삭제 Outbox 처리, 별도 초안만 만료 처리했다. 다른 문서/계정/학습 원본은 변경하지 않았다.
 - 데스크톱 저장 화면과 390px 재조회 화면 확인: 가로 넘침 없음. 캡처는 `/tmp/papers-qwen-production/report-preview.png`, `report-saved.png`, `report-saved-mobile.png`.
 - 완료 시 공유 GPU 1대/모델 1개는 **기동 유지** 상태다. 신규 GPU 기동이나 AI LAB 실제 평가를 추가하지 않았다.
+
+## 검증 후 GPU 종료
+
+- 사용자 지시: 검증용 GPU는 작업이 끝나면 종료한다. 향후 검증에도 적용한다.
+- 공유 Qwen replicas=0, Pod 종료 후 Karpenter WhenEmpty/2m 정책으로 GPU 노드 축소를 진행했다. 별도 GPU 또는 AI LAB 후보 모델을 기동하지 않았다.
+- 최종 확인: EC2 `i-0eb1db5109b4dc612`는 `terminated`. 종료 지연 중 Force/SkipOsShutdown 재요청은 papers-user4의 TerminateInstances 권한 부족으로 거절됐으며, Karpenter가 시작한 기존 자동 종료가 완료됐다.
