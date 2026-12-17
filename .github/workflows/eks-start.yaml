@@ -108,7 +108,7 @@ jobs:
     with:
       tf_root: cluster
       action: plan
-      eks_public_access_cidrs: ${{ inputs.eks_public_access_cidrs }}
+      eks_public_access_cidrs: ${{ inputs.eks_public_access_cidrs || vars.EKS_PUBLIC_ACCESS_CIDRS }}
 
   apply-cluster:
     name: 3. Cluster Apply
@@ -366,3 +366,108 @@ jobs:
 
           aws cloudfront update-distribution --id "$dist_id" --if-match "$etag" --distribution-config file:///tmp/cf-updated.json >/dev/null
           echo "CloudFront ${dist_id} switched to VPC Origin ${vpc_origin_id} (${nlb_dns})"
+
+  notify-discord:
+    name: 8. Discord 결과 알림
+    if: always() && github.ref == 'refs/heads/main'
+    needs:
+      - prepare-recovery
+      - plan-cluster
+      - apply-cluster
+      - plan-platform
+      - apply-platform
+      - restore-and-start
+      - connect-edge
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Discord notification
+        if: ${{ secrets.DISCORD_WEBHOOK_URL != '' }}
+        shell: bash
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          START_MODE: ${{ inputs.mode }}
+          TARGET_BACKUP: ${{ needs.prepare-recovery.outputs.target_backup }}
+          ACTOR: ${{ github.actor }}
+          R_PREPARE: ${{ needs.prepare-recovery.result }}
+          R_PLAN_CLUSTER: ${{ needs.plan-cluster.result }}
+          R_APPLY_CLUSTER: ${{ needs.apply-cluster.result }}
+          R_PLAN_PLATFORM: ${{ needs.plan-platform.result }}
+          R_APPLY_PLATFORM: ${{ needs.apply-platform.result }}
+          R_RESTORE: ${{ needs.restore-and-start.result }}
+          R_CONNECT: ${{ needs.connect-edge.result }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          steps = [
+              ("1. 사전 검증", os.environ["R_PREPARE"]),
+              ("2. Cluster Plan", os.environ["R_PLAN_CLUSTER"]),
+              ("3. Cluster Apply", os.environ["R_APPLY_CLUSTER"]),
+              ("4. Platform Plan", os.environ["R_PLAN_PLATFORM"]),
+              ("5. Platform Apply", os.environ["R_APPLY_PLATFORM"]),
+              ("6. Velero 복구 및 Argo CD", os.environ["R_RESTORE"]),
+              ("7. CloudFront 연결", os.environ["R_CONNECT"]),
+          ]
+
+          failed = [name for name, res in steps if res in ("failure", "cancelled")]
+          all_ok = all(res == "success" for _, res in steps)
+
+          icons = {
+              "success": "✅",
+              "failure": "❌",
+              "cancelled": "⚠️",
+              "skipped": "⏭️",
+          }
+          summary_lines = [f"{icons.get(res, '❓')} {name}: `{res}`" for name, res in steps]
+
+          if all_ok:
+              title = "✅ EKS Start 완료"
+              color = 0x2ECC71
+              desc = (
+                  "Papers EKS 클러스터가 정상 기동되었습니다.\n"
+                  "• https://paperbird.cloud\n"
+                  "• https://lms.paperbird.cloud\n"
+                  "• https://argocd.paperbird.cloud\n"
+                  "• https://grafana.paperbird.cloud"
+              )
+          else:
+              title = "❌ EKS Start 실패"
+              color = 0xE74C3C
+              failed_text = ", ".join(failed) if failed else "알 수 없는 단계"
+              desc = f"실패/중단 단계: **{failed_text}**\n워크플로우 로그를 확인해 주세요."
+
+          fields = [
+              {"name": "모드", "value": f"`{os.environ['START_MODE']}`", "inline": True},
+              {"name": "복구 백업", "value": f"`{os.environ['TARGET_BACKUP'] or 'N/A'}`", "inline": True},
+              {"name": "실행자", "value": f"`{os.environ['ACTOR']}`", "inline": True},
+              {"name": "단계별 결과", "value": "\n".join(summary_lines), "inline": False},
+              {"name": "워크플로우 링크", "value": f"[GitHub Actions 실행 보기]({os.environ['RUN_URL']})", "inline": False},
+          ]
+
+          payload = {
+              "embeds": [
+                  {
+                      "title": title,
+                      "description": desc,
+                      "color": color,
+                      "fields": fields,
+                  }
+              ]
+          }
+
+          req = urllib.request.Request(
+              os.environ["DISCORD_WEBHOOK_URL"],
+              data=json.dumps(payload).encode("utf-8"),
+              headers={
+                  "Content-Type": "application/json",
+                  "User-Agent": "Papers-EKS-Notifier/1.0",
+              },
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              print("Discord HTTP status:", resp.status)
+          PY
