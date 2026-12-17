@@ -5,6 +5,8 @@ metadata:
   namespace: papers
 data:
   AWS_REGION: us-east-1
+  DOCUMENT_REPORT_GENERATOR_URL: http://llm-gateway.ailab.svc.cluster.local:4000/v1/chat/completions
+  DOCUMENT_REPORT_GENERATOR_MODEL: document-report
   DOCUMENT_EXPORT_BUCKET: papers-document-exports-prod
   DOCUMENT_EXPORT_QUEUE_URL: https://sqs.us-east-1.amazonaws.com/973042980684/papers-doc-export-jobs
   DOCUMENT_EXPORT_REQUESTS_ENABLED: 'true'

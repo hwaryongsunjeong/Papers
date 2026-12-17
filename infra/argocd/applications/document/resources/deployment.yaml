@@ -46,6 +46,8 @@ spec:
             name: document-db-secrets
         - configMapRef:
             name: document-runtime-config
+        - secretRef:
+            name: document-report-generator-secret
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
