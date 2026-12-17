@@ -381,7 +381,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Send Discord notification
-        if: ${{ secrets.DISCORD_WEBHOOK_URL != '' }}
         shell: bash
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
@@ -398,6 +397,10 @@ jobs:
           R_CONNECT: ${{ needs.connect-edge.result }}
         run: |
           set -euo pipefail
+          if [[ -z "${DISCORD_WEBHOOK_URL:-}" ]]; then
+            echo "DISCORD_WEBHOOK_URL secret is not set; skipping Discord notification."
+            exit 0
+          fi
           python3 - <<'PY'
           import json
           import os
