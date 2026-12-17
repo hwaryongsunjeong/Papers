@@ -4,6 +4,11 @@
 
 
 
+## 2026-12-17 Document 내보내기·학부모 메일 push/PR
+
+- `feat/fullstack/document-export-api`의 내보내기 Zod/API/워커와 학부모 메일 API/예약/SES 워커 구현 5개 커밋을 푸시하고 [PR #186](https://github.com/hwaryongsunjeong/Papers/pull/186)을 main 대상으로 생성했다.
+- PR에 실제 검증 범위와 대역·운영 미실행 항목, 015~018 및 큐/SES/S3 배포 준비를 기록했다. 머지·운영 배포는 진행하지 않았다.
+
 ## 2026-12-17 학부모 메일 예약 실행·SES 워커
 
 - 018 마이그레이션, due 스케줄러, 메일 Outbox 발행 모드, SQS/SES 워커를 구현했다. [실행·검증](../../../apps/document/PARENT_MAIL_WORKER.md), [ADR](adr/ADR-20261217-parent-mail-worker.md).
