@@ -2,6 +2,11 @@ name: ailab CI
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - apps/ailab/**
+      - .github/workflows/ailab.yaml
   push:
     branches: [main]
     paths:
@@ -29,7 +34,7 @@ jobs:
 
   publish:
     name: Publish AI Lab ARM64 image and update GitOps manifests
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: check
     runs-on: ubuntu-24.04-arm
     concurrency:
@@ -81,8 +86,8 @@ jobs:
           changed=0
           for manifest in "${manifests[@]}"; do
             if [[ ! -f "$manifest" ]]; then
-              echo "Manifest not found yet (merge infra PR first): $manifest"
-              continue
+              echo "Required deployment manifest not found: $manifest" >&2
+              exit 1
             fi
             sed -i -E "s|(image: 973042980684\.dkr\.ecr\.us-east-1\.amazonaws\.com/papers/ailab:).*|\1${IMAGE_TAG}|" "$manifest"
             if ! git diff --quiet -- "$manifest"; then
