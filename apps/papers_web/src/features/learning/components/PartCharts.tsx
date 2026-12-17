@@ -42,11 +42,13 @@ function TreemapBox(props: {
   const { x = 0, y = 0, width = 0, height = 0, depth = 1 } = props;
   if (depth < 1 || width <= 0 || height <= 0) return <g />;
   const heat = props.heat ?? 0;
-  // DEFAULT: 정형 문서는 브랜드색 14~72%(대시보드 10~94%보다 좁게). 진한 상자만 흰 글자
+  // DEFAULT: 정형 문서는 브랜드색 14~72%(대시보드 10~94%보다 좁게), 비중이 가장 큰
+  // 상자만 78%로 조금 더 진하게. 진한 상자만 흰 글자
   const soft = props.soft ?? false;
   const dark = soft ? heat > 0.7 : heat > 0.45;
+  const top = heat >= 1 ? 6 : 0;
   const fill = soft
-    ? brandTint(14 + 58 * heat)
+    ? brandTint(14 + 58 * heat + top)
     : heatColor((2 + 84 * heat) / 78, 78, 8);
   return (
     <g>
