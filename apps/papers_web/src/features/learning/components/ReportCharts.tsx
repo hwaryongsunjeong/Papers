@@ -37,7 +37,9 @@ export function ReportFigure({
       <figcaption className="mb-3 flex flex-wrap items-baseline gap-2 text-[13px] font-semibold">
         {title}
         {meta && (
-          <span className="text-xs font-normal text-muted-foreground">{meta}</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            {meta}
+          </span>
         )}
       </figcaption>
       {children}
@@ -61,7 +63,11 @@ export function PercentBars({
       style={{ height: Math.max(66, data.length * 36) }}
       aria-label={`${name}: ${data.map((d) => `${d.label} ${d.text}`).join(', ')}`}
     >
-      <BarChart data={data} layout="vertical" margin={{ top: 0, right: 40, bottom: 0, left: 0 }}>
+      <BarChart
+        data={data}
+        layout="vertical"
+        margin={{ top: 0, right: 40, bottom: 0, left: 0 }}
+      >
         <XAxis type="number" hide domain={[0, 100]} />
         <YAxis
           type="category"
@@ -80,7 +86,11 @@ export function PercentBars({
           background={{ fill: C.soft, radius: 6 }}
           isAnimationActive={false}
         >
-          <LabelList dataKey="text" position="right" style={{ ...strongTick, fill: C.ink }} />
+          <LabelList
+            dataKey="text"
+            position="right"
+            style={{ ...strongTick, fill: C.ink }}
+          />
         </Bar>
       </BarChart>
     </ChartContainer>
@@ -96,14 +106,34 @@ export function BinColumns({ bins, name }: { bins: Bin[]; name: string }) {
       style={{ height: 200 }}
       aria-label={`${name}: ${bins.map((d) => `${d.label} ${d.value}명`).join(', ')}`}
     >
-      <BarChart data={bins} margin={{ top: 20, right: 0, bottom: 0, left: 0 }} barCategoryGap={6}>
-        <XAxis dataKey="label" tickLine={false} axisLine={false} tick={tick} interval={0} />
+      <BarChart
+        data={bins}
+        margin={{ top: 20, right: 0, bottom: 0, left: 0 }}
+        barCategoryGap={6}
+      >
+        <XAxis
+          dataKey="label"
+          tickLine={false}
+          axisLine={false}
+          tick={tick}
+          interval={0}
+        />
         <YAxis hide domain={[0, (max: number) => Math.max(1, max)]} />
-        <Bar dataKey="value" radius={[4, 4, 2, 2]} maxBarSize={44} minPointSize={2} isAnimationActive={false}>
+        <Bar
+          dataKey="value"
+          radius={[4, 4, 2, 2]}
+          maxBarSize={44}
+          minPointSize={2}
+          isAnimationActive={false}
+        >
           {bins.map((d) => (
             <Cell key={d.label} fill={d.focus ? C.brand : C.quiet} />
           ))}
-          <LabelList dataKey="value" position="top" style={{ ...strongTick, fill: C.ink }} />
+          <LabelList
+            dataKey="value"
+            position="top"
+            style={{ ...strongTick, fill: C.ink }}
+          />
         </Bar>
       </BarChart>
     </ChartContainer>
@@ -125,10 +155,18 @@ export function ScoreTrend({
       style={{ height: 220 }}
       aria-label={`퀴즈 점수 추이: ${rows.map((d) => `${d.label} ${d.value}점`).join(', ')}`}
     >
-      <LineChart data={rows} margin={{ top: 20, right: 12, bottom: 0, left: -16 }}>
+      <LineChart
+        data={rows}
+        margin={{ top: 20, right: 12, bottom: 0, left: -16 }}
+      >
         <CartesianGrid vertical={false} stroke={C.line} />
         <XAxis dataKey="label" tickLine={false} axisLine={false} tick={tick} />
-        <YAxis domain={[0, 100]} tickLine={false} axisLine={false} tick={tick} />
+        <YAxis
+          domain={[0, 100]}
+          tickLine={false}
+          axisLine={false}
+          tick={tick}
+        />
         {avg != null && (
           <ReferenceLine
             y={avg}
@@ -153,16 +191,33 @@ export function ScoreTrend({
 const tone = { bad: '#b45317', good: '#3f8a7c', goodSoft: '#e6f2ee' } as const;
 
 /** 핵심 발견 카드(강좌 로그 분석 리포트의 개선 포인트 카드와 같은 칸) */
-export function InsightCards({ items, empty }: { items: Insight[]; empty: string }) {
+export function InsightCards({
+  items,
+  empty,
+}: {
+  items: Insight[];
+  empty: string;
+}) {
   if (!items.length)
-    return <p className="m-0 rounded-xl bg-[#f7f7f9] p-4 text-sm text-muted-foreground">{empty}</p>;
+    return (
+      <p className="m-0 rounded-xl bg-[#f7f7f9] p-4 text-sm text-muted-foreground">
+        {empty}
+      </p>
+    );
   return (
     <ol className="m-0 grid list-none gap-3 p-0">
       {items.map((it, i) => (
         <li key={it.title} className="rounded-xl border border-border/70 p-4">
-          <span className="text-xs font-semibold text-muted-foreground">{i + 1}</span>
-          <p className="m-0 mt-1.5 text-[15px] leading-snug font-bold">{it.title}</p>
-          <p className="m-0 mt-1 text-[13px] font-medium" style={{ color: tone[it.tone] }}>
+          <span className="text-xs font-semibold text-muted-foreground">
+            {i + 1}
+          </span>
+          <p className="m-0 mt-1.5 text-[15px] leading-snug font-bold">
+            {it.title}
+          </p>
+          <p
+            className="m-0 mt-1 text-[13px] font-medium"
+            style={{ color: tone[it.tone] }}
+          >
             {it.symptom}
           </p>
           <ul className="m-0 mt-3 grid gap-1 pl-4 text-[13px] leading-relaxed text-[#3a3a42]">
@@ -177,8 +232,14 @@ export function InsightCards({ items, empty }: { items: Insight[]; empty: string
               </span>
               {it.hypothesis}
             </p>
-            <div className="rounded-lg p-3 text-[13px] leading-relaxed" style={{ background: tone.goodSoft }}>
-              <span className="mb-1 flex items-center gap-1 text-xs font-semibold" style={{ color: tone.good }}>
+            <div
+              className="rounded-lg p-3 text-[13px] leading-relaxed"
+              style={{ background: tone.goodSoft }}
+            >
+              <span
+                className="mb-1 flex items-center gap-1 text-xs font-semibold"
+                style={{ color: tone.good }}
+              >
                 <Lightbulb size={12} /> 개선 제안
               </span>
               <ol className="m-0 grid gap-1 pl-4">

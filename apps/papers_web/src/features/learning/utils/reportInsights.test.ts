@@ -27,8 +27,20 @@ describe('정형 문서 핵심 발견 규칙', () => {
     const base = summary();
     const r = withData(base, {
       tracks: [
-        { track_id: 'TRACK_01', title: 'A', learners: 10, completed: 1, average_progress: 20 },
-        { track_id: 'TRACK_02', title: 'B', learners: 10, completed: 5, average_progress: 80 },
+        {
+          track_id: 'TRACK_01',
+          title: 'A',
+          learners: 10,
+          completed: 1,
+          average_progress: 20,
+        },
+        {
+          track_id: 'TRACK_02',
+          title: 'B',
+          learners: 10,
+          completed: 5,
+          average_progress: 80,
+        },
       ],
       learners: [],
     });
@@ -77,8 +89,13 @@ describe('정형 문서 핵심 발견 규칙', () => {
     });
     const three = withData(base, { tracks: [], learners: [1, 10, 10].map(mk) });
     expect(summaryInsights(three)).toEqual([]);
-    const four = withData(base, { tracks: [], learners: [1, 10, 10, 10].map(mk) });
-    expect(summaryInsights(four)[0]?.title).toBe('학습량이 적은 학습자가 1명이에요');
+    const four = withData(base, {
+      tracks: [],
+      learners: [1, 10, 10, 10].map(mk),
+    });
+    expect(summaryInsights(four)[0]?.title).toBe(
+      '학습량이 적은 학습자가 1명이에요',
+    );
   });
 });
 
@@ -86,7 +103,14 @@ describe('분포 구간', () => {
   it('이벤트 수 구간은 5의 배수 폭이고 학습자 수 합이 전체와 같다', () => {
     const events = [0, 3, 14, 15, 29, 89];
     const bins = eventBins(events);
-    expect(bins.map((b) => b.label)).toEqual(['0', '15', '30', '45', '60', '75']);
+    expect(bins.map((b) => b.label)).toEqual([
+      '0',
+      '15',
+      '30',
+      '45',
+      '60',
+      '75',
+    ]);
     expect(bins.reduce((a, b) => a + b.value, 0)).toBe(events.length);
     expect(eventBins([])).toEqual([]);
   });
@@ -94,7 +118,14 @@ describe('분포 구간', () => {
   it('점수 구간 경계: 69.99는 60점대, 70은 70점대, 100은 90+이고 70 미만만 강조한다', () => {
     const bins = scoreBins([49.9, 50, 69.99, 70, 90, 100]);
     expect(bins.map((b) => b.value)).toEqual([1, 1, 1, 1, 0, 2]);
-    expect(bins.map((b) => b.focus)).toEqual([true, true, true, false, false, false]);
+    expect(bins.map((b) => b.focus)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
   });
 });
 
@@ -103,8 +134,12 @@ describe('학부모용 잘한 점·보강할 점', () => {
     const r = previewParentReport('term', 'learner001');
     if (!r) throw new Error('가짜 데이터에 learner001 로그가 없어요');
     const p = parentPoints(r);
-    const slow = r.data.learner.progress.filter((t) => !t.completed && t.progress < 50);
-    expect(p.needs.filter((n) => n.includes('진도가')).length).toBe(slow.length);
+    const slow = r.data.learner.progress.filter(
+      (t) => !t.completed && t.progress < 50,
+    );
+    expect(p.needs.filter((n) => n.includes('진도가')).length).toBe(
+      slow.length,
+    );
     expect(p.next.length).toBeGreaterThan(0);
   });
 });

@@ -78,7 +78,8 @@ export function summaryInsights(report: SummaryReportData): Insight[] {
           `활동 학습자 ${learners.length}명 중 ${Math.round((quiet.length / learners.length) * 100)}%`,
           '명단은 5. 학습자별 상세 표의 이벤트 수 칸에서 확인해요.',
         ],
-        hypothesis: '수강을 시작한 뒤 학습 습관이 자리 잡지 못했을 가능성이 있어요.',
+        hypothesis:
+          '수강을 시작한 뒤 학습 습관이 자리 잡지 못했을 가능성이 있어요.',
         suggestions: ['학습 독려 연락 대상에 넣어요.'],
         tone: 'bad',
       });
@@ -90,7 +91,9 @@ export function summaryInsights(report: SummaryReportData): Insight[] {
     out.push({
       title: `${bestTrack.title} 진도가 가장 높아요`,
       symptom: `평균 진도 ${round1(bestTrack.average_progress)}%, 전체 강좌 평균보다 +${round1(bestTrack.average_progress - avgProgress)}%p`,
-      evidence: [`이 기간 수강자 ${bestTrack.learners}명 중 완강 ${bestTrack.completed}명`],
+      evidence: [
+        `이 기간 수강자 ${bestTrack.learners}명 중 완강 ${bestTrack.completed}명`,
+      ],
       hypothesis: '강좌 구성이 학습을 이어 가기 쉬웠을 가능성이 있어요.',
       suggestions: ['구성을 다른 강좌에 참고할 사례로 남겨요.'],
       tone: 'good',
@@ -98,7 +101,11 @@ export function summaryInsights(report: SummaryReportData): Insight[] {
   return out;
 }
 
-export type ParentPoints = { strengths: string[]; needs: string[]; next: string[] };
+export type ParentPoints = {
+  strengths: string[];
+  needs: string[];
+  next: string[];
+};
 
 export function parentPoints(report: ParentReportData): ParentPoints {
   const { learner, quizzes } = report.data;
@@ -107,7 +114,9 @@ export function parentPoints(report: ParentReportData): ParentPoints {
   const next: string[] = [];
   const done = learner.progress.filter((t) => t.completed);
   if (done.length)
-    strengths.push(`${done.map((t) => t.title).join(', ')} 강좌를 끝까지 마쳤어요.`);
+    strengths.push(
+      `${done.map((t) => t.title).join(', ')} 강좌를 끝까지 마쳤어요.`,
+    );
   if (learner.average_score !== null && learner.average_score >= 85)
     strengths.push(`퀴즈 평균 ${learner.average_score}점으로 이해도가 좋아요.`);
   if (learner.video_views > 0)
@@ -117,12 +126,16 @@ export function parentPoints(report: ParentReportData): ParentPoints {
   );
   for (const t of slow) {
     needs.push(`${t.title} 진도가 ${t.progress}%예요.`);
-    next.push(`${t.title} 다음 강의를 이어서 들을 수 있게 함께 시간을 정해 주세요.`);
+    next.push(
+      `${t.title} 다음 강의를 이어서 들을 수 있게 함께 시간을 정해 주세요.`,
+    );
   }
   const low = quizzes.filter((q) => q.score !== null && q.score < LOW_SCORE);
   if (low.length) {
     needs.push(`${low.length}개 퀴즈가 ${LOW_SCORE}점 미만이에요.`);
-    next.push('점수가 낮은 퀴즈의 강의를 다시 보고 재응시하도록 응원해 주세요.');
+    next.push(
+      '점수가 낮은 퀴즈의 강의를 다시 보고 재응시하도록 응원해 주세요.',
+    );
   }
   if (!next.length) next.push('지금처럼 꾸준히 학습하도록 격려해 주세요.');
   return { strengths, needs, next };

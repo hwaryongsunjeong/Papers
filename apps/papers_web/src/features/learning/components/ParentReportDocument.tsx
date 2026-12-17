@@ -70,8 +70,18 @@ export function ParentReportDocument({ report }: { report: ParentReportData }) {
 
       <ReportBlock title="2. 잘한 점과 보강할 점">
         <div className="grid gap-3 @min-[640px]/report:grid-cols-2">
-          <PointList title="잘한 점" items={points.strengths} className="bg-[#e6f2ee]" empty="이 기간 기록이 적어요." />
-          <PointList title="보강할 점" items={points.needs} className="bg-[#fbeee3]" empty="눈에 띄게 보강할 점이 없어요." />
+          <PointList
+            title="잘한 점"
+            items={points.strengths}
+            className="bg-[#e6f2ee]"
+            empty="이 기간 기록이 적어요."
+          />
+          <PointList
+            title="보강할 점"
+            items={points.needs}
+            className="bg-[#fbeee3]"
+            empty="눈에 띄게 보강할 점이 없어요."
+          />
         </div>
       </ReportBlock>
 
@@ -80,7 +90,10 @@ export function ParentReportDocument({ report }: { report: ParentReportData }) {
           <ReportFigure title="진도" meta="완강 = 90% 이상">
             <PercentBars
               name="강좌별 진도"
-              rows={learner.progress.map((t) => ({ label: t.title, value: t.progress }))}
+              rows={learner.progress.map((t) => ({
+                label: t.title,
+                value: t.progress,
+              }))}
             />
           </ReportFigure>
         ) : (
@@ -98,7 +111,10 @@ export function ParentReportDocument({ report }: { report: ParentReportData }) {
               >
                 <ScoreTrend
                   avg={learner.average_score}
-                  rows={scored.map((q, i) => ({ label: `${i + 1}회`, value: q.score ?? 0 }))}
+                  rows={scored.map((q, i) => ({
+                    label: `${i + 1}회`,
+                    value: q.score ?? 0,
+                  }))}
                 />
               </ReportFigure>
             )}
@@ -120,7 +136,12 @@ export function ParentReportDocument({ report }: { report: ParentReportData }) {
       </ReportBlock>
 
       <ReportBlock title="5. 다음 단계 · 가정에서 도울 일">
-        <PointList title="" items={points.next} className="bg-[#f7f7f9]" empty="" />
+        <PointList
+          title=""
+          items={points.next}
+          className="bg-[#f7f7f9]"
+          empty=""
+        />
       </ReportBlock>
 
       <p

@@ -18,11 +18,7 @@ import {
   Sub,
   Unit,
 } from './ReportParts';
-import {
-  eventBins,
-  scoreBins,
-  summaryInsights,
-} from '../utils/reportInsights';
+import { eventBins, scoreBins, summaryInsights } from '../utils/reportInsights';
 import {
   InsightCards,
   BinColumns,
@@ -106,7 +102,10 @@ export function SummaryReportDocument({
             <ReportFigure title="평균 진도" meta="강좌별">
               <PercentBars
                 name="강좌별 평균 진도"
-                rows={tracks.map((t) => ({ label: t.title, value: t.average_progress }))}
+                rows={tracks.map((t) => ({
+                  label: t.title,
+                  value: t.average_progress,
+                }))}
               />
             </ReportFigure>
             <ReportFigure title="완강률" meta="완강자 ÷ 수강자">
@@ -119,7 +118,9 @@ export function SummaryReportDocument({
                   }))}
                 />
               ) : (
-                <p className="m-0 text-sm text-muted-foreground">{NO_COMPLETED}</p>
+                <p className="m-0 text-sm text-muted-foreground">
+                  {NO_COMPLETED}
+                </p>
               )}
             </ReportFigure>
           </div>
@@ -133,17 +134,28 @@ export function SummaryReportDocument({
 
       <ReportBlock title="4. 학습자 분포">
         <div className="grid gap-4 @min-[640px]/report:grid-cols-2">
-          <ReportFigure title="학습량" meta="이벤트 수 구간(시작값)별 학습자 수">
+          <ReportFigure
+            title="학습량"
+            meta="이벤트 수 구간(시작값)별 학습자 수"
+          >
             <BinColumns
               name="이벤트 수 구간별 학습자 수"
               bins={eventBins(learners.map((l) => l.events))}
             />
           </ReportFigure>
-          <ReportFigure title="퀴즈 평균 점수" meta="점수 구간(시작값)별 학습자 수 · 진한 막대 = 70점 미만">
+          <ReportFigure
+            title="퀴즈 평균 점수"
+            meta="점수 구간(시작값)별 학습자 수 · 진한 막대 = 70점 미만"
+          >
             {scores.length ? (
-              <BinColumns name="점수 구간별 학습자 수" bins={scoreBins(scores)} />
+              <BinColumns
+                name="점수 구간별 학습자 수"
+                bins={scoreBins(scores)}
+              />
             ) : (
-              <p className="m-0 text-sm text-muted-foreground">응시한 퀴즈가 없어요.</p>
+              <p className="m-0 text-sm text-muted-foreground">
+                응시한 퀴즈가 없어요.
+              </p>
             )}
           </ReportFigure>
         </div>
@@ -152,7 +164,13 @@ export function SummaryReportDocument({
       <ReportBlock title="5. 학습자별 상세">
         <ReportTable
           caption="학습자별 상세"
-          head={['이름', '이벤트 수', '영상 시청 수', '퀴즈 응시 수', '평균 점수']}
+          head={[
+            '이름',
+            '이벤트 수',
+            '영상 시청 수',
+            '퀴즈 응시 수',
+            '평균 점수',
+          ]}
           numeric={[1, 2, 3, 4]}
           rows={learners.map((l) => [
             l.name,
@@ -174,7 +192,10 @@ export function SummaryReportDocument({
             `${num(t.learners)}명`,
             `${num(t.completed)}명`,
             <span key="p" className="inline-flex items-center gap-2">
-              <ProgressBar value={t.average_progress} label={`${t.title} 평균 진도`} />
+              <ProgressBar
+                value={t.average_progress}
+                label={`${t.title} 평균 진도`}
+              />
               {t.average_progress}%
             </span>,
           ])}
