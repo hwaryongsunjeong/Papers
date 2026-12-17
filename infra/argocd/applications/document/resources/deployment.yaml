@@ -771,6 +771,9 @@ spec:
         - secretRef:
             name: document-runtime-secrets
         securityContext:
+          # Approved Chromium user-namespace sandbox exception; see ADR-20261217-document-runtime.
+          seccompProfile:
+            type: Unconfined
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
           capabilities:
@@ -858,6 +861,9 @@ spec:
         - secretRef:
             name: document-runtime-secrets
         securityContext:
+          # Approved Chromium user-namespace sandbox exception; see ADR-20261217-document-runtime.
+          seccompProfile:
+            type: Unconfined
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
           capabilities:

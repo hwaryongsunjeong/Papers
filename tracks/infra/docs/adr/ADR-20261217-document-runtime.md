@@ -16,3 +16,7 @@
 - 서비스 토큰은 Secrets Manager `papers/document/runtime`에서 ESO로 주입한다. 원문 값은 저장소·로그에 남기지 않는다. AI Lab의 보고서 기능 토글은 담당자 인증 헤더 연결 전까지 유지한다.
 - 내보내기/메일 요청 플래그는 초기 false. IAM·큐·워커·내보내기 검증을 마친 뒤 별도 활성화한다. SES sandbox에서 일반 학부모 발송은 활성화하지 않는다.
 - Chromium 기본 RuntimeDefault에서는 사용자 네임스페이스 샌드박스 기동이 실패했다. 별도 비루트 임시 Pod에서 seccomp Unconfined + Chromium 자체 sandbox 기동은 성공했다. 실제 PDF/메일 워커에 그 예외를 적용하는 것은 사용자 확인 대기이며 현재 배포 파일에는 반영하지 않았다.
+
+## Chromium 예외 승인
+
+사용자가 2026-12-17 PDF까지 운영 검증하도록 명시 승인했다. PDF를 실행하는 export/mail 워커 컨테이너 두 개에만 `seccompProfile: Unconfined`를 적용한다. Pod 기본 RuntimeDefault와 다른 워크로드는 유지한다. 비루트 UID 1000, capabilities drop ALL, 권한 상승 금지, 읽기 전용 루트 및 Chromium 자체 샌드박스는 유지하며 `--no-sandbox`는 사용하지 않는다. 이 예외는 컨테이너 시스템 호출 필터를 완화한다. 향후 노드에 검증된 제한 seccomp 프로파일을 배포하면 대체한다. 내보내기 요청은 실제 PDF 전달 확인 후 활성화하고 메일 요청은 SES sandbox 때문에 비활성으로 유지한다.
