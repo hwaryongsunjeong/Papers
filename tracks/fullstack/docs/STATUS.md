@@ -2,6 +2,12 @@
 
 # fullstack STATUS
 
+## 2026-12-17 Document 운영 반영
+
+- 사용자 승인으로 #186 → #190 → #191 → #192 → #193 → #194를 머지하고 운영 RDS 015~021, API·집계/내보내기/메일/AI Lab 워커와 LMS 동의 내부 API를 배포했다.
+- 실제 로그인·6개 강좌 집계·보고서 생성/확정·CSV/PDF 이벤트 전달과 S3 다운로드 확인. 내보내기 요청 활성화, 메일은 SES sandbox로 비활성 유지.
+- [운영 결과·제한](operations/2026-12-17-document-production.md), [Qwen 자동 보고서 후속 계획](design/2026-12-17-qwen-dashboard-reports.md). 모델 연결은 아직 구현하지 않았다.
+
 ## 2026-12-17 Document 후속 PR 범위·머지 순서
 
 - 완료: `16788cb` 구현과 상태 기록을 push하고 [PR #190](https://github.com/hwaryongsunjeong/Papers/pull/190)을 main 대상으로 생성했다. 확인 도중 #176이 2026-12-17 17:00 KST에 `d0dd0f7`로 머지됐으므로 현재 남은 순서는 **#186 → #190**이다. 최신 main(`#176`·`#189` 포함)과도 병합 계산상 충돌이 없었다. 이 에이전트는 머지하지 않았다.
