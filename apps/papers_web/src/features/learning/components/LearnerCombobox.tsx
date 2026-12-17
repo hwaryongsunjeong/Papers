@@ -18,10 +18,13 @@ export function Avatar({
   text,
   on,
   large,
+  small,
 }: {
   text: string;
   on?: boolean;
   large?: boolean;
+  /** 작은 칸(compact 드롭다운)용 */
+  small?: boolean;
 }) {
   return (
     <span
@@ -29,11 +32,21 @@ export function Avatar({
         'inline-grid shrink-0 place-items-center rounded-md bg-muted font-bold text-secondary-foreground tabular-nums',
         large
           ? 'size-8 rounded-lg bg-primary text-xs text-white'
-          : 'size-[26px] text-[11px]',
+          : small
+            ? 'h-5 min-w-5 rounded px-1 text-[10px]'
+            : 'size-[26px] text-[11px]',
         on && 'bg-primary text-white',
       )}
     >
       {text}
+    </span>
+  );
+}
+
+function NoConsent() {
+  return (
+    <span className="ml-1.5 shrink-0 rounded bg-(--pb-rejected-bg) px-1.5 py-0.5 text-[11px] font-semibold text-(--pb-warning)">
+      동의 없음
     </span>
   );
 }
@@ -43,22 +56,41 @@ export function LearnerCombobox({
   value,
   onChange,
   search,
+  allowAll = true,
+  showConsent = false,
+  compact = false,
+  pill = false,
 }: {
   /** 지금 필터에 맞는 학습자 */
   learners: readonly LearnerSummary[];
   value: string | null;
   onChange: (id: string | null) => void;
   search: (q: string) => readonly LearnerSummary[];
+  /** '전체 학습자' 항목을 둔다(한 명을 꼭 골라야 하면 false) */
+  allowAll?: boolean;
+  /** 보호자 전달 동의가 없는 학습자에 '동의 없음'을 붙인다 */
+  showConsent?: boolean;
+  /** 옆의 기간 토글(Segmented)과 같은 높이·테두리·모서리로 작게 */
+  compact?: boolean;
+  /** 학습 로그 필터 줄: 강좌 로그 탭과 같은 알약 모양(고르면 검정 바탕) */
+  pill?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const found = q ? search(q) : learners;
-  const items: (LearnerSummary | null)[] = [null, ...found.slice(0, LIMIT)];
+  const shown = found.slice(0, LIMIT);
+  const items: (LearnerSummary | null)[] = allowAll ? [null, ...shown] : shown;
+  // 검색어를 넣으면 첫 학습자에 맞춘다('전체' 항목이 있으면 그다음)
+  const firstLearner = allowAll ? 1 : 0;
+  const picked = learners.find((a) => a.id === value);
   const index = Math.min(active, items.length - 1);
   const pick = (i: number) => {
+    const item = items[i];
+    // '전체' 항목이 없으면 빈 결과에서 Enter를 눌러도 고른 학습자를 풀지 않는다
+    if (!item && !allowAll) return;
     setOpen(false);
-    onChange(items[i]?.id ?? null);
+    onChange(item?.id ?? null);
   };
   return (
     <Popover
@@ -73,14 +105,30 @@ export function LearnerCombobox({
         aria-label="학습자 선택"
         className={cn(
           // 강좌 로그의 공통 FormSelect와 같은 칸 모양(회색 바탕, 테두리 없음)
-          'inline-flex h-9 w-full min-w-[230px] items-center gap-2 rounded-lg border-0 bg-muted/60 pr-3 pl-1.5 text-left text-xs hover:bg-muted narrow:w-auto',
-          value && 'bg-accent text-primary hover:bg-accent',
+          // min-h-0: 문서 대화상자 기본 button 최소 높이를 따르지 않게
+          'inline-flex h-9 min-h-0 w-full min-w-[230px] items-center gap-2 rounded-lg border-0 bg-muted/60 pr-3 pl-1.5 text-left text-xs hover:bg-muted narrow:w-auto',
+          compact &&
+            'h-[29px] rounded-[9px] border border-border bg-muted pl-1 hover:bg-muted',
+          pill &&
+            'w-auto min-w-0 rounded-full bg-transparent text-sm font-medium text-muted-foreground hover:bg-[#f3f3f6] hover:text-foreground',
+          value &&
+            (pill
+              ? 'bg-[#1f1f24] text-white hover:bg-[#1f1f24] hover:text-white'
+              : 'bg-accent text-primary hover:bg-accent'),
         )}
       >
-        <Avatar text={value ? learnerNo(value) : '전'} on={!!value} />
+        <Avatar
+          text={value ? learnerNo(value) : allowAll ? '전' : '?'}
+          on={!!value}
+          small={compact}
+        />
         <span className="truncate">
-          {value ?? `전체 학습자 · ${num(learners.length)}명`}
+          {value ??
+            (allowAll
+              ? `전체 학습자 · ${num(learners.length)}명`
+              : '학습자를 골라 주세요')}
         </span>
+        {showConsent && picked && !picked.consent && <NoConsent />}
         <ChevronDown
           size={14}
           className="ml-auto shrink-0 text-muted-foreground"
@@ -102,7 +150,7 @@ export function LearnerCombobox({
           className="mb-1 h-[38px] rounded-none border-b border-border bg-transparent text-base md:text-sm"
           onChange={(e) => {
             setQ(e.target.value);
-            setActive(e.target.value ? 1 : 0);
+            setActive(e.target.value ? firstLearner : 0);
           }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -145,6 +193,7 @@ export function LearnerCombobox({
               <Avatar text={a ? learnerNo(a.id) : '전'} />
               <span>
                 {a ? a.id : '전체 학습자'}
+                {showConsent && a && !a.consent && <NoConsent />}
                 <small className="block text-xs font-normal text-muted-foreground">
                   {a
                     ? `활동 ${ACTIVITY_NAMES[a.activity] ?? '–'} · 이벤트 ${num(a.events)} · 완료 ${num(a.completed)}/${num(a.started)}`

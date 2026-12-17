@@ -1,5 +1,11 @@
+import { learningReportDataSchema } from '@papers/schemas';
 import { describe, expect, it } from 'vitest';
 import { previewLearning } from '../__fixtures__/previewLearning';
+import {
+  previewParentReport,
+  previewPeriod,
+  previewSummaryReport,
+} from '../__fixtures__/previewLearningReport';
 import { kpiCellBorders } from '../components/KpiCards';
 import { learningCsvRows } from '../hooks/useLearningActions';
 import { activityBuckets } from './charts';
@@ -15,8 +21,13 @@ import {
   type LearningFilter,
 } from './filters';
 import { calendarOf, contentId, niceMax, pearson, pct, sum } from './format';
-import { learnerModel, learnerRangeEvents } from './learner';
-import { delta, dimensionOf, overviewModel } from './overview';
+import {
+  learnerModel,
+  learnerRangeEvents,
+  scoreBin,
+  scoreBinText,
+} from './learner';
+import { delta, dimensionOf, metricIndex, overviewModel } from './overview';
 
 const { raw, dashboard, details } = previewLearning();
 const ov = dashboard.overview;
@@ -599,5 +610,205 @@ describe('지표 띠 칸 구분선 (/verify M1)', () => {
     expect(kpiCellBorders(3)).toContain('@min-[520px]/learning:border-l');
     expect(kpiCellBorders(2)).toContain('@min-[800px]/learning:border-l');
     expect(kpiCellBorders(0)).toBe('');
+  });
+});
+
+describe('정형 문서 데이터 (서버 report_data 모양 · 프리뷰 가짜 집계)', () => {
+  const now = new Date('2026-12-16T00:00:00Z');
+  const at = (eventTime: string) =>
+    Date.parse(eventTime.replace(' ', 'T') + 'Z');
+  /** 기간 안 원본 가짜 로그(서버 집계와 다른 방법으로 다시 센다) */
+  const logsIn = (kind: 'd7' | 'd30' | 'term', userId?: string) => {
+    const p = previewPeriod(kind);
+    return raw.logs.filter(
+      (l) =>
+        at(l.event_time) >= Date.parse(p.from) &&
+        at(l.event_time) < Date.parse(p.to) &&
+        (!userId || l.user_id === userId),
+    );
+  };
+  type Log = (typeof raw.logs)[number];
+  const pairOf = (l: Log) => `${l.user_id}:${l.content_id}`;
+  const isQuiz = (l: Log) => l.event_name === 'quiz_submit';
+  const counted = (type: string) => type === 'video' || type === 'quiz';
+  const finishes = (event: string) =>
+    event === 'course_complete' || event === 'quiz_submit';
+  const progressRows = (l: { progress: unknown[] }) => l.progress.length;
+
+  it('기간은 서버처럼 한국 시간 자정 기준 [from, to)이고 학기는 가짜 로그 전체다', () => {
+    expect(previewPeriod('d7')).toEqual({
+      kind: 'd7',
+      from: '2025-02-22T15:00:00.000Z',
+      to: '2025-03-01T15:00:00.000Z',
+    });
+    expect(previewPeriod('d30').from).toBe('2025-01-30T15:00:00.000Z');
+    expect(previewPeriod('term').from).toBe('2024-12-31T15:00:00.000Z');
+    expect(logsIn('term')).toHaveLength(raw.logs.length);
+  });
+
+  it('통합본(7일·30일·학기): 합계가 원본 가짜 로그를 서버 정의로 센 값과 같다', () => {
+    for (const kind of ['d7', 'd30', 'term'] as const) {
+      const report = previewSummaryReport(kind, undefined, now)!;
+      const logs = logsIn(kind);
+      const { totals, learners, tracks } = report.data;
+      const ids = learners.map((l) => l.user_id);
+      expect(report.data.period).toEqual(previewPeriod(kind));
+      expect(report.data.generated_at).toBe(now.toISOString());
+      expect(totals.logs).toBe(logs.length);
+      expect(totals.learners).toBe(new Set(logs.map((l) => l.user_id)).size);
+      // 영상 시청은 학습자·콘텐츠 쌍, 퀴즈 응시는 재응시 포함 횟수
+      const views = new Set(
+        logs.filter((l) => l.event_name === 'video_start').map(pairOf),
+      );
+      expect(totals.video_views).toBe(views.size);
+      expect(totals.quiz_attempts).toBe(logs.filter(isQuiz).length);
+      expect(sum(learners.map((l) => l.events))).toBe(totals.logs);
+      expect(ids).toEqual([...ids].sort());
+      // 강좌 집단(기간 안에 처음 시작)은 학습자 진도 줄 안에 있다
+      const cohort = sum(tracks.map((t) => t.learners));
+      expect(cohort).toBeLessThanOrEqual(sum(learners.map(progressRows)));
+      for (const t of tracks) {
+        expect(t.completed).toBeLessThanOrEqual(t.learners);
+        expect(t.average_progress).toBeGreaterThanOrEqual(0);
+        expect(t.average_progress).toBeLessThanOrEqual(100);
+      }
+      expect(learningReportDataSchema.parse(report)).toEqual(report);
+    }
+  });
+
+  it('학습자 줄: 평균은 소수 둘째 자리, 진도는 영상·퀴즈 완료 수 내림, 90% 이상이면 완강', () => {
+    const report = previewSummaryReport('term', undefined, now)!;
+    const { learners, tracks } = report.data;
+    // 학기는 모든 시작이 기간 안이라 강좌 집단 = 모든 학습자 진도 줄
+    const cohort = sum(tracks.map((t) => t.learners));
+    expect(cohort).toBe(sum(learners.map(progressRows)));
+    for (const l of learners.slice(0, 30)) {
+      const mine = raw.logs.filter((x) => x.user_id === l.user_id);
+      const scores = mine.filter(isQuiz).flatMap((x) => x.score ?? []);
+      const mean = sum(scores) / scores.length;
+      const expected = scores.length ? Math.round(mean * 100) / 100 : null;
+      expect(l.average_score).toBe(expected);
+      for (const p of l.progress) {
+        const track = raw.contents.filter(
+          (c) => c.track_name === p.title && counted(c.content_type),
+        );
+        const ids = new Set(track.map((c) => c.content_id));
+        const finished = mine.filter(
+          (x) => ids.has(x.content_id) && finishes(x.event_name),
+        );
+        const done = new Set(finished.map((x) => x.content_id)).size;
+        const value = Math.floor((done * 100) / ids.size);
+        expect(p.progress).toBe(Math.min(100, value));
+        expect(p.completed).toBe(done >= Math.ceil(ids.size * 0.9));
+      }
+    }
+  });
+
+  it('통합본에 학습자를 주면 그 학습자 줄만 담는다(서버 요청의 선택 user_id)', () => {
+    const all = previewSummaryReport('d30', undefined, now)!;
+    const id = all.data.learners[3].user_id;
+    const one = previewSummaryReport('d30', id, now)!;
+    expect(one.data.learners).toEqual(
+      all.data.learners.filter((l) => l.user_id === id),
+    );
+    expect(one.data.totals.logs).toBe(logsIn('d30', id).length);
+    expect(one.data.totals.learners).toBe(1);
+  });
+
+  it('학부모용: 서버와 같은 설명 문장, 기간 안 퀴즈 제출(재응시 포함, 제출 순)만 담는다', () => {
+    const summary = previewSummaryReport('d30', undefined, now)!;
+    const target = summary.data.learners.find((l) => l.quiz_attempts > 1)!;
+    const report = previewParentReport('d30', target.user_id, now)!;
+    const { learner, quizzes, narrative } = report.data;
+    expect(learner).toEqual(target);
+    expect(quizzes).toHaveLength(learner.quiz_attempts);
+    const times = quizzes.map((q) => q.submitted_at);
+    expect(times).toEqual([...times].sort());
+    expect(narrative).toBe(
+      `${learner.name} 학습자는 기간 내 영상 ${learner.video_views}개를 시청하고 퀴즈에 ${learner.quiz_attempts}회 응시했습니다. 평균 점수는 ${learner.average_score}점입니다.`,
+    );
+    // 원본 로그 필드와 보호자 동의는 보고서에 넣지 않는다
+    const json = JSON.stringify(report);
+    const hidden = ['log_id', 'device_os', 'batch_id', 'consent', 'CONTENT_'];
+    for (const field of hidden) expect(json).not.toContain(field);
+    expect(learningReportDataSchema.parse(report)).toEqual(report);
+  });
+
+  it('범위에 로그가 없으면 만들지 않는다(서버의 NO_LEARNING_DATA)', () => {
+    const ids = [...new Set(raw.logs.map((l) => l.user_id))];
+    const quiet = ids.find((id) => logsIn('d7', id).length === 0)!;
+    expect(quiet).toBeDefined();
+    expect(previewParentReport('d7', quiet, now)).toBeNull();
+    expect(previewParentReport('term', quiet, now)).not.toBeNull();
+    // 등록만 하고 활동이 없는 학습자, 없는 학습자
+    expect(previewParentReport('term', 'learner180', now)).toBeNull();
+    expect(previewParentReport('term', 'learner999', now)).toBeNull();
+    expect(previewSummaryReport('d7', 'learner999', now)).toBeNull();
+  });
+});
+
+describe('대시보드 숫자 버그(12/17)', () => {
+  it('퀴즈 점수 칸: 55점 미만은 첫 칸이고 첫 칸 이름도 그렇게 쓴다', () => {
+    expect([0, 54, 55, 59, 60, 64, 95, 99, 100].map(scoreBin)).toEqual([
+      0, 0, 0, 0, 1, 1, 8, 8, 9,
+    ]);
+    expect(scoreBinText(0)).toEqual({ axis: '~59', title: '59점 이하' });
+    expect(scoreBinText(1)).toEqual({ axis: '60', title: '60~64점' });
+    expect(scoreBinText(8)).toEqual({ axis: '95', title: '95~99점' });
+    expect(scoreBinText(9)).toEqual({ axis: '100', title: '100점' });
+  });
+
+  // 가짜 데이터 복사본에서 문제 로그 수만 바꿔 신뢰도를 손으로 계산한다
+  const withIssues = (beforeJoin: number, unknownLearner: number) => {
+    const copy = structuredClone(ov);
+    const zero = (a: number[]) => a.map(() => 0);
+    copy.quality = {
+      unknownLearner: zero(copy.quality.unknownLearner),
+      unknownContent: zero(copy.quality.unknownContent),
+      scoreOutOfRange: zero(copy.quality.scoreOutOfRange),
+      progressOutOfRange: zero(copy.quality.progressOutOfRange),
+    };
+    copy.quality.unknownLearner[0] = unknownLearner;
+    copy.insights.beforeJoin = zero(copy.insights.beforeJoin);
+    copy.insights.beforeJoin[0] = beforeJoin;
+    return overviewModel(copy, dashboard.learners, all, cal);
+  };
+  const logs = sum(ov.cells.map((c) => c[metricIndex('events')]));
+
+  it('신뢰도: 가입 전 로그는 분모에 다시 더하지 않는다', () => {
+    const m = withIssues(30, 0);
+    expect(m.bad).toBe(30);
+    expect(m.reliability).toBeCloseTo(1 - 30 / logs, 10);
+    expect(m.quality.at(-1)!.share).toBeCloseTo(30 / logs, 10);
+  });
+
+  it('신뢰도: 따로 걸러진 로그는 분모에 더한다', () => {
+    const m = withIssues(0, 20);
+    expect(m.reliability).toBeCloseTo(1 - 20 / (logs + 20), 10);
+    expect(m.quality[0].share).toBeCloseTo(20 / (logs + 20), 10);
+    const both = withIssues(30, 20);
+    expect(both.reliability).toBeCloseTo(1 - 50 / (logs + 20), 10);
+  });
+
+  const trend = (weekly: number[]) => {
+    const copy = structuredClone(ov);
+    copy.weeklyLearners = weekly;
+    return overviewModel(copy, dashboard.learners, all, cal).insights[0];
+  };
+
+  it('활동 추이: 뒤에 온전한 주가 없으면 "이후 주차"를 뺀다', () => {
+    const s = trend([100, 90, 80, 40, 30]);
+    expect(s.lead).toBe('4주차부터 활동 학습자 ');
+    expect(s.detail).toBe('80명 → 40명.');
+    expect(trend([100, 90, 50, 48, 46, 20]).detail).toBe(
+      '90명 → 50명. 이후 주차도 47명 안팎에 머물러요.',
+    );
+  });
+
+  it('활동 추이: 학습자 0명인 주와는 비교하지 않는다', () => {
+    const s = trend([0, 0, 10, 5, 4]);
+    expect(s.lead).toBe('4주차부터 활동 학습자 ');
+    expect(s.em).toBe('50% 감소');
+    expect(s.detail).toBe('10명 → 5명.');
   });
 });

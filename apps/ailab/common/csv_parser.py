@@ -39,6 +39,18 @@ class PromptItem:
     rubric_items: dict = field(default_factory=dict)
 
 
+NON_TRAP_CATEGORIES = frozenset({
+    "",
+    "normal",
+    "recall",
+    "study",
+    "concept",
+    "problem",
+    "general",
+    "multi_turn",
+})
+
+
 def _parse_bool(raw: str | None) -> bool:
     return (raw or "").strip().lower() in ("true", "1", "yes", "y")
 
@@ -124,9 +136,9 @@ def parse_prompt_csv(raw_bytes: bytes) -> list[PromptItem]:
         cat = (row.get(headers.get("category", "")) or "").strip().lower()
         trap_cat = (row.get(headers.get("trap_category", "")) or "").strip() or None
         is_trap = _parse_bool(row.get(headers.get("is_trap_question", ""))) or bool(trap_cat) or (
-            cat not in ("", "normal")
+            cat not in NON_TRAP_CATEGORIES
         )
-        if is_trap and not trap_cat and cat not in ("", "normal"):
+        if is_trap and not trap_cat and cat not in NON_TRAP_CATEGORIES:
             trap_cat = cat
 
         is_compound = _parse_bool(row.get(headers.get("is_compound", "")))

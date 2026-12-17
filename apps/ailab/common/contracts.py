@@ -112,7 +112,7 @@ class RunResponse(BaseModel):
 class MetricItem(BaseModel):
     name: str
     group: MetricGroup
-    value: float
+    value: float | None = None
     unit: str
     direction: MetricDirection | None = None
 

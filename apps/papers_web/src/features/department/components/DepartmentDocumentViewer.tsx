@@ -4,6 +4,7 @@ import { DocumentV2View } from '@/features/documents/components/DocumentV2View';
 import { formatDay } from '@/lib/utils';
 import { LabReportDocument } from '@/features/ai-lab/components/LabReportDocument';
 import { CourseReportView } from '@/features/course-logs/components/CourseReportView';
+import { LearningReportView } from '@/features/learning/components/LearningReportView';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 import Link from 'next/link';
@@ -163,6 +164,8 @@ function PreviewDepartmentDocumentViewer({ id }: { id: string }) {
                 <LabReportDocument doc={doc} />
               ) : doc.kind === 'lms_course' ? (
                 <CourseReportView doc={doc} />
+              ) : doc.kind === 'lms_summary' || doc.kind === 'lms_parent' ? (
+                <LearningReportView doc={doc} />
               ) : (
                 <>
                   <DocumentTypeBadge>{kindLabels[doc.kind]}</DocumentTypeBadge>

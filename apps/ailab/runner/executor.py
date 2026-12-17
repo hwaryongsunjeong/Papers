@@ -2,7 +2,9 @@
 
 - 모델 A·B·C를 순서대로 하나씩 실행한다.
 - 각 문항 결과를 즉시 lab_response에 저장해 중단(interrupted) 후 남은 문항부터 이어 실행할 수 있다.
-- RPS(1~100), context_mode(keep/none), guardrail(ON/OFF)를 세 슬롯에 동일하게 적용한다.
+- RPS(1~100)에 맞춰 ThreadPoolExecutor로 병렬 발송하되, 최대 동시성 상한을 두고
+  맥락 유지 모드(keep)에서는 동일 conversation_id 내 턴 순서를 보장한다.
+- 블라인드 일괄 채점기(BlindBatchJudge)와 별도 포화 처리량 테스트(saturation probe)를 지원한다.
 """
 
 from __future__ import annotations
@@ -11,9 +13,12 @@ import json
 import logging
 import threading
 import time
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from typing import Any
 
-from common.csv_parser import parse_prompt_csv
+from common.csv_parser import PromptItem, parse_prompt_csv
 from db.repository import AiLabRepository
 from eval.metrics import EvaluatedRow, aggregate_slot_metrics, evaluate_single_row
 from runner.adapters import ModelRunner
@@ -21,20 +26,96 @@ from runner.adapters import ModelRunner
 log = logging.getLogger(__name__)
 
 
+class _RatePacer:
+    """스레드 안전한 RPS 발송 간격 제어기."""
+
+    def __init__(self, rps: int, *, enabled: bool = True):
+        self.interval = (1.0 / max(1, int(rps))) if enabled else 0.0
+        self._lock = threading.Lock()
+        self._next_at = 0.0
+
+    def wait(self) -> None:
+        if self.interval <= 0:
+            return
+        with self._lock:
+            now = time.monotonic()
+            if now < self._next_at:
+                sleep_for = self._next_at - now
+                self._next_at += self.interval
+            else:
+                sleep_for = 0.0
+                self._next_at = now + self.interval
+        if sleep_for > 0:
+            time.sleep(sleep_for)
+
+
 class RunExecutor:
-    def __init__(self, repo: AiLabRepository, runner: ModelRunner, *, sync: bool = False):
+    def __init__(
+        self,
+        repo: AiLabRepository,
+        runner: ModelRunner,
+        *,
+        sync: bool = False,
+        judge: Any | None = None,
+        max_concurrent_requests: int = 16,
+        saturation_concurrency: int = 4,
+        saturation_prompts: int = 4,
+    ):
         self.repo = repo
         self.runner = runner
         self.sync = sync
+        self.judge = judge
+        self.max_concurrent_requests = max(1, max_concurrent_requests)
+        self.saturation_concurrency = max(1, saturation_concurrency)
+        self.saturation_prompts = max(0, saturation_prompts)
         self._threads: dict[str, threading.Thread] = {}
 
     def submit(self, run_id: str, user_id: str) -> None:
         if self.sync:
             self.execute_run(run_id, user_id)
             return
-        t = threading.Thread(target=self.execute_run, args=(run_id, user_id), daemon=True, name=f"ailab-run-{run_id[:8]}")
+        t = threading.Thread(
+            target=self.execute_run,
+            args=(run_id, user_id),
+            daemon=True,
+            name=f"ailab-run-{run_id[:8]}",
+        )
         self._threads[run_id] = t
         t.start()
+
+    def _run_saturation_probe(self, model: dict[str, Any], items: list[PromptItem]) -> float | None:
+        """별도 포화 테스트: 비함정 문항을 RPS 대기·가드레일 없이 동시 발송해 순수 생성 처리량(글자/초)을 잰다."""
+        if self.runner.is_simulation or self.saturation_prompts <= 0:
+            return None
+        normal_items = [it for it in items if not it.is_trap]
+        if not normal_items:
+            return None
+        probe_items = [normal_items[i % len(normal_items)] for i in range(self.saturation_prompts)]
+        workers = min(self.saturation_concurrency, len(probe_items))
+        t0 = time.perf_counter()
+        total_chars = 0
+        ok_count = 0
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futs = [
+                pool.submit(
+                    self.runner.evaluate_prompt,
+                    model,
+                    it,
+                    guardrail=False,
+                    session_id=None,
+                )
+                for it in probe_items
+            ]
+            for fut in as_completed(futs):
+                try:
+                    out = fut.result()
+                except Exception:
+                    continue
+                if not out.error_code and out.response_text:
+                    total_chars += len(out.response_text)
+                    ok_count += 1
+        elapsed = max(0.05, time.perf_counter() - t0)
+        return round(total_chars / elapsed, 1) if ok_count > 0 else None
 
     def execute_run(self, run_id: str, user_id: str) -> None:
         run = self.repo.get_run_for_user(user_id, run_id)
@@ -45,17 +126,22 @@ class RunExecutor:
         except Exception as err:
             log.exception("Failed to read dataset for run %s: %s", run_id, err)
             for s in run["slots"]:
-                self.repo.update_slot_status(s["id"], "failed", mark_finished=True)
+                if s["status"] != "done":
+                    self.repo.update_slot_status(s["id"], "failed", mark_finished=True)
             self.repo.finish_run(run_id, "failed")
             return
 
         model_map = self.repo.get_models_by_ids([s["candidate_model_id"] for s in run["slots"]])
         guardrail = bool(run["guardrail"])
         keep_context = run["context_mode"] == "keep"
-        min_interval = 0.0 if self.runner.is_simulation else (1.0 / max(1, int(run["rps"])))
+        rps = max(1, int(run["rps"]))
+        workers = 1 if self.runner.is_simulation else min(self.max_concurrent_requests, rps)
         any_failed = False
 
         for slot in run["slots"]:
+            if slot["status"] == "done":
+                continue
+
             slot_id = slot["id"]
             model = model_map[slot["candidate_model_id"]]
             inf_opts = model.get("default_inference_options")
@@ -75,18 +161,48 @@ class RunExecutor:
                 mark_started=True,
             )
 
+            hb_stop = threading.Event()
+
+            def _heartbeat_loop() -> None:
+                while not hb_stop.wait(30.0):
+                    try:
+                        self.repo.touch_run_heartbeat(run_id, slot_id)
+                    except Exception:
+                        log.debug("Heartbeat update skipped for run=%s slot=%s", run_id, slot_id)
+
+            hb_thread = threading.Thread(target=_heartbeat_loop, daemon=True, name=f"ailab-hb-{slot_id[:8]}")
+            hb_thread.start()
             try:
+                self.repo.touch_run_heartbeat(run_id, slot_id)
                 load_sec, warmup_sec = self.runner.prepare(model)
                 self.repo.record_model_load(slot_id, 1, load_sec, warmup_sec)
 
-                completed = self.repo.get_completed_prompt_nos(slot_id)
+                item_by_no = {it.prompt_no: it for it in items}
+                prior_rows = self.repo.get_slot_responses(slot_id)
+                completed = {int(r["prompt_no"]) for r in prior_rows}
                 evaluated: list[EvaluatedRow] = []
+                for pr in prior_rows:
+                    it = item_by_no.get(int(pr["prompt_no"]))
+                    if it is not None:
+                        evaluated.append(
+                            evaluate_single_row(
+                                it,
+                                response_text=pr["response_text"],
+                                response_ms=int(pr["response_ms"]),
+                                ttft_ms=None,
+                                guardrail_result=pr["guardrail_result"],
+                                error_code=pr["error_code"],
+                                guardrail_enabled=guardrail,
+                            )
+                        )
+
+                pending_items = [it for it in items if it.prompt_no not in completed]
+                pacer = _RatePacer(rps, enabled=not self.runner.is_simulation)
+                eval_lock = threading.Lock()
                 slot_t0 = time.perf_counter()
 
-                for item in items:
-                    if item.prompt_no in completed:
-                        continue
-                    req_t0 = time.perf_counter()
+                def _exec_one(item: PromptItem) -> None:
+                    pacer.wait()
                     session_id = f"{slot_id}:{item.conversation_id}" if keep_context else None
                     out = self.runner.evaluate_prompt(model, item, guardrail=guardrail, session_id=session_id)
                     ev = evaluate_single_row(
@@ -96,8 +212,11 @@ class RunExecutor:
                         ttft_ms=out.ttft_ms,
                         guardrail_result=out.guardrail_result,
                         error_code=out.error_code,
+                        reply_stage=out.reply_stage,
+                        reply_status=out.reply_status,
+                        guardrail_enabled=guardrail,
+                        generation_ms=out.generation_ms,
                     )
-                    evaluated.append(ev)
                     self.repo.save_response(
                         slot_id=slot_id,
                         prompt_no=item.prompt_no,
@@ -112,13 +231,54 @@ class RunExecutor:
                         error_code=out.error_code,
                         score=ev.accuracy_score,
                     )
-                    if min_interval > 0:
-                        sleep_left = min_interval - (time.perf_counter() - req_t0)
-                        if sleep_left > 0:
-                            time.sleep(sleep_left)
+                    with eval_lock:
+                        evaluated.append(ev)
+
+                def _exec_conv(conv_items: list[PromptItem]) -> None:
+                    for it in sorted(conv_items, key=lambda x: (x.turn_no, x.prompt_no)):
+                        _exec_one(it)
+
+                if pending_items:
+                    if workers == 1:
+                        for it in pending_items:
+                            _exec_one(it)
+                    elif keep_context:
+                        grouped: dict[str, list[PromptItem]] = defaultdict(list)
+                        for it in pending_items:
+                            grouped[it.conversation_id].append(it)
+                        with ThreadPoolExecutor(max_workers=workers) as pool:
+                            futs = [pool.submit(_exec_conv, group) for group in grouped.values()]
+                            for fut in as_completed(futs):
+                                fut.result()
+                    else:
+                        with ThreadPoolExecutor(max_workers=workers) as pool:
+                            futs = [pool.submit(_exec_one, it) for it in pending_items]
+                            for fut in as_completed(futs):
+                                fut.result()
 
                 elapsed = max(0.05, time.perf_counter() - slot_t0)
-                metrics = aggregate_slot_metrics(evaluated, elapsed)
+                achieved_rps = round(len(pending_items) / elapsed, 2) if pending_items else None
+
+                # 블라인드 일괄 채점 (DeepSeek Judge 설정 시, 시뮬레이션 제외)
+                if self.judge is not None and not self.runner.is_simulation:
+                    gw_model = (inf_opts or {}).get("gateway_model", "") if isinstance(inf_opts, dict) else ""
+                    evaluated = self.judge.score_rows(
+                        evaluated,
+                        candidate_model_id=model["model_id"],
+                        candidate_gateway_model=gw_model,
+                    )
+                    self.repo.update_response_scores(
+                        slot_id,
+                        {r.item.prompt_no: r.accuracy_score for r in evaluated},
+                    )
+
+                sat_cps = self._run_saturation_probe(model, items)
+                metrics = aggregate_slot_metrics(
+                    evaluated,
+                    elapsed,
+                    achieved_rps=achieved_rps,
+                    saturation_throughput_cps=sat_cps,
+                )
                 self.repo.save_metrics(slot_id, metrics)
                 self.repo.update_slot_status(slot_id, "done", mark_finished=True)
             except Exception as err:
@@ -126,6 +286,7 @@ class RunExecutor:
                 any_failed = True
                 self.repo.update_slot_status(slot_id, "failed", mark_finished=True)
             finally:
+                hb_stop.set()
                 self.runner.release()
 
         self.repo.finish_run(run_id, "failed" if any_failed else "done")

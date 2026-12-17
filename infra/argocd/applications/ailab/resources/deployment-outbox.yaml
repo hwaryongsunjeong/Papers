@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: ailab-outbox
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/ailab:14fb6dd6f897b7ee79652441aa67b9e41da463d1
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/ailab:40124f7c3bafc8c7b4e47bb4eb082f6d546befb8
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "outbox.publisher"]
           envFrom:
@@ -49,3 +49,11 @@ spec:
             limits:
               cpu: 500m
               memory: 384Mi
+          volumeMounts:
+            - name: rds-ca
+              mountPath: /etc/ssl/rds
+              readOnly: true
+      volumes:
+        - name: rds-ca
+          configMap:
+            name: rds-ca-bundle

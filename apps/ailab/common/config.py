@@ -30,6 +30,7 @@ class DbSettings:
     password: str = field(default="", repr=False)
     database: str = "ailab"
     ssl: bool = True
+    ca_file: str = ""
     sqlite_path: str = ":memory:"
 
 
@@ -61,6 +62,11 @@ class Settings:
     outbox_poll_interval_sec: float = 2.0
     k8s_namespace: str = "ailab"
     swap_timeout_sec: float = 900.0
+    reports_enabled: bool = True
+    max_concurrent_requests: int = 16
+    saturation_concurrency: int = 4
+    saturation_prompts: int = 4
+    orphan_stale_sec: float = 120.0
 
 
 def _read_env(env_file: Path = ENV_FILE) -> dict[str, str]:
@@ -100,6 +106,7 @@ def load_settings(values: Mapping[str, str] | None = None) -> Settings:
         password=_str(env, "AILAB_DB_PASSWORD", ""),
         database=_str(env, "AILAB_DB_NAME", "ailab"),
         ssl=_bool(env, "AILAB_DB_SSL", True),
+        ca_file=_str(env, "AILAB_DB_CA_FILE", ""),
         sqlite_path=_str(env, "AILAB_SQLITE_PATH", ":memory:"),
     )
 
@@ -118,10 +125,10 @@ def load_settings(values: Mapping[str, str] | None = None) -> Settings:
     judge_key = _str(env, "AILAB_JUDGE_API_KEY", "")
     judge_llm = (
         LlmEndpointSettings(
-            base_url=_str(env, "AILAB_JUDGE_BASE_URL", "https://api.openai.com/v1").rstrip("/"),
+            base_url=_str(env, "AILAB_JUDGE_BASE_URL", "https://api.deepseek.com").rstrip("/"),
             api_key=judge_key,
-            model=_str(env, "AILAB_JUDGE_MODEL", "gpt-4o-mini"),
-            timeout=float(_str(env, "AILAB_JUDGE_TIMEOUT", "20")),
+            model=_str(env, "AILAB_JUDGE_MODEL", "deepseek-chat"),
+            timeout=float(_str(env, "AILAB_JUDGE_TIMEOUT", "30")),
         )
         if judge_key
         else None
@@ -148,4 +155,9 @@ def load_settings(values: Mapping[str, str] | None = None) -> Settings:
         outbox_poll_interval_sec=float(_str(env, "AILAB_OUTBOX_POLL_INTERVAL_SEC", "2.0")),
         k8s_namespace=_str(env, "AILAB_K8S_NAMESPACE", "ailab"),
         swap_timeout_sec=float(_str(env, "AILAB_SWAP_TIMEOUT_SEC", "900")),
+        reports_enabled=_bool(env, "AILAB_REPORTS_ENABLED", True),
+        max_concurrent_requests=max(1, _int(env, "AILAB_MAX_CONCURRENT_REQUESTS", 16)),
+        saturation_concurrency=max(1, _int(env, "AILAB_SATURATION_CONCURRENCY", 4)),
+        saturation_prompts=max(0, _int(env, "AILAB_SATURATION_PROMPTS", 4)),
+        orphan_stale_sec=float(_str(env, "AILAB_ORPHAN_STALE_SEC", "120")),
     )

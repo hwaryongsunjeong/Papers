@@ -12,6 +12,7 @@ data:
   AILAB_DB_USER: "svc_ailab"
   AILAB_DB_NAME: "ailab"
   AILAB_DB_SSL: "true"
+  AILAB_DB_CA_FILE: "/etc/ssl/rds/us-east-1-bundle.pem"
   # vLLM 2번 GPU 후보 모델(4종) 자동 스왑 + LiteLLM Gateway 추론
   AILAB_RUNNER_MODE: "vllm_swap"
   AILAB_LLM_BASE_URL: "http://llm-gateway.ailab.svc.cluster.local:4000/v1"
@@ -21,15 +22,24 @@ data:
   AILAB_GUARD_BASE_URL: "http://llm-gateway.ailab.svc.cluster.local:4000/v1"
   AILAB_GUARD_MODEL: "baduki-chat"
   AILAB_GUARD_TIMEOUT: "20"
+  # 블라인드 일괄 채점기(Judge): DeepSeek API
+  AILAB_JUDGE_BASE_URL: "https://api.deepseek.com"
+  AILAB_JUDGE_MODEL: "deepseek-chat"
+  AILAB_JUDGE_TIMEOUT: "30"
   # 내부 서비스 엔드포인트 (identity:4010, document-internal:4021)
   AILAB_IDENTITY_URL: "http://identity.papers.svc.cluster.local:4010"
   AILAB_DOCUMENT_URL: "http://document-internal.papers.svc.cluster.local:4021"
+  # Document /internal/v2/lab-reports/status 연동 완료 전까지 보고서 생성 기능 비활성화
+  AILAB_REPORTS_ENABLED: "false"
   AILAB_API_HOST: "0.0.0.0"
   AILAB_API_PORT: "8000"
   AILAB_ALLOW_USER_HEADER: "false"
-  # Outbox -> SNS 발행 및 GPU 스왑 설정
+  # Outbox -> SNS 발행 및 GPU 스왑 · 병렬/포화 테스트 설정
   AILAB_AWS_REGION: "us-east-1"
   AILAB_SNS_TOPIC_ARN: "arn:aws:sns:us-east-1:973042980684:papers-ailab-events"
   AILAB_OUTBOX_POLL_INTERVAL_SEC: "2.0"
   AILAB_K8S_NAMESPACE: "ailab"
   AILAB_SWAP_TIMEOUT_SEC: "900"
+  AILAB_MAX_CONCURRENT_REQUESTS: "16"
+  AILAB_SATURATION_CONCURRENCY: "4"
+  AILAB_SATURATION_PROMPTS: "4"

@@ -221,7 +221,8 @@ export function DataQualityCard({
         {items.map((q) => (
           <div
             key={q.label}
-            className="flex flex-auto items-baseline justify-center gap-1.5 rounded-[10px] bg-muted px-3 py-2 whitespace-nowrap"
+            // 칸 바탕은 아주 옅은 회색(12/17 사용자 요청)
+            className="flex flex-auto items-baseline justify-center gap-1.5 rounded-[10px] bg-[#fafafb] px-3 py-2 whitespace-nowrap"
           >
             <small className="text-xs text-muted-foreground">{q.label}</small>
             <b className="text-base font-bold tracking-[-0.02em] tabular-nums">

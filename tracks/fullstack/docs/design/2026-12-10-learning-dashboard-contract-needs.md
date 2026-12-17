@@ -47,3 +47,10 @@
    - 학습자 상세 `contentDaily`: [날짜, 콘텐츠, 이벤트 수, 그날 최고 진도]. 개인 화면의 기간·트랙·난이도별 이벤트를 센다. 4번째 값은 12/15 5차 `/verify` M1 반영으로 더했다. 개인 화면 "멈춘 지점"을 기간 끝까지의 최고 진도로 센다.
      12/16 재리뷰 반영으로 [날짜, 콘텐츠, 이벤트 수, 그날 최고 진도, 기기, 그날 최고 단계]가 됐다. 한 행은 날짜·콘텐츠·기기 조합이다(가짜 데이터 2,707행 → 3,193행). 기기는 완료 목록의 시작 수(1번), 최고 단계는 개인 화면 콘텐츠 표의 기간 끝 단계(3번)에 쓴다.
    - 필터를 서버로 넘기게 되면(1번) 이 필드 대신 서버가 필터를 적용한 값을 내려 줄 수 있다.
+
+## 6. 정형 문서 데이터 (12/16 양식, 12/17 서버 계약에 맞춤)
+
+- 12/17: 담당자 #162가 서버 생성 경로를 정했다([ADR-20261216-learning-report-generation](../adr/ADR-20261216-learning-report-generation.md), `apps/document/LEARNING_REPORTS.md`). `POST /v2/reports/learning`은 종류·기간(`d7`·`d30`·`term`)·학습자·재시도 키만 받고, 서버가 집계 스냅샷으로 숫자와 문장을 만들어 확정 문서와 `report_data`(공유 스키마 `learningReportDataSchema`)로 저장한다. 이 절의 12/16 결정 필요 3가지는 그 ADR로 정해졌다(1. Document가 만든다, 2. `report_data`를 따로 저장한다, 3. 통합본은 학습자를 모두 담고 너무 크면 서버가 422 `REPORT_TOO_LARGE`).
+- 웹 양식(사용자 결정 가안): 웹은 숫자를 계산하지 않는다. 문서 양식(`SummaryReportDocument`·`ParentReportDocument`)은 `report_data`를 그대로 받아 그린다. 대화상자는 서버 요청과 같은 값(기간, 통합본의 선택 학습자, 학부모용 학습자)만 고른다. 대시보드의 주차·강의·난이도·기기 필터는 문서에 쓰지 않는다.
+- 프리뷰: `__fixtures__/previewLearningReport.ts`가 가짜 로그를 서버 집계 규칙([학습로그 ADR](../adr/ADR-20261216-learning-dashboard.md))대로 묶어 같은 모양의 데이터를 만들고, 부서 문서 저장소(`createLearningReport`, 브라우저 세션 저장)에 `learningReport`로 넣는다. 예전(12/16) 모양으로 저장된 문서는 버리지 않고 데이터만 비워 제목·본문으로 보인다.
+- 남은 연결(별도 작업, 담당자 문서도 "UI 생성 버튼 연결은 별도"): 버튼을 웹 프록시 `/api/document/v2/reports/learning`에 연결(CSRF, 재시도 때 같은 `request_id`, 오류 코드 안내), 서버 문서 화면(`DocumentV2View`)이 `report_data`를 이 양식으로 그릴지 결정, 서버 대시보드 응답으로 대화상자 학습자 목록을 바꾸는 일.
