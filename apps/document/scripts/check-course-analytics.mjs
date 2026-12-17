@@ -83,6 +83,8 @@ try {
     '019_document_course_analytics.sql',
     '014_course_improvements.sql',
     '020_course_report_drafts.sql',
+    '015_document_exports.sql',
+    '016_document_export_worker.sql',
   ]) {
     const sql = await readFile(
       new URL('../migrations-v2/' + file, import.meta.url),

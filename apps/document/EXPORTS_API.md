@@ -24,7 +24,7 @@ POST 예시:
 
 - `request_id`: 재시도에는 동일 UUID, 새 작업에는 새 UUID. 동일 키의 다른 입력은 409. 재시도도 202이며 이미 진행된 상태를 반환할 수 있다.
 - `expected_version`: 현재 문서 버전. 변경되었다면 409이며 새 문서를 확인해야 한다.
-- PDF는 현재 조회 가능한 문서, CSV는 `lms_summary`/`lms_parent`의 report_data가 있는 문서만 허용한다. 그 외 CSV는 422.
+- PDF는 현재 조회 가능한 문서, CSV는 `lms_summary`/`lms_parent`와 공유 CourseReportData v1로 저장된 `lms_course`를 허용한다. 강좌 보고서의 예전 프리뷰 형식/누락·잘못된 스냅샷은 접수 단계에서 422로 거절한다. 그 외 CSV도 422.
 - 공통 응답: `id,document_id,source_version,format,status,created_at,expires_at`.
 - `queued`/`processing`/`expired`는 추가 필드 없음. `ready`는 `size_bytes`, `failed`는 안전한 `error_code`만 포함한다. DB 진단, 본문, 요청자 정보, S3 key/VersionId를 상태 응답에 포함하지 않는다.
 - 자기 작업만 조회/다운로드할 수 있다. 현재 원문 권한도 필요하다. 같은 부서 동료나 관리자라도 다른 사람의 작업을 대신 열 수는 없고 자기 요청을 만들어야 한다.
@@ -96,3 +96,21 @@ EXPORT_TEST_LOCAL_DOCKER=1 node apps/document/scripts/check-export-api.mjs
 - 실제 PDF 산출물: `document-exports/e6a52b56-0d87-4d5d-8b23-689a348e1804/document.pdf`, VersionId `_b7USnVOgLf6fwH.L01MVWyNNcj89r.W`. CSV: `document-exports/6b6ab29e-d345-43cd-b764-ae786350ca43/document.csv`, VersionId `S9SHN.etR7rusnjxH67_5vH.w3I2MQHr`. 개인정보 없는 합성 데이터이며 검증 계정의 `s3:DeleteObjectVersion` 권한이 없어 검사 자료로 보존했다. 별도 권한으로 이 두 버전만 정리할 수 있다.
 - 실제 S3/Chromium/MySQL/다운로드 HTTP는 실행했다. Identity 내부/세션 응답과 SNS publish/큐 ACK는 대역으로 검증했으며, 운영 SNS→SQS 전송·워커 Deployment·Docker 이미지 실행 검증은 미실행이다.
 - 운영 조회에서 전용 버킷은 versioning/public access block 활성, export 큐·DLQ는 존재하지만 Document SNS 토픽의 export 큐 구독은 없다. 버킷 수명 주기에는 과거 버전 30일 정리만 있어 현재 객체 만료 정책을 추가해야 한다. 운영 설정은 변경하지 않았다. Chromium 컨테이너 sandbox와 종료 유예(진행 중 렌더링/업로드를 마칠 수 있도록 최소 90초 권장)는 배포 시 확인한다.
+
+## 강좌 분석 보고서 CSV·PDF 확장
+
+`lms_course` CSV는 확정 문서의 report_data를 요청 시 고정한 스냅샷으로만 만든다. 현재 집계나 모델을 호출하지 않는다. 강좌 개요·동일 분류/난이도 비교·단계별 진행·영상 요약/30초 구간·문항/보기별 응답·별점 분포·분석 완료/대기/실패·후기 항목·커버리지·근거/제안·개선 기록을 섹션별 행으로 출력한다. 기간/정의 버전/집계 세대/문장 출처와 단위를 포함한다. 개인별 학습 원본·보호자 주소·후기 원문은 포함하지 않는다.
+
+UTF-8 BOM/CRLF/인용부호 처리는 기존 CSV와 같다. null은 빈 셀, 0은 숫자 0이다. 모든 셀에 공통 수식 방어를 적용한다. CSV는 여러 섹션을 담은 보고서 형식이므로 섹션마다 헤더/열 수가 다르다. 단일 정규화 데이터셋으로 자동 적재할 경우 공유 report_data 계약을 사용해야 한다.
+
+강좌 PDF는 확정 시 저장한 본문을 그대로 렌더링한다. 이후 렌더러나 집계가 바뀌어도 새로운 본문으로 재생성하지 않는다. HTML/URL은 실행하지 않으며 기존 Chromium sandbox/CSP/파일 제한을 유지한다. 강좌 차트 전용 UI 렌더러는 이번 변경에 포함하지 않는다.
+
+새 migration·환경 변수·큐 타입은 없다. 기존 export 요청/워커/S3 설정을 사용한다. 원문/작업 소유권·버전/만료·멱등·lease 검증을 그대로 따른다. 저장된 잘못된 강좌 CSV 스냅샷은 워커에서도 영구 RENDER_FAILED로 처리한다.
+
+검증: `COURSE_ANALYTICS_TEST_DB=1`로 강좌 분석 통합 스크립트를 실행하면 보고서 확정 후 내보내기까지 검사한다. `DOCUMENT_EXPORT_CHROMIUM_PATH`를 지정하고 `COURSE_EXPORT_OUTPUT`을 설정하면 course.csv/course.pdf를 저장한다. 이 검증은 실제 MySQL/Nest/Chromium을 사용하지만 Identity·저장소는 대역이다. download API의 HTTPS 링크 메타데이터를 확인하며 실제 S3 링크를 다운로드했다고 주장하지 않는다.
+
+### 2026-12-17 강좌 내보내기 검증 결과
+
+Document 76개 테스트·타입·린트·빌드·변경 파일 포맷을 통과했다. 실제 RDS 격리 테이블에서 보고서 확정→CSV/PDF 요청→Outbox→워커→ready→다운로드 메타데이터를 검증했고, 중복 전달은 업로드 1회, 타인/다른 부서 접근은 차단, 잘못된 강좌 CSV는 422임을 확인했다. 기존 초안·집계 회귀도 통과했다. 테스트 테이블/임시 터널은 정리했다.
+
+실제 Chromium 출력 PDF는 169,199바이트/2페이지이며 한글·표·완강 1명/50%·문항 정답률을 파싱하고 첫 페이지를 시각 확인했다. CSV는 81행을 Python csv로 재파싱해 BOM, 분모/0/50점/구간 66.67%와 항목 집계가 스냅샷과 일치함을 확인했다. 변경된 현재 집계 제목은 두 파일에 나타나지 않았다. Identity·저장소는 대역이며 실제 S3 업로드/HTTPS 다운로드는 이 검사에 포함하지 않는다.

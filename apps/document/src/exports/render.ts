@@ -1,3 +1,4 @@
+import { courseCsvRows } from '../course-reports/csv.js';
 import { mkdtemp, writeFile, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,6 +9,7 @@ import {
   documentBodySchema,
   documentKindSchema,
   learningReportDataSchema,
+  courseReportDataSchema,
   type DocumentBlock,
   type DocumentExportFormat,
 } from '@papers/schemas';
@@ -157,6 +159,11 @@ export function csvCell(value: unknown) {
   return '"' + v.replaceAll('"', '""') + '"';
 }
 export function exportCsv(snapshot: ExportSnapshot) {
+  if (snapshot.kind === 'lms_course') {
+    const result = courseReportDataSchema.safeParse(snapshot.report_data);
+    if (!result.success) throw new ExportFailure('RENDER_FAILED', true);
+    return encodeCsv(courseCsvRows(result.data, snapshot.title));
+  }
   const report = learningReportDataSchema.parse(snapshot.report_data);
   if (report.kind !== snapshot.kind)
     throw new ExportFailure('RENDER_FAILED', true);
@@ -202,6 +209,9 @@ export function exportCsv(snapshot: ExportSnapshot) {
     for (const q of quizzes)
       rows.push([q.track_title, q.title, q.submitted_at, q.score]);
   }
+  return encodeCsv(rows);
+}
+function encodeCsv(rows: unknown[][]) {
   return Buffer.from(
     '\uFEFF' +
       rows.map((row) => row.map(csvCell).join(',')).join('\r\n') +

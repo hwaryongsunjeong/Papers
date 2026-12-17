@@ -1,3 +1,4 @@
+import { checkCourseReportExports } from './check-course-report-exports.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -178,6 +179,7 @@ export async function checkCourseReports(db, failOutbox) {
     );
     const newer = (await call()).data;
     assert.notEqual(newer.draft_id, fresh.draft_id);
+    await checkCourseReportExports(db, documents, identity, doc);
     await db.query(
       'UPDATE document SET deleted_at=UTC_TIMESTAMP(3) WHERE id=?',
       [doc.id],

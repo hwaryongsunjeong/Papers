@@ -4,6 +4,13 @@
 
 
 
+## 2026-12-17 보고서 초안 push·강좌 CSV 내보내기
+
+- 사용자 요청으로 `feat/fullstack/course-report-drafts`의 `da3823a`까지 푸시했다. 새 PR은 만들지 않았다.
+- 후속 `feat/fullstack/course-report-exports`에서 기존 export API/워커에 CourseReportData v1의 CSV를 연결했다. 현재 집계/LLM을 재호출하지 않고 확정 문서 스냅샷을 사용하며, 예전 프리뷰/잘못된 형식은 접수 시 422로 거절한다. [API/검증](../../../apps/document/EXPORTS_API.md), [ADR](adr/ADR-20261217-course-report-exports.md).
+- 단계·영상 구간·문항/보기·별점/후기 분석 상태·커버리지·근거/제안·개선 기록을 포함하고 null/0과 단위를 구별한다. CSV 수식 방어·BOM/CRLF를 재사용하고 PDF는 확정 본문을 유지한다. 신규 DB 마이그레이션/큐/환경 변수는 없다.
+- Document 76개 테스트·타입/린트/빌드/포맷과 실제 RDS 격리 HTTP/워커 검증을 통과했다. 81행 CSV를 재파싱하고 Chromium PDF 2페이지의 한글·표·수치를 확인했다. 중복 업로드 방지·소유권/부서 차단·잘못된 CSV 거절 및 기존 집계/초안 회귀도 통과했다. 임시 테이블/터널은 정리했다. Identity·저장소는 대역이며 운영 배포·프론트 연결·실제 S3 재검증·새 브랜치 push/PR은 미실행이다.
+
 ## 2026-12-17 강좌 분석 push·보고서 초안 후속
 
 - 사용자 요청으로 `feat/fullstack/course-analytics`의 `dec2dfa`까지 푸시했다. 새 PR은 만들지 않았다.
