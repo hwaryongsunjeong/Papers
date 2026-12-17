@@ -1,5 +1,12 @@
 # 인프라 STATUS 및 인수인계
 
+## 2026-12-17 Document 후속 운영 연결
+
+- 사용자 승인으로 #186 → #190 머지 완료. 운영 015~021 마이그레이션 Job 성공, 기존 checksum 유지.
+- 내보내기/메일 SNS·구독 및 메일 큐/DLQ, 기존 Document/doc-export IAM 권한 보완 준비. 저장 Terraform plan 확인 후 적용한다. [ADR](adr/ADR-20261217-document-runtime.md).
+- 신규 워커 활성화·운영 검증은 후속, SES sandbox 제한 및 AI Lab 호출자 인증 연결은 별도 확인한다.
+
+
 ## 2026-12-17 Identity 계정 관리 설정 복구 준비
 
 - 관리자 계정 생성 503 원인은 `IDENTITY_IDEMPOTENCY_HMAC_KEY` 누락. 사용자 승인으로 Secrets Manager `papers/identity/auth`를 생성했고 값은 출력/저장하지 않았다.

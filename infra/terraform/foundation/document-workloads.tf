@@ -37,6 +37,12 @@ resource "aws_iam_role" "document_workload" {
 
 data "aws_iam_policy_document" "document_workload_policy" {
   statement {
+    sid       = "DeadLetterLabReports"
+    actions   = ["sqs:GetQueueAttributes", "sqs:SendMessage"]
+    resources = ["arn:aws:sqs:${var.aws_region}:${var.expected_account_id}:papers-document-ailab-events-dlq"]
+  }
+
+  statement {
     sid = "ConsumeLmsAndAilabEventQueues"
     actions = [
       "sqs:ReceiveMessage",
@@ -65,7 +71,7 @@ data "aws_iam_policy_document" "document_workload_policy" {
   statement {
     sid       = "PublishDocumentEventsTopic"
     actions   = ["sns:Publish"]
-    resources = ["arn:aws:sns:${var.aws_region}:${var.expected_account_id}:papers-document-events"]
+    resources = ["arn:aws:sns:${var.aws_region}:${var.expected_account_id}:papers-document-events", "arn:aws:sns:${var.aws_region}:${var.expected_account_id}:papers-document-export-events", "arn:aws:sns:${var.aws_region}:${var.expected_account_id}:papers-document-parent-mail-events"]
   }
 
   statement {
@@ -85,7 +91,7 @@ data "aws_iam_policy_document" "document_workload_policy" {
 
   statement {
     sid       = "ReadDocumentExportsForPresignedUrl"
-    actions   = ["s3:GetObject"]
+    actions   = ["s3:GetObject", "s3:GetObjectVersion"]
     resources = ["arn:aws:s3:::papers-document-exports-${var.environment}/*"]
   }
 }
@@ -138,6 +144,22 @@ resource "aws_iam_role" "doc_export_workload" {
 
 data "aws_iam_policy_document" "doc_export_workload_policy" {
   statement {
+    sid       = "ConsumeParentMailJobs"
+    actions   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility", "sqs:GetQueueAttributes"]
+    resources = ["arn:aws:sqs:${var.aws_region}:${var.expected_account_id}:papers-document-parent-mail-jobs"]
+  }
+  statement {
+    sid       = "DeadLetterParentMailJobs"
+    actions   = ["sqs:SendMessage", "sqs:GetQueueAttributes"]
+    resources = ["arn:aws:sqs:${var.aws_region}:${var.expected_account_id}:papers-document-parent-mail-jobs-dlq"]
+  }
+  statement {
+    sid       = "VerifyExportBucketVersioning"
+    actions   = ["s3:GetBucketVersioning"]
+    resources = ["arn:aws:s3:::papers-document-exports-${var.environment}"]
+  }
+
+  statement {
     sid = "ConsumeDocExportJobsQueue"
     actions = [
       "sqs:ReceiveMessage",
@@ -155,6 +177,8 @@ data "aws_iam_policy_document" "doc_export_workload_policy" {
     actions = [
       "s3:GetObject",
       "s3:PutObject",
+      "s3:GetObjectVersion",
+      "s3:DeleteObjectVersion",
       "s3:AbortMultipartUpload",
       "s3:ListMultipartUploadParts",
     ]

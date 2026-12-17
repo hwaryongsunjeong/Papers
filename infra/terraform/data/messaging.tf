@@ -6,12 +6,18 @@
 
 locals {
   event_topics = {
-    lms      = "papers-lms-events"
-    document = "papers-document-events"
-    ailab    = "papers-ailab-events"
+    lms         = "papers-lms-events"
+    document    = "papers-document-events"
+    ailab       = "papers-ailab-events"
+    exports     = "papers-document-export-events"
+    parent_mail = "papers-document-parent-mail-events"
   }
 
   event_consumers = {
+    document_parent_mail = {
+      topic_key  = "parent_mail"
+      queue_name = "papers-document-parent-mail-jobs"
+    }
     document_lms = {
       topic_key  = "lms"
       queue_name = "papers-document-lms-events"
@@ -126,4 +132,33 @@ resource "aws_sqs_queue" "doc_export_jobs" {
   })
 
   tags = { Name = "papers-doc-export-jobs" }
+}
+
+# Outbox export events use the existing export work queue and a dedicated topic.
+data "aws_iam_policy_document" "export_queue_allow_sns" {
+  statement {
+    actions   = ["sqs:SendMessage"]
+    resources = [aws_sqs_queue.doc_export_jobs.arn]
+    principals {
+      type        = "Service"
+      identifiers = ["sns.amazonaws.com"]
+    }
+    condition {
+      test     = "ArnEquals"
+      variable = "aws:SourceArn"
+      values   = [aws_sns_topic.events["exports"].arn]
+    }
+  }
+}
+resource "aws_sqs_queue_policy" "export_jobs" {
+  queue_url = aws_sqs_queue.doc_export_jobs.id
+  policy    = data.aws_iam_policy_document.export_queue_allow_sns.json
+}
+resource "aws_sns_topic_subscription" "export_jobs" {
+  topic_arn            = aws_sns_topic.events["exports"].arn
+  protocol             = "sqs"
+  endpoint             = aws_sqs_queue.doc_export_jobs.arn
+  raw_message_delivery = true
+  filter_policy_scope  = "MessageAttributes"
+  filter_policy        = jsonencode({ type = ["document.export.requested"] })
 }
