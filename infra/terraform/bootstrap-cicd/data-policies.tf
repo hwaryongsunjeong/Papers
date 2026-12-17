@@ -24,6 +24,8 @@ data "aws_iam_policy_document" "gha_tf_plan_data" {
       "events:DescribeRule",
       "events:ListTargetsByRule",
       "events:ListTagsForResource",
+      "iam:GetInstanceProfile",
+      "iam:ListInstanceProfileTags",
     ]
     resources = ["*"]
   }
@@ -250,6 +252,52 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
       values   = ["pods.eks.amazonaws.com", "eks.amazonaws.com"]
     }
   }
+
+  statement {
+    sid = "ManageBastionEc2Lifecycle"
+    actions = [
+      "ec2:TerminateInstances",
+      "ec2:ModifyInstanceAttribute",
+      "ec2:ModifyInstanceMetadataOptions",
+      "ec2:StartInstances",
+      "ec2:StopInstances",
+      "ec2:AssociateIamInstanceProfile",
+      "ec2:DisassociateIamInstanceProfile",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "ReadAl2023PublicAmiParameter"
+    actions   = ["ssm:GetParameter"]
+    resources = ["arn:aws:ssm:us-east-1::parameter/aws/service/ami-amazon-linux-latest/*"]
+  }
+
+  statement {
+    sid = "ManageBastionInstanceProfile"
+    actions = [
+      "iam:CreateInstanceProfile",
+      "iam:GetInstanceProfile",
+      "iam:DeleteInstanceProfile",
+      "iam:AddRoleToInstanceProfile",
+      "iam:RemoveRoleFromInstanceProfile",
+      "iam:TagInstanceProfile",
+      "iam:UntagInstanceProfile",
+      "iam:ListInstanceProfileTags",
+    ]
+    resources = ["arn:aws:iam::${var.expected_account_id}:instance-profile/papers-rds-bastion"]
+  }
+
+  statement {
+    sid       = "PassBastionRoleToEc2"
+    actions   = ["iam:PassRole"]
+    resources = ["arn:aws:iam::${var.expected_account_id}:role/papers-workload-rds-bastion"]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["ec2.amazonaws.com"]
+    }
+  }
 }
 
 resource "aws_iam_policy" "gha_tf_apply_data" {
@@ -305,8 +353,27 @@ data "aws_iam_policy_document" "gha_tf_destroy_data" {
       "ses:GetAccount",
       "ses:ListTagsForResource",
       "ses:DeleteEmailIdentity",
+      "ec2:TerminateInstances",
+      "ec2:DisassociateIamInstanceProfile",
     ]
     resources = ["*"]
+  }
+
+  statement {
+    sid = "DestroyBastionInstanceProfile"
+    actions = [
+      "iam:GetInstanceProfile",
+      "iam:DeleteInstanceProfile",
+      "iam:RemoveRoleFromInstanceProfile",
+      "iam:ListInstanceProfileTags",
+    ]
+    resources = ["arn:aws:iam::${var.expected_account_id}:instance-profile/papers-rds-bastion"]
+  }
+
+  statement {
+    sid       = "ReadAl2023PublicAmiParameterOnDestroy"
+    actions   = ["ssm:GetParameter"]
+    resources = ["arn:aws:ssm:us-east-1::parameter/aws/service/ami-amazon-linux-latest/*"]
   }
 
   statement {
