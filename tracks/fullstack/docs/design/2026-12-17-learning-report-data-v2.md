@@ -26,6 +26,7 @@
 ### 통합본 `lms_summary`
 | 필드 | 모양 | 차트 | 대시보드 대응 |
 |---|---|---|---|
+| `tracks[].events` | 기존 강좌 행에 이벤트 수 추가(그 강좌 콘텐츠의 기간 안 로그 수) | 강의별 활동 비중(트리맵). v1 문서는 지금처럼 수강자 비중으로 그린다(12/17 사용자 결정) | TreemapCard(그림 부분 `ShareTreemap`을 같이 쓴다) |
 | `trend` | `[{week_start, logs, active_learners, quiz_avg \| null}]` | 주간 학습 추이(막대+선) | ActivityChart |
 | `funnel` | `{started, video_completed, quiz_submitted}` (콘텐츠 수) | 학습 단계 흐름 | FunnelCard |
 | `devices` | `[{device_os, logs}]` | 기기 분포(가로 막대). 통합본 양식 밖이라 기획 확인 후 넣는다 | TypeBarsCard 모양 |
