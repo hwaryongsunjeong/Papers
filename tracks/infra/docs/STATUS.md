@@ -1,14 +1,12 @@
 # 인프라 STATUS 및 인수인계
 
-## 2026-12-17 LMS API·이벤트 워커 운영 배포 (진행 중)
+## 2026-12-17 LMS API·이벤트 워커 운영 배포 (최종 수신 검증 중)
 
-- LMS API Deployment/Service/ESO/RDS TLS를 실제 배포하고 Ready 1/1 확인. health·강좌 6개·학습자 5개 HTTP 200, DB 001~006 체크섬 일치.
-- Document publisher Ready 1/1, 기존 Outbox 대기 2건 SNS 발행 확인(전체 18, pending 0, blocked 0).
-- LMS 학습 이벤트 HTTP 200 및 동일 log_id 재전송 멱등성/잘못된 Origin 403 확인. log 1행, log/detail Outbox 각 1건은 발행 대기.
-- LMS publisher와 Document receiver는 replicas=0. 현재 계정에 상세 큐·SNS 구독·IAM 역할·Pod Identity 생성 권한이 없어 foundation/data/cluster Terraform 변경을 준비했다.
-- LMS 웹 환경변수와 Argo 앱은 main 반영 대기. 전체 학습 이벤트 전달 완료 아님.
-- [배포 결정·적용 순서](adr/ADR-20261217-lms-event-runtime.md), [검증 기록](runbook/lms-runtime-validation-20261217.md).
-
+- #164/#165/#166 머지 및 foundation/data/cluster 적용 완료. LMS API·웹 프록시 200, DB TLS·마이그레이션 검증 완료.
+- LMS publisher: 실제 log/detail Outbox 발행 및 두 큐에 맞는 event_id 전달 확인. Document publisher: 기존 pending 2건 발행 완료.
+- Document receiver: CPU 예약량 부족으로 Pending(노드 실사용 14%, 예약 99%). 새 이벤트 워커 3개 requests를 100m→50m로 조정, 500m burst limit 유지.
+- 다음: receiver 기동 후 검증 log_id 2건의 Document 저장/Inbox/DLQ 확인.
+- [검증 기록](runbook/lms-runtime-validation-20261217.md), [배포 결정](adr/ADR-20261217-lms-event-runtime.md).
 
 ## 2026-12-14 오목이 4B Deployment 준비
 

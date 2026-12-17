@@ -52,3 +52,12 @@ GitHub Terraform workflow는 main 전용이다. 에이전트 머지 금지 규�
 - data 실제 plan에서 필터 없는 기존 구독에도 filter_policy_scope를 지정한 오류 발견. validate에서는 발견되지 않았고 plan은 실패했으므로 data apply는 실행하지 않음.
 - 후속 수정: scope를 LMS 두 구독에만 지정. 필터 있음/없음 3개 경우를 실제 provider의 격리 plan으로 검증(3 add / 0 change / 0 destroy, apply 없음).
 - RDS require_secure_transport의 기존 ON 표기를 AWS가 반환하는 1로 정규화하여 실제 계획에서 드러난 범위 외 DB 설정 drift를 제거. TLS 필수 의미는 동일하며 운영 DB 변경 목적이 아님.
+
+## 인프라 적용·이벤트 발행 및 용량 보정
+
+- #165 머지 후 foundation apply 3 add / 1 change / 0 destroy, data apply 6 add / 1 change / 0 destroy, cluster apply 1 add / 0 change / 0 destroy 완료.
+- 운영 발행 이미지/Pod Identity를 쓰는 임시 Pod로 첫 검증 이벤트를 발행. 두 Outbox 모두 attempts=1/published, 로그·상세 큐에서 각각 기대한 event_id 확인 후 visibility=0 복원(삭제 없음). 임시 Pod 삭제 완료.
+- #166 머지 후 상시 LMS publisher가 공개 웹의 새 video_pause 이벤트도 발행. log_id `8242116c-f645-4adb-b600-55bf21365527`, event_time `2026-12-17T02:20:03.721Z`.
+- Document receiver는 Insufficient cpu로 Pending. CPU 노드 allocatable=3920m, requests=3895m, 실제 CPU=14%. GPU taint 유지.
+- 실제 publisher CPU는 Document 3m / LMS 4m. 새 이벤트 워커 3개만 requests 100m→50m 조정하고 limits 500m 유지한다. 기존 API/다른 서비스/노드 수는 변경하지 않는다.
+- receiver 기동 후 두 log_id의 Document 저장 및 Inbox, DLQ를 최종 확인해야 한다.

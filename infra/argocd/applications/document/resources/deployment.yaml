@@ -243,6 +243,7 @@ spec:
               memory: 512Mi
 
 ---
+# I/O-bound event worker: reserve 50m, retain 500m burst limit.
 # LMS receiver retries until its detail queue and IAM permissions are available.
 apiVersion: apps/v1
 kind: Deployment
@@ -296,7 +297,7 @@ spec:
             - ALL
         resources:
           requests:
-            cpu: 100m
+            cpu: 50m
             memory: 192Mi
           limits:
             cpu: 500m
@@ -309,6 +310,7 @@ spec:
   strategy:
     type: Recreate
 ---
+# I/O-bound event worker: reserve 50m, retain 500m burst limit.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -361,7 +363,7 @@ spec:
             - ALL
         resources:
           requests:
-            cpu: 100m
+            cpu: 50m
             memory: 192Mi
           limits:
             cpu: 500m
