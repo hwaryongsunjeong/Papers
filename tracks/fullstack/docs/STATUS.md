@@ -2,6 +2,15 @@
 
 # fullstack STATUS
 
+## 2026-12-17 강좌 보고서 내보내기 push·AI Lab 보고서 수신
+
+- 사용자 요청으로 `feat/fullstack/course-report-exports`의 `5ec3480`을 origin에 push했다. 새 PR은 만들지 않았다.
+- 후속 `feat/fullstack/lab-report-receiver`에서 공유 Zod, 021 요청/Inbox, AI Lab 이벤트 수신 워커, 확정 보고서/본문/상태 이력/Document 변경 Outbox, 공개 상태·취소 및 내부 묶음 조회를 구현했다. [연결·검증 문서](../../../apps/document/LAB_REPORTS.md), [ADR](adr/ADR-20261217-lab-report-receiver.md).
+- 이벤트 전 취소는 AI Lab 사용자용 읽기 API로 소유권을 검증한다. 현재 Identity 권한 확인, 요청/이벤트 멱등, lease 토큰, 제한 재시도, DLQ 성공 뒤 ACK, 취소/완료 직렬화를 적용했다.
+- 공유 스키마 84개·Document 80개 테스트, 타입/린트/빌드 및 변경 코드 포맷 검사를 통과했다. 실제 RDS 격리 테이블/Nest HTTP에서 중복·권한·CSRF·취소·실패 재시도·Outbox 롤백·lease 회수·이전 워커 저장 차단·과거 이벤트 무시를 확인하고 임시 테이블과 접속 Pod를 정리했다. Identity/AI Lab은 HTTP 대역이며 실제 SNS/SQS 전달은 수행하지 않았다.
+- 운영 021 적용·큐/DLQ/IAM/환경 설정·워커 배포·웹 연결은 미실행. AI Lab의 현재 상태 조회 코드는 무인증이므로 담당자가 전용 Bearer 전달을 연결해야 한다. 응답은 명세 items와 실제 호출자의 statuses를 함께 지원한다. AI 트랙 소스는 변경하지 않았다. 후속 브랜치는 로컬 커밋만 하며 push/PR은 생성하지 않는다.
+
+
 
 
 ## 2026-12-17 보고서 초안 push·강좌 CSV 내보내기

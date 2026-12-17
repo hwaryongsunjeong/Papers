@@ -1,3 +1,5 @@
+import { LabReportController } from '../lab-reports/controller.js';
+import { LabReports } from '../lab-reports/service.js';
 import { CourseReports } from '../course-reports/service.js';
 import { CourseSentenceGenerator } from '../course-reports/generator.js';
 import { CourseReportController } from '../course-reports/controller.js';
@@ -343,6 +345,7 @@ export class LearningReportsController {
 }
 @Module({
   controllers: [
+    LabReportController,
     CourseReportController,
     CourseAnalyticsController,
     ParentMailController,
@@ -359,6 +362,7 @@ export class LearningReportsController {
     CommentsController,
   ],
   providers: [
+    LabReports,
     CourseReports,
     CourseSentenceGenerator,
     CourseQueries,

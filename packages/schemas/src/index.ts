@@ -28,3 +28,4 @@ export * from './document/v2/exports';
 export * from './document/v2/parent-mail';
 export * from './document/v2/course-analytics';
 export * from './document/v2/course-reports';
+export * from './document/v2/lab-reports';

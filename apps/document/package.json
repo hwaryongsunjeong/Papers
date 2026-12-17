@@ -27,7 +27,8 @@
     "aggregate:courses": "node dist/course-analytics/main.js",
     "start:course-aggregator": "node dist/course-analytics/main.js --watch",
     "cleanup:course-drafts": "node dist/course-reports/cleanup.js",
-    "start:course-draft-cleanup": "node dist/course-reports/cleanup.js --watch"
+    "start:course-draft-cleanup": "node dist/course-reports/cleanup.js --watch",
+    "start:lab-consumer": "node dist/lab-reports/main.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1191.0",

@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { InternalLabReportController } from './lab-reports/controller.js';
+import { LabReports } from './lab-reports/service.js';
 import {
   Module,
   HttpCode,
@@ -78,8 +80,8 @@ class InternalController {
   }
 }
 @Module({
-  controllers: [InternalController],
-  providers: [InternalDocuments, IdentityV2],
+  controllers: [InternalController, InternalLabReportController],
+  providers: [InternalDocuments, IdentityV2, LabReports],
 })
 class InternalModule {}
 async function main() {
