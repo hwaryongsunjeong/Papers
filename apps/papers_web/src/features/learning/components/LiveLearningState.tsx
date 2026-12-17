@@ -41,13 +41,12 @@ export function LiveLearningSkeleton() {
       aria-label="학습 집계를 불러오고 있어요"
       className="flex flex-col gap-4"
     >
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Shape key={i} className="h-28 rounded-xl" />
-        ))}
+      <Shape className="h-[118px] w-full rounded-xl" />
+      <Shape className="h-[116px] w-full rounded-xl" />
+      <div className="grid grid-cols-1 gap-4 @min-[1000px]/learning:grid-cols-12">
+        <Shape className="h-[420px] rounded-xl @min-[1000px]/learning:col-span-5" />
+        <Shape className="h-[420px] rounded-xl @min-[1000px]/learning:col-span-7" />
       </div>
-      <Shape className="h-64 rounded-xl" />
-      <Shape className="h-56 rounded-xl" />
     </div>
   );
 }

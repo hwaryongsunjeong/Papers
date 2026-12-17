@@ -6,7 +6,8 @@ import {
   type AuthSession,
   type IdentityProfile,
 } from '@papers/schemas';
-import { Button, Input, Textarea } from '@/components/ui';
+import { Button, Textarea } from '@/components/ui';
+import { ProfileInput } from './ProfileFields';
 import { profileKey, readProfileV2, saveProfileV2 } from '../api/profile-v2';
 type Draft = Pick<IdentityProfile, 'display_name' | 'contact_email' | 'intro'>;
 export function ProfileV2({ session }: { session: AuthSession }) {
@@ -36,13 +37,13 @@ export function ProfileV2({ session }: { session: AuthSession }) {
   }
   return (
     <section
-      className="space-y-4 rounded-2xl border border-border bg-background p-5"
+      className="rounded-xl bg-muted p-6 md:p-8"
       aria-labelledby={id + '-title'}
     >
-      <h2 id={id + '-title'} className="text-lg font-bold">
-        내 프로필
+      <h2 id={id + '-title'} className="m-0 text-lg font-semibold">
+        기본 정보
       </h2>
-      <p className="text-sm text-muted-foreground">
+      <p className="pt-2 text-xs text-muted-foreground">
         표시 이름과 연락 이메일을 설정하세요. 계정 이름과 로그인 이메일은
         유지됩니다.
       </p>
@@ -57,7 +58,7 @@ export function ProfileV2({ session }: { session: AuthSession }) {
       )}
       {value && (
         <form
-          className="space-y-4"
+          className="mt-6 space-y-5"
           onSubmit={async (event) => {
             event.preventDefault();
             if (pending.current || !dirty || !initial) return;
@@ -102,7 +103,7 @@ export function ProfileV2({ session }: { session: AuthSession }) {
             <label htmlFor={id + '-name'} className="text-sm font-medium">
               표시 이름
             </label>
-            <Input
+            <ProfileInput
               id={id + '-name'}
               value={value.display_name}
               required
@@ -116,7 +117,7 @@ export function ProfileV2({ session }: { session: AuthSession }) {
             <label htmlFor={id + '-email'} className="text-sm font-medium">
               연락 이메일
             </label>
-            <Input
+            <ProfileInput
               id={id + '-email'}
               type="email"
               value={value.contact_email ?? ''}
@@ -136,7 +137,8 @@ export function ProfileV2({ session }: { session: AuthSession }) {
               value={value.intro}
               maxLength={160}
               disabled={busy}
-              rows={2}
+              rows={4}
+              className="min-h-32 rounded-lg border-0 bg-white p-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               onChange={(e) => change('intro', e.target.value)}
             />
             <p className="text-xs text-muted-foreground">

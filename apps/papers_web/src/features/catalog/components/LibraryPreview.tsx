@@ -10,6 +10,7 @@ import { LibraryDocumentPreview } from '@/features/catalog/components/LibraryDoc
 import type { TemplateContent } from '@/features/catalog/utils/customTemplates';
 export function LibraryPreview({
   name,
+  busy = false,
   onUse,
   onCreate,
   description,
@@ -29,6 +30,7 @@ export function LibraryPreview({
   recommended = false,
 }: {
   name: string;
+  busy?: boolean;
   onUse?: () => void;
   onCreate?: () => void;
   description: string;
@@ -77,6 +79,7 @@ export function LibraryPreview({
         </WorkspaceChip>
         <div>
           <Button
+            disabled={busy}
             variant="ghost"
             size="icon"
             aria-label={name + ' 복제'}
@@ -85,6 +88,7 @@ export function LibraryPreview({
             <Copy />
           </Button>
           <Button
+            disabled={busy}
             variant="ghost"
             size="icon"
             className={catalogClassNames(starred ? 'isStarred' : '')}
@@ -96,6 +100,7 @@ export function LibraryPreview({
           </Button>
           {!recommended && (
             <Button
+              disabled={busy}
               variant="ghost"
               size="icon"
               aria-label="미리보기 닫기"
@@ -119,7 +124,7 @@ export function LibraryPreview({
             {disabledReason}
           </p>
         ) : (
-          <Button asChild>
+          <Button asChild disabled={busy}>
             <Link
               href={href}
               onClick={(e) => {
@@ -135,12 +140,12 @@ export function LibraryPreview({
           </Button>
         )}
         {onEdit && (
-          <Button variant="outline" onClick={onEdit}>
+          <Button variant="outline" disabled={busy} onClick={onEdit}>
             템플릿 편집
           </Button>
         )}
         {onDelete && (
-          <Button variant="ghost" onClick={onDelete}>
+          <Button variant="ghost" disabled={busy} onClick={onDelete}>
             양식 삭제
           </Button>
         )}
