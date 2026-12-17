@@ -1,10 +1,11 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { departmentDocumentSchema } from '@/features/department/schemas/board';
-import { previewLearning } from '../__fixtures__/previewLearning';
-import { parseFilter } from '../utils/filters';
-import { calendarOf } from '../utils/format';
-import { buildParentReport, buildSummaryReport } from '../utils/reports';
+import {
+  previewParentReport,
+  previewSummaryReport,
+} from '../__fixtures__/previewLearningReport';
+import { readLearningSnapshot } from '../utils/reports';
 import {
   documentCreatedMessage,
   learningDocumentTitle,
@@ -85,36 +86,16 @@ describe('프리뷰 상태', () => {
 });
 
 describe('문서 만들기(프리뷰)', () => {
-  const now = new Date(2026, 11, 14, 9);
-  const { dashboard, details } = previewLearning();
-  const cal = calendarOf(dashboard.overview);
-  const summary = buildSummaryReport({
-    overview: dashboard.overview,
-    learners: dashboard.learners,
-    details,
-    filter: parseFilter(
-      new URLSearchParams(),
-      dashboard.overview,
-      dashboard.learners,
-    ),
-    cal,
-    now,
-  });
-  const parent = (consent: boolean) =>
-    buildParentReport({
-      overview: dashboard.overview,
-      learner: {
-        ...dashboard.learners.find((a) => a.id === 'learner001')!,
-        consent,
-      },
-      details,
-      cal,
-      now,
-    });
+  // 한국 시간으로는 12월 14일 00:30(UTC로는 13일)
+  const now = new Date('2026-12-13T15:30:00Z');
+  const summary = previewSummaryReport('d30', undefined, now)!;
+  const firstId = summary.data.learners[0].user_id;
+  const parent = previewParentReport('d30', firstId, now)!;
+  const name = parent.data.learner.name;
 
-  it('문서 종류에 맞는 제목을 만든다', () => {
-    expect(learningDocumentTitle(parent(true))).toBe(
-      'learner001 학습 리포트 — 2026.12.14',
+  it('서버와 같은 규칙으로 제목을 만든다(생성일은 한국 시간)', () => {
+    expect(learningDocumentTitle(parent)).toBe(
+      `${name} 학습 리포트 — 2026.12.14`,
     );
     expect(learningDocumentTitle(summary)).toBe(
       '학습 로그 통합본 — 2026.12.14',
@@ -122,18 +103,18 @@ describe('문서 만들기(프리뷰)', () => {
   });
 
   it('동의 없는 학부모용 문서는 전송이 막혔다고 알린다', () => {
-    expect(documentCreatedMessage(parent(false))).toContain(
+    expect(documentCreatedMessage(parent, false)).toContain(
       '보호자 동의가 없어 학부모 전송은 막혀 있어요.',
     );
   });
 
   it('동의가 있거나 통합본이면 전송 차단 안내가 없다', () => {
-    expect(documentCreatedMessage(parent(true))).not.toContain('동의');
-    expect(documentCreatedMessage(summary)).not.toContain('동의');
+    expect(documentCreatedMessage(parent, true)).not.toContain('동의');
+    expect(documentCreatedMessage(summary, null)).not.toContain('동의');
   });
 
   it('서비스팀 직원·팀장은 칸반 확정 열에 들어가는 수정 불가 문서를 만든다', () => {
-    for (const report of [summary, parent(false)]) {
+    for (const report of [summary, parent]) {
       const doc = learningReportDocument(
         { role: 'LEAD', department: 'service' },
         report,
@@ -146,11 +127,27 @@ describe('문서 만들기(프리뷰)', () => {
         status: '확정',
         learningReport: report,
         author: '김민서',
+        updatedAt: now.toISOString(),
       });
-      // 부서 문서 저장소에 넣어도 스냅샷이 그대로 남는다
+      // 부서 문서 저장소에 넣어도 서버 모양 데이터가 그대로 남는다
       const parsed = departmentDocumentSchema.safeParse(doc);
       expect(parsed.success && parsed.data.learningReport).toEqual(report);
+      expect(readLearningSnapshot(doc)).toEqual(report);
     }
+  });
+
+  it('예전 모양으로 저장된 문서는 버리지 않고 데이터만 비운다(제목·본문으로 보임)', () => {
+    const doc = learningReportDocument(
+      { role: 'STAFF', department: 'service' },
+      summary,
+      'doc-old',
+    )!;
+    const old = { ...doc, learningReport: { kind: 'lms_summary', scope: '' } };
+    const parsed = departmentDocumentSchema.parse(old);
+    expect(parsed.id).toBe('doc-old');
+    expect(parsed.title).toBe(doc.title);
+    expect(parsed.learningReport).toBeUndefined();
+    expect(readLearningSnapshot(old)).toBeNull();
   });
 
   it('대표와 LAB팀은 만들 수 없다', () => {

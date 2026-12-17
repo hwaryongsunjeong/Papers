@@ -4,7 +4,7 @@ import { readLearningSnapshot } from '../utils/reports';
 import { ParentReportDocument } from './ParentReportDocument';
 import { SummaryReportDocument } from './SummaryReportDocument';
 
-/** 문서 뷰어·대표 보고함용: 저장된 스냅샷이 깨졌거나 종류가 다르면 본문 요약만 보여 준다 */
+/** 문서 뷰어·대표 보고함용: 저장된 데이터가 없거나 예전 모양이거나 종류가 다르면 본문 요약만 보여 준다 */
 export function LearningReportView({ doc }: { doc: DepartmentDocument }) {
   const report = readLearningSnapshot(doc);
   if (report?.kind === 'lms_summary' && doc.kind === 'lms_summary')

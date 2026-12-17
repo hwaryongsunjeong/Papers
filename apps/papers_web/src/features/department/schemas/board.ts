@@ -1,7 +1,7 @@
 import { z } from 'zod';
+import { learningReportDataSchema } from '@papers/schemas';
 import { labReportSchema } from '@/features/ai-lab/utils/report';
 import { courseReportSchema } from '@/features/course-logs/utils/report';
-import { learningReportSchema } from '@/features/learning/utils/reports';
 import type { Doc } from '@/features/documents/utils/document';
 // 사용자 결정: 자동 저장과 별개인 업무 상태 네 가지.
 export const stages = ['작성', '검토', '확정', '반려'] as const;
@@ -65,8 +65,9 @@ const documentFields = draftSchema.extend({
   templateId: z.string().optional(),
   labReport: labReportSchema.optional(),
   courseReport: courseReportSchema.optional(),
-  // 학습 로그 통합본(lms_summary)·학부모용(lms_parent) 스냅샷. 생성 즉시 확정·수정 불가
-  learningReport: learningReportSchema.optional(),
+  // 학습 로그 통합본(lms_summary)·학부모용(lms_parent) 데이터. 서버 문서 report_data와 같은 모양이며
+  // 생성 즉시 확정·수정 불가. 예전 모양으로 저장된 프리뷰 문서는 버리지 않고 데이터만 비운다(제목·본문으로 보임)
+  learningReport: learningReportDataSchema.optional().catch(undefined),
   // BlockNote owns individual block validation; preview persistence validates the envelope.
   sections: z
     .custom<Doc['sections']>(

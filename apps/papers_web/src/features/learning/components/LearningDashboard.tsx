@@ -20,7 +20,6 @@ import {
 import { num, pct } from '../utils/format';
 import { rangeLogCount } from '../utils/learner';
 import { overviewModel } from '../utils/overview';
-import { buildSummaryReport } from '../utils/reports';
 import { EmptyNote, cardBox } from './ChartCard';
 import { DashboardHeader } from './DashboardHeader';
 import { LearnerView } from './LearnerView';
@@ -66,21 +65,6 @@ export function LearningDashboard() {
         : null,
     [data, state],
   );
-  // 통합본: 열 때 그 시점의 대시보드 데이터·필터로 스냅샷을 만든다(학습자 상세가 오면 다시 만든다).
-  // 만들면 이 값이 그대로 저장된다. 의존값은 상태 그대로 둔다(과목 분석 리포트 미리보기와 같은 방식)
-  const summaryReport = useMemo(
-    () =>
-      dialog?.kind === 'summary' && data && state && details.data
-        ? buildSummaryReport({
-            overview: data.overview,
-            learners: data.learners,
-            details: details.data,
-            filter: state.filter,
-            cal: state.cal,
-          })
-        : null,
-    [dialog, data, state, details.data],
-  );
 
   // 프리뷰 신원으로 화면만 가른다. 실제 권한은 서버 API가 검사해야 한다(계약 필요 문서).
   if (!allowed)
@@ -105,7 +89,8 @@ export function LearningDashboard() {
       ? data.learners.find((a) => a.id === f.learner)
       : undefined;
   const empty = !!model?.empty && !learner;
-  // 화면·CSV·통합본이 함께 쓰는 필터(학습자를 고르면 기기는 전체)와 그 범위의 로그 수
+  // 화면·CSV가 함께 쓰는 필터(학습자를 고르면 기기는 전체)와 그 범위의 로그 수.
+  // 통합본·학부모용 문서는 서버 집계 기간으로 만들고, 이 필터에서는 학습자만 넘긴다
   const ef = f && effectiveFilter(f);
   const logs =
     data && state && model
@@ -123,12 +108,6 @@ export function LearningDashboard() {
     empty: logs === 0,
     learnerSelected: !!learner,
   });
-  // 통합본은 만들기를 누를 때도 범위에 로그가 있는지 다시 확인한다(기획서 v8: 로그 1건 이상)
-  const summaryBlocked = () => {
-    if (acts.off)
-      toast.error('선택한 범위에 학습 로그가 없어 통합본을 만들 수 없어요.');
-    return acts.off;
-  };
   const openDialog = (kind: 'summary' | 'parent', id: string | null = null) =>
     setDialog({ kind, learner: id, key: Date.now() });
   const pickLearner = (id: string) => {
@@ -242,19 +221,14 @@ export function LearningDashboard() {
             key={'s' + (dialog?.key ?? 0)}
             open={dialog?.kind === 'summary'}
             onOpenChange={(open) => !open && setDialog(null)}
-            logs={logs ?? 0}
-            loading={!details.data}
-            blocked={summaryBlocked}
-            report={summaryReport}
+            learner={ef?.learner ?? null}
           />
           <ParentReportDialog
             key={'p' + (dialog?.key ?? 0)}
             open={dialog?.kind === 'parent'}
             onOpenChange={(open) => !open && setDialog(null)}
             initial={dialog?.learner ?? null}
-            overview={data.overview}
             learners={data.learners}
-            details={details.data}
             search={(q) =>
               learnersInFilter(data.learners, data.overview, ef!, q)
             }

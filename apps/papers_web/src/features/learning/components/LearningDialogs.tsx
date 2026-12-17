@@ -1,20 +1,27 @@
 'use client';
 // 정형 문서 만들기 대화상자(기획서 v8): 통합본(대표 보고용)·학부모용 리포트.
+// 서버 계약(`POST /v2/reports/learning`)처럼 종류·기간·학습자만 고른다. 숫자는 서버 집계(프리뷰는 가짜 집계)로 만든다.
 // 만들 문서를 그대로 미리 보여 주고, 만들면 칸반 확정 열에 들어가며 수정할 수 없다(과목 분석 리포트와 같은 흐름).
 import { useMemo, useState, type ReactNode } from 'react';
 import { FileCheck2, Info } from 'lucide-react';
 import { Button, Input } from '@/components/ui';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import type {
-  LearnerDetails,
-  LearnerSummary,
-  LearningOverview,
-} from '../schemas/learning';
+import {
+  previewParentReport,
+  previewSummaryReport,
+} from '../__fixtures__/previewLearningReport';
+import type { LearnerSummary } from '../schemas/learning';
 import { useCreateLearningReport } from '../hooks/useLearningActions';
 import { ACTIVITY_NAMES, num, type LearningCalendar } from '../utils/format';
-import { buildParentReport, type SummaryReport } from '../utils/reports';
+import { PERIOD_OPTIONS, type LearningReportPeriod } from '../utils/reports';
+import { Segmented } from './ChartCard';
 import { ParentReportDocument } from './ParentReportDocument';
 import { SummaryReportDocument } from './SummaryReportDocument';
+
+const NO_SUMMARY_LOGS =
+  '이 기간에는 학습 로그가 없어 통합본을 만들 수 없어요. 기간을 바꿔 보세요.';
+const PERIOD_NOTE =
+  '문서는 서버 집계 기간(오늘 0시 전까지, 한국 시간)으로 만들어요. 대시보드의 주차·강의·난이도·기기 필터는 적용하지 않아요.';
 
 /** 미리보기 종이: 담당자 과목 분석 리포트 미리보기와 같은 모양 */
 function Paper({ children }: { children: ReactNode }) {
@@ -32,6 +39,34 @@ function Waiting({ children }: { children: ReactNode }) {
     <p className="m-0 rounded-xl bg-[#f7f7f9] p-4 text-sm text-muted-foreground">
       {children}
     </p>
+  );
+}
+
+/** 집계 기간 고르기와 안내 */
+function PeriodField({
+  value,
+  onChange,
+  scope,
+}: {
+  value: LearningReportPeriod;
+  onChange: (value: LearningReportPeriod) => void;
+  /** 범위 설명(예: "전체 학습자") */
+  scope: string;
+}) {
+  return (
+    <div className="grid gap-1.5">
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <span className="font-semibold">집계 기간</span>
+        <Segmented
+          label="집계 기간"
+          value={value}
+          options={PERIOD_OPTIONS}
+          onChange={onChange}
+        />
+        <span className="text-muted-foreground">{scope}</span>
+      </div>
+      <p className="m-0 text-xs text-muted-foreground">{PERIOD_NOTE}</p>
+    </div>
   );
 }
 
@@ -63,24 +98,21 @@ function Footer({
 export function SummaryDialog({
   open,
   onOpenChange,
-  logs,
-  loading,
-  blocked,
-  report: built,
+  learner,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** 범위 안 학습 로그 수. 0이면 만들 수 없다 */
-  logs: number;
-  /** 학습자 상세 기록을 아직 받는 중이면 true(통합본 학습자별 표에 필요) */
-  loading: boolean;
-  /** 만들기를 누를 때 다시 확인한 결과(범위에 로그가 없으면 true) */
-  blocked: () => boolean;
-  /** 대시보드 화면 데이터로 만든 스냅샷. 만들면 이 값이 그대로 저장된다 */
-  report: SummaryReport | null;
+  /** 대시보드에서 고른 학습자. 있으면 그 학습자만 담는다(서버 요청의 선택 user_id) */
+  learner: string | null;
 }) {
   const create = useCreateLearningReport();
-  const report = logs ? built : null;
+  // DEFAULT: 서버 기본 기간(d30)
+  const [period, setPeriod] = useState<LearningReportPeriod>('d30');
+  // 기간을 바꿀 때마다 다시 만든다. 의존값은 상태·props 그대로 둔다(과목 분석 리포트 미리보기와 같은 방식)
+  const report = useMemo(
+    () => (open ? previewSummaryReport(period, learner ?? undefined) : null),
+    [open, period, learner],
+  );
   return (
     <WorkspaceDialog
       open={open}
@@ -88,26 +120,27 @@ export function SummaryDialog({
       title="통합본 문서 미리보기"
       className="break-keep sm:max-w-[920px]"
     >
-      <div className="mt-4">
+      <div className="mt-4 grid gap-4">
+        <PeriodField
+          value={period}
+          onChange={setPeriod}
+          scope={learner ? `${learner} 학습자만` : '전체 학습자'}
+        />
         {report ? (
           <Paper>
             <SummaryReportDocument report={report} />
           </Paper>
-        ) : loading ? (
-          <Waiting>학습자 기록을 불러오고 있어요…</Waiting>
         ) : (
-          <Waiting>
-            선택한 범위에 학습 로그가 없어 통합본을 만들 수 없어요.
-          </Waiting>
+          <Waiting>{NO_SUMMARY_LOGS}</Waiting>
         )}
       </div>
       <Footer
-        note={`학습 로그 ${num(logs)}건 · 만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 학부모 이메일은 담지 않아요.`}
+        note="만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 학부모 이메일은 담지 않아요."
         onClose={() => onOpenChange(false)}
       >
         <Button
           disabled={!report}
-          onClick={() => report && !blocked() && create(report)}
+          onClick={() => report && create(report, null)}
         >
           <FileCheck2 size={15} aria-hidden />
           통합본 만들기
@@ -121,9 +154,7 @@ export function ParentReportDialog({
   open,
   onOpenChange,
   initial,
-  overview,
   learners,
-  details,
   search,
   cal,
 }: {
@@ -131,15 +162,14 @@ export function ParentReportDialog({
   onOpenChange: (open: boolean) => void;
   /** 열 때 미리 골라 둘 학습자 */
   initial: string | null;
-  overview: LearningOverview;
   learners: readonly LearnerSummary[];
-  /** 학습자 상세 기록(퀴즈 점수). 아직 받는 중이면 undefined */
-  details: LearnerDetails | undefined;
   search: (q: string) => readonly LearnerSummary[];
   cal: LearningCalendar;
 }) {
   const create = useCreateLearningReport();
   const [q, setQ] = useState('');
+  // DEFAULT: 서버 기본 기간(d30)
+  const [period, setPeriod] = useState<LearningReportPeriod>('d30');
   // 실패해도 고른 학습자는 그대로 둔다(성공하거나 닫을 때만 초기화)
   const [pickedId, setPickedId] = useState<string | null>(initial);
   const picked = learners.find((a) => a.id === pickedId) ?? null;
@@ -149,14 +179,11 @@ export function ParentReportDialog({
     picked && !found.some((a) => a.id === picked.id)
       ? [picked, ...found]
       : found;
-  // 고를 때마다 대시보드 데이터(학습자 요약·상세)로 스냅샷을 만든다.
-  // 의존값은 상태·props 그대로 둔다(과목 분석 리포트 미리보기와 같은 방식)
-  const report = useMemo(() => {
-    const learner = learners.find((x) => x.id === pickedId);
-    return open && learner && details
-      ? buildParentReport({ overview, learner, details, cal })
-      : null;
-  }, [open, pickedId, learners, details, overview, cal]);
+  // 학습자·기간을 바꿀 때마다 다시 만든다. 의존값은 상태·props 그대로 둔다
+  const report = useMemo(
+    () => (open && pickedId ? previewParentReport(period, pickedId) : null),
+    [open, pickedId, period],
+  );
   return (
     <WorkspaceDialog
       open={open}
@@ -168,6 +195,13 @@ export function ParentReportDialog({
         학습자를 골라 학습 리포트를 미리 보고 만들어요. 로그 원본 값(log_id,
         기기 등)은 넣지 않아요.
       </p>
+      <div className="mt-4">
+        <PeriodField
+          value={period}
+          onChange={setPeriod}
+          scope={picked ? `${picked.id} 학습자` : '학습자를 골라 주세요'}
+        />
+      </div>
       <div className="mt-4 grid gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:items-start">
         <div className="grid gap-2">
           <Input
@@ -228,8 +262,10 @@ export function ParentReportDialog({
             <Paper>
               <ParentReportDocument report={report} />
             </Paper>
-          ) : picked && !details ? (
-            <Waiting>학습자 기록을 불러오고 있어요…</Waiting>
+          ) : picked ? (
+            <Waiting>
+              이 기간에는 이 학습자의 학습 로그가 없어요. 기간을 바꿔 보세요.
+            </Waiting>
           ) : (
             <Waiting>학습자를 고르면 리포트를 미리 보여 드려요.</Waiting>
           )}
@@ -239,7 +275,10 @@ export function ParentReportDialog({
         note="만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 학부모 전송 직전에 LMS에서 동의를 다시 확인해요."
         onClose={() => onOpenChange(false)}
       >
-        <Button disabled={!report} onClick={() => report && create(report)}>
+        <Button
+          disabled={!report}
+          onClick={() => report && create(report, picked?.consent ?? null)}
+        >
           <FileCheck2 size={15} aria-hidden />
           리포트 만들기
         </Button>

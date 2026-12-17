@@ -26,7 +26,7 @@ import {
   type CourseReport,
 } from '@/features/course-logs/utils/report';
 import { learningReportDocument } from '@/features/learning/api/documents';
-import type { LearningReport } from '@/features/learning/utils/reports';
+import type { LearningReportData } from '@papers/schemas';
 import {
   canEditDocument,
   canReadDocument,
@@ -153,8 +153,8 @@ export function useDepartmentDocuments() {
       if (!doc) return null;
       return persist((current) => [...current, doc]) ? doc.id : null;
     },
-    /** 학습 로그 통합본·학부모용: 스냅샷으로 확정 문서를 만든다 */
-    createLearningReport(report: LearningReport) {
+    /** 학습 로그 통합본·학부모용: 서버 report_data와 같은 모양의 데이터로 확정 문서를 만든다 */
+    createLearningReport(report: LearningReportData) {
       const doc = learningReportDocument(
         identity,
         report,
