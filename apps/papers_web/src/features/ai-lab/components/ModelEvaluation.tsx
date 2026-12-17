@@ -27,7 +27,7 @@ export function ModelEvaluation({
     const bars = Array.from(
         root.current?.querySelectorAll('[data-metric-bar]') ?? [],
       ),
-      values = metrics.map((m) => m.normalized);
+      values = (metricsOverride ?? demoMetrics(model)).map((m) => m.normalized);
     const finish = () => {
       polygon.current?.setAttribute('points', radarVertices(values));
       bars.forEach((e) => ((e as HTMLElement).style.transform = 'scaleX(1)'));
