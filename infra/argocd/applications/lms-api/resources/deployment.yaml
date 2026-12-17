@@ -1,4 +1,4 @@
-# CI updates both images in this file. Enable publisher only after IAM and queue prerequisites.
+# CI updates API and publisher images together. Provision IAM before verifying publication.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -84,7 +84,7 @@ metadata:
     app.kubernetes.io/name: lms-event-publisher
     app.kubernetes.io/part-of: papers
 spec:
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: lms-event-publisher

@@ -243,7 +243,7 @@ spec:
               memory: 512Mi
 
 ---
-# Receiver remains staged until the detail queue and IAM permissions are applied.
+# LMS receiver retries until its detail queue and IAM permissions are available.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -318,7 +318,7 @@ metadata:
     app.kubernetes.io/name: document-lms-receiver
     app.kubernetes.io/part-of: papers
 spec:
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: document-lms-receiver
