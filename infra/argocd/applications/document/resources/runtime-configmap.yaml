@@ -7,7 +7,7 @@ data:
   AWS_REGION: us-east-1
   DOCUMENT_EXPORT_BUCKET: papers-document-exports-prod
   DOCUMENT_EXPORT_QUEUE_URL: https://sqs.us-east-1.amazonaws.com/973042980684/papers-doc-export-jobs
-  DOCUMENT_EXPORT_REQUESTS_ENABLED: 'false'
+  DOCUMENT_EXPORT_REQUESTS_ENABLED: 'true'
   DOCUMENT_EXPORT_CHROMIUM_PATH: /usr/bin/chromium
   DOCUMENT_AILAB_QUEUE_URL: https://sqs.us-east-1.amazonaws.com/973042980684/papers-document-ailab-events
   DOCUMENT_AILAB_DLQ_URL: https://sqs.us-east-1.amazonaws.com/973042980684/papers-document-ailab-events-dlq
