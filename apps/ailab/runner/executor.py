@@ -96,6 +96,8 @@ class RunExecutor:
                         ttft_ms=out.ttft_ms,
                         guardrail_result=out.guardrail_result,
                         error_code=out.error_code,
+                        reply_stage=out.reply_stage,
+                        reply_status=out.reply_status,
                     )
                     evaluated.append(ev)
                     self.repo.save_response(
