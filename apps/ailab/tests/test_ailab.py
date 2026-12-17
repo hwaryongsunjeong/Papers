@@ -41,6 +41,7 @@ class AiLabApiTest(unittest.TestCase):
             dept = request.headers.get("x-test-dept", "lab")
             return Actor(id=uid, name=f"사용자-{uid}", role=role, department_key=None if role == "ADMIN" else dept)
 
+        self.resolve_actor = resolve_actor
         self.app = create_app(
             repo=self.repo,
             executor=self.executor,
@@ -675,9 +676,9 @@ class AiLabApiTest(unittest.TestCase):
 
     def test_orphan_recovery_preserves_run_contract_and_supports_resume(self):
         models = [m["id"] for m in self.repo.list_active_models()[:3]]
-        ds = self.repo.list_datasets_for_user("u-lab")[0]
+        ds = self.repo.list_datasets_for_user("lab-1")[0]
         created = self.repo.create_run_replacing_previous(
-            user_id="u-lab",
+            user_id="lab-1",
             dept_key="lab",
             dataset_id=ds["id"],
             model_ids=models,
@@ -695,7 +696,7 @@ class AiLabApiTest(unittest.TestCase):
         recovered = self.repo.recover_orphaned_runs()
         self.assertEqual(recovered, 1)
 
-        run = self.repo.get_run_for_user("u-lab", run_id)
+        run = self.repo.get_run_for_user("lab-1", run_id)
         # Run 상태는 기존 계약(failed) 유지, Slot 1만 interrupted
         self.assertEqual(run["status"], "failed")
         self.assertEqual([s["status"] for s in run["slots"]], ["done", "interrupted", "waiting"])
@@ -703,7 +704,7 @@ class AiLabApiTest(unittest.TestCase):
         # 이어하기 API로 중단된 슬롯부터 재개
         res = self.client.post(f"/v1/runs/{run_id}/resume", headers=self.lab_headers)
         self.assertEqual(res.status_code, 202)
-        resumed = self.repo.get_run_for_user("u-lab", run_id)
+        resumed = self.repo.get_run_for_user("lab-1", run_id)
         self.assertEqual(resumed["status"], "done")
         self.assertTrue(all(s["status"] == "done" for s in resumed["slots"]))
 
@@ -711,7 +712,7 @@ class AiLabApiTest(unittest.TestCase):
         app = create_app(
             repo=self.repo,
             executor=self.executor,
-            actor_resolver=self.resolver,
+            actor_resolver=self.resolve_actor,
             upload_dir=Path(self.tmpdir.name),
             report_status_checker=lambda ids: (_ for _ in ()).throw(RuntimeError("document down")),
             reports_enabled=False,
