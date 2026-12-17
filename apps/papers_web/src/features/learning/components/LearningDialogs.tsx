@@ -3,6 +3,7 @@
 // 서버 계약(`POST /v2/reports/learning`)처럼 종류·기간·학습자만 고른다. 숫자는 서버 집계(프리뷰는 가짜 집계)로 만든다.
 // 만들 문서를 그대로 미리 보여 주고, 만들면 칸반 확정 열에 들어가며 수정할 수 없다(과목 분석 리포트와 같은 흐름).
 import { useMemo, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { FileCheck2, Info } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { cn } from '@/lib/utils';
@@ -191,7 +192,11 @@ export function ParentReportDialog({
   /** 대시보드 필터에 맞는 학습자 검색(빈 검색어면 필터에 맞는 전체) */
   search: (q: string) => readonly LearnerSummary[];
 }) {
+  const router = useRouter();
   const create = useCreateLearningReport();
+  // 만든 뒤에는 버튼을 '만든 문서 열기'로 바꿔, 넘어가기 전에 다시 눌러도
+  // 같은 문서를 또 만들지 않게 한다(과목 분석 리포트 미리보기와 같은 동작)
+  const [createdId, setCreatedId] = useState<string | null>(null);
   // DEFAULT: 서버 기본 기간(d30)
   const [period, setPeriod] = useState<LearningReportPeriod>('d30');
   // 실패해도 고른 학습자는 그대로 둔다(성공하거나 닫을 때만 초기화)
@@ -260,13 +265,23 @@ export function ParentReportDialog({
           note="만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 학부모 전송 직전에 LMS에서 동의를 다시 확인해요."
           onClose={() => onOpenChange(false)}
         >
-          <Button
-            disabled={!report}
-            onClick={() => report && create(report, picked?.consent ?? null)}
-          >
-            <FileCheck2 size={15} aria-hidden />
-            리포트 만들기
-          </Button>
+          {createdId ? (
+            <Button onClick={() => router.push(`/documents/${createdId}`)}>
+              <FileCheck2 size={15} aria-hidden />
+              만든 문서 열기
+            </Button>
+          ) : (
+            <Button
+              disabled={!report}
+              onClick={() =>
+                report &&
+                setCreatedId(create(report, picked?.consent ?? null))
+              }
+            >
+              <FileCheck2 size={15} aria-hidden />
+              문서로 만들기
+            </Button>
+          )}
         </Footer>
       </div>
     </WorkspaceDialog>
