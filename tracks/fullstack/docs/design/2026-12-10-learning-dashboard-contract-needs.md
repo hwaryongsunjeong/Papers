@@ -48,15 +48,9 @@
      12/16 재리뷰 반영으로 [날짜, 콘텐츠, 이벤트 수, 그날 최고 진도, 기기, 그날 최고 단계]가 됐다. 한 행은 날짜·콘텐츠·기기 조합이다(가짜 데이터 2,707행 → 3,193행). 기기는 완료 목록의 시작 수(1번), 최고 단계는 개인 화면 콘텐츠 표의 기간 끝 단계(3번)에 쓴다.
    - 필터를 서버로 넘기게 되면(1번) 이 필드 대신 서버가 필터를 적용한 값을 내려 줄 수 있다.
 
-## 6. 정형 문서 스냅샷 (12/16, 통합본·학부모용 문서 양식)
+## 6. 정형 문서 데이터 (12/16 양식, 12/17 서버 계약에 맞춤)
 
-- 화면: 만들기 대화상자에서 만들 문서를 그대로 미리 보여 주고, 만들면 칸반 확정 열에 들어간다. 문서 화면과 대표 보고함은 저장된 스냅샷만으로 다시 그린다. 과목 분석 리포트(`lms_course`, `courseReport`)와 같은 방식이다.
-- 프리뷰 저장: 부서 문서 저장소(`useDepartmentDocuments().createLearningReport`, 브라우저 세션 저장)에 `status: 확정`, `kind: lms_summary | lms_parent`, `learningReport`(스냅샷)로 넣는다. 로그인 세션이 있으면 저장소가 "아직 서버에 연결되지 않았어요"를 띄우고 저장하지 않는다.
-- 스냅샷 모양은 Zod 스키마 `utils/reports.ts`의 `learningReportSchema`(`kind`로 나뉜다)를 기준으로 한다.
-  - 통합본 `lms_summary`(12/16 대시보드 기준으로 바꿈): `generatedAt`, `range{from,to}`, `scope`(필터를 글로 쓴 범위), `view`(`overview`|`learner`), `kpis[{label,value,unit,foot,delta}]`(대시보드 핵심 지표 카드 문구 그대로), `insightsTitle`, `insights[{label,text,detail}]`(핵심 발견 문장), `tracks[{track,learners,started,completed}]`(시작·완료는 학습자·콘텐츠 쌍, 대시보드 완료율과 같은 값), `learners[{id,events,started,completed,quizzes,avgScore}]`(시작·완료는 완료 목록과 같은 기준), `notes[]`(계산 한계 안내).
-  - 학부모용 `lms_parent`: `generatedAt`, `learnerId`, `consent`(생성 시점), `range`(그 학습자의 첫 기록일~마지막 기록일), `courses[{track,started,completed,avgProgress}]`(학습자 요약 `tracks`), `scores[{date,track,score}]`(학습자 상세 `scores`), `avgScore`, `summary`(한 줄 요약 문장). 원본 로그 필드(`log_id`·`content_id`·기기)는 넣지 않는다.
-- 계산 기준(12/16 사용자 결정 가안: 대시보드를 토대로 자동 생성): 원본 로그가 아니라 대시보드가 받은 응답(`learningDashboardSchema`·`learnerDetailsSchema`)과 화면 계산(`overviewModel`·학습자를 골랐으면 `learnerModel`)으로 만든다. 그래서 문서 숫자는 만든 시점의 화면 숫자와 같고, 서버 응답이 이 스키마로 오면 그대로 동작한다. 통합본은 학습자 상세가 와야 만들 수 있다. 학습자별 퀴즈 열은 학습자 상세에 퀴즈 기기가 없어 기기 필터를 적용하지 못한다(문서 `notes`에 밝힘). 문서 구성·요약 문장 틀·기간 기준은 기획서 v8 기본값이라 코드에 `// DEFAULT:`를 남겼다.
-- 결정이 필요한 것:
-  1. 스냅샷을 Document가 만들지(요청에는 범위·학습자만), 웹이 만들어 보낼지. 기획서 v8은 Document가 사본으로 만든다고 적고 있어 전자를 권한다. 이 경우 위 모양은 응답·저장 모양의 제안이 되고, Document는 대시보드 응답과 같은 집계로 같은 숫자를 만들어야 한다. 학습자별 퀴즈 기기도 서버에서는 원본으로 셀 수 있다.
-  2. 문서 본문(`body`) 대신 스냅샷 필드를 따로 저장할지(`lms_course`·`lab_report`와 같은 방식을 권한다).
-  3. 통합본 학습자별 표에 학습자를 모두 넣을지(가짜 데이터 150명). 대표 보고용으로 길면 상위 N명 또는 강의별 요약만 둘지 정해야 한다.
+- 12/17: 담당자 #162가 서버 생성 경로를 정했다([ADR-20261216-learning-report-generation](../adr/ADR-20261216-learning-report-generation.md), `apps/document/LEARNING_REPORTS.md`). `POST /v2/reports/learning`은 종류·기간(`d7`·`d30`·`term`)·학습자·재시도 키만 받고, 서버가 집계 스냅샷으로 숫자와 문장을 만들어 확정 문서와 `report_data`(공유 스키마 `learningReportDataSchema`)로 저장한다. 이 절의 12/16 결정 필요 3가지는 그 ADR로 정해졌다(1. Document가 만든다, 2. `report_data`를 따로 저장한다, 3. 통합본은 학습자를 모두 담고 너무 크면 서버가 422 `REPORT_TOO_LARGE`).
+- 웹 양식(사용자 결정 가안): 웹은 숫자를 계산하지 않는다. 문서 양식(`SummaryReportDocument`·`ParentReportDocument`)은 `report_data`를 그대로 받아 그린다. 대화상자는 서버 요청과 같은 값(기간, 통합본의 선택 학습자, 학부모용 학습자)만 고른다. 대시보드의 주차·강의·난이도·기기 필터는 문서에 쓰지 않는다.
+- 프리뷰: `__fixtures__/previewLearningReport.ts`가 가짜 로그를 서버 집계 규칙([학습로그 ADR](../adr/ADR-20261216-learning-dashboard.md))대로 묶어 같은 모양의 데이터를 만들고, 부서 문서 저장소(`createLearningReport`, 브라우저 세션 저장)에 `learningReport`로 넣는다. 예전(12/16) 모양으로 저장된 문서는 버리지 않고 데이터만 비워 제목·본문으로 보인다.
+- 남은 연결(별도 작업, 담당자 문서도 "UI 생성 버튼 연결은 별도"): 버튼을 웹 프록시 `/api/document/v2/reports/learning`에 연결(CSRF, 재시도 때 같은 `request_id`, 오류 코드 안내), 서버 문서 화면(`DocumentV2View`)이 `report_data`를 이 양식으로 그릴지 결정, 서버 대시보드 응답으로 대화상자 학습자 목록을 바꾸는 일.
