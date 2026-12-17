@@ -23,6 +23,7 @@ export function LabRunControls({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
+  const modelOptions = lab.availableModels ?? demoModels;
   if (lab.phase !== 'ready')
     return (
       <footer className="relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-white/95 p-3 backdrop-blur-md">
@@ -33,9 +34,18 @@ export function LabRunControls({
               : '비교가 완료됐어요'}
           </p>
           <p className="mt-1 truncate text-muted-foreground">
-            {lab.file?.name} · 가드레일 {lab.guardrail ? 'ON' : 'OFF'} · 모의
-            평가
+            {lab.fileName || lab.file?.name} · 가드레일{' '}
+            {lab.guardrail ? 'ON' : 'OFF'} ·{' '}
+            {lab.isConnected ? '실제 평가' : '모의 평가'}
           </p>
+          {lab.reportNotice && (
+            <p className="mt-1 text-primary">{lab.reportNotice}</p>
+          )}
+          {lab.error && (
+            <p role="alert" className="mt-1 text-destructive">
+              {lab.error}
+            </p>
+          )}
         </div>
         <div className="relative shrink-0" data-lab-actions>
           <div
@@ -114,7 +124,7 @@ export function LabRunControls({
                 }
                 className="bg-muted/60 text-foreground"
               >
-                {demoModels.map((m) => (
+                {modelOptions.map((m) => (
                   <option key={m} value={m}>
                     {m.split(' · ')[0]}
                   </option>

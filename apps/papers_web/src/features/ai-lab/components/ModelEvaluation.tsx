@@ -3,13 +3,16 @@ import { useLayoutEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { motionOk } from '@/lib/motion/use-enter';
 import { demoMetrics, radarVertices } from '../utils/metrics';
+import type { LabMetric } from '../hooks/useLabExperiment';
 export function ModelEvaluation({
   model,
+  metricsOverride,
   score,
   tone,
   active,
 }: {
   model: string;
+  metricsOverride?: LabMetric[] | null;
   score: number | null;
   tone: string;
   active: boolean;
@@ -18,13 +21,13 @@ export function ModelEvaluation({
     polygon = useRef<SVGPolygonElement>(null),
     center = useRef<SVGGElement>(null),
     counter = useRef<SVGTextElement>(null);
-  const metrics = demoMetrics(model);
+  const metrics = metricsOverride ?? demoMetrics(model);
   useLayoutEffect(() => {
     if (score === null) return;
     const bars = Array.from(
         root.current?.querySelectorAll('[data-metric-bar]') ?? [],
       ),
-      values = demoMetrics(model).map((m) => m.normalized);
+      values = metrics.map((m) => m.normalized);
     const finish = () => {
       polygon.current?.setAttribute('points', radarVertices(values));
       bars.forEach((e) => ((e as HTMLElement).style.transform = 'scaleX(1)'));
@@ -76,7 +79,7 @@ export function ModelEvaluation({
       },
     );
     return () => media.revert();
-  }, [model, score]);
+  }, [model, score, metricsOverride]);
   return (
     <div
       ref={root}
