@@ -1,3 +1,4 @@
+import { checkCourseReports } from './check-course-reports.mjs';
 // Explicit opt-in. All writes target random-prefix tables; no application data is changed.
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
@@ -26,12 +27,17 @@ assert.equal(process.env.COURSE_ANALYTICS_TEST_DB, '1');
 const prefix = 'test_' + randomUUID().replaceAll('-', '').slice(0, 10) + '_';
 const source = database('document'),
   created = [];
+const tableNames = new Set();
+let reportFailure = false;
 let injectFailure = false,
   app,
   identity;
 const rewrite = (sql) =>
   sql
-    .replace(/\bdocument_[a-z_]+\b/g, (n) => prefix + n)
+    .replace(
+      /\b(?:document(?:_[a-z_]+)?|course_improvement|library_item|library_recent_use|comment|notification)\b/g,
+      (n) => (tableNames.has(n) ? prefix + n : n),
+    )
     .replaceAll(':course-analytics', ':' + prefix + 'course');
 const wrap = (target) =>
   new Proxy(target, {
@@ -43,6 +49,8 @@ const wrap = (target) =>
             sql.startsWith('INSERT INTO document_course_analytics(')
           )
             throw Error('Injected publication failure');
+          if (reportFailure && sql.startsWith('INSERT INTO document_outbox'))
+            throw Error('Injected report Outbox failure');
           return obj[key](rewrite(sql), args);
         };
       if (key === 'getConnection')
@@ -66,11 +74,15 @@ const event = (type, payload) =>
   });
 try {
   for (const file of [
+    '001_documents.sql',
+    '002_document_workflow.sql',
     '006_learning_inbox.sql',
     '007_lms_reference.sql',
     '008_lms_reviews.sql',
     '010_learning_dashboard.sql',
     '019_document_course_analytics.sql',
+    '014_course_improvements.sql',
+    '020_course_report_drafts.sql',
   ]) {
     const sql = await readFile(
       new URL('../migrations-v2/' + file, import.meta.url),
@@ -81,11 +93,16 @@ try {
       .split(';')
       .map((s) => s.trim())
       .filter(Boolean)) {
-      await db.query(stmt);
       const name = /CREATE TABLE (\w+)/.exec(stmt)?.[1];
+      if (name) tableNames.add(name);
+      await db.query(stmt);
       if (name) created.push(name);
     }
   }
+  assert.equal(
+    rewrite('SELECT document_id FROM document'),
+    'SELECT document_id FROM ' + prefix + 'document',
+  );
   const fixture = courseFixture();
   for (const r of fixture.references) {
     const id =
@@ -122,7 +139,10 @@ try {
     res.end(
       JSON.stringify({
         user: {
-          id: '11111111-1111-4111-8111-111111111111',
+          id:
+            role === 'other'
+              ? '22222222-2222-4222-8222-222222222222'
+              : '11111111-1111-4111-8111-111111111111',
           login_id: 'test@example.invalid',
           name: '검증',
           role: role === 'admin' ? 'ADMIN' : role === 'lead' ? 'LEAD' : 'STAFF',
@@ -215,6 +235,9 @@ try {
   assert.equal((await get('/t1?period=term')).course.cohort_learners, 2);
   await assert.rejects(worker.run(new Date('2026-12-15T00:00:00Z')));
   assert.equal((await get('/t1?period=d7')).generation, refreshed.generation);
+  await checkCourseReports(db, (value) => {
+    reportFailure = value;
+  });
   console.log(
     'PASS real MySQL migration, inbox duplicate/detail-first delivery, metrics, Nest HTTP/Zod, auth roles/outage, empty/not-ready/term, atomic rollback, advisory lock, late detail refresh and newer snapshot protection',
   );

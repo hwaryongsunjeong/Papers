@@ -1,3 +1,6 @@
+import { CourseReports } from '../course-reports/service.js';
+import { CourseSentenceGenerator } from '../course-reports/generator.js';
+import { CourseReportController } from '../course-reports/controller.js';
 import {
   CourseQueries,
   CourseAnalyticsController,
@@ -340,6 +343,7 @@ export class LearningReportsController {
 }
 @Module({
   controllers: [
+    CourseReportController,
     CourseAnalyticsController,
     ParentMailController,
     DocumentExportsController,
@@ -355,6 +359,8 @@ export class LearningReportsController {
     CommentsController,
   ],
   providers: [
+    CourseReports,
+    CourseSentenceGenerator,
     CourseQueries,
     ParentMail,
     DocumentExports,

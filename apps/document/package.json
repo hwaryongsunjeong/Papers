@@ -25,7 +25,9 @@
     "start:export-worker": "node dist/exports/main.js",
     "start:parent-mail-worker": "node dist/parent-mail/main.js",
     "aggregate:courses": "node dist/course-analytics/main.js",
-    "start:course-aggregator": "node dist/course-analytics/main.js --watch"
+    "start:course-aggregator": "node dist/course-analytics/main.js --watch",
+    "cleanup:course-drafts": "node dist/course-reports/cleanup.js",
+    "start:course-draft-cleanup": "node dist/course-reports/cleanup.js --watch"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1191.0",

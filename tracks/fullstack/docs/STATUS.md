@@ -4,6 +4,13 @@
 
 
 
+## 2026-12-17 강좌 분석 push·보고서 초안 후속
+
+- 사용자 요청으로 `feat/fullstack/course-analytics`의 `dec2dfa`까지 푸시했다. 새 PR은 만들지 않았다.
+- 후속 `feat/fullstack/course-report-drafts`에서 공유 Zod, 020, PUT 초안 재사용·POST 확정, 24시간 본문 정리 CLI/watch를 구현했다. [API/실행](../../../apps/document/COURSE_REPORTS.md), [ADR](adr/ADR-20261217-course-report-drafts.md).
+- 서버 집계·개선 기록을 스냅샷으로 고정한다. 생성기는 근거 ID에 연결된 가설/검토 제안만 작성하고 설정 없음/장애/검증 실패 시 template 출처를 명시한다. 확정은 문서·이력·Outbox·receipt와 초안 삭제를 원자적으로 처리한다.
+- 공유 스키마 84개·Document 72개 테스트, 타입/린트/빌드/포맷과 실제 RDS 격리 테이블/Nest HTTP 검증을 통과했다. 권한/CSRF·재사용·소유권·롤백·동시 확정·스냅샷 불변·만료/정리·삭제 재시도를 확인하고 임시 테이블을 삭제했다. Identity/생성기는 대역이다. 운영 020 적용·실제 생성기 호출·정리 워커 배포·프론트 연결·새 브랜치 push/PR은 미실행이다.
+
 ## 2026-12-17 Document 강좌 분석 집계·조회
 
 - `feat/fullstack/course-analytics`에서 지표 정의 v1, 공유 Zod, 019 사전 집계 테이블, 별도 집계 CLI/watch와 목록/상세 조회 API를 구현했다. [API·지표·검증](../../../apps/document/COURSE_ANALYTICS.md), [ADR](adr/ADR-20261217-course-analytics.md).

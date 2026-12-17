@@ -1,0 +1,356 @@
+import { Injectable } from '@nestjs/common';
+import type { Request } from 'express';
+import { randomUUID } from 'node:crypto';
+import {
+  rows,
+  write,
+  fail,
+  digest,
+  transaction,
+  type Sql,
+} from '@papers/server';
+import {
+  courseAnalyticsSchema,
+  courseReportDataSchema,
+  courseReportDraftSchema,
+  type CourseReportDraftRequest,
+  type CourseReportData,
+} from '@papers/schemas';
+import { DocumentsV2 } from '../v2/documents.js';
+import { IdentityV2 } from '../v2/identity.js';
+import { requireLearningAccess } from '../dashboard/query.js';
+import { isoTime } from '../dashboard/period.js';
+import { plainText } from '../content.js';
+import { CourseSentenceGenerator, evidenceFor } from './generator.js';
+import { renderCourseReport } from './render.js';
+const json = (v: unknown) => (typeof v === 'string' ? JSON.parse(v) : v);
+type Receipt = {
+  id: string;
+  actor_user_id: string;
+  document_id: string | null;
+  expired: number;
+  expires_at: string;
+};
+type Draft = {
+  title: string;
+  report_data: unknown;
+  body_blocks: unknown;
+  generator_model: string | null;
+  sentence_generated_at: string;
+};
+export async function cleanupCourseDrafts(db: DocumentsV2['db']) {
+  // Lock receipt before deleting content, matching confirmation. Keep minimal receipts for 410/idempotency.
+  const expired = await rows<{ id: string }>(
+    db,
+    'SELECT r.id FROM document_course_report_receipt r JOIN document_course_report_draft d ON d.id=r.id WHERE r.expires_at<=UTC_TIMESTAMP(3) AND r.document_id IS NULL ORDER BY r.expires_at LIMIT 100',
+  );
+  for (const item of expired)
+    await transaction(db, async (conn) => {
+      const [r] = await rows<Receipt>(
+        conn,
+        'SELECT *,expires_at<=UTC_TIMESTAMP(3) AS expired FROM document_course_report_receipt WHERE id=? FOR UPDATE',
+        [item.id],
+      );
+      if (r?.expired && !r.document_id) {
+        await write(
+          conn,
+          'DELETE FROM document_course_report_draft WHERE id=?',
+          [r.id],
+        );
+        await write(
+          conn,
+          'UPDATE document_course_report_receipt SET reuse_key=NULL WHERE id=?',
+          [r.id],
+        );
+      }
+    });
+  return expired.length;
+}
+@Injectable()
+export class CourseReports {
+  constructor(
+    private readonly identity: IdentityV2,
+    private readonly documents: DocumentsV2,
+    private readonly generator: CourseSentenceGenerator,
+  ) {}
+  private async actor(req: Request) {
+    const actor = await this.identity.session(req);
+    requireLearningAccess(actor);
+    return actor;
+  }
+  private async draft(db: Sql, id: string) {
+    const [d] = await rows<Draft & { id: string; expires_at: string }>(
+      db,
+      'SELECT d.*,r.expires_at FROM document_course_report_draft d JOIN document_course_report_receipt r ON r.id=d.id WHERE d.id=?',
+      [id],
+    );
+    if (!d)
+      fail(410, 'DRAFT_EXPIRED', '초안이 만료되었습니다. 다시 열어 주세요.');
+    return courseReportDraftSchema.parse({
+      draft_id: d.id,
+      title: d.title,
+      report_data: json(d.report_data),
+      generator_model: d.generator_model,
+      sentence_generated_at: isoTime(d.sentence_generated_at),
+      expires_at: isoTime(d.expires_at),
+    });
+  }
+  async open(req: Request, input: CourseReportDraftRequest) {
+    const actor = await this.actor(req),
+      db = await this.documents.db.getConnection();
+    let lockName: string | undefined;
+    try {
+      // Read aggregates and improvements in one snapshot, then release transaction before model IO.
+      await db.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+      await db.beginTransaction();
+      let analytics, improvements;
+      try {
+        const [period] = await rows<{ generation: string }>(
+          db,
+          'SELECT generation FROM document_course_analytics_period WHERE kind=?',
+          [input.period],
+        );
+        if (!period)
+          fail(
+            input.period === 'term' ? 400 : 503,
+            input.period === 'term'
+              ? 'TERM_NOT_AVAILABLE'
+              : 'COURSE_AGGREGATE_NOT_READY',
+            '강좌 분석 집계가 준비되지 않았습니다.',
+          );
+        const [row] = await rows<{ payload: unknown }>(
+          db,
+          'SELECT payload FROM document_course_analytics WHERE period_kind=? AND track_id=?',
+          [input.period, input.track_id],
+        );
+        if (!row)
+          fail(404, 'TRACK_NOT_FOUND', '집계된 강좌를 찾을 수 없습니다.');
+        analytics = courseAnalyticsSchema.parse(json(row.payload));
+        if (analytics.generation !== period.generation)
+          fail(503, 'COURSE_AGGREGATE_NOT_READY', '집계 세대를 확인해 주세요.');
+        improvements = await rows<{
+          id: string;
+          content_id: string | null;
+          action: string;
+          action_date: string;
+          status: string;
+        }>(
+          db,
+          'SELECT id,content_id,action,action_date,status FROM course_improvement WHERE track_id=? AND deleted_at IS NULL AND action_date>=? AND action_date<? ORDER BY action_date,id LIMIT 1001',
+          [
+            input.track_id,
+            new Date(Date.parse(analytics.period.from) + 9 * 3600000)
+              .toISOString()
+              .slice(0, 10),
+            new Date(Date.parse(analytics.period.to) + 9 * 3600000)
+              .toISOString()
+              .slice(0, 10),
+          ],
+        );
+        await db.commit();
+      } catch (error) {
+        await db.rollback();
+        throw error;
+      }
+      const key = digest(
+        JSON.stringify([
+          actor.id,
+          input.track_id,
+          input.period,
+          analytics.generation,
+          analytics.refreshed_at,
+        ]),
+      );
+      // Named lock serializes model calls for the same draft without holding a DB transaction.
+      const name = 'course-report:' + key.slice(0, 48);
+      const [locked] = await rows<{ acquired: number }>(
+        db,
+        'SELECT GET_LOCK(?,2) AS acquired',
+        [name],
+      );
+      if (locked.acquired !== 1)
+        fail(
+          409,
+          'DRAFT_BUSY',
+          '초안을 만드는 중입니다. 잠시 후 다시 시도해 주세요.',
+        );
+      lockName = name;
+      const [prior] = await rows<Receipt>(
+        db,
+        'SELECT *,expires_at<=UTC_TIMESTAMP(3) AS expired FROM document_course_report_receipt WHERE reuse_key=?',
+        [key],
+      );
+      if (prior && !prior.expired && !prior.document_id)
+        return { status: 200, draft: await this.draft(db, prior.id) };
+      const evidence = evidenceFor(analytics),
+        sentences = await this.generator.generate(evidence);
+      // Recheck a session that could have been revoked during the 30-second model call.
+      const current = await this.actor(req);
+      if (current.id !== actor.id)
+        fail(403, 'FORBIDDEN', '다시 로그인해 주세요.');
+      const generated = new Date().toISOString();
+      if (improvements.length > 1000)
+        fail(422, 'REPORT_TOO_LARGE', '개선 기록 범위를 줄여 주세요.');
+      const report = courseReportDataSchema.parse({
+        kind: 'lms_course',
+        version: 1,
+        data: {
+          generated_at: generated,
+          text_source: sentences.source,
+          analytics,
+          evidence,
+          insights: sentences.insights,
+          improvements,
+        },
+      });
+      if (Buffer.byteLength(JSON.stringify(report)) > 600000)
+        fail(422, 'REPORT_TOO_LARGE', '보고서 범위를 줄여 주세요.');
+      let body;
+      try {
+        body = renderCourseReport(report);
+      } catch {
+        fail(422, 'REPORT_TOO_LARGE', '보고서 범위를 줄여 주세요.');
+      }
+      const title = `과목 분석 리포트 — ${analytics.course.title.slice(0, 80)} (${new Date(Date.parse(generated) + 9 * 3600000).toISOString().slice(0, 10)})`;
+      const id = randomUUID();
+      await db.beginTransaction();
+      try {
+        if (prior) {
+          const [fresh] = await rows<Receipt>(
+            db,
+            'SELECT *,expires_at<=UTC_TIMESTAMP(3) AS expired FROM document_course_report_receipt WHERE id=? FOR UPDATE',
+            [prior.id],
+          );
+          if (fresh.expired && !fresh.document_id)
+            await write(
+              db,
+              'DELETE FROM document_course_report_draft WHERE id=?',
+              [prior.id],
+            );
+          await write(
+            db,
+            'UPDATE document_course_report_receipt SET reuse_key=NULL WHERE id=?',
+            [prior.id],
+          );
+        }
+        await write(
+          db,
+          'INSERT INTO document_course_report_receipt(id,actor_user_id,reuse_key,expires_at) VALUES(?,?,?,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 24 HOUR))',
+          [id, actor.id, key],
+        );
+        await write(
+          db,
+          'INSERT INTO document_course_report_draft(id,title,report_data,body_blocks,generator_model,sentence_generated_at) VALUES(?,?,?,?,?,UTC_TIMESTAMP(3))',
+          [
+            id,
+            title,
+            JSON.stringify(report),
+            JSON.stringify(body),
+            sentences.model,
+          ],
+        );
+        const draft = await this.draft(db, id);
+        await db.commit();
+        return { status: 201, draft };
+      } catch (error) {
+        await db.rollback();
+        throw error;
+      }
+    } finally {
+      try {
+        if (lockName) await db.query('SELECT RELEASE_LOCK(?)', [lockName]);
+      } finally {
+        db.release();
+      }
+    }
+  }
+  async confirm(req: Request, id: string) {
+    const actor = await this.actor(req);
+    const result = await transaction(this.documents.db, async (db) => {
+      const [receipt] = await rows<Receipt>(
+        db,
+        'SELECT *,expires_at<=UTC_TIMESTAMP(3) AS expired FROM document_course_report_receipt WHERE id=? FOR UPDATE',
+        [id],
+      );
+      if (!receipt || receipt.actor_user_id !== actor.id)
+        fail(404, 'DRAFT_NOT_FOUND', '초안을 찾을 수 없습니다.');
+      if (receipt.document_id) {
+        const [doc] = await rows<{ deleted_at: string | null }>(
+          db,
+          'SELECT deleted_at FROM document WHERE id=?',
+          [receipt.document_id],
+        );
+        if (!doc || doc.deleted_at)
+          fail(409, 'REPORT_DELETED', '이미 삭제된 보고서입니다.');
+        return { id: receipt.document_id, status: 200 };
+      }
+      if (receipt.expired)
+        fail(410, 'DRAFT_EXPIRED', '초안이 만료되었습니다. 다시 열어 주세요.');
+      const [draft] = await rows<Draft>(
+        db,
+        'SELECT * FROM document_course_report_draft WHERE id=?',
+        [id],
+      );
+      if (!draft) fail(410, 'DRAFT_EXPIRED', '초안이 만료되었습니다.');
+      const report: CourseReportData = courseReportDataSchema.parse(
+        json(draft.report_data),
+      );
+      const body = json(draft.body_blocks),
+        docId = randomUUID();
+      await write(
+        db,
+        "INSERT INTO document(id,dept_key,kind,status,title,body_blocks,body_text,report_data,author_user_id,author_name,confirmer_user_id,confirmer_name,confirmed_at,source_course_draft_id) VALUES(?,'service','lms_course','confirmed',?,?,?,?,?,?,?,?,UTC_TIMESTAMP(3),?)",
+        [
+          docId,
+          draft.title,
+          JSON.stringify(body),
+          plainText(
+            body.sections.flatMap((s: { blocks: unknown[] }) => s.blocks),
+          ),
+          JSON.stringify(report),
+          actor.id,
+          actor.name,
+          actor.id,
+          actor.name,
+          id,
+        ],
+      );
+      await write(
+        db,
+        "INSERT INTO document_status_history(document_id,prev_status,new_status,actor_user_id,actor_name) VALUES(?,NULL,'confirmed',?,?)",
+        [docId, actor.id, actor.name],
+      );
+      await write(
+        db,
+        'INSERT INTO document_outbox(event_id,event_type,aggregate_id,payload) VALUES(?,?,?,?)',
+        [
+          randomUUID(),
+          'document.document.changed',
+          docId,
+          JSON.stringify({
+            document_id: docId,
+            version: 1,
+            change: 'created',
+            department_key: 'service',
+            kind: 'lms_course',
+            status: 'confirmed',
+            deleted: false,
+          }),
+        ],
+      );
+      await write(
+        db,
+        'UPDATE document_course_report_receipt SET document_id=?,reuse_key=NULL WHERE id=?',
+        [docId, id],
+      );
+      await write(db, 'DELETE FROM document_course_report_draft WHERE id=?', [
+        id,
+      ]);
+      return { id: docId, status: 201 };
+    });
+    return {
+      status: result.status,
+      document: await this.documents.get(req, result.id),
+    };
+  }
+}
