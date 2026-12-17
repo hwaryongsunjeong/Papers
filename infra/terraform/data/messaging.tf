@@ -16,6 +16,10 @@ locals {
       topic_key  = "lms"
       queue_name = "papers-document-lms-events"
     }
+    document_lms_detail = {
+      topic_key  = "lms"
+      queue_name = "papers-document-lms-details"
+    }
     omoki_document = {
       topic_key  = "document"
       queue_name = "papers-omoki-document-events"
@@ -91,6 +95,13 @@ resource "aws_sns_topic_subscription" "consumer" {
   protocol             = "sqs"
   endpoint             = aws_sqs_queue.consumer[each.key].arn
   raw_message_delivery = true
+  # Log/reference/review and large playback/quiz details have independent retry/DLQ lanes.
+  filter_policy_scope = "MessageAttributes"
+  filter_policy = each.key == "document_lms" ? jsonencode({
+    message_type = ["learning_log", "reference", "review"]
+    }) : each.key == "document_lms_detail" ? jsonencode({
+    message_type = ["learning_detail"]
+  }) : null
 }
 
 # Document API -> doc_export 비동기 워커 전용 Point-to-Point 작업 큐 + DLQ.

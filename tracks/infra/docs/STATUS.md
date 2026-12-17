@@ -1,5 +1,15 @@
 # 인프라 STATUS 및 인수인계
 
+## 2026-12-17 LMS API·이벤트 워커 운영 배포 (진행 중)
+
+- LMS API Deployment/Service/ESO/RDS TLS를 실제 배포하고 Ready 1/1 확인. health·강좌 6개·학습자 5개 HTTP 200, DB 001~006 체크섬 일치.
+- Document publisher Ready 1/1, 기존 Outbox 대기 2건 SNS 발행 확인(전체 18, pending 0, blocked 0).
+- LMS 학습 이벤트 HTTP 200 및 동일 log_id 재전송 멱등성/잘못된 Origin 403 확인. log 1행, log/detail Outbox 각 1건은 발행 대기.
+- LMS publisher와 Document receiver는 replicas=0. 현재 계정에 상세 큐·SNS 구독·IAM 역할·Pod Identity 생성 권한이 없어 foundation/data/cluster Terraform 변경을 준비했다.
+- LMS 웹 환경변수와 Argo 앱은 main 반영 대기. 전체 학습 이벤트 전달 완료 아님.
+- [배포 결정·적용 순서](adr/ADR-20261217-lms-event-runtime.md), [검증 기록](runbook/lms-runtime-validation-20261217.md).
+
+
 ## 2026-12-14 오목이 4B Deployment 준비
 
 - 사용자 요청으로 `omoki/vllm-guard` Deployment·Service와 Gateway 가드·Planner 라우팅을 준비했다. Qwen3-4B-Instruct-2507-FP8 모델 revision·vLLM v0.35.0 이미지 digest 고정, 초기 replicas는 0이다.
