@@ -169,7 +169,11 @@ export function Legend({
   );
 }
 
-/** 토글 묶음(일별·주별·월별 등). 선택 상태는 aria-pressed */
+/**
+ * 토글 묶음(일별·주별·월별 등). 선택 상태는 aria-pressed.
+ * 배경·테두리·높이를 직접 정한다: 문서 대화상자 안(workspace Surface)은 data-slot 없는
+ * button에 흰 배경·테두리·최소 높이 38px을 기본으로 주기 때문이다.
+ */
 export function Segmented<T extends string>({
   label,
   value,
@@ -193,7 +197,7 @@ export function Segmented<T extends string>({
           type="button"
           aria-pressed={key === value}
           onClick={() => onChange(key)}
-          className="rounded-[7px] px-[11px] py-1 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-[0_0_0_1px_var(--pb-border)]"
+          className="min-h-0 rounded-[7px] border-0 bg-transparent px-[11px] py-1 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-[0_0_0_1px_var(--pb-border)]"
         >
           {text}
         </button>
