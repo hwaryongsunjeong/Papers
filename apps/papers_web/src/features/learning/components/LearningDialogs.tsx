@@ -47,8 +47,11 @@ function Waiting({
   /** 미리보기 자리를 채운다(창 크기가 학습자를 고르기 전후로 같게) */
   fill?: boolean;
 }) {
+  // 안내가 바뀌면(예: 고른 학습자에 로그 없음 → 만들기 버튼 꺼짐)
+  // 스크린리더가 읽게 한다
   return (
     <p
+      role="status"
       className={cn(
         'm-0 rounded-xl bg-[#f7f7f9] p-4 text-sm text-muted-foreground',
         fill && 'grid flex-1 place-items-center text-center',

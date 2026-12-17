@@ -68,7 +68,7 @@ export function SummaryReportDocument({
   const madeLine = `집계 갱신 ${reportDateTime(report.data.refreshed_at)} · 생성 ${reportDate(report.data.generated_at)}`;
   return (
     <div
-      className="@container/report grid gap-8"
+      className="@container/report grid gap-8 break-keep"
       data-learning-report="summary"
     >
       <ReportCover

@@ -17,8 +17,12 @@ export type Insight = {
 };
 
 // DEFAULT: 낮은 평균 점수 기준 70점, 낮은 진도 기준 50%, 학습량 적음 = 이벤트 수가 중앙값의 절반 미만
+// (학습자가 4명 이상일 때만 본다: 그보다 적으면 중앙값이 기준 노릇을 못 한다),
+// 학부모용 '잘한 점'의 높은 평균 점수 기준 85점
 const LOW_SCORE = 70;
 const LOW_PROGRESS = 50;
+const MIN_LEARNERS_FOR_QUIET = 4;
+const HIGH_SCORE = 85;
 
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -68,7 +72,7 @@ export function summaryInsights(report: SummaryReportData): Insight[] {
       ],
       tone: 'bad',
     });
-  if (learners.length >= 4) {
+  if (learners.length >= MIN_LEARNERS_FOR_QUIET) {
     const mid = median(learners.map((l) => l.events));
     const quiet = learners.filter((l) => l.events < mid / 2);
     if (quiet.length)
@@ -118,7 +122,7 @@ export function parentPoints(report: ParentReportData): ParentPoints {
     strengths.push(
       `${done.map((t) => t.title).join(', ')} 강좌를 끝까지 마쳤어요.`,
     );
-  if (learner.average_score !== null && learner.average_score >= 85)
+  if (learner.average_score !== null && learner.average_score >= HIGH_SCORE)
     strengths.push(`퀴즈 평균 ${learner.average_score}점으로 이해도가 좋아요.`);
   if (learner.video_views > 0)
     strengths.push(`영상 ${learner.video_views}개를 시청했어요.`);

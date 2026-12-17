@@ -166,3 +166,21 @@ describe('강좌별 수강자 비중 목록', () => {
     expect(trackShareLines([])).toEqual([]);
   });
 });
+
+describe('학부모용 잘한 점 점수 기준', () => {
+  it('평균 85점부터 잘한 점에 넣고 84.99점은 넣지 않는다', () => {
+    const r = previewParentReport('term', 'learner001');
+    if (!r) throw new Error('가짜 데이터에 learner001 로그가 없어요');
+    const at = (score: number | null) =>
+      parentPoints({
+        ...r,
+        data: {
+          ...r.data,
+          learner: { ...r.data.learner, average_score: score },
+        },
+      }).strengths.some((t) => t.startsWith('퀴즈 평균'));
+    expect(at(85)).toBe(true);
+    expect(at(84.99)).toBe(false);
+    expect(at(null)).toBe(false);
+  });
+});

@@ -34,7 +34,10 @@ export function ParentReportDocument({ report }: { report: ParentReportData }) {
   const scored = quizzes.filter((q) => q.score !== null);
   const finished = learner.progress.filter((t) => t.completed).length;
   return (
-    <div className="@container/report grid gap-8" data-learning-report="parent">
+    <div
+      className="@container/report grid gap-8 break-keep"
+      data-learning-report="parent"
+    >
       <ReportCover
         label="서비스팀 · 학부모용 학습 리포트"
         title={`${learner.name} 학습 리포트`}
