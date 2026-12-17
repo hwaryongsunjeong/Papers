@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: document
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:71038212c056b2756781445b39bac62f5c38f87c
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -118,7 +118,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: document-internal
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:71038212c056b2756781445b39bac62f5c38f87c
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
           imagePullPolicy: IfNotPresent
           command: ["node", "dist/internal-main.js"]
           ports:
@@ -215,7 +215,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: aggregator
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:71038212c056b2756781445b39bac62f5c38f87c
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
           imagePullPolicy: IfNotPresent
           command: ["node", "dist/dashboard/main.js", "--watch"]
           env:
@@ -274,7 +274,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: worker
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:71038212c056b2756781445b39bac62f5c38f87c
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
         imagePullPolicy: IfNotPresent
         env:
         - name: DOCUMENT_DB_CA
@@ -340,7 +340,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: worker
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:71038212c056b2756781445b39bac62f5c38f87c
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:f1806f26556d5cc54b97a2e34f1db202a0fdf695
         imagePullPolicy: IfNotPresent
         env:
         - name: DOCUMENT_DB_CA
