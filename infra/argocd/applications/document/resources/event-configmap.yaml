@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: document-event-config
+  namespace: papers
+data:
+  AWS_REGION: us-east-1
+  DOCUMENT_EVENTS_TOPIC_ARN: "arn:aws:sns:us-east-1:973042980684:papers-document-events"
+  DOCUMENT_LMS_LOG_QUEUE_URL: "https://sqs.us-east-1.amazonaws.com/973042980684/papers-document-lms-events"
+  DOCUMENT_LMS_DETAIL_QUEUE_URL: "https://sqs.us-east-1.amazonaws.com/973042980684/papers-document-lms-details"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: document
+  namespace: papers
+automountServiceAccountToken: false

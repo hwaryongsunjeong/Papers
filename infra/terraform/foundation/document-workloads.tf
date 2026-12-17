@@ -46,6 +46,7 @@ data "aws_iam_policy_document" "document_workload_policy" {
     ]
     resources = [
       "arn:aws:sqs:${var.aws_region}:${var.expected_account_id}:papers-document-lms-events",
+      "arn:aws:sqs:${var.aws_region}:${var.expected_account_id}:papers-document-lms-details",
       "arn:aws:sqs:${var.aws_region}:${var.expected_account_id}:papers-document-ailab-events",
     ]
   }
