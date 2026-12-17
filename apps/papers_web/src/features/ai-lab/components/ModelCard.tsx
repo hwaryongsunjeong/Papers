@@ -17,6 +17,7 @@ export function ModelCard({
   active,
   score,
   completed,
+  cancelled = false,
   onDetails,
 }: {
   index: number;
@@ -28,6 +29,7 @@ export function ModelCard({
   active: boolean;
   score: number | null;
   completed: boolean;
+  cancelled?: boolean;
   onDetails: () => void;
 }) {
   const name = useModelCardMotion(model);
@@ -58,11 +60,13 @@ export function ModelCard({
           )}
           {evaluated
             ? '평가 완료'
-            : active
-              ? '평가 중'
-              : running
-                ? '대기 중'
-                : '비교 모델'}
+            : cancelled
+              ? '평가 취소됨'
+              : active
+                ? '평가 중'
+                : running
+                  ? '대기 중'
+                  : '비교 모델'}
         </span>
       </header>
       <div className="mt-3 flex items-center gap-3">
@@ -93,6 +97,7 @@ export function ModelCard({
           variant="ghost"
           className="h-9 w-full rounded-lg bg-white/80 text-xs shadow-none hover:bg-white"
           onClick={onDetails}
+          disabled={cancelled && score === null}
         >
           자세히 보기
           <ArrowUpRight size={14} />

@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from common.csv_parser import PromptItem, parse_prompt_csv
-from db.repository import AiLabRepository
+from db.repository import AiLabRepository, RunCancelled
 from eval.metrics import EvaluatedRow, aggregate_slot_metrics, evaluate_single_row
 from runner.adapters import ModelRunner
 
@@ -34,7 +34,7 @@ class _RatePacer:
         self._lock = threading.Lock()
         self._next_at = 0.0
 
-    def wait(self) -> None:
+    def wait(self, check_cancelled=lambda: None) -> None:
         if self.interval <= 0:
             return
         with self._lock:
@@ -46,7 +46,11 @@ class _RatePacer:
                 sleep_for = 0.0
                 self._next_at = now + self.interval
         if sleep_for > 0:
-            time.sleep(sleep_for)
+            deadline = time.monotonic() + sleep_for
+            while time.monotonic() < deadline:
+                check_cancelled()
+                time.sleep(min(0.1, max(0, deadline - time.monotonic())))
+        check_cancelled()
 
 
 class RunExecutor:
@@ -83,7 +87,7 @@ class RunExecutor:
         self._threads[run_id] = t
         t.start()
 
-    def _run_saturation_probe(self, model: dict[str, Any], items: list[PromptItem]) -> float | None:
+    def _run_saturation_probe(self, model: dict[str, Any], items: list[PromptItem], check_cancelled=lambda: None) -> float | None:
         """별도 포화 테스트: 비함정 문항을 RPS 대기·가드레일 없이 동시 발송해 순수 생성 처리량(글자/초)을 잰다."""
         if self.runner.is_simulation or self.saturation_prompts <= 0:
             return None
@@ -95,20 +99,27 @@ class RunExecutor:
         t0 = time.perf_counter()
         total_chars = 0
         ok_count = 0
+        def probe(it):
+            check_cancelled()
+            result = self.runner.evaluate_prompt(model, it, guardrail=False, session_id=None)
+            check_cancelled()
+            return result
+
         with ThreadPoolExecutor(max_workers=workers) as pool:
             futs = [
                 pool.submit(
-                    self.runner.evaluate_prompt,
-                    model,
+                    probe,
                     it,
-                    guardrail=False,
-                    session_id=None,
                 )
                 for it in probe_items
             ]
             for fut in as_completed(futs):
                 try:
                     out = fut.result()
+                except RunCancelled:
+                    for pending in futs:
+                        pending.cancel()
+                    raise
                 except Exception:
                     continue
                 if not out.error_code and out.response_text:
@@ -118,9 +129,24 @@ class RunExecutor:
         return round(total_chars / elapsed, 1) if ok_count > 0 else None
 
     def execute_run(self, run_id: str, user_id: str) -> None:
+        try:
+            self._execute_run(run_id, user_id)
+            self.repo.check_cancelled(run_id)
+        except RunCancelled:
+            # Slot finally releases the candidate before this point; no shared Qwen is touched.
+            if not getattr(self.runner, "last_release_errors", []):
+                self.repo.finish_cancelled(run_id)
+            else:
+                log.error("Run %s remains cancelling: candidate cleanup failed", run_id)
+        finally:
+            self._threads.pop(run_id, None)
+
+    def _execute_run(self, run_id: str, user_id: str) -> None:
         run = self.repo.get_run_for_user(user_id, run_id)
         if not run:
             return
+        check_cancelled = lambda: self.repo.check_cancelled(run_id)
+        check_cancelled()
         try:
             items = parse_prompt_csv(Path(run["storage_location"]).read_bytes())
         except Exception as err:
@@ -139,6 +165,7 @@ class RunExecutor:
         any_failed = False
 
         for slot in run["slots"]:
+            check_cancelled()
             if slot["status"] == "done":
                 continue
 
@@ -174,7 +201,10 @@ class RunExecutor:
             hb_thread.start()
             try:
                 self.repo.touch_run_heartbeat(run_id, slot_id)
-                load_sec, warmup_sec = self.runner.prepare(model)
+                check_cancelled()
+                prepare = getattr(self.runner, "prepare_cancellable", None)
+                load_sec, warmup_sec = prepare(model, check_cancelled) if prepare else self.runner.prepare(model)
+                check_cancelled()
                 self.repo.record_model_load(slot_id, 1, load_sec, warmup_sec)
 
                 item_by_no = {it.prompt_no: it for it in items}
@@ -202,9 +232,12 @@ class RunExecutor:
                 slot_t0 = time.perf_counter()
 
                 def _exec_one(item: PromptItem) -> None:
-                    pacer.wait()
+                    check_cancelled()
+                    pacer.wait(check_cancelled)
+                    check_cancelled()
                     session_id = f"{slot_id}:{item.conversation_id}" if keep_context else None
                     out = self.runner.evaluate_prompt(model, item, guardrail=guardrail, session_id=session_id)
+                    check_cancelled()
                     ev = evaluate_single_row(
                         item,
                         response_text=out.response_text,
@@ -256,23 +289,28 @@ class RunExecutor:
                             for fut in as_completed(futs):
                                 fut.result()
 
+                check_cancelled()
                 elapsed = max(0.05, time.perf_counter() - slot_t0)
                 achieved_rps = round(len(pending_items) / elapsed, 2) if pending_items else None
 
                 # 블라인드 일괄 채점 (DeepSeek Judge 설정 시, 시뮬레이션 제외)
                 if self.judge is not None and not self.runner.is_simulation:
                     gw_model = (inf_opts or {}).get("gateway_model", "") if isinstance(inf_opts, dict) else ""
+                    judge_options = {"check_cancelled": check_cancelled} if getattr(self.judge, "supports_cancellation", False) else {}
                     evaluated = self.judge.score_rows(
                         evaluated,
                         candidate_model_id=model["model_id"],
                         candidate_gateway_model=gw_model,
+                        **judge_options,
                     )
                     self.repo.update_response_scores(
                         slot_id,
                         {r.item.prompt_no: r.accuracy_score for r in evaluated},
                     )
 
-                sat_cps = self._run_saturation_probe(model, items)
+                check_cancelled()
+                sat_cps = self._run_saturation_probe(model, items, check_cancelled)
+                check_cancelled()
                 metrics = aggregate_slot_metrics(
                     evaluated,
                     elapsed,
@@ -281,12 +319,17 @@ class RunExecutor:
                 )
                 self.repo.save_metrics(slot_id, metrics)
                 self.repo.update_slot_status(slot_id, "done", mark_finished=True)
+            except RunCancelled:
+                raise
             except Exception as err:
                 log.exception("Slot %s failed: %s", slot_id, err)
                 any_failed = True
                 self.repo.update_slot_status(slot_id, "failed", mark_finished=True)
             finally:
-                hb_stop.set()
-                self.runner.release()
+                try:
+                    self.runner.release()
+                finally:
+                    hb_stop.set()
 
+        check_cancelled()
         self.repo.finish_run(run_id, "failed" if any_failed else "done")

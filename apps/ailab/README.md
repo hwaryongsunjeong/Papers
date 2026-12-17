@@ -17,3 +17,9 @@ LMS 학생 챗봇 바둑이에 사용할 후보 모델을 교체하며 비교 �
 - CSV 형식, 대화 구분 방법, 요청 속도 제한의 세부 동작과 평가지표는 AI 담당이 설계한다.
 
 - 바둑이에 적용할 모델은 담당자가 선정하며 자동 교체하지 않는다. LMS 적용 방법은 설계 필요다.
+
+## 평가 취소
+
+`POST /v1/runs/{run_id}/cancel` — Identity 쿠키와 `X-CSRF-Token` 필요. 본인 LAB 실행만 가능하며 202 `RunResponse`를 반환한다. `status`는 `cancelling` → `cancelled`; 기존 `GET /v1/runs/current`로 상태를 확인한다. 반복 요청은 멱등, 완료된 일반 실행은 409, 타인 실행은 404다. 취소된 실행은 재개/보고서 생성 불가, 완료된 결과 조회는 유지한다.
+
+운영 API 배포 전에 **AI LAB 스키마**에 `migrations/001_run_cancellation.sql`을 한 번 적용해야 한다. nullable 컬럼 2개를 추가하며 기존 status CHECK를 바꾸지 않는다. SQLite는 기동 시 누락 컬럼을 추가한다. 취소 중에는 새 실험을 시작할 수 없다. HTTP 실행 중 요청은 timeout/응답까지 기다리며, GPU 정리 실패나 프로세스 종료 시 자동으로 성공 처리하지 않는다. [설계·장애 복구](../../tracks/ai/docs/adr/ADR-20261217-ailab-cancellation.md)를 따른다.

@@ -1,5 +1,9 @@
 # AI STATUS
 
+## 2026-12-17 평가 취소 연결
+
+- 사용자 요청으로 본인 평가 취소 API/화면과 cooperative 중단, 늦은 응답 저장 차단, 취소 상태 DB 보존을 구현했다. [설계·마이그레이션·복구](adr/ADR-20261217-ailab-cancellation.md). 기존 21개/취소 7개 테스트와 웹 20개, 타입/린트 및 390px 브라우저 취소 동작을 확인했다. 운영 DB 적용/배포/실제 GPU 취소 검증은 미실행.
+
 ## 현재 상태 (2026-12-17)
 
 - 브랜치 `feat/ai/ailab-v1-service`에 `origin/main` 최신(PR #167 후보 모델 4종 vLLM Deployment 및 Gateway 라우트 포함)을 반영하고, AI Lab v1 백엔드(`apps/ailab`)를 업데이트했다.

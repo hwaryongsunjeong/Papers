@@ -390,11 +390,12 @@ class VllmSwapRunner(OpenAICompatRunner):
                 time.sleep(self.release_retry_delay_sec)
         return last_err
 
-    def _wait_ready(self, deployment_name: str) -> None:
+    def _wait_ready(self, deployment_name: str, check_cancelled=lambda: None) -> None:
         health_url = f"http://{deployment_name}.{self.namespace}.svc.cluster.local:8000/health"
         deadline = time.monotonic() + self.swap_timeout_sec
         with httpx.Client(timeout=5.0, transport=self._health_transport) as client:
             while True:
+                check_cancelled()
                 try:
                     res = client.get(health_url)
                     if res.status_code == 200:
@@ -403,10 +404,17 @@ class VllmSwapRunner(OpenAICompatRunner):
                     pass
                 if time.monotonic() >= deadline:
                     break
-                time.sleep(self.poll_interval_sec)
+                deadline_poll = time.monotonic() + self.poll_interval_sec
+                while time.monotonic() < deadline_poll:
+                    check_cancelled()
+                    time.sleep(min(0.1, max(0, deadline_poll - time.monotonic())))
         raise TimeoutError(f"vLLM deployment {deployment_name} not ready within {self.swap_timeout_sec}s")
 
     def prepare(self, model: dict[str, Any]) -> tuple[float, float]:
+        return self.prepare_cancellable(model, lambda: None)
+
+    def prepare_cancellable(self, model, check_cancelled):
+        check_cancelled()
         t0 = time.perf_counter()
         self._pipelines.clear()
         opts = _parse_options(model)
@@ -430,8 +438,9 @@ class VllmSwapRunner(OpenAICompatRunner):
             raise RuntimeError(f"Previous candidate scale-down failed: {msg}")
 
         try:
+            check_cancelled()
             self.scaler.scale(target, 1)
-            self._wait_ready(target)
+            self._wait_ready(target, check_cancelled)
         except Exception:
             self.release()
             raise

@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 SlotIndex = Literal[0, 1, 2]
-RunStatus = Literal["running", "done", "failed"]
+RunStatus = Literal["running", "cancelling", "cancelled", "done", "failed"]
 SlotStatus = Literal["waiting", "running", "interrupted", "done", "failed"]
 ContextMode = Literal["keep", "none"]
 DatasetSource = Literal["prepared", "uploaded"]

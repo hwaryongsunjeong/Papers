@@ -120,12 +120,15 @@ class BlindBatchJudge:
             raise ValueError("Judge response missing scores list")
         return {int(s["prompt_no"]): s for s in scores if isinstance(s, dict) and "prompt_no" in s}
 
+    supports_cancellation = True
+
     def score_rows(
         self,
         rows: list[EvaluatedRow],
         *,
         candidate_model_id: str,
         candidate_gateway_model: str = "",
+        check_cancelled=lambda: None,
     ) -> list[EvaluatedRow]:
         if is_self_judging(self.endpoint.model, candidate_model_id, candidate_gateway_model):
             log.warning(
@@ -144,6 +147,7 @@ class BlindBatchJudge:
 
         updated = list(rows)
         for start in range(0, len(eligible_indices), self.batch_size):
+            check_cancelled()
             idx_chunk = eligible_indices[start : start + self.batch_size]
             batch = [updated[i] for i in idx_chunk]
             try:
@@ -152,6 +156,7 @@ class BlindBatchJudge:
                 log.warning("BlindBatchJudge batch failed; falling back to rule scores: %s", err)
                 continue
 
+            check_cancelled()
             for i in idx_chunk:
                 row = updated[i]
                 item_score = judged.get(row.item.prompt_no)

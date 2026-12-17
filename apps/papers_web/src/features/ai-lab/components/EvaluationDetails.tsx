@@ -19,6 +19,7 @@ export function EvaluationDetails({
   guardrail,
   onClose,
   onReport,
+  reportDisabled = false,
 }: {
   model: string;
   metricsOverride?: LabMetric[] | null;
@@ -28,6 +29,7 @@ export function EvaluationDetails({
   guardrail: boolean;
   onClose: () => void;
   onReport: () => void;
+  reportDisabled?: boolean;
 }) {
   return (
     <DialogContent
@@ -69,7 +71,9 @@ export function EvaluationDetails({
         <p className="text-xs text-muted-foreground">
           지표의 방향과 단위를 함께 확인하세요.
         </p>
-        <Button onClick={onReport}>보고서 작성하기</Button>
+        <Button onClick={onReport} disabled={reportDisabled}>
+          보고서 작성하기
+        </Button>
       </footer>
     </DialogContent>
   );

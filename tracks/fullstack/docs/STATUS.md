@@ -2,6 +2,13 @@
 
 # fullstack STATUS
 
+## 2026-12-17 AI LAB 취소 · Qwen 운영 검증 대기
+
+- AI LAB 기존 테스트 21개 + 취소 테스트 7개, 관련 웹 20개, 타입/변경 파일 린트 통과. 브라우저 390px 모의 평가 취소·결과 유지·추가 타이머 중단·가로 넘침 없음 확인.
+- AI LAB 취소 API/프론트, durable cancelling/cancelled, 소유권/CSRF, 로딩·평가·채점 체크포인트와 늦은 결과 저장 차단 구현. 기존 화면 구성 유지. [설계/배포 선행 조건](../../ai/docs/adr/ADR-20261217-ailab-cancellation.md). 운영 DB 마이그레이션/취소 기능 배포는 미실행.
+- #196/#197 머지 및 Document·웹 89a76e7 이미지 배포, SecretSynced/HTTPRoute/Ready 확인. 운영 모델 생성 시 공유 Qwen이 replicas=0으로 503, 안전한 template 대체를 확인하고 테스트 초안을 만료 처리했다. 운영 model 생성 성공으로 보고하지 않는다. 후속 사용자 승인으로 공유 Qwen replicas=1을 기동했고 GPU g6.2xlarge Spot 1대가 생성됐다. 모델 준비 후 실제 생성 검증 대기. AI LAB 후보 GPU는 기동하지 않았다.
+- #142/#143/#147/#151/#157 원본 head가 #162 원본 head 3280940의 선행 커밋임을 확인. #162는 ed4d550으로 이미 main 반영되어 다섯 PR에 근거를 남기고 중복 PR로 닫았다. 추가 머지 없음.
+
 ## 2026-12-17 Qwen 강좌 보고서 연결
 
 - 기존 강좌 분석 버튼/보고서 스타일을 유지하며 실제 초안·확정·저장 뷰어를 연결했다. Gateway document-report/Qwen3-14B-FP8 실제 응답으로 model 보고서 생성·저장을 확인했다.
