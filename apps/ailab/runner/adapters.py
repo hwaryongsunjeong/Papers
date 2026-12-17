@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import time
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -182,7 +183,13 @@ class OpenAICompatRunner:
         guardrail: bool,
         session_id: str | None,
     ) -> RunnerOutput:
-        model_name = model.get("model_id") or self.answer_llm.model
+        opts = model.get("default_inference_options") or {}
+        if isinstance(opts, str):
+            try:
+                opts = json.loads(opts)
+            except ValueError:
+                opts = {}
+        model_name = (opts.get("gateway_model") if isinstance(opts, dict) else None) or model.get("model_id") or self.answer_llm.model
         pipe = self._get_pipeline(model_name, guardrail=guardrail, keep_context=session_id is not None)
         req = AskRequest(
             request_id=f"ailab-{item.prompt_no}",

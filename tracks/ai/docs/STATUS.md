@@ -1,8 +1,9 @@
 # AI STATUS
 
-## 현재 상태 (2026-12-16)
+## 현재 상태 (2026-12-17)
 
-- 브랜치 `feat/ai/ailab-v1-service`에 `origin/main` 최신(`us-east-1` 리전 이전 포함)을 반영하고, AI Lab v1 백엔드(`apps/ailab`) 계약 정합성·Outbox 발행을 보완했다(`/check` 실행 대기).
+- 브랜치 `feat/ai/ailab-v1-service`에 `origin/main` 최신(PR #167 후보 모델 4종 vLLM Deployment 및 Gateway 라우트 포함)을 반영하고, AI Lab v1 백엔드(`apps/ailab`)를 업데이트했다.
+  - **후보 모델 4종 시드 및 Gateway 라우팅 연결**: `Qwen3-14B-FP8`, `Gemma3-12B-IT-FP8`, `Llama-3.1-8B-Instruct-FP8`, `Qwen3-4B-Instruct-FP8` 4종을 `DEFAULT_CANDIDATE_MODELS`에 등록하고, `OpenAICompatRunner`가 `default_inference_options.gateway_model`(`ailab-*`)로 LiteLLM Gateway를 호출하도록 연결.
   - **DDL 정합성 확인**: `us-east-1` RDS에 적용된 `ailab` 11개 테이블과 `apps/ailab/db/repository.py`의 테이블·컬럼 일치 확인.
   - **계약 보완 (`POST /v1/runs`, 보고서)**:
     - `Idempotency-Key`(UUID) 중복 요청 재반환 및 본문 불일치 `409 IDEMPOTENCY_CONFLICT` 처리 추가.
