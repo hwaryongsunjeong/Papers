@@ -49,3 +49,11 @@ spec:
             limits:
               cpu: 500m
               memory: 384Mi
+          volumeMounts:
+            - name: rds-ca
+              mountPath: /etc/ssl/rds
+              readOnly: true
+      volumes:
+        - name: rds-ca
+          configMap:
+            name: rds-ca-bundle

@@ -12,6 +12,7 @@ data:
   AILAB_DB_USER: "svc_ailab"
   AILAB_DB_NAME: "ailab"
   AILAB_DB_SSL: "true"
+  AILAB_DB_CA_FILE: "/etc/ssl/rds/us-east-1-bundle.pem"
   # vLLM 2번 GPU 후보 모델(4종) 자동 스왑 + LiteLLM Gateway 추론
   AILAB_RUNNER_MODE: "vllm_swap"
   AILAB_LLM_BASE_URL: "http://llm-gateway.ailab.svc.cluster.local:4000/v1"
