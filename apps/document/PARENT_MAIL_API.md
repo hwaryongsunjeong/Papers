@@ -1,6 +1,6 @@
 # 학부모 메일 접수·예약·취소 API
 
-구현 범위는 API·DB 영속 접수·이력·Outbox 기록이다. 예약 시각이 되어도 이번 코드만으로 메일을 보내지 않는다. SES 워커·스케줄러·메일 이벤트 발행·프론트는 후속이다. `DOCUMENT_PARENT_MAIL_REQUESTS_ENABLED` 기본값은 비활성이다. 발송 실행 경로를 준비한 뒤 `true`로 켠다. 상태·이력 조회와 기존 요청 취소는 비활성 상태에서도 가능하다.
+이 문서는 API·DB 영속 접수·이력·Outbox 계약을 설명한다. 후속 구현으로 예약 스케줄러·SES 워커·메일 이벤트 발행 모드가 추가됐다([실행·검증 안내](PARENT_MAIL_WORKER.md)). 프론트와 운영 활성화는 별도다. `DOCUMENT_PARENT_MAIL_REQUESTS_ENABLED` 기본값은 비활성이다. 발송 실행 경로를 준비한 뒤 `true`로 켠다. 상태·이력 조회와 기존 요청 취소는 비활성 상태에서도 가능하다.
 
 ## 권한과 대상
 
@@ -52,9 +52,9 @@ POST 예시:
 
 017이 `document_parent_mail`, `document_parent_mail_history`를 추가한다. 001 문서/Outbox, 007 기준 정보에 의존한다. 내보내기 015/016 테이블에 직접 의존하지 않는다. 메일에는 요청 당시 보고서·수신자·동의 revision 스냅샷을 저장하며, 짧게 유효한 다운로드 URL을 보관하지 않는다.
 
-접수/최초 이력/`document.parent_mail.requested` Outbox, 취소/취소 이력/`document.parent_mail.cancelled` Outbox는 각각 한 트랜잭션이다. 이벤트는 요청/문서 ID·버전·not_before 등 라우팅 정보만 담고 본문·학습자·이메일·동의 원문은 싣지 않는다. 기존 Document publisher는 이 두 타입을 아직 처리하지 않는다.
+접수/최초 이력/`document.parent_mail.requested` Outbox, 취소/취소 이력/`document.parent_mail.cancelled` Outbox는 각각 한 트랜잭션이다. 이벤트는 요청/문서 ID·버전·not_before 등 라우팅 정보만 담고 본문·학습자·이메일·동의 원문은 싣지 않는다. Document publisher의 기본 changed 모드는 이 두 타입을 처리하지 않는다. 새 `DOCUMENT_OUTBOX_EVENT_TYPE=parent-mail` 모드가 요청/취소/dispatch를 발행한다.
 
-후속 실행기는 다음 규칙을 지켜야 한다.
+실행기는 다음 규칙을 지킨다(구체 구현과 응답 유실 정책은 워커 문서 참조).
 
 1. API와 같은 **document → document_parent_mail** 잠금 순서로 due 여부와 queued/scheduled를 재확인한 뒤 processing 전환·version 증가·이력을 원자적으로 저장한다. 취소가 먼저 커밋됐으면 보내지 않는다. 오래된 requested 이벤트만 보고 cancelled를 다시 처리하지 않는다.
 2. 30일 예약을 SQS DelaySeconds만으로 구현하지 않는다. DB scheduled_at이 예약 원본이며 due 스케줄러와 멱등 dispatch를 별도로 구현한다. 큐 ACK, lease, 재시도/재처리·DLQ 정책도 실행기 범위다.

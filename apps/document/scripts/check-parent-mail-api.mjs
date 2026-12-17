@@ -18,6 +18,7 @@ import { ParentMail } from '../dist/parent-mail/service.js';
 import { ParentMailController } from '../dist/parent-mail/controller.js';
 import { IdentityV2 } from '../dist/v2/identity.js';
 import { DocumentErrors } from '../dist/v2/module.js';
+import { checkParentMailWorker } from './check-parent-mail-worker.mjs';
 if (process.env.PARENT_MAIL_TEST_DB !== '1')
   throw Error(
     'Explicit PARENT_MAIL_TEST_DB=1 with Document DB environment required',
@@ -33,11 +34,22 @@ let outboxFailure = false,
   identity,
   identityUnavailable = false;
 const tables = [];
+let loseBarrierCommit = false,
+  failSentWrite = false;
+const lostCommits = new WeakSet();
 const wrap = (target) =>
   new Proxy(target, {
     get(obj, key) {
       if (key === 'execute' || key === 'query')
         return (sql, args) => {
+          if (loseBarrierCommit && sql.includes('SET send_started_at=')) {
+            loseBarrierCommit = false;
+            lostCommits.add(obj);
+          }
+          if (failSentWrite && sql.includes("SET status='sent'")) {
+            failSentWrite = false;
+            throw Error('Injected post-send DB failure');
+          }
           if (outboxFailure && sql.startsWith('INSERT INTO document_outbox'))
             throw Error('Injected Outbox failure');
           if (
@@ -52,6 +64,13 @@ const wrap = (target) =>
             ),
             args,
           );
+        };
+      if (key === 'commit')
+        return async () => {
+          const result = await obj.commit();
+          if (lostCommits.delete(obj))
+            throw Error('Injected lost commit response');
+          return result;
         };
       if (key === 'getConnection')
         return async () => wrap(await obj.getConnection());
@@ -155,6 +174,16 @@ try {
         : 'document_parent_mail',
     );
   }
+  for (const migration of [
+    '009_document_outbox_delivery.sql',
+    '018_document_parent_mail_worker.sql',
+  ])
+    await db.query(
+      await readFile(
+        new URL('../migrations-v2/' + migration, import.meta.url),
+        'utf8',
+      ),
+    );
   await db.execute(
     'INSERT INTO document_lms_reference(entity_kind,entity_id,revision,payload,source_hash,occurred_at) VALUES(?,?,1,?,?,UTC_TIMESTAMP(3))',
     ['learner', learner.user_id, JSON.stringify(learner), 'x'.repeat(64)],
@@ -513,6 +542,23 @@ try {
   console.log(
     'PASS UTC reservations, filtered cursor pagination, create/history/Outbox atomic rollback, processing-vs-cancel lock, deleted-source cancellation, sent/unknown-delivery duplicate prevention, terminal contracts',
   );
+  await checkParentMailWorker({
+    db,
+    call,
+    create,
+    makeDocument,
+    actor,
+    learner,
+    setOutboxFailure: (v) => {
+      outboxFailure = v;
+    },
+    loseNextBarrier: () => {
+      loseBarrierCommit = true;
+    },
+    failNextSent: () => {
+      failSentWrite = true;
+    },
+  });
 } finally {
   outboxFailure = false;
   historyFailure = false;
@@ -522,5 +568,5 @@ try {
   await db.end();
 }
 console.log(
-  'PASS isolated tables removed; production schema/data unchanged; no SES, SNS or email delivery invoked',
+  'PASS isolated tables removed; production schema/data unchanged; no AWS SES/SNS or real recipient delivery; SDK transport checked against a local mailbox',
 );

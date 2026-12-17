@@ -4,6 +4,13 @@
 
 
 
+## 2026-12-17 학부모 메일 예약 실행·SES 워커
+
+- 018 마이그레이션, due 스케줄러, 메일 Outbox 발행 모드, SQS/SES 워커를 구현했다. [실행·검증](../../../apps/document/PARENT_MAIL_WORKER.md), [ADR](adr/ADR-20261217-parent-mail-worker.md).
+- PDF 생성 뒤 현재 Identity 권한과 LMS 동의·보호자 주소를 다시 확인한다. 동의 철회/주소 변경은 차단하고 일시 오류는 최대 3회 재시도한다. 실패는 DLQ 기록 후 ACK하며, 발송 시작 기록과 lease/dispatch fencing으로 불명확 발송의 자동 재전송을 막는다.
+- 공유 스키마 80개·Document 56개 테스트 및 타입/린트/빌드 통과. 실제 RDS 격리 테이블에서 예약·동시 실행·취소·동의 철회·주소/원문 변경·장애·재시도·응답 유실·DB 실패·lease 복구를 검증했다. 실제 Chromium PDF와 SES SDK의 HTTP/MIME을 로컬 수신함으로 확인했고 첨부 PDF 한글/95점 및 단일 수신자를 대조했다.
+- 테스트 테이블은 삭제했다. Identity/LMS HTTP·SNS/큐·SES 수신 서버는 대역이며 실제 이메일은 발송하지 않았다. 운영 018 적용·SES 발신 주소/IAM·메일 전용 SNS/SQS/DLQ·상시 배포·프론트 연결·push/PR은 미실행이다. sent는 SES 접수이며 실제 전달/반송 이벤트 수신은 후속 범위다.
+
 ## 2026-12-17 학부모 메일 접수·예약·취소 API
 
 - 공유 Zod와 확인 조회·즉시/예약 접수·문서별 목록·단건 상태·취소·이력 API, 017 메일/이력 테이블을 구현했다. [API·검증](../../../apps/document/PARENT_MAIL_API.md), [ADR](adr/ADR-20261217-parent-mail-api.md).

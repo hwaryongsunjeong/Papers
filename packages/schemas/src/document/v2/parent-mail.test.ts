@@ -102,3 +102,32 @@ it('publishes only routing metadata for request and cancellation', () => {
     }).success,
   ).toBe(true);
 });
+
+it('requires a positive dispatch generation without recipient/body overrides', async () => {
+  const { parentMailDispatchEventSchema } = await import('./parent-mail');
+  const event = {
+    event_id: id,
+    type: 'document.parent_mail.dispatch',
+    version: 1,
+    producer: 'document',
+    occurred_at: '2026-12-17T00:00:00.000Z',
+    payload: {
+      mail_id: id,
+      document_id: id,
+      source_version: 1,
+      dispatch_version: 1,
+    },
+  };
+  expect(parentMailDispatchEventSchema.safeParse(event).success).toBe(true);
+  for (const extra of [
+    { dispatch_version: 0 },
+    { to: 'other@example.com' },
+    { body: 'mail' },
+  ])
+    expect(
+      parentMailDispatchEventSchema.safeParse({
+        ...event,
+        payload: { ...event.payload, ...extra },
+      }).success,
+    ).toBe(false);
+});

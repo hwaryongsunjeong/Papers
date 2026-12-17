@@ -1,13 +1,31 @@
+import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { database, rows, write, transaction } from '@papers/server';
 import {
   documentChangedEventSchema,
   documentExportRequestedEventSchema,
+  parentMailEventSchema,
+  type ParentMailEvent,
   type DocumentChangedEvent,
 } from '@papers/schemas';
 export type DocumentEvent =
+  | ParentMailEvent
   | DocumentChangedEvent
   | import('zod').infer<typeof documentExportRequestedEventSchema>;
+export const outboxSelectors = [
+  'document.document.changed',
+  'document.export.requested',
+  'document.parent_mail.requested',
+  'document.parent_mail.cancelled',
+  'document.parent_mail.dispatch',
+  'parent-mail',
+] as const;
+export type OutboxSelector = (typeof outboxSelectors)[number];
+const eventSchema = z.union([
+  documentChangedEventSchema,
+  documentExportRequestedEventSchema,
+  parentMailEventSchema,
+]);
 export type Publish = (event: DocumentEvent) => Promise<void>;
 type Pool = ReturnType<typeof database>;
 type Pending = {
@@ -23,18 +41,26 @@ export class DocumentOutboxPublisher {
   constructor(
     private readonly db: Pool,
     private readonly publish: Publish,
-    private readonly eventType: DocumentEvent['type'] = 'document.document.changed',
+    private readonly eventType: OutboxSelector = 'document.document.changed',
   ) {}
   async runOnce(
     eventId?: string,
   ): Promise<'idle' | 'published' | 'retry' | 'blocked' | 'lease_lost'> {
     // DEFAULT: 60-second lease exceeds the bounded 10-second SNS request.
+    const types =
+      this.eventType === 'parent-mail'
+        ? [
+            'document.parent_mail.requested',
+            'document.parent_mail.cancelled',
+            'document.parent_mail.dispatch',
+          ]
+        : [this.eventType];
     const lease = randomUUID();
     const row = await transaction(this.db, async (db) => {
       const [next] = await rows<Pending>(
         db,
-        `SELECT o.event_id,o.event_type,o.payload,o.attempts,o.aggregate_id,o.occurred_at FROM document_outbox o WHERE o.event_type=? AND o.published_at IS NULL AND o.blocked_at IS NULL AND o.available_at<=UTC_TIMESTAMP(3) AND (o.leased_until IS NULL OR o.leased_until<UTC_TIMESTAMP(3)) ${eventId ? 'AND o.event_id=?' : ''} ORDER BY o.available_at,o.event_id LIMIT 1 FOR UPDATE SKIP LOCKED`,
-        eventId ? [this.eventType, eventId] : [this.eventType],
+        `SELECT o.event_id,o.event_type,o.payload,o.attempts,o.aggregate_id,o.occurred_at FROM document_outbox o WHERE o.event_type IN (${types.map(() => '?').join(',')}) AND o.published_at IS NULL AND o.blocked_at IS NULL AND o.available_at<=UTC_TIMESTAMP(3) AND (o.leased_until IS NULL OR o.leased_until<UTC_TIMESTAMP(3)) ${eventId ? 'AND o.event_id=?' : ''} ORDER BY o.available_at,o.event_id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+        eventId ? [...types, eventId] : types,
       );
       if (!next) return null;
       await write(
@@ -47,11 +73,7 @@ export class DocumentOutboxPublisher {
     if (!row) return 'idle';
     let event: DocumentEvent;
     try {
-      event = (
-        this.eventType === 'document.export.requested'
-          ? documentExportRequestedEventSchema
-          : documentChangedEventSchema
-      ).parse({
+      event = eventSchema.parse({
         event_id: row.event_id,
         type: row.event_type,
         version: 1,
@@ -65,7 +87,9 @@ export class DocumentOutboxPublisher {
       if (
         (event.type === 'document.export.requested'
           ? event.payload.export_id
-          : event.payload.document_id) !== row.aggregate_id
+          : 'mail_id' in event.payload
+            ? event.payload.mail_id
+            : event.payload.document_id) !== row.aggregate_id
       )
         throw new Error('Aggregate mismatch');
     } catch {

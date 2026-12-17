@@ -145,3 +145,24 @@ export const parentMailCancelledEventSchema = z.strictObject({
 export type CreateParentMail = z.infer<typeof createParentMailSchema>;
 export type CancelParentMail = z.infer<typeof cancelParentMailSchema>;
 export type ParentMailsQuery = z.infer<typeof parentMailsQuerySchema>;
+// Scheduler-generated delivery intent. A stale generation can never start another send.
+export const parentMailDispatchEventSchema = z.strictObject({
+  event_id: z.uuid(),
+  type: z.literal('document.parent_mail.dispatch'),
+  version: z.literal(1),
+  producer: z.literal('document'),
+  occurred_at: z.iso.datetime(),
+  payload: z.strictObject({
+    mail_id: z.uuid(),
+    document_id: z.uuid(),
+    source_version: version,
+    dispatch_version: version,
+  }),
+});
+export const parentMailEventSchema = z.discriminatedUnion('type', [
+  parentMailRequestedEventSchema,
+  parentMailCancelledEventSchema,
+  parentMailDispatchEventSchema,
+]);
+export type ParentMailEvent = z.infer<typeof parentMailEventSchema>;
+export type ParentMailFailure = z.infer<typeof parentMailFailureSchema>;
