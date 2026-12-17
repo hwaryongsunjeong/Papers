@@ -199,8 +199,12 @@ export function ParentReportDialog({
   const [createdId, setCreatedId] = useState<string | null>(null);
   // DEFAULT: 서버 기본 기간(d30)
   const [period, setPeriod] = useState<LearningReportPeriod>('d30');
-  // 실패해도 고른 학습자는 그대로 둔다(성공하거나 닫을 때만 초기화)
-  const [pickedId, setPickedId] = useState<string | null>(initial);
+  // 실패해도 고른 학습자는 그대로 둔다(성공하거나 닫을 때만 초기화).
+  // DEFAULT: 대시보드에서 고른 학습자가 없으면 드롭다운 목록 맨 위
+  // 학습자로 연다(빈 화면 대신 바로 미리보기를 보여 준다)
+  const [pickedId, setPickedId] = useState<string | null>(
+    () => initial ?? search('')[0]?.id ?? null,
+  );
   const picked = learners.find((a) => a.id === pickedId) ?? null;
   // 학습자·기간을 바꿀 때마다 다시 만든다. 의존값은 상태·props 그대로 둔다
   const report = useMemo(
