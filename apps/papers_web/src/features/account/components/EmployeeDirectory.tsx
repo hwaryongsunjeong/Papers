@@ -18,6 +18,7 @@ import { UserAvatar } from '@/components/common/UserAvatar';
 import { useEmployeeDirectory } from '../hooks/useEmployeeDirectory';
 import { useEmployeeDialogs } from '../hooks/useEmployeeDialogs';
 import { EmployeeDialogs } from './EmployeeDialogs';
+import { EmployeeEditDialog } from './EmployeeEditDialog';
 export function EmployeeDirectory() {
   const directory = useEmployeeDirectory();
   const [query, setQuery] = useState('');
@@ -95,11 +96,20 @@ export function EmployeeDirectory() {
           계정 생성
         </Button>
       </header>
-      <p className="m-0 flex items-start gap-2 rounded-xl bg-[#fbf3ea] px-4 py-3 text-xs leading-5 text-[#7a5a4f]">
-        <Info size={14} className="mt-0.5 shrink-0" />
-        화면 미리보기예요. 여기서 만든 계정과 임시 비밀번호로는 로그인할 수
-        없어요.
-      </p>
+      {!directory.authenticated && (
+        <p className="m-0 flex items-start gap-2 rounded-xl bg-[#fbf3ea] px-4 py-3 text-xs leading-5 text-[#7a5a4f]">
+          <Info size={14} className="mt-0.5 shrink-0" />
+          화면 미리보기예요. 여기서 만든 계정과 임시 비밀번호로는 로그인할 수
+          없어요.
+        </p>
+      )}
+      {directory.loading && <p role="status">직원 목록을 불러오는 중이에요.</p>}
+      {directory.loadError && (
+        <div role="alert">
+          <p>{directory.loadError}</p>
+          <Button onClick={directory.refresh}>목록 다시 불러오기</Button>
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-3">
         {stats.map(({ key, label, value, hint, Icon, tone }) => (
           <div
@@ -222,6 +232,7 @@ export function EmployeeDirectory() {
                   </span>
                 </td>
                 <td className="py-3.5 pr-6 pl-5 text-right">
+                  <EmployeeEditDialog employee={e} directory={directory} />
                   <Button
                     variant="ghost"
                     size="sm"
@@ -239,7 +250,7 @@ export function EmployeeDirectory() {
             ))}
           </tbody>
         </table>
-        {!filtered.length && (
+        {!directory.loading && !directory.loadError && !filtered.length && (
           <div className="grid justify-items-center gap-3 p-12 text-sm text-muted-foreground">
             <Users size={28} />
             검색된 직원이 없어요.

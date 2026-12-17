@@ -7,7 +7,10 @@ resources:
   - external-secrets
   - karpenter
   - qdrant/application.yaml
+  - identity/application.yaml
+  - document/application.yaml
   - papers-web/application.yaml
+  - lms-api/application.yaml
   - lms-web/application.yaml
   - observability
   - llm-gateway/application.yaml

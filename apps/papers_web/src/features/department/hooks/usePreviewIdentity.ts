@@ -1,6 +1,7 @@
 'use client';
 import { useSyncExternalStore } from 'react';
 import { useStored } from '@/features/workspace/hooks/useStored';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
 import {
   normalizeIdentity,
   type DepartmentKey,
@@ -28,18 +29,24 @@ function changeIdentity(action: () => void) {
 }
 
 export function usePreviewIdentity() {
+  const session = useAuthenticatedIdentity();
   const [stored, save] = useStored<unknown>('preview-identity', null);
-  const identity = normalizeIdentity(stored);
+  const identity = session
+    ? { role: session.user.role, department: session.user.department_key }
+    : normalizeIdentity(stored);
   const ready = useSyncExternalStore(subscribeReady, clientReady, serverReady);
   return {
     identity,
+    authenticated: !!session,
     ready,
     setRole(role: Role) {
+      if (session) return;
       changeIdentity(() =>
         save(normalizeIdentity({ role, department: identity.department })),
       );
     },
     setDepartment(department: DepartmentKey) {
+      if (session) return;
       changeIdentity(() =>
         save(normalizeIdentity({ role: identity.role, department })),
       );

@@ -1,5 +1,15 @@
 # 인프라 STATUS 및 인수인계
 
+## 2026-12-17 LMS API·이벤트 워커 운영 배포 (진행 중)
+
+- LMS API Deployment/Service/ESO/RDS TLS를 실제 배포하고 Ready 1/1 확인. health·강좌 6개·학습자 5개 HTTP 200, DB 001~006 체크섬 일치.
+- Document publisher Ready 1/1, 기존 Outbox 대기 2건 SNS 발행 확인(전체 18, pending 0, blocked 0).
+- LMS 학습 이벤트 HTTP 200 및 동일 log_id 재전송 멱등성/잘못된 Origin 403 확인. log 1행, log/detail Outbox 각 1건은 발행 대기.
+- LMS publisher와 Document receiver는 replicas=0. 현재 계정에 상세 큐·SNS 구독·IAM 역할·Pod Identity 생성 권한이 없어 foundation/data/cluster Terraform 변경을 준비했다.
+- LMS 웹 환경변수와 Argo 앱은 main 반영 대기. 전체 학습 이벤트 전달 완료 아님.
+- [배포 결정·적용 순서](adr/ADR-20261217-lms-event-runtime.md), [검증 기록](runbook/lms-runtime-validation-20261217.md).
+
+
 ## 2026-12-14 오목이 4B Deployment 준비
 
 - 사용자 요청으로 `omoki/vllm-guard` Deployment·Service와 Gateway 가드·Planner 라우팅을 준비했다. Qwen3-4B-Instruct-2507-FP8 모델 revision·vLLM v0.35.0 이미지 digest 고정, 초기 replicas는 0이다.
@@ -13,7 +23,7 @@
 
 1. **5단계 마감 완료 (표준 네임스페이스, Istio Ambient `1.32.1` + `STRICT` mTLS, 무료 티어 CloudFront VPC Origin + `argocd.paperbird.cloud` HTTPS).** [5단계 실증 보고서](stage5-edge-istio-report.md)
    - **네임스페이스 & Istio Ambient ([PR #39](https://github.com/hwaryongsunjeong/Papers/pull/39), [#40](https://github.com/hwaryongsunjeong/Papers/pull/40))**: 업무·관측 5개 네임스페이스(`papers`, `lms`, `omoki`, `ailab`, `observability`)에 `istio.io/dataplane-mode: ambient` 적용, 제어 계층(`istio-system`, `external-secrets`) 분리. Gateway API `v1.6.1` + Istio Ambient `1.32.1` 멀티소스(`sources:` + Git `values/*.yaml`) 배포, 사설 NLB(`k8s-istiosys-papersga-c35347539d`) 자동 생성 및 `STRICT` mTLS(메시 간 200 vs 비메시 평문 차단) 실측 통과.
-   - **외부 진입 경로 ([PR #40](https://github.com/hwaryongsunjeong/Papers/pull/40)~[#42](https://github.com/hwaryongsunjeong/Papers/pull/42))**: `paperbird.cloud` Route 53 Alias + `us-east-1` ACM 인증서 + 무료 티어 CloudFront(`E3GXHENZU3KZ2S`, `PriceClass_200`, `sni-only`) + 비공개 점검 S3 버킷(`papers-maintenance-973042980684`, OAC) 구성. `EKS Start`([run #48457441166](https://github.com/hwaryongsunjeong/Papers/actions/runs/48457441166))로 VPC Origin(`vo_40zM4VDNovvDUtuABSMFng`) → 사설 NLB → Istio Gateway → `argocd.paperbird.cloud` HTTPS(`{"Version":"v3.6.3"}`) 접속 및 인터넷→사설 NLB 직접 접근 차단 실측 통과.
+   - **외부 진입 경로 ([PR #40](https://github.com/hwaryongsunjeong/Papers/pull/40)~[#42](https://github.com/hwaryongsunjeong/Papers/pull/42))**: `paperbird.cloud` Route 53 Alias + `us-east-1` ACM 인증서 + 무료 티어 CloudFront(`E1K8AID3DXERX2`, `PriceClass_200`, `sni-only`) + 비공개 점검 S3 버킷(`papers-maintenance-973042980684`, OAC) 구성. `EKS Start`([run #48457441166](https://github.com/hwaryongsunjeong/Papers/actions/runs/48457441166))로 VPC Origin(`vo_40zM4VDNovvDUtuABSMFng`) → 사설 NLB → Istio Gateway → `argocd.paperbird.cloud` HTTPS(`{"Version":"v3.6.3"}`) 접속 및 인터넷→사설 NLB 직접 접근 차단 실측 통과.
 2. **6단계 시작 조건 (다음 작업).** 영속 데이터(`data` root: RDS MySQL 단일 인스턴스, 업무 S3, SNS/SQS/DLQ), External Secrets Operator(SSM SecureString 연동), Qdrant(`gp3` PVC + `papers.io/velero-backup=required`), 관측성(Prometheus `gp3` PVC · Loki/Tempo S3 · Alloy · Grafana `grafana.paperbird.cloud`) 대계획을 사용자와 확정하고 착수한다.
 
 ## 1단계 구성과 검증 증거
@@ -21,21 +31,21 @@
 | 항목 | 상태와 근거 |
 |---|---|
 | 환경 재구축 | 기존 `paperbird` AWS 환경, 사용자 네 명, 기존 state·백업을 삭제하기로 승인했고 정리했다. 이후 `papers` 네이밍으로 새로 생성했다. S3로 이관한 것은 이번에 생성한 새 사용자·저장소의 state다. 이관 뒤 리소스 내용이 일치했고 원격 plan은 두 root 모두 변경 없음이었다. lineage·serial은 원격에서 새 값이 됐다. 로컬 원본 보관본을 현재 state로 사용하지 않는다. |
-| Terraform 초기 준비 | `bootstrap-storage`가 버전 관리·SSE-S3·공개 차단·TLS 강제를 적용한 도쿄 state/plan 버킷을 관리한다. state는 만료시키지 않고 plan은 현재 버전 15일, 비최신 버전 1일 정책이다. `bootstrap-identity`가 운영자를, `bootstrap-cicd`가 CodeBuild·CodeConnections와 실행 역할을 소유한다. 각 root의 S3 key는 별개다. bootstrap은 담당자가 Terraform으로 실행한다. [root와 입력](../../../infra/docs/terraform-layout.md) |
+| Terraform 초기 준비 | `bootstrap-storage`가 버전 관리·SSE-S3·공개 차단·TLS 강제를 적용한 state/plan 버킷(`ap-northeast-1` 유지, 리전 이전 대상 아님)을 관리한다. state는 만료시키지 않고 plan은 현재 버전 15일, 비최신 버전 1일 정책이다. `bootstrap-identity`가 운영자를, `bootstrap-cicd`가 CodeBuild·CodeConnections와 실행 역할을 소유한다. 각 root의 S3 key는 별개다. bootstrap은 담당자가 Terraform으로 실행한다. [root와 입력](../../../infra/docs/terraform-layout.md) |
 | AWS 사용자 | `papers-user`를 제자리에서 `papers-user1`로 변경하고 `papers-user2`~`4`를 생성했다. 네 명 모두 기본 AWS `ReadOnlyAccess`, 액세스 키 없이 콘솔 로그인 방식이다. 초기 비밀번호는 사용자가 직접 설정하기로 했다. 설정 완료 여부는 확인하지 않았다. AWS 운영자 계정은 Papers 서비스 계정과 별개다. |
 | EKS 역할 | 네 명은 조회 역할을 통해 클러스터 범위의 모든 리소스와 Secret을 읽도록 합의했다. `papers-user1`만 EKS 전체 관리자 역할로 전환할 수 있으며 AWS 계정 전체 관리자 권한과 MFA 조건은 부여하지 않는다. 역할은 같은 계정의 사용자 ARN을 직접 신뢰한다. [PR #10](https://github.com/hwaryongsunjeong/Papers/pull/10)으로 중복 사용자 `AssumeRole` 정책을 제거했다. 역할과 Access Entry, Argo CD RBAC의 실제 동작은 EKS 구성 후 확인한다. |
-| CodeBuild | 도쿄에 `papers-terraform-plan`, `papers-terraform-apply`, `papers-terraform-destroy` 및 분리 역할을 생성했다. `papers-github-source`는 승인 후 `AVAILABLE`을 확인했다. [PR #12](https://github.com/hwaryongsunjeong/Papers/pull/12)에서 프로젝트별 자체 완결형 buildspec 3개(`buildspec-{plan,apply,destroy}.yml`)와 프로젝트별 환경변수로 분리하고 Terraform `1.17.3`으로 통일했으며, 중복 S3 진단 로그 업로드를 제거하고 CloudWatch Logs로 일원화했다. [실행기와 수동 재현 절차](../../../infra/operations/codebuild/README.md) |
+| CodeBuild | `us-east-1`에는 GitHub Actions 러너용 CodeBuild 프로젝트 `papers-gha-runner`(서비스 역할 `papers-codebuild-gha-runner`)만 있다. Terraform 실행은 GitHub OIDC 역할 `papers-gha-tf-plan`·`papers-gha-tf-apply`·`papers-gha-tf-destroy`·`papers-gha-bootstrap`이 맡는다. 과거 `papers-terraform-{plan,apply,destroy}` 프로젝트와 역할은 이 구성으로 대체됐다. `papers-github-source`는 승인 후 `AVAILABLE`을 확인했다. [PR #12](https://github.com/hwaryongsunjeong/Papers/pull/12)에서 프로젝트별 자체 완결형 buildspec 3개(`buildspec-{plan,apply,destroy}.yml`)와 프로젝트별 환경변수로 분리하고 Terraform `1.17.3`으로 통일했으며, 중복 S3 진단 로그 업로드를 제거하고 CloudWatch Logs로 일원화했다. [실행기와 수동 재현 절차](../../../infra/operations/codebuild/README.md) |
 | 저장 plan 실증 | 1차(`8dcad21`, `terraform_data`): plan `7887d045-ce1d-4016-9757-3ce7e9b03b34` → apply `26d5795d-fb86-44c2-b9c4-c45210a5578b` → 재plan `14c8b5c4-d50c-4f31-8707-00bc9d4553a1`(변경 없음) 성공. 2차(`4da8603`, 실제 AWS SSM 파라미터 `/papers/execution-check/verification`): plan `4c92ba71-30e3-43ac-acd7-01a3b9b459f3` → apply `caa6bbdf-9866-4944-87bf-2a31100c51a0` → 재plan `5e159e22-cca4-43d8-b76f-46425258346a`(변경 없음) 성공. 검증 완료 후 시험 SSM 파라미터와 `execution-check` 코드를 정리했다. |
 | ECR·OIDC | 프로젝트 공통 자원이므로 `foundation` 소유를 유지한다. `papers/web`은 불변 SHA 태그를 사용하며 GitHub 역할(`papers-github-web-ecr`)은 저장소 ID `1486700509`의 `main` subject만 허용한다. `-target=aws_iam_role.github_web_ecr` 적용 후 `papers_web.yaml` [run #48021494038](https://github.com/hwaryongsunjeong/Papers/actions/runs/48021494038)에서 ARM64 이미지 게시 및 digest(`sha256:d43b68a067170701209d7a3664a2d8d79f0e69c0b971f02bc40d3663c4357b2e`) 일치를 검증했다. |
 | GitHub·GitOps | [#5](https://github.com/hwaryongsunjeong/Papers/pull/5) 웹 게시 `main` 전환, [#6](https://github.com/hwaryongsunjeong/Papers/pull/6) Terraform·CodeBuild 기반, [#7](https://github.com/hwaryongsunjeong/Papers/pull/7) 웹 README 형식 수정, [#9](https://github.com/hwaryongsunjeong/Papers/pull/9) 실행 현황, [#10](https://github.com/hwaryongsunjeong/Papers/pull/10) OIDC·EKS 신뢰 수정, [#11](https://github.com/hwaryongsunjeong/Papers/pull/11) 인수인계, [#12](https://github.com/hwaryongsunjeong/Papers/pull/12) buildspec 3분할·Terraform `1.17.3`·`papers_web.yaml`·SSM 검증이 `main`에 반영됐다. Argo CD 선언도 `main` 기준이나 실제 클러스터 동기화와 digest 배포는 검증 전이다. |
 
 ## 확정된 인프라 결정
 
-- AWS 도쿄에서 Terraform으로 리소스를 정의한다. CodeBuild로 검토한 저장 plan을 적용하고 GitHub Actions는 ECR에 게시하며 Argo CD는 `main`에 기록된 digest와 선언을 동기화한다. `bootstrap`은 Terraform 실행 기반, `foundation`은 ECR·VPC·공통 IAM·복구 자원 등 프로젝트 기반이다. `cluster`는 EKS, `platform`은 초기 Helm 릴리스와 Argo CD root, `data`는 영속 업무 데이터의 목표 경계다. 비민감 root 간 전달은 SSM을 사용한다. 기존 선언은 가독성과 유지보수 기준에 맞춰 다시 작성할 수 있으며, 실제 정상 동작에 필요 없는 코드는 제거할 수 있다. 새 리소스를 소유하는 state는 계속 유지한다.
+- AWS N. Virginia(`us-east-1`)에서 Terraform으로 리소스를 정의한다. CodeBuild로 검토한 저장 plan을 적용하고 GitHub Actions는 ECR에 게시하며 Argo CD는 `main`에 기록된 digest와 선언을 동기화한다. `bootstrap`은 Terraform 실행 기반, `foundation`은 ECR·VPC·공통 IAM·복구 자원 등 프로젝트 기반이다. `cluster`는 EKS, `platform`은 초기 Helm 릴리스와 Argo CD root, `data`는 영속 업무 데이터의 목표 경계다. 비민감 root 간 전달은 SSM을 사용한다. 기존 선언은 가독성과 유지보수 기준에 맞춰 다시 작성할 수 있으며, 실제 정상 동작에 필요 없는 코드는 제거할 수 있다. 새 리소스를 소유하는 state는 계속 유지한다.
 - 외부 경로는 CloudFront VPC origin → 사설 NLB → Istio Ingress Gateway다. Argo CD와 Grafana도 공개 HTTPS 경로에 두고 각 제품의 아이디·비밀번호로 접근을 제한한다. 서비스 간 통신은 Istio Ambient mTLS를 사용한다. 사용자 인증 정보 전달과 세부 인가 정책은 풀스택·보안·인프라가 설계한다.
 - 네임스페이스는 `argocd`, `velero`, `kube-system`, `papers`, `lms`, `omoki`, `ailab`, `observability`, `istio-system`, `external-secrets`다. Prometheus·Loki·Alloy·OpenTelemetry·Grafana를 사용하고 트레이스 저장소는 Tempo다. 메트릭은 단일 Prometheus와 gp3 PVC가 초기 검증안이다. Mimir 도입은 확정되지 않았다. Loki와 Tempo는 S3에 보존하고 종료 전에 로컬 WAL과 수집 중인 데이터가 반영되는지 검증한다.
 - 클러스터 종료 시 CloudFront 점검 오류 페이지를 제공한다. RDS·업무 S3·backup/state·실행 기반을 보존한다. 계획 종료에만 Velero로 지정 PVC를 백업하며 정기 자동 백업은 제외한다. Qdrant와 Prometheus를 우선 대상으로 하고, 신규 PVC는 재구축 가능성과 허용 복구 시간을 기준으로 추가한다. 보관 설계는 7일이다. 백업과 스냅샷을 검증한 뒤 platform → cluster 순으로 내리고, cluster → platform 순으로 재생성한다. 빈 PVC는 최초 설치에만 허용한다. 복구에 필요한 백업이 없거나 만료됐거나 조회에 실패하면 중단한다. 지정 복원점 이후의 문서 변경을 원본에서 재처리하고, 사설 NLB 연결·검색과 권한·종료 전 메트릭을 확인한다. 첫 격리 복구 실측 뒤 RTO를 정한다.
-- Karpenter로 GPU Spot을 관리하고, KEDA는 필요할 때 쓴다. 도쿄 GPU Spot 8 vCPU 쿼터를 `g6.xlarge`(4 vCPU, L4 24 GiB) 2대로 배분한다. **Node 1**은 `ailab`(및 바둑이)용 vLLM(Qwen 9B-FP8), **Node 2**는 **LLM 가드레일·플래너**와 **대시보드 문서/보고서 생성**을 동시 서빙하는 단일 vLLM(Qwen 9B-FP8, `--enable-prefix-caching`, `--enable-chunked-prefill`)으로 운영하며, CPU 노드의 경량 **LLM 게이트웨이(예: LiteLLM Proxy)**가 가상 모델명(`papers-guardrail-planner`, `papers-report-generator`)별로 정책·메트릭·로그를 분리한다. `ailab`과 가드레일·플래너는 반드시 GPU Spot에서 서빙한다. 임베딩은 OpenAI Embeddings API를 사용한다. 이미지 처리 필요 여부는 미정이다.
+- Karpenter로 GPU Spot을 관리하고, KEDA는 필요할 때 쓴다. 버지니아 GPU Spot 8 vCPU 쿼터를 `g6.xlarge`(4 vCPU, L4 24 GiB) 2대로 배분한다. **Node 1**은 `ailab`(및 바둑이)용 vLLM(Qwen 9B-FP8), **Node 2**는 **LLM 가드레일·플래너**와 **대시보드 문서/보고서 생성**을 동시 서빙하는 단일 vLLM(Qwen 9B-FP8, `--enable-prefix-caching`, `--enable-chunked-prefill`)으로 운영하며, CPU 노드의 경량 **LLM 게이트웨이(예: LiteLLM Proxy)**가 가상 모델명(`papers-guardrail-planner`, `papers-report-generator`)별로 정책·메트릭·로그를 분리한다. `ailab`과 가드레일·플래너는 반드시 GPU Spot에서 서빙한다. 임베딩은 OpenAI Embeddings API를 사용한다. 이미지 처리 필요 여부는 미정이다.
 
 ## 서비스·제품 합의
 
@@ -113,7 +123,7 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 - #57: 담당자 승인으로 #52의 클러스터 IAM보다 웹 GitHub OIDC 역할을 먼저 진행한다. `develop` subject, 웹 ECR 게시 권한 및 ECR URL·역할 ARN output을 준비했다. 적용과 GitHub 토큰·게시 거부 검증은 아직 남았다.
 - 웹 CI/CD: 담당자 요청에 따라 workflow와 인프라 Dockerfile을 함께 준비했다. Node 26.13.1 멀티스테이지 빌드와 develop에 웹 변경이 반영될 때의 검사·ARM ECR 게시를 구성한다. PR에서는 실행하지 않는다. GitHub Actions 실제 실행과 ECR 게시·OIDC 접근 거부 검증은 PR에서 확인해야 한다.
 - 웹 이미지 게시 run `46881331769`는 OIDC subject가 GitHub의 immutable 형식과 달라 역할 획득 단계에서 실패했다. 대상 저장소·develop 범위는 유지하면서 subject에 owner·repository ID를 반영하는 수정과 재검증이 필요하다.
-- #51: 담당자가 VPC `10.0.0.0/16`, 1a·1c·1d, AZ별 private `/20`·public/DB `/24`, 1c NAT 1개를 결정했다. 네트워크와 Parameter Store 전달 코드를 준비하고 있으며 실제 plan·apply와 클러스터 root 읽기는 미검증이다.
+- #51: 담당자가 VPC `10.0.0.0/16`, `us-east-1`의 1a·1b·1c(이전 전 도쿄는 1a·1c·1d), AZ별 private `/20`·public/DB `/24`, 1c NAT 1개를 결정했다. 네트워크와 Parameter Store 전달 코드를 준비하고 있으며 실제 plan·apply와 클러스터 root 읽기는 미검증이다.
 - #51/#47: 첫 네트워크 apply는 EIP·SSM 조회 권한 누락으로 부분 실패했다. 실제 자원과 state를 대조하고 담당자 승인으로 tainted 표시를 복구한 뒤 NAT·라우팅을 수동 apply했다. 1c NAT와 route table, 네트워크 파라미터 및 cluster plan 성공을 확인했다. 실제 노드 통신은 후속 검증이다.
 - CodeBuild plan·apply 프로젝트에서 사용하지 않는 `TF_VAR_example`을 제거했다. 네트워크 보안 그룹은 EKS 구성에 맞춰 결정할 필요가 있다.
 - EKS·GitOps의 논의 중 결정과 미결정 항목을 [인프라 교훈](./lessons/2026-12-03-infra-eks-gitops-design-decisions.md)에 기록했다. 전체 계획 확정 및 EKS Terraform 구현은 아직 진행 전이다.

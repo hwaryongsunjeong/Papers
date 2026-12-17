@@ -1,4 +1,6 @@
 'use client';
+import { CalendarLoadState } from './CalendarLoadState';
+import { occursOn } from '../utils/calendarLayout';
 import { useCalendarEvents } from '@/features/home/hooks/useCalendarEvents';
 import { homeClassNames } from '@/features/home/components/homeStyles';
 
@@ -15,11 +17,13 @@ export function MonthCalendar({ sample = false }: { sample?: boolean }) {
   const [month, setMonth] = useState(() =>
     sample ? new Date(2026, 11, 1) : new Date(),
   );
-  const { events } = useCalendarEvents(sample);
+  const source = useCalendarEvents(sample, month);
+  const { events } = source;
 
   const today = sample ? '2026-12-02' : dateKey(new Date());
   return (
     <section className={homeClassNames('homeMonth')}>
+      <CalendarLoadState {...source} />
       <header>
         <button
           aria-label="이전 달"
@@ -61,7 +65,7 @@ export function MonthCalendar({ sample = false }: { sample?: boolean }) {
               {[
                 ...new Set(
                   events
-                    .filter((e) => e.date === dateKey(d))
+                    .filter((e) => occursOn(e, dateKey(d)))
                     .map((e) => e.kind),
                 ),
               ].map((kind) => (

@@ -1,4 +1,6 @@
 'use client';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
+import { ConnectedImprovements } from './ConnectedImprovements';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, CircleCheckBig, FileText } from 'lucide-react';
@@ -36,8 +38,10 @@ const today = () => {
 
 /** 과목 분석 상세 */
 export function CourseAnalysis({ courseId }: { courseId: string }) {
+  const session = useAuthenticatedIdentity();
+  if (session) return <ConnectedImprovements courseId={courseId} />;
   const course = courseLogs.find((c) => c.id === courseId);
-  if (!course) return null;
+  if (!course) return <p>강좌를 찾을 수 없습니다.</p>;
   return <Analysis key={course.id} course={course} />;
 }
 

@@ -290,13 +290,20 @@ def create_app(*, pipeline, user_resolver: Callable[[Request], str | UserFacts],
 
 def create_default_app() -> FastAPI:
     from common.config import load_settings
-    from search.pipeline import build_pipeline
+    from search.pipeline import JsonLogAudit, build_pipeline
 
     settings = load_settings(require_db=False, require_standin_db=False)
     allow_header = os.environ.get("OMOKI_ALLOW_USER_HEADER", "").lower() in ("1", "true", "yes")
     rate_limit = int(os.environ.get("OMOKI_RATE_LIMIT_PER_MIN", "20") or "0")
-    pipeline = build_pipeline(settings)
+    audit = JsonLogAudit()
+    pipeline = build_pipeline(settings, record=audit)
     resolver = make_identity_resolver(settings.services.identity_url, allow_user_header=allow_header)
     ready = make_readiness_check(settings.qdrant.url)
     limiter = RateLimiter(rate_limit, window_seconds=60.0) if rate_limit > 0 else None
-    return create_app(pipeline=pipeline, user_resolver=resolver, readiness_check=ready, rate_limiter=limiter)
+    return create_app(
+        pipeline=pipeline,
+        user_resolver=resolver,
+        readiness_check=ready,
+        audit_sink=audit,
+        rate_limiter=limiter,
+    )

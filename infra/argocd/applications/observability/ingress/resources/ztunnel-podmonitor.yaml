@@ -1,0 +1,19 @@
+# Prometheus가 ztunnel DaemonSet의 ztunnel-stats(15020) /stats/prometheus를 수집한다 (istio_tcp_*·workload_manager_* 등, Ztunnel 대시보드).
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: ztunnel
+  namespace: istio-system
+  labels:
+    app.kubernetes.io/part-of: papers
+spec:
+  # Istio 대시보드가 {app="istiod"}·{app="ztunnel"}로 필터링하므로 Pod의 app 라벨을 메트릭에 복사한다.
+  podTargetLabels:
+    - app
+  selector:
+    matchLabels:
+      app: ztunnel
+  podMetricsEndpoints:
+    - port: ztunnel-stats
+      path: /stats/prometheus
+      interval: 30s

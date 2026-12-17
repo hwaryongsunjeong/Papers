@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Callable, Sequence
 from datetime import datetime
@@ -19,9 +20,43 @@ from search.routes import KST, RouteOutcome, fixed
 from search.services import ServiceUnavailable, Unauthorized
 
 log = logging.getLogger(__name__)
+audit_log = logging.getLogger("omoki.audit")
 # detect 모드에서 막지 않고 넘긴 판정의 감사 사유 코드
 DETECTED_REASONS = {"attack": ("input_attack", "ATTACK_DETECTED_NOT_BLOCKED"),
                     "inappropriate": ("input_inappropriate", "INAPPROPRIATE_NOT_BLOCKED")}
+
+MAX_HISTORY_TURN_CHARS = 400
+MAX_HISTORY_TOTAL_CHARS = 2000
+
+
+def trim_history(
+    history: Sequence[HistoryTurn],
+    *,
+    max_turns: int = MAX_HISTORY_TURNS,
+    max_turn_chars: int = MAX_HISTORY_TURN_CHARS,
+    max_total_chars: int = MAX_HISTORY_TOTAL_CHARS,
+) -> tuple[HistoryTurn, ...]:
+    """대화 기록의 턴 수와 전체 문자 수를 제한해 vLLM 컨텍스트(8192) 초과를 막는다."""
+    kept: list[HistoryTurn] = []
+    used = 0
+    for turn in reversed(history[-max_turns:]):
+        text = turn.text[:max_turn_chars]
+        if used + len(text) > max_total_chars:
+            remaining = max_total_chars - used
+            if remaining < 20:
+                break
+            text = text[:remaining]
+        kept.append(HistoryTurn(role=turn.role, text=text))
+        used += len(text)
+    kept.reverse()
+    return tuple(kept)
+
+
+class JsonLogAudit:
+    """운영 감사 기록: 메모리에 쌓지 않고 구조화 JSON 한 줄로 로그를 남긴다."""
+
+    def __call__(self, event: AuditEvent) -> None:
+        audit_log.info(json.dumps(event.model_dump(mode="json"), ensure_ascii=False))
 
 
 class MemoryAudit:
@@ -53,7 +88,7 @@ class Pipeline:
 
     def handle(self, auth: AuthContext, question: str, history: Sequence[HistoryTurn] = (), *,
                user: UserFacts | None = None) -> CheckedResponse:
-        turns = tuple(history[-MAX_HISTORY_TURNS:])
+        turns = trim_history(history)
         outcome, plan = self._route(auth, question, turns, user=user)
         canary = getattr(self.router.generator, "canary", "")
         return self.checker.finalize(auth, outcome, plan, canary)
@@ -115,10 +150,15 @@ def build_pipeline(settings, record: Callable[[AuditEvent], None] | None = None,
     llm = LlmClient(settings.llm)  # 답변 생성
     guard_llm = LlmClient(settings.llm.guard_endpoint())  # 가드·Planner(운영: 게이트웨이 → vLLM 4B)
     index = QdrantSearch(settings.qdrant.url, settings.qdrant.collection, make_embedder(settings.embedding))
-    documents = DocumentClient(settings.services.document_url, mode=settings.services.mode)
+    documents = DocumentClient(
+        settings.services.document_url,
+        mode=settings.services.mode,
+        bearer_token=settings.services.document_rag_token,
+    )
     router = Router(documents, index, Generator(llm, settings.llm.answer_model), record, acl=profile.acl)
-    # 응답에 나오면 안 되는 등록 비밀값: LLM·임베딩 키, DB 비밀번호.
+    # 응답에 나오면 안 되는 등록 비밀값: LLM·임베딩 키, Document 내부 토큰, DB 비밀번호.
     secrets = [settings.llm.api_key, settings.llm.guard_api_key, settings.embedding.api_key,
+               settings.services.document_rag_token, settings.services.document_indexer_token,
                *(account.password for account in settings.database.accounts.values())]
     checker = OutputChecker(record, secrets, output_guard=profile.output_guard)
     return Pipeline(IdentityClient(settings.services.identity_url, mode=settings.services.mode),

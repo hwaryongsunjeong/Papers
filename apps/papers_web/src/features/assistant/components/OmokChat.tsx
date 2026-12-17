@@ -180,10 +180,12 @@ function PreviewOmokChat({
   );
 }
 
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
 import { ConnectedOmokChat } from './ConnectedOmokChat';
 export function OmokChat(props: React.ComponentProps<typeof PreviewOmokChat>) {
   const product = useProduct();
-  return product ? (
+  const identity = useAuthenticatedIdentity();
+  return product || identity ? (
     <ConnectedOmokChat {...props} />
   ) : (
     <PreviewOmokChat {...props} />

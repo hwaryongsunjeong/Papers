@@ -1,6 +1,6 @@
 # Papers v8 인프라 아키텍처
 
-이 문서는 [v8 기획서](../../../docs/product/Papers_기획서_v8.md)의 인프라 구성과 검증 기준을 설명한다. 운영 기반은 도쿄 리전이다. 아래의 권장 배치와 수명주기 전환은 설계안이며, 현재 배포 상태는 [인프라 STATUS](STATUS.md)를 따른다.
+이 문서는 [v8 기획서](../../../docs/product/Papers_기획서_v8.md)의 인프라 구성과 검증 기준을 설명한다. 운영 기반은 N. Virginia(`us-east-1`) 리전이다. Terraform state·plan 버킷만 `ap-northeast-1`에 남는다. 아래의 권장 배치와 수명주기 전환은 설계안이며, 현재 배포 상태는 [인프라 STATUS](STATUS.md)를 따른다.
 
 ## 배치와 책임
 
@@ -25,7 +25,7 @@ flowchart LR
 
 | 영역 | 구성 |
 |---|---|
-| 환경·네트워크 | AWS `ap-northeast-1`. 외부 진입은 CloudFront VPC origin → 사설 NLB → Istio Ingress Gateway → Papers 웹과 LMS 웹 및 공개 API 경로. Argo CD와 Grafana 로그인도 이 경로로 공개한다. 내부 API·워커·모델 서버·DB·Qdrant는 공개 경로를 두지 않는다. |
+| 환경·네트워크 | AWS `us-east-1`. 외부 진입은 CloudFront VPC origin → 사설 NLB → Istio Ingress Gateway → Papers 웹과 LMS 웹 및 공개 API 경로. Argo CD와 Grafana 로그인도 이 경로로 공개한다. 내부 API·워커·모델 서버·DB·Qdrant는 공개 경로를 두지 않는다. |
 | IaC | Terraform과 CodeBuild. Git 소스와 plan을 같은 커밋에 고정하고 S3에 state·plan을 보관한다. 인프라 상태를 수명에 따라 분리한다. |
 | CI/CD | GitHub Actions가 검증하고 ECR에 이미지 게시. Argo CD가 `main`에 기록된 이미지 digest와 Kubernetes 선언을 동기화한다. |
 | 스케일링 | Karpenter로 GPU Spot 노드를 관리한다. KEDA는 이벤트 기반 워크로드의 스케일링이 필요한 경우 선택적으로 사용한다. |
@@ -45,7 +45,7 @@ CloudFront는 VPC origin으로 사설 NLB에 연결한다. NLB에 보안 그룹�
 - v8의 배포 소스는 `main`으로 통일한다 `[확정]`. GitHub Actions 웹 이미지 게시(`papers_web.yaml`), CodeBuild 소스·SHA 확인, Argo CD root·자식 Application, GitHub OIDC 신뢰 조건을 모두 `main` 기준으로 운영한다.
 - IaC 실행 및 종료·복구 오케스트레이션은 **GitHub Actions(`workflow_dispatch` / `workflow_call`) + AWS CodeBuild 기반 GHA 러너(Private VPC) + GitHub OIDC**로 통일한다 `[확정]`. AWS API만 호출하는 `bootstrap-*`·`foundation`·`cluster`와 사전 검증·EBS 정리는 GitHub 기본 러너(`ubuntu-latest`)에서, Private EKS API 접속이 필요한 `platform`·백업·복구 검증만 Private VPC CodeBuild 기반 GHA 러너(일회성, 유휴 비용 0)에서 실행한다. CodeBuild 러너 서비스 역할에는 ENI·로그 권한만 두고, 실제 AWS 권한은 GitHub OIDC(`sts:AssumeRoleWithWebIdentity`)로 `plan`·`apply`·`destroy`·`bootstrap` 역할에 최소 권한으로 분리한다. 모든 root의 state와 plan은 S3 버킷에 보관하며, 비민감 root 간 출력 전달은 **SSM Parameter Store**를 사용한다. [ADR-20261208](adr/ADR-20261208-codebuild-and-eks-api-access.md) · [교훈: NAT 수명 이동과 러너 분리](lessons/2026-12-09-infra-nat-gateway-lifecycle-and-runner-split.md)
 - `foundation`은 영구 VPC·서브넷·IGW·IAM·ECR·Velero 백업 버킷을 관리한다. **NAT Gateway와 EIP는 유휴 비용(\$45/월) 절감을 위해 `cluster` 수명으로 이동**해 EKS 종료 시 함께 삭제하고 재기동 시 함께 생성한다. `cluster`는 NAT Gateway·EKS·노드·관리형 애드온·Access Entry·Pod Identity 연결을, `platform`은 LBC·Argo CD·Velero Helm 릴리스의 생성·제거를 관리한다. `root` Application은 `eks-start.yaml`이 Velero PVC 복구 완료를 확인한 뒤 적용한다. LBC가 생성하는 NLB와 TargetGroup은 Terraform의 직접 관리 대상으로 중복 등록하지 않는다.
-- 현재 코드 기준은 EKS 1.36과 도쿄 1c의 `t4g.xlarge` ARM64 온디맨드 노드 1대, CPU 크레딧 Standard, gp3 40 GiB다. AWS 접근은 Pod Identity를 우선한다. EKS API 엔드포인트는 **VPC 내부(노드·Pod·CodeBuild)의 Private EKS API 직접 접속(`endpoint_private_access = true`)**과 **운영자 `kubectl`용 IP 제한 Public 접속(`endpoint_public_access = true`, `public_access_cidrs`에 승인 IP `/32`만 허용, `0.0.0.0/0` 금지)**을 병행한다 `[확정]`. 관리자와 개발자 역할을 분리하며 개발자는 원칙적으로 읽기·로그를 조회한다. Terraform plan 실행기의 승인된 Helm 메타데이터 조회 권한은 별도다. [ADR-20261208](adr/ADR-20261208-codebuild-and-eks-api-access.md)
+- 현재 코드 기준은 EKS 1.36과 `us-east-1c`의 `t4g.xlarge` ARM64 온디맨드 노드 1대, CPU 크레딧 Standard, gp3 40 GiB다. AWS 접근은 Pod Identity를 우선한다. EKS API 엔드포인트는 **VPC 내부(노드·Pod·CodeBuild)의 Private EKS API 직접 접속(`endpoint_private_access = true`)**과 **운영자 `kubectl`용 IP 제한 Public 접속(`endpoint_public_access = true`, `public_access_cidrs`에 승인 IP `/32`만 허용, `0.0.0.0/0` 금지)**을 병행한다 `[확정]`. 관리자와 개발자 역할을 분리하며 개발자는 원칙적으로 읽기·로그를 조회한다. Terraform plan 실행기의 승인된 Helm 메타데이터 조회 권한은 별도다. [ADR-20261208](adr/ADR-20261208-codebuild-and-eks-api-access.md)
 - 비밀값 원본은 클러스터 밖의 SSM Parameter Store SecureString에 두고 ESO가 필요한 Secret을 재생성한다. EKS 제어 평면 로그의 기존 CloudWatch 28일 설정은 앱 로그·메트릭·트레이스의 보존 결정과 구분한다.
 
 ### 관리 화면 공개
@@ -111,7 +111,7 @@ RDS와 S3 원본은 EKS 종료 대상에서 분리한다. Velero는 복구가 �
 
 ## GPU와 AI Lab 모델 교체
 
-도쿄 리전의 GPU Spot **8 vCPU 쿼터**를 `g6.xlarge`(4 vCPU, 16 GiB RAM, NVIDIA L4 24 GiB VRAM) **2대(4 + 4 = 8 vCPU)**로 배분한다 `[확정]`. 8 vCPU 쿼터를 전부 사용하므로 Spot 중단 시 기존 노드 종료 후 새 노드가 기동되며(선제 교체 불가), 호출 측에는 짧은 재시도와 일시 이용 불가 처리를 둔다. [EC2 리전별 쿼터](https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html) · [G6 사양](https://aws.amazon.com/ec2/instance-types/g6/) · [Kubernetes GPU 스케줄링](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/)
+버지니아 리전의 GPU Spot **8 vCPU 쿼터**를 `g6.xlarge`(4 vCPU, 16 GiB RAM, NVIDIA L4 24 GiB VRAM) **2대(4 + 4 = 8 vCPU)**로 배분한다 `[확정]`. 8 vCPU 쿼터를 전부 사용하므로 Spot 중단 시 기존 노드 종료 후 새 노드가 기동되며(선제 교체 불가), 호출 측에는 짧은 재시도와 일시 이용 불가 처리를 둔다. [EC2 리전별 쿼터](https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html) · [G6 사양](https://aws.amazon.com/ec2/instance-types/g6/) · [Kubernetes GPU 스케줄링](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/)
 
 | GPU Spot 노드 | 스펙 | 담당 워크로드 | 서빙 방식 |
 |---|---|---|---|
@@ -141,5 +141,5 @@ Document가 문서 버전, 출력 형식, 렌더러 버전과 출력에 영향�
 
 - CloudFront를 통해 두 웹에 접속하고 Argo CD·Grafana는 로그인 전 관리 데이터 접근을 차단한다. NLB 직접 접근 경로도 차단한다. Ambient mTLS와 서비스 계정 정책을 검증하고 하나의 요청과 후속 이벤트를 Grafana에서 추적한다.
 - 백업된 Qdrant를 복원한 뒤 문서 변경 이벤트를 재처리하고 검색 결과·권한·복구 시간을 확인한다. 백업 확인에 실패하는 경우 종료가 진행되지 않아야 한다.
-- 도쿄에서 Spot 공급과 GPU 가용 메모리, 모델별 최장 대화와 설정 요청률의 처리량을 확인한다. A→B→C 교체 중 Pod 중복 점유와 결과 섞임이 없어야 한다.
+- 버지니아에서 Spot 공급과 GPU 가용 메모리, 모델별 최장 대화와 설정 요청률의 처리량을 확인한다. A→B→C 교체 중 Pod 중복 점유와 결과 섞임이 없어야 한다.
 - 동일 조건의 내보내기 비교와 실제 AWS 비용을 기록한 뒤 GPU 대기 시간, 복구 목표, 정기 종료 도입 여부를 결정한다.

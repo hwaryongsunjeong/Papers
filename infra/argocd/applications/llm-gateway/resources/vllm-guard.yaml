@@ -141,6 +141,7 @@ metadata:
   labels:
     app.kubernetes.io/name: vllm-guard
     app.kubernetes.io/part-of: papers
+    app.kubernetes.io/component: vllm
 spec:
   type: ClusterIP
   selector:

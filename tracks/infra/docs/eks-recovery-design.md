@@ -6,7 +6,7 @@
 
 | 단계 | 확인 사항 |
 |---|---|
-| 첫 설치 | AWS 도쿄에서 검토한 `main`의 저장 plan으로 cluster → platform을 적용한다. Terraform이 관리형 애드온과 Helm을 설치하고 Argo CD가 선언을 동기화한다. |
+| 첫 설치 | AWS N. Virginia(`us-east-1`)에서 검토한 `main`의 저장 plan으로 cluster → platform을 적용한다. Terraform이 관리형 애드온과 Helm을 설치하고 Argo CD가 선언을 동기화한다. |
 | 백업 | 담당자가 Step Functions를 수동 실행하고 Velero 백업을 7일 보관한다. 평상시 예약 백업은 사용하지 않는다. 애플리케이션 쓰기와 소비 작업을 정리한 후 Qdrant 등 목록에 지정한 PVC만 Velero·EBS CSI로 백업한다. Secret 원본은 EKS 밖에서 관리한다. |
 | 종료 | 필수 PVC별 CSI 결과와 Backup `Completed` 상태를 확인한다. 클러스터가 만든 외부 자원과 종료 대상 볼륨을 정리한 뒤 platform → cluster를 내린다. 상태·잠금과 영구 AWS 자원은 보존한다. |
 | 재기동 | 같은 소스 revision으로 cluster → platform을 복원하고 백업의 가용성과 대상 일치를 확인한다. 빈 PVC는 최초 설치에서만 허용한다. 복구 시 백업이 없거나 만료됐거나 확인할 수 없으면 중단한다. PVC 복원·색인 재처리와 정합성 확인 후 트래픽을 연다. |
@@ -27,7 +27,7 @@
 | Argo CD | Restore Application, VolumeSnapshotClass, ESO, Istio 및 업무 리소스. PVC는 Kubernetes가 관리 |
 | 외부 원본 | Terraform state·plan 버킷, RDS, 업무 S3, Parameter Store 비밀값. cluster 종료 대상이 아님 |
 
-EKS 1.36, CPU ARM64 `t4g.xlarge` Standard 1대, 1c, gp3 40 GiB와 GPU x86_64를 기준으로 한다. API 접근은 private 및 IP 허용 public endpoint를 사용한다. CloudFront → 공유 NLB → Istio 경로와 namespace는 아키텍처 요약 및 [결정 기록](lessons/2026-12-03-infra-eks-gitops-design-decisions.md)을 따른다.
+EKS 1.36, CPU ARM64 `t4g.xlarge` Standard 1대, `us-east-1c`, gp3 40 GiB와 GPU x86_64를 기준으로 한다. API 접근은 private 및 IP 허용 public endpoint를 사용한다. CloudFront → 공유 NLB → Istio 경로와 namespace는 아키텍처 요약 및 [결정 기록](lessons/2026-12-03-infra-eks-gitops-design-decisions.md)을 따른다.
 
 ## 초기 설치
 

@@ -1,0 +1,375 @@
+# 공개 Document API (4020) + 오목이용 내부 Document API (4021, start:internal).
+# document CI는 이 파일의 papers/document:<sha> 이미지 태그를 자동 갱신한다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: document
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:ed4d550a3d7eac8789ae2a53376d62e80a05f646
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 4020
+              protocol: TCP
+          env:
+            - name: DOCUMENT_DB_CA
+              valueFrom:
+                configMapKeyRef:
+                  name: rds-ca-bundle
+                  key: us-east-1-bundle.pem
+          envFrom:
+            - configMapRef:
+                name: document-config
+            - secretRef:
+                name: document-db-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: document
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document
+    app.kubernetes.io/part-of: papers
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: document
+  ports:
+    - name: http
+      port: 4020
+      targetPort: http
+      protocol: TCP
+---
+# 클러스터 내부 전용 Document -> 오목이 내부 API (4021, HTTPRoute 노출 금지).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-internal
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-internal
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-internal
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-internal
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: document-internal
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:ed4d550a3d7eac8789ae2a53376d62e80a05f646
+          imagePullPolicy: IfNotPresent
+          command: ["node", "dist/internal-main.js"]
+          ports:
+            - name: http
+              containerPort: 4021
+              protocol: TCP
+          env:
+            - name: DOCUMENT_DB_CA
+              valueFrom:
+                configMapKeyRef:
+                  name: rds-ca-bundle
+                  key: us-east-1-bundle.pem
+          envFrom:
+            - configMapRef:
+                name: document-config
+            - secretRef:
+                name: document-db-secrets
+            - secretRef:
+                name: document-internal-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: document-internal
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-internal
+    app.kubernetes.io/part-of: papers
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: document-internal
+  ports:
+    - name: http
+      port: 4021
+      targetPort: http
+      protocol: TCP
+---
+# First rollout is staged at zero until document CI publishes an image containing
+# dist/dashboard/main.js. Set replicas to 1 after verifying that image.
+# Kept in this file so document CI updates API and worker images together.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-learning-aggregator
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-learning-aggregator
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-learning-aggregator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-learning-aggregator
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: aggregator
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:ed4d550a3d7eac8789ae2a53376d62e80a05f646
+          imagePullPolicy: IfNotPresent
+          command: ["node", "dist/dashboard/main.js", "--watch"]
+          env:
+            - name: DOCUMENT_DB_CA
+              valueFrom:
+                configMapKeyRef:
+                  name: rds-ca-bundle
+                  key: us-east-1-bundle.pem
+          envFrom:
+            - configMapRef:
+                name: document-config
+            - secretRef:
+                name: document-db-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+
+---
+# LMS receiver retries until its detail queue and IAM permissions are available.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-event-publisher
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-event-publisher
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-event-publisher
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-event-publisher
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: worker
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:ed4d550a3d7eac8789ae2a53376d62e80a05f646
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: DOCUMENT_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        envFrom:
+        - configMapRef:
+            name: document-config
+        - secretRef:
+            name: document-db-secrets
+        - configMapRef:
+            name: document-event-config
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 100m
+            memory: 192Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        command:
+        - node
+        - dist/events/main.js
+      serviceAccountName: document
+      terminationGracePeriodSeconds: 60
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-lms-receiver
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document-lms-receiver
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-lms-receiver
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-lms-receiver
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: worker
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:ed4d550a3d7eac8789ae2a53376d62e80a05f646
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: DOCUMENT_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        envFrom:
+        - configMapRef:
+            name: document-config
+        - secretRef:
+            name: document-db-secrets
+        - configMapRef:
+            name: document-event-config
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 100m
+            memory: 192Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        command:
+        - node
+        - dist/learning/main.js
+      serviceAccountName: document
+      terminationGracePeriodSeconds: 60
+  strategy:
+    type: Recreate

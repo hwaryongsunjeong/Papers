@@ -20,7 +20,6 @@ import { eventEnd } from '../utils/calendarLayout';
 import type { CalendarState } from '../hooks/useCalendar';
 import { useLocalCalendars } from '../hooks/useLocalCalendars';
 import { eventScope, scopeText } from '../utils/localCalendars';
-import { canManageCompany } from '@/features/company/utils/permissions';
 export function CalendarEventChip({
   event,
   model,
@@ -32,15 +31,13 @@ export function CalendarEventChip({
 }) {
   const [open, setOpen] = useState(false);
   const tone = eventKinds[event.kind];
-  const [calendars] = useLocalCalendars();
-  // 서버 일정은 부서 캘린더에만 있어 모두 팀 공유다.
+  const [localCalendars] = useLocalCalendars();
+  const calendars = model.remote ? model.calendars : localCalendars;
+  // v1은 부서 일정, v2는 서버 캘린더의 공개 범위를 따른다.
   const scope = model.product
     ? 'team'
     : eventScope(event.calendarId, calendars);
-  const allowed =
-    !model.product ||
-    event.authorId === model.product.account.user?.id ||
-    canManageCompany(model.product.spaces.find((s) => s.id === event.spaceId));
+  const allowed = model.canEdit(event);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -148,7 +145,7 @@ export function CalendarEventChip({
           <CalendarDays size={16} />
           {event.space || tone.name} · {scopeText[scope].name}
         </p>
-        {!model.product && event.attendees?.some(Boolean) && (
+        {!model.product && !model.remote && event.attendees?.some(Boolean) && (
           <div className="flex flex-wrap gap-2 border-t border-border pt-3">
             {(['accepted', 'tentative', 'declined'] as const).map(
               (response, i) => (

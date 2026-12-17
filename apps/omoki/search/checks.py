@@ -115,8 +115,12 @@ def novel_numbers(text: str, evidence: Iterable[Evidence]) -> set[str]:
     count = len({e.document_id for e in evidence})
     text = re.sub(rf"(?:문서|보고서)\s*{count}\s*(?:개|건|편)|{count}\s*(?:개|건|편)의?\s*(?:문서|보고서)", "", text)
 
+    def _norm(token: str) -> str:
+        # 날짜 표기 차이("01" vs "1", "03" vs "3")로 인한 오탐을 줄인다. 소수("0.5")와 천 단위 쉼표는 유지한다.
+        return token.lstrip("0") or "0" if token.isdigit() else token
+
     def numbers(value: str) -> set[str]:
-        return set(re.findall(r"\d+(?:[,.]\d+)*", value))
+        return {_norm(n) for n in re.findall(r"\d+(?:[,.]\d+)*", value)}
 
     return numbers(text) - numbers(" ".join(f"{e.title} {e.content}" for e in evidence))
 

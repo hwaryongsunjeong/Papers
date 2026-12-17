@@ -22,8 +22,10 @@ class ResponseTexts(Contract):
     greeting: list[Text] = Field(min_length=1, max_length=5)
     thanks: Text
     farewell: Text
+    intro: Text
     clarify: Text
     unsupported: Text
+    metadata_unsupported: Text
     no_evidence: Text
     insufficient_evidence: Text
     too_long: Text

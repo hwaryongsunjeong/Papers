@@ -1,5 +1,17 @@
 'use client';
+import { homeKey } from '@/features/home/api/home-v2';
+import { libraryKey } from '@/features/catalog/api/library-v2';
 import { z } from 'zod';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
+import {
+  listDocumentsV2,
+  createDocumentV2,
+  documentListKey,
+  documentDetailKey,
+} from '@/features/documents/api/documents-v2';
+import { legacyBlocks } from '@/features/editor/utils/editorContent';
+import { documentBodySchema } from '@papers/schemas';
 import { useStored } from '@/features/workspace/hooks/useStored';
 import { toast } from '@/store/toast-store';
 import { departmentDocuments } from '../__fixtures__/board';
@@ -22,15 +34,54 @@ const listSchema = z.array(departmentDocumentSchema);
 // Screen-only repository. Backend integration replaces this boundary, not presentation components.
 export function useDepartmentDocuments() {
   const { identity, ready } = usePreviewIdentity();
+  const session = useAuthenticatedIdentity();
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: [...documentListKey, session?.user.id],
+    queryFn: ({ signal }) => listDocumentsV2(signal),
+    enabled: !!session,
+    retry: false,
+  });
   const [stored, save] = useStored<unknown>(
     'v8-department-documents',
     departmentDocuments,
   );
   const parsed = listSchema.safeParse(stored);
-  const documents = parsed.success ? parsed.data : departmentDocuments;
+  const stage = {
+    draft: '작성',
+    review: '검토',
+    confirmed: '확정',
+    rejected: '반려',
+  } as const;
+  const documents: DepartmentDocument[] = session
+    ? (query.data ?? []).map((doc) => ({
+        id: doc.id,
+        department: doc.department_key,
+        kind: doc.kind,
+        status: stage[doc.status],
+        title: doc.title,
+        body: '',
+        author: doc.author.name,
+        updatedAt: doc.updated_at,
+        reason: '',
+        reviewer: doc.reviewer?.name,
+        priority:
+          doc.priority === 'high'
+            ? '높음'
+            : doc.priority === 'low'
+              ? '낮음'
+              : '보통',
+      }))
+    : parsed.success
+      ? parsed.data
+      : departmentDocuments;
   const persist = (
     update: (current: DepartmentDocument[]) => DepartmentDocument[],
   ) => {
+    if (session) {
+      toast.error('이 기능은 아직 서버에 연결되지 않았어요.');
+      return false;
+    }
     let applied = false;
     const saved = save((current: unknown) => {
       const result = listSchema.safeParse(current);
@@ -44,14 +95,37 @@ export function useDepartmentDocuments() {
   };
   return {
     documents,
-    ready,
+    ready: session ? !query.isPending : ready,
+    authenticated: !!session,
+    starredIds: (query.data ?? [])
+      .filter((doc) => doc.starred)
+      .map((doc) => doc.id),
+    error: session && query.isError ? query.error.message : '',
+    retry: () => void query.refetch(),
     identity,
-    create(
+    async create(
       title: string,
       body: string,
       extra?: Pick<DepartmentDocument, 'sections' | 'templateId'>,
     ) {
       if (identity.role === 'ADMIN' || !identity.department) return null;
+      if (session) {
+        const blocks =
+          extra?.sections?.flatMap((section) => section.blocks) ??
+          legacyBlocks(body);
+        // Authenticated template IDs are validated and copied by Document.
+        const doc = await createDocumentV2(
+          extra?.templateId
+            ? { title, template_id: extra.templateId }
+            : { title, body: documentBodySchema.parse(blocks) },
+          session,
+        );
+        client.setQueryData(documentDetailKey(doc.id), doc);
+        void client.invalidateQueries({ queryKey: libraryKey });
+        void client.invalidateQueries({ queryKey: documentListKey });
+        void client.invalidateQueries({ queryKey: homeKey });
+        return doc.id;
+      }
       const id = `v8-${crypto.randomUUID()}`;
       const doc: DepartmentDocument = {
         id,

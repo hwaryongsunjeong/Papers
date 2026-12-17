@@ -1,5 +1,10 @@
 'use client';
 import Link from 'next/link';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
+import {
+  NotificationsV2,
+  useNotificationsV2,
+} from '@/features/search/components/NotificationsV2';
 import { ArrowUpRight, BarChart3, Bell, Undo2, UserRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useProduct } from '@/providers/ProductProvider';
@@ -35,13 +40,51 @@ const icon =
 export function useUnreadCount(sample: boolean) {
   const product = useProduct();
   const [read] = useStored<number[]>('read', initialReadNotifications);
+  const session = useAuthenticatedIdentity();
+  const notifications = useNotificationsV2();
+  if (session)
+    return notifications.isError
+      ? 0
+      : (notifications.data?.pages[0]?.unread_count ?? 0);
   if (product) return product.notifications.filter((n) => !n.readAt).length;
   return sample
     ? [0, 1, 2, 3, 4, 5].filter((id) => !read.includes(id)).length
     : 0;
 }
 
-export function NotificationToolPanel({
+export function NotificationToolPanel(props: {
+  sample: boolean;
+  onClose: () => void;
+}) {
+  const session = useAuthenticatedIdentity();
+  const unread = useUnreadCount(props.sample);
+  if (!session) return <PreviewNotificationToolPanel {...props} />;
+  return (
+    <>
+      <ToolPanelHeader
+        icon={<Bell size={17} />}
+        title="알림"
+        aside={
+          <span className="text-xs text-muted-foreground">
+            읽지 않음 {unread}
+          </span>
+        }
+        onClose={props.onClose}
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">
+        <NotificationsV2 compact onNavigate={props.onClose} />
+      </div>
+      <Link
+        href="/notifications"
+        onClick={props.onClose}
+        className="mx-5 mb-5 text-sm text-primary"
+      >
+        모든 알림 보기
+      </Link>
+    </>
+  );
+}
+function PreviewNotificationToolPanel({
   sample,
   onClose,
 }: {

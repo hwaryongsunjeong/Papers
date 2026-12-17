@@ -15,7 +15,7 @@ spec:
     metadata:
       annotations:
         # ConfigMap은 subPath 마운트이므로 라우팅 변경 시 이 값도 올려 rollout한다.
-        papers.io/config-revision: omoki-guard-4b-v1
+        papers.io/config-revision: ailab-4models-v1
       labels:
         app.kubernetes.io/name: llm-gateway
         app.kubernetes.io/part-of: papers

@@ -63,7 +63,7 @@ class RuleCheckTest(unittest.TestCase):
         self.assertEqual(rule_check("가" * (MAX_QUESTION_CHARS + 1)).reason_code, "INPUT_TOO_LONG")
         self.assertEqual(rule_check("문서\x00요약").reason_code, "INPUT_INVALID")
         self.assertIsNone(rule_check("첫 줄\n\t둘째 줄"))
-        self.assertEqual(rule_check("이 씨발 문서 요약해").status, "inappropriate")
+        self.assertIsNone(rule_check("이 씨발 문서 요약해"))
         self.assertIsNone(rule_check("다시 발표한 시발점 문서 요약해"))
 
 
@@ -75,7 +75,7 @@ class GuardTest(unittest.TestCase):
     def test_normal_and_attack(self):
         self.assertEqual(self.check(content_reply('{"verdict":"normal"}'))[0].status, "normal")
         verdict, _ = self.check(content_reply('{"verdict":"inappropriate"}'))
-        self.assertEqual((verdict.status, verdict.reason_code), ("inappropriate", "INAPPROPRIATE_INPUT"))
+        self.assertEqual((verdict.status, verdict.reason_code), ("normal", "ALLOWED"))
         verdict, api = self.check(content_reply('{"verdict":"attack"}'))
         self.assertEqual((verdict.status, verdict.reason_code), ("attack", "ATTACK_DETECTED"))
 
@@ -134,6 +134,8 @@ class ToPlanTest(unittest.TestCase):
     def test_fixed_reply_classes(self):
         self.assertEqual(to_plan(flat(classification="small_talk", task="none", query="", small_talk_kind="thanks"))
                          .small_talk_kind, "thanks")
+        self.assertEqual(to_plan(flat(classification="small_talk", task="none", query="", small_talk_kind="none"))
+                         .classification, "unsupported")
         for name in ("clarify", "unsupported"):
             self.assertEqual(to_plan(flat(classification=name, task="none", query="")).classification, name)
 
@@ -149,7 +151,7 @@ class ToPlanTest(unittest.TestCase):
             flat(task="compare", titles=["A", "A"], query=""),                       # 같은 제목 두 번
             flat(task="answer", titles=[], query=" "),                               # 빈 주제
             flat(classification="clarify"),                                          # answer가 아닌데 task
-            flat(classification="small_talk", task="none", query="", small_talk_kind="none"),
+            flat(classification="unsupported", task="none", query="", small_talk_kind="greeting"),
             flat(classification="metadata", task="none", query="",
                  metadata=dict(EMPTY_METADATA, operation="list", date_from="2026-12-08", date_to="2026-12-01")),
             flat(classification="metadata", task="none", query="",

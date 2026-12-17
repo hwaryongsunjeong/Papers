@@ -1,0 +1,30 @@
+# 공개 경로 계약(contracts/common-rules.md): https://paperbird.cloud/api/omoki/... -> omoki-api:8000/...
+# papers-gateway(istio-system)가 allowedRoutes.namespaces.from: All을 허용하므로 omoki 네임스페이스에서 직접 연결한다.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: omoki-api
+  namespace: omoki
+  labels:
+    app.kubernetes.io/name: omoki-api
+    app.kubernetes.io/part-of: papers
+spec:
+  parentRefs:
+    - name: papers-gateway
+      namespace: istio-system
+  hostnames:
+    - paperbird.cloud
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/omoki
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+      backendRefs:
+        - name: omoki-api
+          port: 8000

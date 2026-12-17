@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: identity-config
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: identity
+    app.kubernetes.io/part-of: papers
+data:
+  NODE_ENV: "production"
+  HOST: "0.0.0.0"
+  PORT: "4010"
+  IDENTITY_INTERNAL_MESH_MODE: "istio"
+  IDENTITY_INTERNAL_PORT: "4011"
+  WEB_ORIGIN: "https://paperbird.cloud"
+  IDENTITY_DB_HOST: "papers-mysql.capqaqw2al4l.us-east-1.rds.amazonaws.com"
+  IDENTITY_DB_PORT: "3306"
+  IDENTITY_DB_NAME: "identity"
+  IDENTITY_DB_USER: "svc_identity"

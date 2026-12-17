@@ -18,7 +18,7 @@
 
 ## 버킷과 state 경계
 
-인프라 담당자가 수동 생성한 `papers-tfstate-prod` 버킷은 도쿄 리전에서 버전 관리·SSE-S3·퍼블릭 액세스 차단을 사용한다. state와 잠금은 클러스터 종료·복구 시 보존한다.
+인프라 담당자가 수동 생성한 `papers-tfstate-prod` 버킷은 `ap-northeast-1` 리전(워크로드가 `us-east-1`로 이전된 뒤에도 유지)에서 버전 관리·SSE-S3·퍼블릭 액세스 차단을 사용한다. state와 잠금은 클러스터 종료·복구 시 보존한다.
 
 | Root | 목표 state key | 잠금 객체 |
 | --- | --- | --- |
@@ -62,8 +62,8 @@ S3 콘솔의 **버킷 → 권한 → 버킷 정책**에서 다음 예제의 계�
         "ArnNotEquals": {
           "aws:PrincipalArn": [
             "arn:aws:iam::<ACCOUNT_ID>:root",
-            "arn:aws:iam::<ACCOUNT_ID>:role/papers-terraform-plan",
-            "arn:aws:iam::<ACCOUNT_ID>:role/papers-terraform-apply"
+            "arn:aws:iam::<ACCOUNT_ID>:role/papers-gha-tf-plan",
+            "arn:aws:iam::<ACCOUNT_ID>:role/papers-gha-tf-apply"
           ]
         }
       }

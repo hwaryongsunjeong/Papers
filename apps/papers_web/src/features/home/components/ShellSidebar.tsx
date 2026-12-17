@@ -4,6 +4,7 @@ import { homeClassNames } from '@/features/home/components/homeStyles';
 import { ActionTooltip as ShellTooltip } from '@/components/common/ActionTooltip';
 
 import {
+  Search,
   House,
   Columns3,
   File,
@@ -29,6 +30,7 @@ function Mark() {
   return <Image {...logoMark} alt="" />;
 }
 const navIcons: Record<NavIcon, LucideIcon> = {
+  search: Search,
   home: House,
   board: Columns3,
   learning: ClipboardList,

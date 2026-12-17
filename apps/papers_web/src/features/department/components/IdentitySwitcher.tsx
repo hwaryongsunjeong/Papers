@@ -30,10 +30,21 @@ export function IdentitySwitcher({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { identity, setRole, setDepartment } = usePreviewIdentity();
+  const { identity, authenticated, setRole, setDepartment } =
+    usePreviewIdentity();
   const title = identity.department
     ? departmentName[identity.department]
     : '전체 부서';
+  if (authenticated)
+    return (
+      <div className={homeClassNames('workspace')}>
+        <Building2 size={18} aria-hidden />
+        <span className={homeClassNames('wide')}>
+          <b>{title}</b>
+          <small>{roleName[identity.role]}</small>
+        </span>
+      </div>
+    );
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>

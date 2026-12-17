@@ -1,0 +1,22 @@
+# Prometheus(kube-prometheus-stack)가 vLLM OpenAI 서버(ailab·omoki)의 /metrics를 수집한다.
+# Grafana "vLLM Monitoring" 대시보드의 vllm:* 메트릭(요청·토큰·KV 캐시·지연시간) 원천이다.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: vllm
+  namespace: ailab
+  labels:
+    app.kubernetes.io/component: vllm
+    app.kubernetes.io/part-of: papers
+spec:
+  namespaceSelector:
+    matchNames:
+      - ailab
+      - omoki
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: vllm
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s

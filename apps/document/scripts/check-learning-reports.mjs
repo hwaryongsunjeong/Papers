@@ -1,0 +1,162 @@
+// Called by check-learning-dashboard.mjs against isolated real MySQL tables and HTTP controllers.
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import {
+  documentSchema,
+  learningReportDataSchema,
+  generateLearningReportResponseSchema,
+} from '@papers/schemas';
+export async function checkReports({ base, db, setOutboxFailure }) {
+  const headers = {
+    cookie: 'staff',
+    origin: 'http://localhost:3000',
+    'x-csrf-token': 'x'.repeat(40),
+    'content-type': 'application/json',
+  };
+  const input = { request_id: randomUUID(), kind: 'lms_summary', period: 'd7' };
+  async function call(path, method = 'GET', body, status = 200, extra = {}) {
+    const response = await fetch(base + path, {
+      method,
+      headers: { ...headers, ...extra },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(10000),
+    });
+    const data = await response.json();
+    assert.equal(response.status, status, JSON.stringify(data));
+    return data;
+  }
+  const post = (body = input, status = 201, extra = {}) =>
+    call('/v2/reports/learning', 'POST', body, status, extra);
+  for (const cookie of ['admin', 'lab', 'inactive'])
+    await post(input, 403, { cookie });
+  await post(input, 401, { cookie: '' });
+  await post(input, 503, { cookie: 'unavailable' });
+  await post(input, 403, { 'x-csrf-token': '' });
+  await post(input, 403, { origin: 'https://evil.invalid' });
+  await post({ ...input, kind: 'lms_parent' }, 400);
+  await post({ ...input, kind: 'lab_report' }, 400);
+  await post({ ...input, score: 100 }, 400);
+  await post({ ...input, user_id: 'absent' }, 409);
+  await post({ ...input, period: 'term' }, 400);
+  await db.execute(
+    "UPDATE document_learning_period SET report_ready=FALSE WHERE kind='d7'",
+  );
+  await post(input, 503);
+  await db.execute(
+    "UPDATE document_learning_period SET report_ready=TRUE WHERE kind='d7'",
+  );
+  const [a, b] = await Promise.all([post(), post()]);
+  assert.deepEqual(a, b);
+  const response = generateLearningReportResponseSchema.parse(a);
+  const id = response.document_id;
+  const doc = documentSchema.parse(await call('/v2/documents/' + id));
+  const report = learningReportDataSchema.parse(doc.report_data);
+  assert.equal(doc.status, 'confirmed');
+  assert.equal(doc.editable, false);
+  assert.deepEqual(doc.actions, []);
+  assert.equal(doc.confirmed_by.id, doc.author.id);
+  assert.ok(doc.confirmed_at);
+  assert.equal(report.data.totals.logs, 15);
+  assert.equal(report.data.learners[0].average_score, 80);
+  assert.ok(doc.body.length);
+  assert.doesNotMatch(
+    JSON.stringify(doc),
+    /guardian_email|secret@example|device_os|log_id|consent_granted/,
+  );
+  await call('/v2/documents/' + id, 'GET', undefined, 200, { cookie: 'admin' });
+  await call('/v2/documents/' + id, 'GET', undefined, 404, { cookie: 'lab' });
+  await call(
+    '/v2/documents/' + id,
+    'PATCH',
+    { version: 1, title: 'tampered' },
+    409,
+  );
+  await call('/v2/documents/' + id + '/approve', 'POST', { version: 1 }, 403);
+  await post({ ...input, user_id: 'u1' }, 409);
+  const [events] = await db.execute(
+    'SELECT payload FROM document_outbox WHERE aggregate_id=?',
+    [id],
+  );
+  assert.equal(events.length, 1);
+  const event =
+    typeof events[0].payload === 'string'
+      ? JSON.parse(events[0].payload)
+      : events[0].payload;
+  assert.equal(event.kind, 'lms_summary');
+  assert.equal(event.status, 'confirmed');
+  const [history] = await db.execute(
+    'SELECT * FROM document_status_history WHERE document_id=?',
+    [id],
+  );
+  assert.equal(history.length, 1);
+  assert.equal(history[0].new_status, 'confirmed');
+  // A newly delivered quiz must not leak into a previously published aggregate.
+  const lateQuiz = randomUUID();
+  await db.execute(
+    `INSERT INTO document_learning_log(log_id,event_time,user_id,content_id,event_name,progress_status,score,schema_version,batch_id,device_os,content_type,track_id,received_at,source_hash)
+    SELECT ?,event_time,user_id,content_id,event_name,progress_status,0,schema_version,batch_id,device_os,content_type,track_id,received_at,source_hash FROM document_learning_log WHERE event_name='quiz_submit' AND user_id='u1' LIMIT 1`,
+    [lateQuiz],
+  );
+  const parent = await post({
+    ...input,
+    request_id: randomUUID(),
+    kind: 'lms_parent',
+    user_id: 'u1',
+  });
+  const parentDoc = await call('/v2/documents/' + parent.document_id);
+  const parentData = learningReportDataSchema.parse(parentDoc.report_data).data;
+  assert.deepEqual(
+    parentData.quizzes.map((q) => q.score),
+    [60, 100],
+  );
+  assert.equal(parentData.learner.average_score, 80);
+  await db.execute('DELETE FROM document_learning_log WHERE log_id=?', [
+    lateQuiz,
+  ]);
+  assert.doesNotMatch(
+    JSON.stringify(parentDoc),
+    /guardian_email|device_os|log_id|テスト|secret@example/,
+  );
+  const withoutConsent = await post(
+    { ...input, request_id: randomUUID(), kind: 'lms_parent', user_id: 'u2' },
+    201,
+    { cookie: 'lead' },
+  );
+  const noScore = (await call('/v2/documents/' + withoutConsent.document_id))
+    .report_data.data;
+  assert.equal(noScore.learner.average_score, null);
+  assert.deepEqual(noScore.quizzes, []);
+  const filteredInput = { ...input, request_id: randomUUID(), user_id: 'u1' };
+  const filtered = await post(filteredInput);
+  assert.equal(
+    (await call('/v2/documents/' + filtered.document_id)).report_data.data
+      .totals.logs,
+    14,
+  );
+  const failed = { ...input, request_id: randomUUID() };
+  const [before] = await db.execute('SELECT COUNT(*) AS n FROM document');
+  setOutboxFailure(true);
+  try {
+    await post(failed, 503);
+  } finally {
+    setOutboxFailure(false);
+  }
+  const [after] = await db.execute('SELECT COUNT(*) AS n FROM document');
+  assert.equal(after[0].n, before[0].n);
+  const [claim] = await db.execute(
+    'SELECT * FROM document_report_request WHERE request_id=?',
+    [failed.request_id],
+  );
+  assert.equal(claim.length, 0);
+  await post(failed);
+  await db.execute(
+    'UPDATE document SET deleted_at=UTC_TIMESTAMP(3) WHERE id=?',
+    [filtered.document_id],
+  );
+  await post(filteredInput, 409);
+  // Deletion cannot silently recreate a completed request.
+  console.log(
+    'PASS report HTTP authorization/CSRF, snapshot data, immutable confirmed documents, concurrent idempotency and transactional outbox rollback',
+  );
+  return id;
+}

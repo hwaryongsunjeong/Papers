@@ -85,7 +85,7 @@ def user_facts_from_v2(raw: dict) -> UserFacts:
             "name": raw.get("name") or raw.get("display_name") or raw.get("login_id") or "",
             "role": raw.get("role"),
             "department": raw.get("department_key") if "department_key" in raw else raw.get("department"),
-            "active": raw.get("is_active") if "is_active" in raw else raw.get("active", True),
+            "active": raw.get("is_active") if "is_active" in raw else raw.get("active", False),
         },
         strict=False,
     )
@@ -135,10 +135,12 @@ class IdentityClient:
 
 
 class DocumentClient:
-    def __init__(self, base_url: str, timeout: float = 5.0, mode: str = "standin"):
+    def __init__(self, base_url: str, timeout: float = 5.0, mode: str = "standin", bearer_token: str = ""):
         self.base_url = base_url
         self.mode = mode
-        self.client = httpx.Client(timeout=timeout)
+        token = bearer_token.strip()
+        headers = {"Authorization": f"Bearer {token}"} if token else None
+        self.client = httpx.Client(timeout=timeout, headers=headers)
 
     def _call(self, path: str, request, result_type):
         data = _post(self.client, self.base_url, path, request.model_dump(), "DOCUMENT")

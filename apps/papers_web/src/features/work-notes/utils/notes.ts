@@ -1,5 +1,5 @@
-export type WorkNoteSlug =
-  'weekly-report' | 'review-ready' | 'model-comparison' | 'reading-reports';
+import type { WorkNoteSlug } from '@papers/schemas';
+export type { WorkNoteSlug } from '@papers/schemas';
 
 export type WorkNote = {
   slug: WorkNoteSlug;
@@ -20,7 +20,7 @@ export type WorkNote = {
     rows: string[][];
     conclusion: string;
   };
-  checklist: string[];
+  checklist: { id: string; text: string }[];
 };
 
 /** Editorial examples, never a substitute for company policy or live metrics. */
@@ -89,10 +89,10 @@ export const workNotes: WorkNote[] = [
         '요청 예시: 신규 강좌 공개 전에 검수 시간을 확보해야 합니다. 다음 주 월요일 오전에 콘텐츠 담당자의 검수 일정을 배정해 주세요.',
     },
     checklist: [
-      '보고 기간과 대상이 명확하다',
-      '수치의 출처와 비교 기준을 적었다',
-      '확인한 사실과 가설을 구분했다',
-      '다음 행동에 담당자와 기한이 있다',
+      { id: 'scope', text: '보고 기간과 대상이 명확하다' },
+      { id: 'sources', text: '수치의 출처와 비교 기준을 적었다' },
+      { id: 'facts', text: '확인한 사실과 가설을 구분했다' },
+      { id: 'next-actions', text: '다음 행동에 담당자와 기한이 있다' },
     ],
   },
   {
@@ -158,10 +158,13 @@ export const workNotes: WorkNote[] = [
         '재요청 시 본문 예시: 집계 기준과 담당 일정을 보완했습니다. 완료율 상승 원인은 아직 확인 중이며, 다음 주 비교 분석 결과를 추가할 예정입니다.',
     },
     checklist: [
-      '검토받을 쟁점을 본문에 정리했다',
-      '자료·표·차트의 숫자가 일치한다',
-      '반려 의견이 있다면 보완 내용을 남겼다',
-      '확인되지 않은 내용을 사실로 단정하지 않았다',
+      { id: 'review-points', text: '검토받을 쟁점을 본문에 정리했다' },
+      { id: 'consistent-data', text: '자료·표·차트의 숫자가 일치한다' },
+      { id: 'revision-notes', text: '반려 의견이 있다면 보완 내용을 남겼다' },
+      {
+        id: 'verified-facts',
+        text: '확인되지 않은 내용을 사실로 단정하지 않았다',
+      },
     ],
   },
   {
@@ -228,10 +231,16 @@ export const workNotes: WorkNote[] = [
         '다음 실험 예시: 분수·비율 문제의 오답 사례를 추가해 설명 오류가 반복되는지 확인하고, 정상 학습 질문이 거절되는 사례를 별도로 검토합니다.',
     },
     checklist: [
-      '평가 파일과 비교 조건을 기록했다',
-      '정확도 외에 설명 품질과 안전성도 확인했다',
-      '모의 결과와 실제 측정 결과를 구분했다',
-      '결론의 한계와 다음 평가 항목을 남겼다',
+      { id: 'conditions', text: '평가 파일과 비교 조건을 기록했다' },
+      {
+        id: 'quality-safety',
+        text: '정확도 외에 설명 품질과 안전성도 확인했다',
+      },
+      {
+        id: 'real-measurements',
+        text: '모의 결과와 실제 측정 결과를 구분했다',
+      },
+      { id: 'limitations', text: '결론의 한계와 다음 평가 항목을 남겼다' },
     ],
   },
   {
@@ -297,10 +306,10 @@ export const workNotes: WorkNote[] = [
         '후속 확인 예시: 비율 단원의 보충 콘텐츠를 우선 제작하고, 공개 2주 뒤 같은 기준의 재시도 정답률과 학습자 문의를 함께 확인합니다.',
     },
     checklist: [
-      '보고 기간·대상·비교 기준을 확인했다',
-      '관찰한 사실과 작성자의 해석을 구분했다',
-      '필요한 결정과 추가 질문을 정리했다',
-      '담당 팀과 다음 확인 시점을 파악했다',
+      { id: 'scope', text: '보고 기간·대상·비교 기준을 확인했다' },
+      { id: 'interpretation', text: '관찰한 사실과 작성자의 해석을 구분했다' },
+      { id: 'decisions', text: '필요한 결정과 추가 질문을 정리했다' },
+      { id: 'follow-up', text: '담당 팀과 다음 확인 시점을 파악했다' },
     ],
   },
 ];

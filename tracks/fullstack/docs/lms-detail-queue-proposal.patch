@@ -1,0 +1,92 @@
+diff --git a/infra/terraform/data/messaging.tf b/infra/terraform/data/messaging.tf
+index ac4bdfd..91eb5c9 100644
+--- a/infra/terraform/data/messaging.tf
++++ b/infra/terraform/data/messaging.tf
+@@ -16,6 +16,10 @@ locals {
+       topic_key  = "lms"
+       queue_name = "papers-document-lms-events"
+     }
++    document_lms_detail = {
++      topic_key  = "lms"
++      queue_name = "papers-document-lms-details"
++    }
+     omoki_document = {
+       topic_key  = "document"
+       queue_name = "papers-omoki-document-events"
+@@ -91,6 +95,13 @@ resource "aws_sns_topic_subscription" "consumer" {
+   protocol             = "sqs"
+   endpoint             = aws_sqs_queue.consumer[each.key].arn
+   raw_message_delivery = true
++  # LMS sends facts in two independent streams; reference/review use the base queue.
++  filter_policy_scope = contains(["document_lms", "document_lms_detail"], each.key) ? "MessageAttributes" : null
++  filter_policy = each.key == "document_lms" ? jsonencode({
++    message_type = ["learning_log", "reference", "review"]
++    }) : each.key == "document_lms_detail" ? jsonencode({
++    message_type = ["learning_detail"]
++  }) : null
+ }
+ 
+ # Document API -> doc_export 비동기 워커 전용 Point-to-Point 작업 큐 + DLQ.
+diff --git a/infra/terraform/data/ssm.tf b/infra/terraform/data/ssm.tf
+index 24734b0..72ace47 100644
+--- a/infra/terraform/data/ssm.tf
++++ b/infra/terraform/data/ssm.tf
+@@ -3,31 +3,33 @@
+ 
+ locals {
+   data_ssm_parameters = {
+-    "rds/endpoint"                    = aws_db_instance.main.address
+-    "rds/port"                        = tostring(aws_db_instance.main.port)
+-    "rds/db-name"                     = aws_db_instance.main.db_name
+-    "rds/master-secret-arn"           = aws_db_instance.main.master_user_secret[0].secret_arn
+-    "s3/document-exports-bucket-name" = aws_s3_bucket.app["document_exports"].id
+-    "s3/document-exports-bucket-arn"  = aws_s3_bucket.app["document_exports"].arn
+-    "s3/ailab-artifacts-bucket-name"  = aws_s3_bucket.app["ailab_artifacts"].id
+-    "s3/ailab-artifacts-bucket-arn"   = aws_s3_bucket.app["ailab_artifacts"].arn
+-    "s3/observability-bucket-name"    = aws_s3_bucket.app["observability"].id
+-    "s3/observability-bucket-arn"     = aws_s3_bucket.app["observability"].arn
+-    "s3/llm-models-bucket-name"       = aws_s3_bucket.app["llm_models"].id
+-    "s3/llm-models-bucket-arn"        = aws_s3_bucket.app["llm_models"].arn
+-    "sns/lms-events-arn"              = aws_sns_topic.events["lms"].arn
+-    "sns/document-events-arn"         = aws_sns_topic.events["document"].arn
+-    "sns/ailab-events-arn"            = aws_sns_topic.events["ailab"].arn
+-    "sqs/document-lms-events-url"     = aws_sqs_queue.consumer["document_lms"].url
+-    "sqs/document-lms-events-arn"     = aws_sqs_queue.consumer["document_lms"].arn
+-    "sqs/omoki-document-events-url"   = aws_sqs_queue.consumer["omoki_document"].url
+-    "sqs/omoki-document-events-arn"   = aws_sqs_queue.consumer["omoki_document"].arn
+-    "sqs/document-ailab-events-url"   = aws_sqs_queue.consumer["document_ailab"].url
+-    "sqs/document-ailab-events-arn"   = aws_sqs_queue.consumer["document_ailab"].arn
+-    "sqs/doc-export-jobs-url"         = aws_sqs_queue.doc_export_jobs.url
+-    "sqs/doc-export-jobs-arn"         = aws_sqs_queue.doc_export_jobs.arn
+-    "ses/domain"                      = local.ses_domain
+-    "ses/identity-arn"                = aws_sesv2_email_identity.domain.arn
++    "rds/endpoint"                       = aws_db_instance.main.address
++    "rds/port"                           = tostring(aws_db_instance.main.port)
++    "rds/db-name"                        = aws_db_instance.main.db_name
++    "rds/master-secret-arn"              = aws_db_instance.main.master_user_secret[0].secret_arn
++    "s3/document-exports-bucket-name"    = aws_s3_bucket.app["document_exports"].id
++    "s3/document-exports-bucket-arn"     = aws_s3_bucket.app["document_exports"].arn
++    "s3/ailab-artifacts-bucket-name"     = aws_s3_bucket.app["ailab_artifacts"].id
++    "s3/ailab-artifacts-bucket-arn"      = aws_s3_bucket.app["ailab_artifacts"].arn
++    "s3/observability-bucket-name"       = aws_s3_bucket.app["observability"].id
++    "s3/observability-bucket-arn"        = aws_s3_bucket.app["observability"].arn
++    "s3/llm-models-bucket-name"          = aws_s3_bucket.app["llm_models"].id
++    "s3/llm-models-bucket-arn"           = aws_s3_bucket.app["llm_models"].arn
++    "sns/lms-events-arn"                 = aws_sns_topic.events["lms"].arn
++    "sns/document-events-arn"            = aws_sns_topic.events["document"].arn
++    "sns/ailab-events-arn"               = aws_sns_topic.events["ailab"].arn
++    "sqs/document-lms-events-url"        = aws_sqs_queue.consumer["document_lms"].url
++    "sqs/document-lms-events-arn"        = aws_sqs_queue.consumer["document_lms"].arn
++    "sqs/document-lms-details-url" = aws_sqs_queue.consumer["document_lms_detail"].url
++    "sqs/document-lms-details-arn" = aws_sqs_queue.consumer["document_lms_detail"].arn
++    "sqs/omoki-document-events-url"      = aws_sqs_queue.consumer["omoki_document"].url
++    "sqs/omoki-document-events-arn"      = aws_sqs_queue.consumer["omoki_document"].arn
++    "sqs/document-ailab-events-url"      = aws_sqs_queue.consumer["document_ailab"].url
++    "sqs/document-ailab-events-arn"      = aws_sqs_queue.consumer["document_ailab"].arn
++    "sqs/doc-export-jobs-url"            = aws_sqs_queue.doc_export_jobs.url
++    "sqs/doc-export-jobs-arn"            = aws_sqs_queue.doc_export_jobs.arn
++    "ses/domain"                         = local.ses_domain
++    "ses/identity-arn"                   = aws_sesv2_email_identity.domain.arn
+   }
+ }
+ 

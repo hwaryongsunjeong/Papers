@@ -9,10 +9,13 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm fetch --frozen-lockfile
 
 FROM dependencies AS build
+ENV NEXT_PUBLIC_API_MODE=server \
+    NEXT_PUBLIC_IDENTITY_API_URL=/api/identity \
+    NEXT_PUBLIC_DOCUMENT_API_URL=/api/document
 COPY apps/papers_web ./apps/papers_web
 COPY packages ./packages
 RUN pnpm install --offline --frozen-lockfile
-RUN pnpm --filter @papers/web run build
+RUN pnpm --filter "@papers/web..." run build
 
 FROM node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS runtime
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0

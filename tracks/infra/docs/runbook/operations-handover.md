@@ -48,7 +48,7 @@
 > **알아두세요**: AWS CLI로 로컬에서 `kubectl`을 쓰고 싶을 때는 루트 계정이 아니라 **`papers-user1` 프로파일**을 써야 합니다. (AWS 보안 정책상 루트 계정은 EKS Access Entry와 `AssumeRole`이 모두 차단됩니다.)
 > ```bash
 > aws login --profile papers-user1
-> aws eks update-kubeconfig --name papers --region ap-northeast-1 \
+> aws eks update-kubeconfig --name papers --region us-east-1 \
 >   --profile papers-user1 --role-arn arn:aws:iam::973042980684:role/papers-eks-admin
 > kubectl get pods -A
 > ```
@@ -65,7 +65,7 @@
 
 ### 시나리오 D. 새 비밀값(DB 비밀번호, API 키 등) 안전하게 주입하기
 비밀번호는 절대 Git에 적지 않고 **AWS Secrets Manager + ESO**로 주입합니다.
-1. AWS 콘솔 → **리전을 반드시 도쿄(`ap-northeast-1`)로 확인** → **Secrets Manager** → 새 보안 암호 저장
+1. AWS 콘솔 → **리전을 반드시 N. Virginia(`us-east-1`)로 확인** → **Secrets Manager** → 새 보안 암호 저장
 2. 이름을 반드시 **`papers/`**로 시작하게 지정 *(예: `papers/document/db` — `papers-external-secrets` IAM 역할이 `papers/*`만 읽을 수 있도록 최소 권한이 걸려 있습니다.)*
 3. 서비스 폴더에 `ExternalSecret` YAML 추가 (`infra/argocd/applications/llm-gateway/resources/external-secret.yaml` 참고) → ESO가 K8s `Secret`을 자동 생성·갱신합니다.
 
@@ -77,7 +77,7 @@
 ### 시나리오 F. GPU Spot(`g6.xlarge`) 켜고 끄기 (AI Lab · 오목이 테스트)
 평소에는 `vllm-ailab`과 `vllm-shared`가 **`replicas: 0`**이라 GPU 비용이 **\$0**입니다.
 - **GPU 켜기**: `kubectl -n ailab scale deployment/vllm-ailab --replicas=1` (또는 YAML 수정 PR)
-  - Karpenter가 1~2분 안에 도쿄 `g6.xlarge` Spot(NVIDIA L4 24GB)을 자동으로 띄우고, GPU Operator가 Device Plugin과 DCGM Exporter를 올려 Grafana에 GPU 메트릭이 찍힙니다.
+  - Karpenter가 1~2분 안에 버지니아(`us-east-1`) `g6.xlarge` Spot(NVIDIA L4 24GB)을 자동으로 띄우고, GPU Operator가 Device Plugin과 DCGM Exporter를 올려 Grafana에 GPU 메트릭이 찍힙니다.
 - **GPU 끄기**: `kubectl -n ailab scale deployment/vllm-ailab --replicas=0`
   - 5분 뒤 Karpenter(`consolidateAfter: 5m`)가 빈 GPU 노드를 자동 종료해 다시 **\$0**이 됩니다.
 
@@ -90,7 +90,7 @@
 - **EKS가 켜져 있는데 503이 뜰 때**:
   1. `kubectl -n papers get pods`로 앱 Pod가 `Running / Ready`인지 확인
   2. `kubectl -n istio-system get gateway papers-gateway`로 내부 NLB가 `PROGRAMMED=True`인지 확인
-  3. CloudFront 콘솔(`E3GXHENZU3KZ2S`)에서 기본 동작 오리진이 `vpc-nlb`를 가리키고 있는지 확인 (`eks-stopped`로 되어 있으면 `EKS Start` 7번 잡 재실행)
+  3. CloudFront 콘솔(`E1K8AID3DXERX2`)에서 기본 동작 오리진이 `vpc-nlb`를 가리키고 있는지 확인 (`eks-stopped`로 되어 있으면 `EKS Start` 7번 잡 재실행)
 
 ### 2) Argo CD `root`가 `OutOfSync / Healthy`에 멈춰 있을 때
 - Argo CD는 같은 커밋에서 자동 Sync가 5회 실패하면 더 이상 자동 재시도하지 않습니다.
@@ -101,7 +101,7 @@
   ```
 
 ### 3) `ExternalSecret`이 `SecretSyncedError`일 때
-1. AWS Secrets Manager에서 **리전이 `ap-northeast-1`(도쿄)**인지 먼저 확인 (가장 흔한 실수!)
+1. AWS Secrets Manager에서 **리전이 `us-east-1`(N. Virginia)**인지 먼저 확인 (가장 흔한 실수!)
 2. 시크릿 이름이 `papers/*` 패턴인지, JSON 키 이름이 `ExternalSecret`의 `property`와 일치하는지 확인
 3. `kubectl -n external-secrets logs -l app.kubernetes.io/name=external-secrets --tail=20`으로 정확한 원인 확인
 
@@ -110,10 +110,10 @@
 
 ### 5) RDS 서비스별 계정·인증 및 노트북 DBeaver 접속 가이드
 - **인증 방식**: RDS MySQL 8.4(`papers-mysql`)는 IAM DB 인증 대신 **MySQL 비밀번호 + TLS 강제(`require_secure_transport=ON`) + AWS Secrets Manager + ESO 자동 주입** 방식을 사용합니다.
-  - 마스터 계정(`papers_admin`)은 RDS가 자동 생성한 시크릿(`rds!db-<UUID>`, 도쿄 `ap-northeast-1`, SSM `/papers/data/rds/master-secret-arn`)에 보관됩니다.
+  - 마스터 계정(`papers_admin`)은 RDS가 자동 생성한 시크릿(`rds!db-<UUID>`, `us-east-1`, SSM `/papers/data/rds/master-secret-arn`)에 보관됩니다.
   - 각 마이크로서비스는 자기 스키마에만 권한을 갖는 전용 계정을 사용하며, 타 스키마 접근은 DB 레벨에서 차단됩니다.
 
-  | 서비스 | 스키마 | MySQL 계정 | AWS Secrets Manager 경로 (`ap-northeast-1`) |
+  | 서비스 | 스키마 | MySQL 계정 | AWS Secrets Manager 경로 (`us-east-1`) |
   | :--- | :--- | :--- | :--- |
   | `identity` | `identity` | `svc_identity` | `papers/identity/db` |
   | `document` (+ `doc_export`) | `document` | `svc_document` | `papers/document/db` |
@@ -127,7 +127,7 @@
   1. **터미널 1** — 임시 포트 중계 Pod 실행 (`Ctrl+C`로 종료하면 자동 삭제):
      ```bash
      kubectl run rds-proxy --rm -it --restart=Never --image=alpine/socat \
-       -- TCP-LISTEN:3306,fork,reuseaddr TCP:papers-mysql.cfq4c68yoljn.ap-northeast-1.rds.amazonaws.com:3306
+       -- TCP-LISTEN:3306,fork,reuseaddr TCP:papers-mysql.capqaqw2al4l.us-east-1.rds.amazonaws.com:3306
      ```
   2. **터미널 2** — 로컬 `13306` 포트로 터널링:
      ```bash
@@ -136,9 +136,24 @@
   3. **DBeaver 연결 설정** (MySQL 8 드라이버):
      - **Server Host**: `127.0.0.1` / **Port**: `13306`
      - **Database**: 접속할 스키마명 (예: `document`, `lms`, `identity`)
-     - **Username / Password**: 도쿄 리전 AWS Secrets Manager `papers/<service>/db` 값
+     - **Username / Password**: N. Virginia(`us-east-1`) 리전 AWS Secrets Manager `papers/<service>/db` 값
      - **SSL 탭**: **`Use SSL` 체크 + `SSL mode: REQUIRED`** *(필수 — `require_secure_transport=ON` 미설정 시 접속 거부)*
      - *(드라이버 속성 탭에서 `allowPublicKeyRetrieval=true`가 필요할 수 있음 — MySQL 8.4 `caching_sha2_password` 사용 시)*
+
+    4. **Grafana 전체 스키마 읽기 전용 DB 계정** (한 번만 실행)
+    ```
+    CREATE USER IF NOT EXISTS 'svc_grafana_ro'@'%'
+      IDENTIFIED BY '<비밀번호>'
+      REQUIRE SSL;
+
+    GRANT SELECT ON identity.* TO 'svc_grafana_ro'@'%';
+    GRANT SELECT ON document.* TO 'svc_grafana_ro'@'%';
+    GRANT SELECT ON lms.*      TO 'svc_grafana_ro'@'%';
+    GRANT SELECT ON ailab.*    TO 'svc_grafana_ro'@'%';
+    GRANT SELECT ON rag.*      TO 'svc_grafana_ro'@'%';
+
+    FLUSH PRIVILEGES;
+    ```
 
 ---
 

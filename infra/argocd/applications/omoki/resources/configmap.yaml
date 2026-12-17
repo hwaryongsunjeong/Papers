@@ -6,12 +6,12 @@ metadata:
   labels:
     app.kubernetes.io/part-of: papers
 data:
-  # 가드·Planner: LiteLLM 게이트웨이 -> vllm-guard (4B)
+  # 가드·Planner: LiteLLM 게이트웨이 -> vllm-shared (Qwen3-14B-FP8)
   OMOKI_GUARD_BASE_URL: "http://llm-gateway.ailab.svc.cluster.local:4000/v1"
   OMOKI_GUARD_MODEL: "omoki-guardrail"
   OMOKI_PLANNER_MODEL: "omoki-planner"
   OMOKI_PLANNER_MODE: "json_schema"
-  OMOKI_GUARD_TIMEOUT: "8"
+  OMOKI_GUARD_TIMEOUT: "20"
   # 답변 생성: DeepSeek API 직접 호출
   OMOKI_LLM_BASE_URL: "https://api.deepseek.com"
   OMOKI_LLM_MODEL: "deepseek-chat"
@@ -27,10 +27,10 @@ data:
   OMOKI_DB_PORT: "3306"
   OMOKI_DB_RAG_USER: "svc_rag"
   OMOKI_SQS_QUEUE_URL: "https://sqs.us-east-1.amazonaws.com/973042980684/papers-omoki-document-events"
-  # 내부 서비스 엔드포인트 (Document v8 실서비스 배포 후 실제 주소 확인)
+  # 내부 서비스 엔드포인트 (identity:4010, document-internal:4021)
   OMOKI_SERVICE_MODE: "v2"
-  OMOKI_IDENTITY_URL: "http://identity.papers.svc.cluster.local:8000"
-  OMOKI_DOCUMENT_URL: "http://document.papers.svc.cluster.local:8000"
+  OMOKI_IDENTITY_URL: "http://identity.papers.svc.cluster.local:4010"
+  OMOKI_DOCUMENT_URL: "http://document-internal.papers.svc.cluster.local:4021"
   OMOKI_API_HOST: "0.0.0.0"
   OMOKI_API_PORT: "8000"
   OMOKI_ALLOW_USER_HEADER: "false"
