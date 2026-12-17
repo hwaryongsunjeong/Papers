@@ -1,0 +1,12 @@
+# 메시 전체(Ingress Gateway · Waypoint Envoy) L7 분산 트레이싱을 Grafana Alloy(OTLP 4317 -> Tempo -> S3)로 전송한다.
+# 앱 OTel SDK와 동일한 W3C traceparent 헤더를 공유하므로 단일 트레이스 워터폴로 통합된다.
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: mesh-default
+  namespace: istio-system
+spec:
+  tracing:
+    - providers:
+        - name: otel-alloy
+      randomSamplingPercentage: 100.0

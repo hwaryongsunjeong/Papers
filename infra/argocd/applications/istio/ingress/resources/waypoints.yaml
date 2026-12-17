@@ -1,0 +1,62 @@
+# 비즈니스 4개 네임스페이스(papers · lms · omoki · ailab)용 Istio Ambient L7 Waypoint Proxy.
+# - 네임스페이스당 경량 Envoy 1개를 공유해 L7 관측성(RPS·에러율·P99·트레이싱)과 L7 정책을 제공한다.
+# - observability 네임스페이스는 대량 메트릭·로그 트래픽 특성상 L4(ztunnel)만 유지한다.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: waypoint
+  namespace: papers
+  labels:
+    istio.io/waypoint-for: service
+    app.kubernetes.io/part-of: papers
+spec:
+  gatewayClassName: istio-waypoint
+  listeners:
+    - name: mesh
+      port: 15008
+      protocol: HBONE
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: waypoint
+  namespace: lms
+  labels:
+    istio.io/waypoint-for: service
+    app.kubernetes.io/part-of: papers
+spec:
+  gatewayClassName: istio-waypoint
+  listeners:
+    - name: mesh
+      port: 15008
+      protocol: HBONE
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: waypoint
+  namespace: omoki
+  labels:
+    istio.io/waypoint-for: service
+    app.kubernetes.io/part-of: papers
+spec:
+  gatewayClassName: istio-waypoint
+  listeners:
+    - name: mesh
+      port: 15008
+      protocol: HBONE
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: waypoint
+  namespace: ailab
+  labels:
+    istio.io/waypoint-for: service
+    app.kubernetes.io/part-of: papers
+spec:
+  gatewayClassName: istio-waypoint
+  listeners:
+    - name: mesh
+      port: 15008
+      protocol: HBONE
