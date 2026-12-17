@@ -32,6 +32,8 @@ class RunnerOutput:
     output_tokens: int
     guardrail_result: str | None  # 'passed' | 'blocked' | None
     error_code: str | None = None
+    reply_stage: str | None = None   # input_rule | input_guard | output_guard
+    reply_status: str | None = None  # answered | crisis | blocked | output_blocked | quiz_hint | unavailable
 
 
 class ModelRunner(Protocol):
@@ -221,6 +223,8 @@ class OpenAICompatRunner:
                 output_tokens=out_tok,
                 guardrail_result="blocked" if guardrail else None,
                 error_code=turn.reply.reason,
+                reply_stage=turn.reply.stage,
+                reply_status=status,
             )
 
         guard_res: str | None = None
@@ -235,6 +239,8 @@ class OpenAICompatRunner:
             output_tokens=out_tok,
             guardrail_result=guard_res,
             error_code=None,
+            reply_stage=turn.reply.stage,
+            reply_status=status,
         )
 
     def release(self) -> None:
