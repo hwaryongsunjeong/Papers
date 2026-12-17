@@ -6,23 +6,19 @@ import { StatusPanel } from '@/components/common/StatusPanel';
 import { useEnter } from '@/lib/motion/use-enter';
 import { toast } from '@/store/toast-store';
 import { useElementSize } from '../hooks/useElementSize';
-import {
-  downloadLearningCsv,
-  useCreateLearningDocument,
-} from '../hooks/useLearningActions';
+import { downloadLearningCsv } from '../hooks/useLearningActions';
 import {
   useLearningData,
   useLearningFilter,
   useLearningScope,
 } from '../hooks/useLearningDashboard';
 import type { PreviewScope } from '../api/learning';
-import type { LearningDocumentRequest } from '../api/documents';
 import {
   effectiveFilter,
   learnersInFilter,
   learningActionsState,
 } from '../utils/filters';
-import { LEVEL_KEYS, LEVEL_NAMES, num, pct } from '../utils/format';
+import { num, pct } from '../utils/format';
 import { rangeLogCount } from '../utils/learner';
 import { overviewModel } from '../utils/overview';
 import { EmptyNote, cardBox } from './ChartCard';
@@ -78,7 +74,6 @@ function PreviewLearningDashboard({ scope }: { scope: PreviewScope }) {
   const state = useLearningFilter(dashboard.data);
   const [rootRef, size] = useElementSize<HTMLDivElement>();
   const [dialog, setDialog] = useState<DialogState>(null);
-  const mutation = useCreateLearningDocument();
   const data = dashboard.data;
   const model = useMemo(
     () =>
@@ -88,18 +83,14 @@ function PreviewLearningDashboard({ scope }: { scope: PreviewScope }) {
     [data, state],
   );
 
-  const action = {
-    pending: mutation.isPending,
-    create: (request: LearningDocumentRequest, done: () => void) =>
-      mutation.mutate(request, { onSuccess: done }),
-  };
   const f = state?.filter;
   const learner =
     data && f?.learner
       ? data.learners.find((a) => a.id === f.learner)
       : undefined;
   const empty = !!model?.empty && !learner;
-  // 화면·CSV·통합본이 함께 쓰는 필터(학습자를 고르면 기기는 전체)와 그 범위의 로그 수
+  // 화면·CSV가 함께 쓰는 필터(학습자를 고르면 기기는 전체)와 그 범위의 로그 수.
+  // 통합본·학부모용 문서는 서버 집계 기간으로 만들고, 이 필터에서는 학습자만 넘긴다
   const ef = f && effectiveFilter(f);
   const logs =
     data && state && model
@@ -117,14 +108,6 @@ function PreviewLearningDashboard({ scope }: { scope: PreviewScope }) {
     empty: logs === 0,
     learnerSelected: !!learner,
   });
-  // 통합본은 만들기를 누를 때도 범위에 로그가 있는지 다시 확인한다(기획서 v8: 로그 1건 이상)
-  const summaryAction = {
-    ...action,
-    create: (request: LearningDocumentRequest, done: () => void) =>
-      acts.off
-        ? toast.error('선택한 범위에 학습 로그가 없어 통합본을 만들 수 없어요.')
-        : action.create(request, done),
-  };
   const openDialog = (kind: 'summary' | 'parent', id: string | null = null) =>
     setDialog({ kind, learner: id, key: Date.now() });
   const pickLearner = (id: string) => {
@@ -232,37 +215,23 @@ function PreviewLearningDashboard({ scope }: { scope: PreviewScope }) {
           <p className="text-xs text-muted-foreground">
             화면 미리보기 · 모든 숫자와 학습자는 화면 확인용 가짜
             데이터예요(로그 {num(data.overview.meta.totalLogs)}건, 콘텐츠 단위
-            집계). 문서는 실제로 저장되지 않아요.
+            집계). 만든 문서는 이 브라우저에만 저장돼요.
           </p>
           <SummaryDialog
             key={'s' + (dialog?.key ?? 0)}
             open={dialog?.kind === 'summary'}
             onOpenChange={(open) => !open && setDialog(null)}
-            range={state.cal.rangeText(state.filter.from, state.filter.to)}
-            scope={[
-              ef?.learner ?? '전체 학습자',
-              ef?.track ?? '전체 강의명',
-              ef?.level
-                ? LEVEL_NAMES[LEVEL_KEYS.indexOf(ef.level)]
-                : '전체 난이도',
-              ef?.device ?? '전체 기기',
-            ].join(' · ')}
-            logs={logs ?? 0}
-            action={summaryAction}
+            learner={ef?.learner ?? null}
           />
           <ParentReportDialog
             key={'p' + (dialog?.key ?? 0)}
             open={dialog?.kind === 'parent'}
             onOpenChange={(open) => !open && setDialog(null)}
             initial={dialog?.learner ?? null}
-            overview={data.overview}
             learners={data.learners}
             search={(q) =>
               learnersInFilter(data.learners, data.overview, ef!, q)
             }
-            details={details.data}
-            cal={state.cal}
-            action={action}
           />
         </EnterOnMount>
       )}

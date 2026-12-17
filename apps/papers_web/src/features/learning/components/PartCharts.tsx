@@ -7,7 +7,7 @@ import {
   type ChartConfig,
 } from '@/components/ui';
 import { donutRows, treemapRows, type Tip } from '../utils/chartData';
-import { heatColor } from '../utils/charts';
+import { brandTint, heatColor } from '../utils/charts';
 import { num, pct } from '../utils/format';
 import { ChartCard, EmptyNote, Note } from './ChartCard';
 import { C, chartBox, tipContent } from './ChartFigure';
@@ -23,6 +23,8 @@ type Box = {
   heat: number;
   count: number;
   tip: Tip;
+  /** 정형 문서용 색 범위. 대시보드보다 좁혀 한 페이지에서 튀지 않게 한다 */
+  soft: boolean;
 };
 
 /** 트리맵 상자 하나. 상자 사이 간격 4px(테두리 2px씩)·모서리 8px은 캘린더·히트맵과 같다 */
@@ -35,11 +37,19 @@ function TreemapBox(props: {
   name?: string;
   share?: number;
   heat?: number;
+  soft?: boolean;
 }) {
   const { x = 0, y = 0, width = 0, height = 0, depth = 1 } = props;
   if (depth < 1 || width <= 0 || height <= 0) return <g />;
   const heat = props.heat ?? 0;
-  const dark = heat > 0.45;
+  // DEFAULT: 정형 문서는 브랜드색 14~72%(대시보드 10~94%보다 좁게), 비중이 가장 큰
+  // 상자만 78%로 조금 더 진하게. 진한 상자만 흰 글자
+  const soft = props.soft ?? false;
+  const dark = soft ? heat > 0.7 : heat > 0.45;
+  const top = heat >= 1 ? 6 : 0;
+  const fill = soft
+    ? brandTint(14 + 58 * heat + top)
+    : heatColor((2 + 84 * heat) / 78, 78, 8);
   return (
     <g>
       <rect
@@ -48,7 +58,7 @@ function TreemapBox(props: {
         width={width}
         height={height}
         rx={8}
-        fill={heatColor((2 + 84 * heat) / 78, 78, 8)}
+        fill={fill}
         stroke={C.card}
         strokeWidth={2}
       />
@@ -71,6 +81,68 @@ function TreemapBox(props: {
   );
 }
 
+/**
+ * 비중 트리맵 그림 부분. 차이가 잘 보이도록 면적은 비중의 제곱.
+ * 대시보드 카드와 정형 문서(학습 로그 통합본)가 같이 쓴다.
+ */
+export function ShareTreemap({
+  rows,
+  name,
+  countLabel,
+  unit,
+  minHeight = 364,
+  height,
+  soft = false,
+}: {
+  rows: { label: string; value: number }[];
+  /** 화면 낭독기용 차트 이름 */
+  name: string;
+  /** 툴팁의 값 이름(예: 이벤트) */
+  countLabel: string;
+  unit: string;
+  minHeight?: number;
+  /** 고정 높이. 카드처럼 남은 높이를 채우지 않는 틀(정형 문서)에서 준다 */
+  height?: number;
+  /** 정형 문서용 색 범위(대시보드보다 좁다) */
+  soft?: boolean;
+}) {
+  const data: Box[] = treemapRows(rows).map((r) => ({
+    name: r.name,
+    size: r.size,
+    share: r.share,
+    heat: r.heat,
+    count: r.value,
+    soft,
+    tip: {
+      title: r.name,
+      rows: [
+        { label: countLabel, value: `${num(r.value)}${unit}` },
+        { label: '전체 대비', value: pct(r.share) },
+      ],
+    },
+  }));
+  const label = data.map((b) => `${b.name} ${pct(b.share)}`).join(', ');
+  return (
+    <ChartContainer
+      config={treemapConfig}
+      className={chartBox}
+      style={{ minHeight, height }}
+      aria-label={`${name}: ${label}`}
+    >
+      <Treemap
+        data={data}
+        dataKey="size"
+        nameKey="name"
+        aspectRatio={7 / 4}
+        isAnimationActive={false}
+        content={<TreemapBox />}
+      >
+        <ChartTooltip cursor={false} content={tipContent} />
+      </Treemap>
+    </ChartContainer>
+  );
+}
+
 /** 강의별 활동 비중(트리맵). 차이가 잘 보이도록 면적은 비중의 제곱 */
 export function TreemapCard({
   rows,
@@ -81,46 +153,19 @@ export function TreemapCard({
   desc: string;
   note: string;
 }) {
-  const data: Box[] = treemapRows(rows).map((r) => ({
-    name: r.name,
-    size: r.size,
-    share: r.share,
-    heat: r.heat,
-    count: r.value,
-    tip: {
-      title: r.name,
-      rows: [
-        { label: '이벤트', value: `${num(r.value)}건` },
-        { label: '전체 대비', value: pct(r.share) },
-      ],
-    },
-  }));
+  const empty = !treemapRows(rows).length;
   return (
     <ChartCard id="treemap" span={7} title="강의별 활동 비중" desc={desc}>
-      {!data.length ? (
+      {empty ? (
         <EmptyNote>이 범위에는 학습 기록이 없어요.</EmptyNote>
       ) : (
         <>
-          <ChartContainer
-            config={treemapConfig}
-            className={chartBox}
-            style={{ minHeight: 364 }}
-            aria-label={
-              '강의별 이벤트 비중: ' +
-              data.map((b) => `${b.name} ${pct(b.share)}`).join(', ')
-            }
-          >
-            <Treemap
-              data={data}
-              dataKey="size"
-              nameKey="name"
-              aspectRatio={7 / 4}
-              isAnimationActive={false}
-              content={<TreemapBox />}
-            >
-              <ChartTooltip cursor={false} content={tipContent} />
-            </Treemap>
-          </ChartContainer>
+          <ShareTreemap
+            rows={rows}
+            name="강의별 이벤트 비중"
+            countLabel="이벤트"
+            unit="건"
+          />
           <Note
             text={`상자 면적은 차이가 잘 보이도록 비중을 제곱해 그렸어요. 정확한 비중은 상자 안 숫자와 마우스를 올렸을 때 나오는 값을 보세요. ${note}`}
           />

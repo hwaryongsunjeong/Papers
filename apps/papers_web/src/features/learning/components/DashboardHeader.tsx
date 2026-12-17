@@ -24,7 +24,8 @@ export function DashboardHeader({
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="flex flex-col items-start gap-2.5">
-        <PageTitle>학습 로그 대시보드</PageTitle>
+        {/* DEFAULT: 기획서 v8 화면 제목 기본값 "학습 로그" */}
+        <PageTitle>학습 로그</PageTitle>
         {/* 강좌 로그 PeriodChip과 같은 칩. 바탕색도 그 화면 값을 그대로 쓴다 */}
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f3f6] px-3 py-1.5 text-xs text-muted-foreground">
           <CalendarRange size={13} aria-hidden />

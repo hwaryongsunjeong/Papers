@@ -1,6 +1,7 @@
 'use client';
 import { formatDay } from '@/lib/utils';
 import { CourseReportView } from '@/features/course-logs/components/CourseReportView';
+import { LearningReportView } from '@/features/learning/components/LearningReportView';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, ArrowUpRight, ArrowLeft, FileText } from 'lucide-react';
@@ -125,6 +126,9 @@ export function ExecutiveReports() {
                 <LabReportDocument doc={chosen} />
               ) : chosen.kind === 'lms_course' ? (
                 <CourseReportView doc={chosen} />
+              ) : chosen.kind === 'lms_summary' ||
+                chosen.kind === 'lms_parent' ? (
+                <LearningReportView doc={chosen} />
               ) : (
                 <>
                   <DynamicEditor
