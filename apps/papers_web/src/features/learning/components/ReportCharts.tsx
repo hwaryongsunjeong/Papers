@@ -207,10 +207,10 @@ export function InsightCards({
     <ol className="m-0 grid list-none gap-3 p-0">
       {items.map((it, i) => (
         <li key={it.title} className="rounded-xl border border-border/70 p-4">
-          <span className="text-xs font-semibold text-muted-foreground">
-            {i + 1}
-          </span>
-          <p className="m-0 mt-1.5 text-[15px] leading-snug font-bold">
+          <p className="m-0 flex items-baseline gap-2 text-[15px] leading-snug font-bold">
+            <span className="text-xs font-semibold text-muted-foreground tabular-nums">
+              {i + 1}
+            </span>
             {it.title}
           </p>
           <p
