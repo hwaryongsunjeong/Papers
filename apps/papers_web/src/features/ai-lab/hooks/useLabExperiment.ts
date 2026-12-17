@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
 import { demoModels, validCsvFiles } from '../utils/models';
 import { demoAccuracy } from '../utils/comparison';
 import { demoMetrics } from '../utils/metrics';
@@ -104,6 +105,12 @@ function extractErrorMessage(body: unknown, fallback: string): string {
 
 export function useLabExperiment(options?: { connected?: boolean }) {
   const isConnected = Boolean(options?.connected);
+  const identity = useAuthenticatedIdentity();
+  const [cancelling, setCancelling] = useState(false);
+  const [wasCancelled, setWasCancelled] = useState(false);
+  const cancelPending = useRef(false);
+  const acceptedCancel = useRef<string | null>(null);
+  const terminalRun = useRef<string | null>(null);
   const [availableModels, setAvailableModels] = useState<string[]>(demoModels);
   const [modelIdMap, setModelIdMap] = useState<Record<string, string>>({});
   const [models, setModels] = useState<string[]>(demoModels.slice(0, 3));
@@ -169,19 +176,32 @@ export function useLabExperiment(options?: { connected?: boolean }) {
   }
 
   function applyRunState(run: RunResponseDto) {
+    const terminal = ['done', 'failed', 'cancelled'].includes(run.status);
+    if (terminalRun.current === run.run_id && !terminal) return;
+    if (terminal) terminalRun.current = run.run_id;
     setRunId(run.run_id);
+    setCancelling(
+      run.status === 'cancelling' ||
+        cancelPending.current ||
+        (acceptedCancel.current === run.run_id && run.status === 'running'),
+    );
+    setWasCancelled(run.status === 'cancelled');
     if (run.dataset?.file_name) setRunFileName(run.dataset.file_name);
     if (Array.isArray(run.slots) && run.slots.length === 3) {
       setModels(run.slots.map((s) => s.model.display_name));
     }
     const runningIdx = run.slots.findIndex((s) => s.status === 'running');
-    if (run.status === 'running' || run.status === 'pending') {
+    if (
+      run.status === 'running' ||
+      run.status === 'pending' ||
+      run.status === 'cancelling'
+    ) {
       setPhase('running');
       setActive(runningIdx >= 0 ? runningIdx : 0);
       if (run.slots.some((s) => s.status === 'done')) {
         void fetchRunResults(run.run_id);
       }
-    } else if (run.status === 'done') {
+    } else if (run.status === 'done' || run.status === 'cancelled') {
       setPhase('done');
       setActive(-1);
       stopPolling();
@@ -244,7 +264,11 @@ export function useLabExperiment(options?: { connected?: boolean }) {
         const run = (await curRes.json()) as RunResponseDto;
         if (cancelled) return;
         applyRunState(run);
-        if (run.status === 'running' || run.status === 'pending') {
+        if (
+          run.status === 'running' ||
+          run.status === 'pending' ||
+          run.status === 'cancelling'
+        ) {
           startPolling(run.run_id);
         }
       } catch {
@@ -368,8 +392,51 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     });
   }
 
+  async function cancel() {
+    if (phase !== 'running' || cancelling || cancelPending.current) return;
+    if (!isConnected) {
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
+      setWasCancelled(true);
+      setPhase('done');
+      setActive(-1);
+      return;
+    }
+    if (!runId || !identity?.csrf_token) return;
+    cancelPending.current = true;
+    setCancelling(true);
+    setError('');
+    try {
+      const response = await fetch(`${API_BASE}/v1/runs/${runId}/cancel`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-CSRF-Token': identity.csrf_token },
+      });
+      const body = await response.json().catch(() => null);
+      cancelPending.current = false;
+      if (!response.ok) {
+        setCancelling(false);
+        setError(
+          extractErrorMessage(
+            body,
+            '평가 취소 요청에 실패했어요. 다시 시도해 주세요.',
+          ),
+        );
+        return;
+      }
+      acceptedCancel.current = runId;
+      applyRunState(body as RunResponseDto);
+    } catch {
+      cancelPending.current = false;
+      setCancelling(false);
+      setError(
+        '취소 요청 결과를 확인하지 못했어요. 연결 후 상태를 다시 확인해 주세요.',
+      );
+    }
+  }
+
   async function requestReport(selectedModel?: number): Promise<string | null> {
-    if (!isConnected || !runId) return null;
+    if (!isConnected || !runId || wasCancelled || cancelling) return null;
     setError('');
     setReportNotice('');
     const scope = selectedModel === undefined ? 'all' : `slot_${selectedModel}`;
@@ -399,6 +466,11 @@ export function useLabExperiment(options?: { connected?: boolean }) {
   }
 
   function reset() {
+    if (phase === 'running') return;
+    setCancelling(false);
+    setWasCancelled(false);
+    acceptedCancel.current = null;
+    terminalRun.current = null;
     timers.current.forEach(clearTimeout);
     timers.current = [];
     stopPolling();
@@ -415,6 +487,10 @@ export function useLabExperiment(options?: { connected?: boolean }) {
 
   return {
     isConnected,
+    cancelling,
+    wasCancelled,
+    canCancel: !isConnected || Boolean(runId && identity?.csrf_token),
+    cancel,
     availableModels,
     models,
     setModels,

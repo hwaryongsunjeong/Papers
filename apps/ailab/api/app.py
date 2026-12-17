@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import uuid
@@ -111,6 +112,7 @@ def make_actor_resolver(
             uid = (user_obj.get("id") or user_obj.get("user_id") or "").strip()
             if not uid or user_obj.get("is_active") is False:
                 raise AuthError(401, "UNAUTHORIZED", "로그인이 필요해요.")
+            request.state.csrf_token = body.get("csrf_token") if isinstance(body, dict) else None
             return Actor(
                 id=uid,
                 name=str(user_obj.get("name") or uid),
@@ -368,6 +370,26 @@ def create_app(
         run = repo.get_run_for_user(actor.id)
         if not run:
             return _error(404, "RUN_NOT_FOUND", "실행 기록이 없어요.")
+        return _to_run_response(run, actor)
+
+    @app.post("/v1/runs/{run_id}/cancel", status_code=202, response_model=RunResponse)
+    def cancel_run(run_id: str, request: Request):
+        try:
+            actor = _require_lab_actor(actor_resolver, request)
+        except AuthError as err:
+            return _error(err.status_code, err.code, err.message)
+        expected = getattr(request.state, "csrf_token", None)
+        supplied = request.headers.get("x-csrf-token", "")
+        if not expected or not hmac.compare_digest(expected.encode(), supplied.encode()):
+            return _error(403, "CSRF_INVALID", "페이지를 새로고침한 뒤 다시 시도해 주세요.")
+        outcome = repo.request_cancel_run(run_id, actor.id)
+        if outcome == "missing":
+            return _error(404, "RUN_NOT_FOUND", "실행 기록을 찾을 수 없어요.")
+        if outcome == "finished":
+            return _error(409, "RUN_ALREADY_FINISHED", "이미 종료된 평가예요.")
+        run = repo.get_run_for_user(actor.id, run_id)
+        if not run:
+            return _error(404, "RUN_NOT_FOUND", "실행 기록을 찾을 수 없어요.")
         return _to_run_response(run, actor)
 
     @app.post("/v1/runs/{run_id}/resume", status_code=202, response_model=RunResponse)

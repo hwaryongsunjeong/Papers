@@ -57,3 +57,34 @@ it('전송 횟수 슬라이더 아래에 10회 단위 눈금을 그린다', () =
     '100',
   ]);
 });
+
+it('실행 중 취소를 제공하고 취소 중에는 중복 요청을 막는다', () => {
+  const running = {
+    ...lab,
+    phase: 'running' as const,
+    active: 0,
+    canCancel: true,
+    cancel: vi.fn(),
+  };
+  const render = (state: typeof running) =>
+    renderToStaticMarkup(
+      <LabRunControls lab={state} onReport={vi.fn()} onReset={vi.fn()} />,
+    );
+  expect(render(running)).toContain('평가 취소');
+  const pending = render({ ...running, cancelling: true });
+  expect(pending).toContain('실행 중인 요청과 모델을 정리하고 있어요');
+  expect(pending).toMatch(/<button[^>]*disabled[^>]*>취소 중…<\/button>/);
+});
+
+it('취소 완료는 비교 완료로 표시하지 않고 보고서 작성을 막는다', () => {
+  const html = renderToStaticMarkup(
+    <LabRunControls
+      lab={{ ...lab, phase: 'done', wasCancelled: true }}
+      onReport={vi.fn()}
+      onReset={vi.fn()}
+    />,
+  );
+  expect(html).toContain('평가가 취소됐어요');
+  expect(html).not.toContain('비교가 완료됐어요');
+  expect(html).toMatch(/<button[^>]*disabled[^>]*>보고서 작성하기/);
+});

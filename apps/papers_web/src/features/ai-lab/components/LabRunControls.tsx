@@ -29,9 +29,13 @@ export function LabRunControls({
       <footer className="relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-white/95 p-3 backdrop-blur-md">
         <div className="min-w-0 text-xs">
           <p role="status" className="font-medium">
-            {lab.phase === 'running'
-              ? `${String.fromCharCode(65 + lab.active)} 모델 평가 중 · ${lab.active + 1} / 3`
-              : '비교가 완료됐어요'}
+            {lab.cancelling
+              ? '평가 취소 중 · 실행 중인 요청과 모델을 정리하고 있어요'
+              : lab.wasCancelled
+                ? '평가가 취소됐어요'
+                : lab.phase === 'running'
+                  ? `${String.fromCharCode(65 + lab.active)} 모델 평가 중 · ${lab.active + 1} / 3`
+                  : '비교가 완료됐어요'}
           </p>
           <p className="mt-1 truncate text-muted-foreground">
             {lab.fileName || lab.file?.name} · 가드레일{' '}
@@ -63,26 +67,40 @@ export function LabRunControls({
               <RotateCcw size={14} />
               다른 조건으로 비교
             </Button>
-            <Button onClick={onReport}>
+            <Button onClick={onReport} disabled={lab.wasCancelled}>
               보고서 작성하기
               <ArrowRight size={14} />
             </Button>
           </div>
           {lab.phase === 'running' && (
-            <div className="absolute inset-0 flex items-center justify-end">
+            <div className="absolute inset-0 flex items-center justify-end gap-3">
               <div
                 role="progressbar"
                 aria-label="모델 평가 진행률"
                 aria-valuemin={0}
                 aria-valuemax={3}
                 aria-valuenow={lab.active + 1}
-                className="h-1.5 w-40 overflow-hidden rounded-full bg-muted"
+                className="h-1.5 w-20 overflow-hidden rounded-full bg-muted"
               >
                 <div
                   className="h-full rounded-full bg-primary transition-[width] duration-500"
                   style={{ width: `${((lab.active + 1) / 3) * 100}%` }}
                 />
               </div>
+              <Button
+                variant="outline"
+                disabled={lab.cancelling || !lab.canCancel}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      '평가를 취소할까요? 완료된 결과는 남고, 남은 평가는 중단됩니다.',
+                    )
+                  )
+                    void lab.cancel();
+                }}
+              >
+                {lab.cancelling ? '취소 중…' : '평가 취소'}
+              </Button>
             </div>
           )}
         </div>

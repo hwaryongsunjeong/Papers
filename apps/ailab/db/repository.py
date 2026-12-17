@@ -249,6 +249,10 @@ def _iso_str(val: Any) -> str | None:
     return s
 
 
+class RunCancelled(Exception):
+    """Durable cancellation checkpoint; never treat as a model failure."""
+
+
 class RunAlreadyRunningError(Exception):
     pass
 
@@ -275,6 +279,10 @@ class AiLabRepository:
             self._sqlite_conn = sqlite3.connect(settings.sqlite_path, check_same_thread=False)
             self._sqlite_conn.row_factory = sqlite3.Row
             self._sqlite_conn.executescript(SQLITE_DDL)
+            columns = {r[1] for r in self._sqlite_conn.execute("PRAGMA table_info(lab_run)")}
+            for column in ("cancel_requested_at", "cancelled_at"):
+                if column not in columns:
+                    self._sqlite_conn.execute(f"ALTER TABLE lab_run ADD COLUMN {column} TEXT NULL")
             self._sqlite_conn.commit()
 
     def _sql(self, query: str) -> str:
@@ -651,6 +659,10 @@ class AiLabRepository:
             run = self._row(cur.fetchone())
             if not run:
                 return None
+            if run.get("cancelled_at"):
+                run["status"] = "cancelled"
+            elif run.get("cancel_requested_at"):
+                run["status"] = "cancelling"
             run["started_at"] = _iso_str(run["started_at"])
             run["finished_at"] = _iso_str(run["finished_at"])
             cur.execute(
@@ -668,6 +680,48 @@ class AiLabRepository:
                 s["finished_at"] = _iso_str(s["finished_at"])
             run["slots"] = slots
             return run
+
+    def request_cancel_run(self, run_id: str, user_id: str) -> str:
+        """Serialize with completion; ownership is checked before exposing state."""
+        with self._tx() as cur:
+            lock = "" if self.is_sqlite else " FOR UPDATE"
+            cur.execute(self._sql("SELECT * FROM lab_run WHERE id = %s AND created_by = %s" + lock),
+                        (run_id, user_id))
+            run = self._row(cur.fetchone())
+            if not run:
+                return "missing"
+            if run.get("cancel_requested_at"):
+                return "accepted"
+            if run["status"] != "running":
+                return "finished"
+            now = self._dt(utc_now())
+            cur.execute(self._sql("UPDATE lab_run SET cancel_requested_at = %s WHERE id = %s"), (now, run_id))
+            return "accepted"
+
+    def check_cancelled(self, run_id: str) -> None:
+        with self._tx() as cur:
+            cur.execute(self._sql("SELECT status, cancel_requested_at FROM lab_run WHERE id = %s"), (run_id,))
+            run = self._row(cur.fetchone())
+            if not run or run.get("cancel_requested_at"):
+                raise RunCancelled()
+
+    def finish_cancelled(self, run_id: str) -> None:
+        """Called only after all in-flight work and candidate cleanup have stopped."""
+        now = self._dt(utc_now())
+        with self._tx() as cur:
+            cur.execute(self._sql("UPDATE lab_run SET status = 'failed', cancelled_at = %s, "
+                                 "finished_at = %s, updated_at = %s WHERE id = %s AND cancel_requested_at IS NOT NULL"),
+                        (now, now, now, run_id))
+            cur.execute(self._sql("UPDATE lab_run_slot SET status = 'failed', finished_at = %s, updated_at = %s "
+                                 "WHERE lab_run_id = %s AND status != 'done'"), (now, now, run_id))
+
+    def _guard_slot_write(self, cur, slot_id: str) -> None:
+        lock = "" if self.is_sqlite else " FOR UPDATE"
+        cur.execute(self._sql("SELECT r.cancel_requested_at FROM lab_run r JOIN lab_run_slot s "
+                             "ON r.id = s.lab_run_id WHERE s.id = %s" + lock), (slot_id,))
+        run = self._row(cur.fetchone())
+        if not run or run.get("cancel_requested_at"):
+            raise RunCancelled()
 
     def update_slot_status(
         self,
@@ -704,6 +758,8 @@ class AiLabRepository:
             params.append(json.dumps(exec_inference_options, ensure_ascii=False))
         params.append(slot_id)
         with self._tx() as cur:
+            if status in ("running", "done"):
+                self._guard_slot_write(cur, slot_id)
             cur.execute(self._sql(f"UPDATE lab_run_slot SET {', '.join(sets)} WHERE id = %s"), tuple(params))
 
     def record_model_load(self, slot_id: str, attempt_no: int, loading_sec: float, warmup_sec: float) -> None:
@@ -735,6 +791,7 @@ class AiLabRepository:
     ) -> None:
         now = self._dt(utc_now())
         with self._tx() as cur:
+            self._guard_slot_write(cur, slot_id)
             cur.execute(
                 self._sql(
                     "INSERT INTO lab_response "
@@ -780,6 +837,7 @@ class AiLabRepository:
         if not scores:
             return
         with self._tx() as cur:
+            self._guard_slot_write(cur, slot_id)
             for prompt_no, score in scores.items():
                 cur.execute(
                     self._sql("UPDATE lab_response SET score = %s WHERE slot_id = %s AND prompt_no = %s"),
@@ -808,7 +866,7 @@ class AiLabRepository:
         cutoff = self._dt(utc_before_seconds(stale_after_sec))
         with self._tx() as cur:
             cur.execute(
-                self._sql("SELECT id FROM lab_run WHERE status = 'running' AND updated_at < %s"),
+                self._sql("SELECT id FROM lab_run WHERE status = 'running' AND cancel_requested_at IS NULL AND updated_at < %s"),
                 (cutoff,),
             )
             orphan_ids = [r["id"] for r in self._rows(cur.fetchall())]
@@ -836,11 +894,11 @@ class AiLabRepository:
         now = self._dt(utc_now())
         with self._tx() as cur:
             cur.execute(
-                self._sql("SELECT id, status FROM lab_run WHERE id = %s AND created_by = %s"),
+                self._sql("SELECT id, status, cancel_requested_at FROM lab_run WHERE id = %s AND created_by = %s"),
                 (run_id, user_id),
             )
             run = self._row(cur.fetchone())
-            if not run or run["status"] == "running":
+            if not run or run["status"] == "running" or run.get("cancel_requested_at"):
                 return False
             cur.execute(
                 self._sql(
@@ -861,6 +919,7 @@ class AiLabRepository:
     def save_metrics(self, slot_id: str, metrics: list[dict[str, Any]]) -> None:
         now = self._dt(utc_now())
         with self._tx() as cur:
+            self._guard_slot_write(cur, slot_id)
             cur.execute(self._sql("DELETE FROM metric_result WHERE slot_id = %s"), (slot_id,))
             for m in metrics:
                 if m.get("value") is None:
@@ -878,7 +937,7 @@ class AiLabRepository:
         now = self._dt(utc_now())
         with self._tx() as cur:
             cur.execute(
-                self._sql("UPDATE lab_run SET status = %s, finished_at = %s, updated_at = %s WHERE id = %s"),
+                self._sql("UPDATE lab_run SET status = %s, finished_at = %s, updated_at = %s WHERE id = %s AND cancel_requested_at IS NULL"),
                 (status, now, now, run_id),
             )
 

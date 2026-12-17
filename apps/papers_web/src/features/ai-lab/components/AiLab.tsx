@@ -50,6 +50,7 @@ function AiLabWorkspace({
   const running = lab.phase === 'running',
     done = lab.phase === 'done';
   const report = async (selectedModel?: number) => {
+    if (lab.wasCancelled || lab.cancelling) return;
     const scope = selectedModel === undefined ? 'all' : String(selectedModel);
     const reportId = reportIds[scope];
     if (reportId) {
@@ -119,6 +120,7 @@ function AiLabWorkspace({
               active={lab.active === i}
               score={lab.scores[i]}
               completed={done}
+              cancelled={lab.wasCancelled}
               onDetails={() => {
                 setDetail(i);
                 setDetailOpen(true);
@@ -137,6 +139,7 @@ function AiLabWorkspace({
           model={lab.models[detail]}
           metricsOverride={lab.slotMetrics[detail]}
           isConnected={lab.isConnected}
+          reportDisabled={lab.wasCancelled || lab.cancelling}
           index={detail}
           fileName={lab.fileName || lab.file?.name}
           guardrail={lab.guardrail}
