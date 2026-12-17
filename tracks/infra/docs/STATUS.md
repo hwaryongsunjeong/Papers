@@ -157,3 +157,7 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 ## 2026-12-17 Chromium 운영 예외
 
 사용자 명시 승인으로 PDF·메일 워커 컨테이너만 seccomp Unconfined로 설정한다. 다른 보안 설정과 Chromium sandbox는 유지한다. 실제 Outbox→SNS→SQS→CSV→S3 다운로드 501 bytes를 확인했다. PDF 확인 후 export 요청을 활성화할 예정이다.
+
+## 2026-12-17 내보내기 운영 활성화
+
+#193 적용 후 실제 Outbox→SNS→SQS→워커→S3 서명 다운로드에서 CSV 501 bytes와 PDF 106,085 bytes(PDF 헤더 포함)를 확인했다. 내보내기 요청을 활성화한다. 메일 요청은 SES sandbox로 false를 유지한다. 신규 노드·GPU 증설 없이 배포했다.

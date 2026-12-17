@@ -20,3 +20,7 @@
 ## Chromium 예외 승인
 
 사용자가 2026-12-17 PDF까지 운영 검증하도록 명시 승인했다. PDF를 실행하는 export/mail 워커 컨테이너 두 개에만 `seccompProfile: Unconfined`를 적용한다. Pod 기본 RuntimeDefault와 다른 워크로드는 유지한다. 비루트 UID 1000, capabilities drop ALL, 권한 상승 금지, 읽기 전용 루트 및 Chromium 자체 샌드박스는 유지하며 `--no-sandbox`는 사용하지 않는다. 이 예외는 컨테이너 시스템 호출 필터를 완화한다. 향후 노드에 검증된 제한 seccomp 프로파일을 배포하면 대체한다. 내보내기 요청은 실제 PDF 전달 확인 후 활성화하고 메일 요청은 SES sandbox 때문에 비활성으로 유지한다.
+
+## 내보내기 활성화
+
+#193 후 실제 큐 전달 및 S3 버전 파일 다운로드(CSV 501 bytes, PDF 106,085 bytes)를 확인했다. `DOCUMENT_EXPORT_REQUESTS_ENABLED=true`를 반영하고 API를 재시작한다. 검증 계정/세션은 제거하고 검증 문서는 소프트 삭제와 변경 Outbox로 정리했다. 메일 일반 요청은 계속 false다.
