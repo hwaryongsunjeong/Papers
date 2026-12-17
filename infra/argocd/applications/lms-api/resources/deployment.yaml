@@ -1,4 +1,3 @@
-# CI updates API and publisher images together. Provision IAM before verifying publication.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -75,7 +74,6 @@ spec:
           periodSeconds: 5
           failureThreshold: 30
 ---
-# I/O-bound event worker: reserve 50m, retain 500m burst limit.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -138,3 +136,99 @@ spec:
       terminationGracePeriodSeconds: 60
   strategy:
     type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lms-internal
+  namespace: lms
+  labels:
+    app.kubernetes.io/name: lms-internal
+    app.kubernetes.io/part-of: papers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lms-internal
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: lms-internal
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: lms-internal
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-api:ed4d550a3d7eac8789ae2a53376d62e80a05f646
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 4031
+          protocol: TCP
+        env:
+        - name: LMS_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        - name: LMS_INTERNAL_HOST
+          value: 0.0.0.0
+        - name: LMS_INTERNAL_PORT
+          value: '4031'
+        envFrom:
+        - configMapRef:
+            name: lms-api-config
+        - secretRef:
+            name: lms-db-secrets
+        - secretRef:
+            name: lms-document-secrets
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 15
+          periodSeconds: 20
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        startupProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 5
+          failureThreshold: 30
+        command:
+        - node
+        - dist/internal-main.js
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lms-internal
+  namespace: lms
+spec:
+  selector:
+    app.kubernetes.io/name: lms-internal
+  ports:
+  - name: http
+    port: 4031
+    targetPort: http

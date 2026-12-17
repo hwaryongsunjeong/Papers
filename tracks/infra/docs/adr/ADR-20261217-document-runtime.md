@@ -8,3 +8,11 @@
 - Terraform 저장 plan의 생성/변경/삭제 항목을 확인하고 적용한다. Kubernetes 신규 워커/요청 활성화는 리소스 준비 후 별도 커밋으로 반영한다.
 - SES paperbird.cloud는 검증됐으나 계정이 sandbox다. 일반 학부모 메일 실발송은 별도 프로덕션 액세스가 필요하며 이 작업에서 실제 학부모에게 메일을 보내지 않는다.
 - 운영 shared Qwen3-14B 및 GPU replicas는 변경하지 않는다. 보고서 생성 모델 연결은 사용자 요청대로 별도 구현 계획으로 정리한다.
+
+## 워커 배포
+
+- 기존 Document 이미지/CI 태그 갱신 파일에 강좌 집계·초안 정리·AI Lab 수신·내보내기/메일 publisher와 consumer를 추가한다. LMS 현재 동의 조회 전용 내부 리스너(4031)를 기존 LMS 이미지로 배포하며 외부 HTTPRoute는 만들지 않는다.
+- 신규 예약 CPU는 합계 110m(10m×6 + 25m×2), 메모리는 1280Mi다. 당시 CPU 노드 예약 3660m/3920m 범위 안에서 배치하며 노드·GPU 수는 바꾸지 않는다.
+- 서비스 토큰은 Secrets Manager `papers/document/runtime`에서 ESO로 주입한다. 원문 값은 저장소·로그에 남기지 않는다. AI Lab의 보고서 기능 토글은 담당자 인증 헤더 연결 전까지 유지한다.
+- 내보내기/메일 요청 플래그는 초기 false. IAM·큐·워커·내보내기 검증을 마친 뒤 별도 활성화한다. SES sandbox에서 일반 학부모 발송은 활성화하지 않는다.
+- Chromium 기본 RuntimeDefault에서는 사용자 네임스페이스 샌드박스 기동이 실패했다. 별도 비루트 임시 Pod에서 seccomp Unconfined + Chromium 자체 sandbox 기동은 성공했다. 실제 PDF/메일 워커에 그 예외를 적용하는 것은 사용자 확인 대기이며 현재 배포 파일에는 반영하지 않았다.
