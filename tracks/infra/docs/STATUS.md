@@ -161,3 +161,7 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 ## 2026-12-17 내보내기 운영 활성화
 
 #193 적용 후 실제 Outbox→SNS→SQS→워커→S3 서명 다운로드에서 CSV 501 bytes와 PDF 106,085 bytes(PDF 헤더 포함)를 확인했다. 내보내기 요청을 활성화한다. 메일 요청은 SES sandbox로 false를 유지한다. 신규 노드·GPU 증설 없이 배포했다.
+
+## 2026-12-17 Qwen 보고서 운영 설정
+
+#196 사용자 머지 승인 및 운영 배포 요청에 따라 Document API 전용 Gateway Secret 참조, 기존 document-report 모델 라우팅, 초안 PUT 경로의 명시적 timeout을 준비했다. 기존 공유 Gateway 자격을 ESO로 전달하며 GPU·노드·다른 호출자는 변경하지 않는다. [ADR](adr/ADR-20261217-qwen-document-runtime.md).
