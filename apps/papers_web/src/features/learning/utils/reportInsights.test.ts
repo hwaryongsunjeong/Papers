@@ -8,6 +8,7 @@ import {
   parentPoints,
   scoreBins,
   summaryInsights,
+  trackShareLines,
 } from './reportInsights';
 import type { SummaryReportData } from './reports';
 
@@ -141,5 +142,27 @@ describe('학부모용 잘한 점·보강할 점', () => {
       slow.length,
     );
     expect(p.next.length).toBeGreaterThan(0);
+  });
+});
+
+describe('강좌별 수강자 비중 목록', () => {
+  it('수강자 많은 순, 0명 강좌는 빼고 비중은 수강자 합 대비다', () => {
+    const t = (id: string, title: string, learners: number, completed = 0) => ({
+      track_id: id,
+      title,
+      learners,
+      completed,
+      average_progress: 0,
+    });
+    const lines = trackShareLines([
+      t('TRACK_01', 'A', 1),
+      t('TRACK_02', 'B', 3, 2),
+      t('TRACK_03', 'C', 0),
+    ]);
+    expect(lines).toEqual([
+      { key: 'TRACK_02', parts: ['B 75.0%', '수강자 3명', '완강 2명'] },
+      { key: 'TRACK_01', parts: ['A 25.0%', '수강자 1명', '완강 0명'] },
+    ]);
+    expect(trackShareLines([])).toEqual([]);
   });
 });

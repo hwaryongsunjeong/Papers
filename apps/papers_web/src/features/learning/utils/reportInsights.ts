@@ -1,4 +1,5 @@
 // 정형 문서의 핵심 발견·다음 조치. 저장된 report_data만 읽고 규칙으로 정한다(AI·추가 집계 없음).
+import { num, pct } from './format';
 import type { ParentReportData, SummaryReportData } from './reports';
 
 /**
@@ -168,4 +169,25 @@ export function scoreBins(scores: number[]): Bin[] {
       focus: lo < LOW_SCORE,
     };
   });
+}
+
+/**
+ * 강좌별 수강자 비중 목록(수강자 많은 순, 수강자 0명 강좌 제외). 한 줄은 줄바꿈 단위 조각들이다.
+ * 트리맵에서 상자가 작아 글자가 빠지는 강좌도 문서(인쇄·PDF)에서 값을 읽을 수 있게 글로 적는다.
+ */
+export function trackShareLines(
+  tracks: SummaryReportData['data']['tracks'],
+): { key: string; parts: string[] }[] {
+  const enrolled = tracks.reduce((sum, t) => sum + t.learners, 0);
+  return [...tracks]
+    .filter((t) => t.learners > 0)
+    .sort((a, b) => b.learners - a.learners)
+    .map((t) => ({
+      key: t.track_id,
+      parts: [
+        `${t.title} ${pct(t.learners / enrolled)}`,
+        `수강자 ${num(t.learners)}명`,
+        `완강 ${num(t.completed)}명`,
+      ],
+    }));
 }
