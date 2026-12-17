@@ -138,10 +138,33 @@ describe('학부모용 잘한 점·보강할 점', () => {
     const slow = r.data.learner.progress.filter(
       (t) => !t.completed && t.progress < 50,
     );
-    expect(p.needs.filter((n) => n.includes('진도가')).length).toBe(
+    expect(p.needs.filter((n) => n.endsWith('% 진행')).length).toBe(
       slow.length,
     );
     expect(p.next.length).toBeGreaterThan(0);
+  });
+
+  it('잘한 점·보강할 점은 짧은 끝맺음으로 쓴다', () => {
+    const r = previewParentReport('term', 'learner001');
+    const track = r?.data.learner.progress[0];
+    if (!r || !track) throw new Error('가짜 데이터에 learner001 로그가 없어요');
+    const p = parentPoints({
+      ...r,
+      data: {
+        ...r.data,
+        quizzes: [],
+        learner: {
+          ...r.data.learner,
+          video_views: 1,
+          average_score: null,
+          progress: [
+            { ...track, title: '업무자동화', progress: 37, completed: false },
+          ],
+        },
+      },
+    });
+    expect(p.strengths).toEqual(['영상 1개를 시청']);
+    expect(p.needs).toEqual(['업무자동화 진도 37% 진행']);
   });
 });
 

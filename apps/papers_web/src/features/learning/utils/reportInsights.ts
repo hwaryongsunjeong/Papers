@@ -97,6 +97,8 @@ export type ParentPoints = {
   next: string[];
 };
 
+// 잘한 점·보강할 점은 짧은 끝맺음(…시청, …진행)으로 쓴다(12/17 사용자 결정).
+// 다음 단계는 보호자에게 부탁하는 문장이라 그대로 둔다
 export function parentPoints(report: ParentReportData): ParentPoints {
   const { learner, quizzes } = report.data;
   const strengths: string[] = [];
@@ -105,24 +107,24 @@ export function parentPoints(report: ParentReportData): ParentPoints {
   const done = learner.progress.filter((t) => t.completed);
   if (done.length)
     strengths.push(
-      `${done.map((t) => t.title).join(', ')} 강좌를 끝까지 마쳤어요.`,
+      `${done.map((t) => t.title).join(', ')} 강좌를 끝까지 완료`,
     );
   if (learner.average_score !== null && learner.average_score >= HIGH_SCORE)
-    strengths.push(`퀴즈 평균 ${learner.average_score}점으로 이해도가 좋아요.`);
+    strengths.push(`퀴즈 평균 ${learner.average_score}점으로 이해도 우수`);
   if (learner.video_views > 0)
-    strengths.push(`영상 ${learner.video_views}개를 시청했어요.`);
+    strengths.push(`영상 ${learner.video_views}개를 시청`);
   const slow = learner.progress.filter(
     (t) => !t.completed && t.progress < LOW_PROGRESS,
   );
   for (const t of slow) {
-    needs.push(`${t.title} 진도가 ${t.progress}%예요.`);
+    needs.push(`${t.title} 진도 ${t.progress}% 진행`);
     next.push(
       `${t.title} 다음 강의를 이어서 들을 수 있게 함께 시간을 정해 주세요.`,
     );
   }
   const low = quizzes.filter((q) => q.score !== null && q.score < LOW_SCORE);
   if (low.length) {
-    needs.push(`${low.length}개 퀴즈가 ${LOW_SCORE}점 미만이에요.`);
+    needs.push(`퀴즈 ${low.length}개가 ${LOW_SCORE}점 미만`);
     next.push(
       '점수가 낮은 퀴즈의 강의를 다시 보고 재응시하도록 응원해 주세요.',
     );
