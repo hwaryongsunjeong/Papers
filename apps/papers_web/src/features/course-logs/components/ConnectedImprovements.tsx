@@ -1,4 +1,5 @@
 'use client';
+import { ConnectedReportDialog } from './ConnectedReportDialog';
 import { learningDashboardV2Options } from '@/features/learning/api/dashboard-v2';
 import { pageLayouts } from '@/components/common/pageLayouts';
 import { Panel, SectionTitle, StatStrip } from './parts';
@@ -82,6 +83,7 @@ function Records({ courseId }: { courseId: string }) {
     enabled: !!session && !!course.data,
     retry: false,
   });
+  const [reportOpen, setReportOpen] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null),
     [error, setError] = useState(''),
     [conflict, setConflict] = useState(false),
@@ -160,6 +162,13 @@ function Records({ courseId }: { courseId: string }) {
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <section data-workspace className={pageLayouts.courseAnalysis}>
+      {reportOpen && (
+        <ConnectedReportDialog
+          courseId={courseId}
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+        />
+      )}
       <Link
         href="/departments/service/learning-logs/courses"
         className="text-sm text-muted-foreground"
@@ -182,7 +191,7 @@ function Records({ courseId }: { courseId: string }) {
             <span className="rounded-full bg-[#f3f3f6] px-2.5 py-1 text-xs font-medium text-muted-foreground">
               {course.data.category_name}
             </span>
-            <Button disabled title="분석 리포트 양식을 준비하고 있어요.">
+            <Button onClick={() => setReportOpen(true)}>
               분석 리포트 만들기
             </Button>
           </div>

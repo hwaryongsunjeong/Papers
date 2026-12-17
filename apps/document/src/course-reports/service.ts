@@ -21,7 +21,13 @@ import { IdentityV2 } from '../v2/identity.js';
 import { requireLearningAccess } from '../dashboard/query.js';
 import { isoTime } from '../dashboard/period.js';
 import { plainText } from '../content.js';
-import { CourseSentenceGenerator, evidenceFor } from './generator.js';
+import {
+  CourseSentenceGenerator,
+  evidenceFor,
+  modelEvidenceIds,
+  courseReportModel,
+  COURSE_REPORT_PROMPT_VERSION,
+} from './generator.js';
 import { renderCourseReport } from './render.js';
 const json = (v: unknown) => (typeof v === 'string' ? JSON.parse(v) : v);
 type Receipt = {
@@ -159,6 +165,12 @@ export class CourseReports {
           input.period,
           analytics.generation,
           analytics.refreshed_at,
+          courseReportModel(),
+          COURSE_REPORT_PROMPT_VERSION,
+          Boolean(
+            process.env.DOCUMENT_REPORT_GENERATOR_URL &&
+            process.env.DOCUMENT_REPORT_GENERATOR_TOKEN,
+          ),
         ]),
       );
       // Named lock serializes model calls for the same draft without holding a DB transaction.
@@ -182,8 +194,27 @@ export class CourseReports {
       );
       if (prior && !prior.expired && !prior.document_id)
         return { status: 200, draft: await this.draft(db, prior.id) };
-      const evidence = evidenceFor(analytics),
-        sentences = await this.generator.generate(evidence);
+      const evidence = evidenceFor(analytics);
+      // Global, cross-replica limit: do not queue long model calls behind the shared guardrail GPU.
+      const [slot] = await rows<{ acquired: number }>(
+        db,
+        "SELECT GET_LOCK('document:course-report:model',0) AS acquired",
+      );
+      if (slot.acquired !== 1)
+        fail(
+          409,
+          'REPORT_GENERATOR_BUSY',
+          '다른 보고서를 생성 중입니다. 잠시 후 다시 시도해 주세요.',
+        );
+      let sentences;
+      try {
+        sentences = await this.generator.generate(
+          evidence,
+          modelEvidenceIds(analytics),
+        );
+      } finally {
+        await db.query("SELECT RELEASE_LOCK('document:course-report:model')");
+      }
       // Recheck a session that could have been revoked during the 30-second model call.
       const current = await this.actor(req);
       if (current.id !== actor.id)
