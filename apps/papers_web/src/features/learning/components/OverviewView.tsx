@@ -88,7 +88,7 @@ export function OverviewView({
   const pending = detailsFailed ? detailsError : loading;
   const filtered = f.track || f.level || f.device;
   const trackNote =
-    '트랙 필터는 이 차트에 적용되지 않아요(난이도·기기 필터는 적용).';
+    '강의 필터는 이 차트에 적용되지 않아요(난이도·기기 필터는 적용).';
   return (
     <>
       <section
@@ -107,7 +107,7 @@ export function OverviewView({
           desc={`색이 진할수록 그날 학습한 사람이 많아요 · ${range}`}
           note={
             filtered
-              ? '트랙·난이도·기기 필터는 이 달력에 적용되지 않아요(전체 학습자 기준).'
+              ? '강의·난이도·기기 필터는 이 달력에 적용되지 않아요(전체 학습자 기준).'
               : undefined
           }
           unit="명"
@@ -119,13 +119,13 @@ export function OverviewView({
         />
         <TreemapCard
           rows={model.trackEvents}
-          desc={`면적 = 트랙별 이벤트 비중 · ${range}`}
+          desc={`면적 = 강의별 이벤트 비중 · ${range}`}
           note={trackNote}
         />
         <ScatterCard
           span={12}
           desc={`학습자 한 명이 한 점 · 가로 = 선택 기간 이벤트 건수, 세로 = 평균 퀴즈 점수 · ${range}`}
-          note="상관계수는 −1~1 사이 값이고 0에 가까우면 직선 관계가 거의 없다는 뜻이에요. 많이 학습한 사람이 점수가 높은지 낮은지를 보는 것이고, 원인을 뜻하지 않아요. 이벤트는 트랙·난이도 필터와 상관없이 그 기간 전체 건수이고, 점수는 트랙·난이도 필터를 따라요."
+          note="상관계수는 −1~1 사이 값이고 0에 가까우면 직선 관계가 거의 없다는 뜻이에요. 많이 학습한 사람이 점수가 높은지 낮은지를 보는 것이고, 원인을 뜻하지 않아요. 이벤트는 강의·난이도 필터와 상관없이 그 기간 전체 건수이고, 점수는 강의·난이도 필터를 따라요."
           points={derived?.scatter ?? null}
           loading={pending}
           xLabel="이벤트 건수"
@@ -141,7 +141,7 @@ export function OverviewView({
           total={model.donut.total}
           desc={`관측 조합 중 완료 이벤트가 있는 비율 · ${range}`}
           unit=" 조합"
-          note="관측 조합은 선택한 기간에 시작한 학습자·콘텐츠 한 쌍이에요. 트랙·난이도·기기 필터가 적용되고, 전체 커리큘럼 진도율은 아니에요."
+          note="관측 조합은 선택한 기간에 시작한 학습자·콘텐츠 한 쌍이에요. 강의·난이도·기기 필터가 적용되고, 전체 커리큘럼 진도율은 아니에요."
         />
         <StalledCard
           span={7}
@@ -181,7 +181,7 @@ export function OverviewView({
                 cal={cal}
               />
               <Note
-                text={`트랙·난이도·기기 필터가 적용돼요.${model.activity.gapText} 주·월 보기의 *는 일부 날짜만 있는 구간이에요.`}
+                text={`강의·난이도·기기 필터가 적용돼요.${model.activity.gapText} 주·월 보기의 *는 일부 날짜만 있는 구간이에요.`}
               />
             </>
           ) : (
@@ -203,7 +203,7 @@ export function OverviewView({
                 cal={cal}
               />
               <Note
-                text={`조합이 처음 기록된 주에 센 뒤 나중에라도 완료됐는지를 봐요. 완료는 시작한 뒤에 쌓여서 나중 주일수록 낮아 보일 수 있고, *는 7일이 안 되는 주예요. 주마다 완료할 시간이 달라 서로 단순 비교하지 않아요. 트랙·난이도·기기 필터가 적용돼요.`}
+                text={`조합이 처음 기록된 주에 센 뒤 나중에라도 완료됐는지를 봐요. 완료는 시작한 뒤에 쌓여서 나중 주일수록 낮아 보일 수 있고, *는 7일이 안 되는 주예요. 주마다 완료할 시간이 달라 서로 단순 비교하지 않아요. 강의·난이도·기기 필터가 적용돼요.`}
               />
             </>
           ) : (
@@ -236,7 +236,7 @@ export function OverviewView({
         <TypeBarsCard
           rows={model.eventTypes}
           desc={`이벤트 종류별 건수 · ${range}`}
-          note="트랙·난이도·기기 필터가 적용돼요."
+          note="강의·난이도·기기 필터가 적용돼요."
         />
         <DataQualityCard
           items={model.quality}

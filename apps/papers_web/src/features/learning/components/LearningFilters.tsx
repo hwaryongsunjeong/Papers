@@ -1,7 +1,8 @@
 'use client';
-// 필터 바: 학습자 → 기간(시작·끝 주차) → 트랙·난이도·기기 → 초기화 · 데이터 신뢰도. 스크롤해도 위에 붙어 있다.
+// 필터 바: 학습자 → 기간(시작·끝 주차) → 강의·난이도·기기 → 초기화 · 데이터 신뢰도. 스크롤해도 위에 붙어 있다.
+// 칸 모양은 강좌 로그의 정렬 선택과 같은 공통 FormSelect(회색 바탕, 테두리 없음)를 쓴다.
 import { RotateCcw, ShieldCheck } from 'lucide-react';
-import { Button, OptionSelect } from '@/components/ui';
+import { Button, FormSelect } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import type { LearnerSummary, LearningOverview } from '../schemas/learning';
 import {
@@ -20,9 +21,8 @@ import { cardBox, HoverTip } from './ChartCard';
 import { LearnerCombobox } from './LearnerCombobox';
 
 const ALL = 'all';
-// 선택된 필터는 버건디로 표시한다(공통 OptionSelect는 그대로 두고 감싸는 쪽에서 칠한다).
-const onWrap =
-  '[&>button]:border-primary [&>button]:bg-accent [&>button]:text-primary';
+// 고른 필터는 버건디로 표시한다
+const onClass = 'bg-accent text-primary';
 
 export function LearningFilters({
   overview,
@@ -41,10 +41,11 @@ export function LearningFilters({
 }) {
   // 후보 목록도 화면·CSV와 같은 필터를 쓴다(학습자를 고르면 기기는 전체)
   const ef = effectiveFilter(filter);
-  const weekOptions = cal.weeks.map((_, i) => ({
-    value: String(i),
-    label: `${i + 1}주차 · ${cal.weekLabel(i)}`,
-  }));
+  const weekOptions = cal.weeks.map((_, i) => (
+    <option key={i} value={String(i)}>
+      {`${i + 1}주차 · ${cal.weekLabel(i)}`}
+    </option>
+  ));
   const select = (
     key: 'track' | 'level' | 'device',
     label: string,
@@ -53,20 +54,22 @@ export function LearningFilters({
     disabled = false,
   ) => (
     <div
-      className={cn(
-        'min-w-0 [&>button]:min-w-0',
-        filter[key] && !disabled && onWrap,
-      )}
+      className="min-w-0"
       title={disabled ? '학습자 보기에서는 기기 필터를 쓰지 않아요' : undefined}
     >
-      <OptionSelect
-        surface="workspace"
-        label={label}
+      <FormSelect
+        aria-label={label}
         value={(!disabled && filter[key]) || ALL}
         disabled={disabled}
-        options={[{ value: ALL, label: allLabel }, ...options]}
-        onChange={(v) => onChange({ [key]: v === ALL ? null : v })}
-      />
+        onValueChange={(v) => onChange({ [key]: v === ALL ? null : v })}
+        className={cn('w-auto', filter[key] && !disabled && onClass)}
+      >
+        {[{ value: ALL, label: allLabel }, ...options].map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </FormSelect>
     </div>
   );
   return (
@@ -75,7 +78,7 @@ export function LearningFilters({
       aria-label="대시보드 필터"
       className={cn(
         cardBox,
-        'sticky top-0 z-20 flex flex-wrap items-center gap-2 p-2.5 shadow-[0_1px_3px_rgb(0_0_0/.08),0_8px_20px_rgb(0_0_0/.06)]',
+        'sticky top-0 z-20 flex flex-wrap items-center gap-2 p-2.5 shadow-[0_1px_2px_rgb(0_0_0/.04)]',
       )}
     >
       <div className="w-full narrow:w-auto">
@@ -86,31 +89,28 @@ export function LearningFilters({
           onChange={(learner) => onChange({ learner })}
         />
       </div>
-      <span
-        aria-hidden
-        className="mx-1 hidden self-stretch border-l border-border narrow:block"
-      />
-      <OptionSelect
-        surface="workspace"
-        label="시작 주차"
-        value={String(filter.from)}
-        options={weekOptions}
-        onChange={(v) => onChange({ from: +v })}
-      />
-      <span aria-hidden className="text-muted-foreground">
-        –
-      </span>
-      <OptionSelect
-        surface="workspace"
-        label="끝 주차"
-        value={String(filter.to)}
-        options={weekOptions}
-        onChange={(v) => onChange({ to: +v })}
-      />
-      <span
-        aria-hidden
-        className="mx-1 hidden self-stretch border-l border-border narrow:block"
-      />
+      {/* 기간은 시작·끝 주차를 한 묶음으로 둬 줄이 바뀔 때 "–"만 혼자 남지 않게 한다 */}
+      <div className="flex min-w-0 items-center gap-2">
+        <FormSelect
+          aria-label="시작 주차"
+          value={String(filter.from)}
+          onValueChange={(v) => onChange({ from: +v })}
+          className="w-44"
+        >
+          {weekOptions}
+        </FormSelect>
+        <span aria-hidden className="text-muted-foreground">
+          –
+        </span>
+        <FormSelect
+          aria-label="끝 주차"
+          value={String(filter.to)}
+          onValueChange={(v) => onChange({ to: +v })}
+          className="w-44"
+        >
+          {weekOptions}
+        </FormSelect>
+      </div>
       {select(
         'track',
         '강의',

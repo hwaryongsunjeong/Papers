@@ -164,7 +164,7 @@ export function overviewModel(
       lead: '활동 등급이 완료율을 ',
       em: `${(fa[0] ? fa[2] / fa[0] : 0).toFixed(1)}배`,
       tail: ' 가른다',
-      detail: `높음 ${pct(fa[2])} · 낮음 ${pct(fa[0])}. 트랙 간 차이는 ${((Math.max(...ft) - Math.min(...ft)) * 100).toFixed(1)}%p뿐이에요.`,
+      detail: `높음 ${pct(fa[2])} · 낮음 ${pct(fa[0])}. 강의 간 차이는 ${((Math.max(...ft) - Math.min(...ft)) * 100).toFixed(1)}%p뿐이에요.`,
     },
     {
       label: '멈춘 지점',

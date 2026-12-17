@@ -142,7 +142,7 @@ export function RadarCard({
         config={radarConfig}
         className="mx-auto aspect-[5/4] w-full max-w-[500px]"
         aria-label={
-          '트랙별 평균 퀴즈 점수 (' +
+          '강의별 평균 퀴즈 점수 (' +
           ok.map((r) => `${r.label} ${r.value.toFixed(1)}`).join(', ') +
           ')'
         }
@@ -181,7 +181,7 @@ export function RadarCard({
         </RadarChart>
       </ChartContainer>
       <Note
-        text={`0~100점 눈금이에요. 트랙별 평균은 ${lo.toFixed(1)}~${hi.toFixed(1)}점이에요. ${note}`}
+        text={`0~100점 눈금이에요. 강의별 평균은 ${lo.toFixed(1)}~${hi.toFixed(1)}점이에요. ${note}`}
       />
     </ChartCard>
   );

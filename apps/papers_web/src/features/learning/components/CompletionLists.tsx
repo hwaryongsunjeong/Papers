@@ -100,7 +100,7 @@ export function CompletionListsCard({
                     {[
                       '학습자',
                       '콘텐츠',
-                      '트랙 · 난이도',
+                      '강의 · 난이도',
                       '최고 진도',
                       '마지막 학습',
                       '',
@@ -138,7 +138,7 @@ export function CompletionListsCard({
             </div>
             {count(near.length, '건', '진도 높은 순')}
             <p className="text-[13px] text-muted-foreground">
-              진도 80% 이상에서 멈춘 학습이에요. 기간·트랙·난이도 필터가
+              진도 80% 이상에서 멈춘 학습이에요. 기간·강의·난이도 필터가
               적용돼요.
             </p>
           </div>
@@ -184,7 +184,7 @@ export function CompletionListsCard({
           {count(completed.length, '명', '완료 많은 순')}
           <p className="text-[13px] text-muted-foreground">
             선택한 기간에 콘텐츠를 1개 이상 완료한 학습자예요.
-            기간·트랙·난이도·기기 필터가 적용되고, 기간에 걸친 콘텐츠를 세서
+            기간·강의·난이도·기기 필터가 적용되고, 기간에 걸친 콘텐츠를 세서
             강의 완료 현황(처음 기록된 주 기준)과 숫자가 조금 다를 수 있어요.
           </p>
         </div>

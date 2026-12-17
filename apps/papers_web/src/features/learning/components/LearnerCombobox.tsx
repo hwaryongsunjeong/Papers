@@ -72,8 +72,9 @@ export function LearnerCombobox({
       <PopoverTrigger
         aria-label="학습자 선택"
         className={cn(
-          'inline-flex h-[38px] w-full min-w-[230px] items-center gap-2 rounded-lg border border-border bg-card pr-2.5 pl-1.5 text-left text-[13px] font-semibold hover:bg-muted narrow:w-auto',
-          value && 'border-primary bg-accent text-primary hover:bg-accent',
+          // 강좌 로그의 공통 FormSelect와 같은 칸 모양(회색 바탕, 테두리 없음)
+          'inline-flex h-9 w-full min-w-[230px] items-center gap-2 rounded-lg border-0 bg-muted/60 pr-3 pl-1.5 text-left text-xs hover:bg-muted narrow:w-auto',
+          value && 'bg-accent text-primary hover:bg-accent',
         )}
       >
         <Avatar text={value ? learnerNo(value) : '전'} on={!!value} />

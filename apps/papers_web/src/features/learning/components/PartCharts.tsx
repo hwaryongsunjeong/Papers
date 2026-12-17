@@ -106,7 +106,7 @@ export function TreemapCard({
             className={chartBox}
             style={{ minHeight: 364 }}
             aria-label={
-              '트랙별 이벤트 비중: ' +
+              '강의별 이벤트 비중: ' +
               data.map((b) => `${b.name} ${pct(b.share)}`).join(', ')
             }
           >
