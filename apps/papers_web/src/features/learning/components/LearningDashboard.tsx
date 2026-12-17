@@ -15,6 +15,7 @@ import {
   useLearningFilter,
   useLearningScope,
 } from '../hooks/useLearningDashboard';
+import type { PreviewScope } from '../api/learning';
 import type { LearningDocumentRequest } from '../api/documents';
 import {
   effectiveFilter,
@@ -31,6 +32,7 @@ import { LearningFilters } from './LearningFilters';
 import { ParentReportDialog, SummaryDialog } from './LearningDialogs';
 import { LearningSkeleton } from './LearningSkeleton';
 import { OverviewView } from './OverviewView';
+import { LiveLearningDashboard } from './LiveLearningDashboard';
 
 /**
  * 데이터가 준비된 뒤 클라이언트에서 붙는 본문에만 강좌 로그와 같은 등장 모션을 건다(움직임 줄이기 설정이면 하지 않음).
@@ -53,11 +55,26 @@ type DialogState = {
 } | null;
 
 export function LearningDashboard() {
-  const { scope, ready, allowed, available } = useLearningScope();
-  const { dashboard, details } = useLearningData(
-    scope,
-    ready && allowed && available,
-  );
+  const { scope, ready, allowed } = useLearningScope();
+  if (!ready) return <LearningSkeleton />;
+  if (!allowed)
+    return (
+      <StatusPanel
+        restricted
+        title="학습 로그"
+        description="학습 로그 대시보드는 서비스팀 직원·팀장만 쓸 수 있어요."
+      />
+    );
+  if (scope.mode === 'server')
+    return (
+      <LiveLearningDashboard key={scope.userId} principal={scope.userId} />
+    );
+  return <PreviewLearningDashboard scope={scope} />;
+}
+
+function PreviewLearningDashboard({ scope }: { scope: PreviewScope }) {
+  const ready = true;
+  const { dashboard, details } = useLearningData(scope, true);
   const state = useLearningFilter(dashboard.data);
   const [rootRef, size] = useElementSize<HTMLDivElement>();
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -70,23 +87,6 @@ export function LearningDashboard() {
         : null,
     [data, state],
   );
-
-  // 프리뷰 신원으로 화면만 가른다. 실제 권한은 서버 API가 검사해야 한다(계약 필요 문서).
-  if (!allowed)
-    return (
-      <StatusPanel
-        restricted
-        title="학습 로그"
-        description="학습 로그 대시보드는 서비스팀 직원·팀장만 쓸 수 있어요."
-      />
-    );
-  if (!available)
-    return (
-      <StatusPanel
-        title="학습 로그를 연결하고 있어요"
-        description="학습 로그 집계 API가 아직 준비되지 않았어요. 연결되면 이 화면에서 바로 볼 수 있어요."
-      />
-    );
 
   const action = {
     pending: mutation.isPending,

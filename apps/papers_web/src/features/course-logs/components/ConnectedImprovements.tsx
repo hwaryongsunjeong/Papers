@@ -1,4 +1,7 @@
 'use client';
+import { learningDashboardV2Options } from '@/features/learning/api/dashboard-v2';
+import { pageLayouts } from '@/components/common/pageLayouts';
+import { Panel, SectionTitle, StatStrip } from './parts';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -58,6 +61,11 @@ export function ConnectedImprovements({ courseId }: { courseId: string }) {
 function Records({ courseId }: { courseId: string }) {
   const session = useAuthenticatedIdentity();
   const client = useQueryClient();
+  const dashboard = useQuery({
+    ...learningDashboardV2Options(session?.user.id ?? '', { period: 'd30' }),
+    enabled: !!session,
+  });
+  const track = dashboard.data?.tracks.find((t) => t.track_id === courseId);
   const key = [...improvementKey, session?.user.id, courseId];
   const course = useQuery({
     queryKey: [...key, 'course'],
@@ -151,10 +159,7 @@ function Records({ courseId }: { courseId: string }) {
   }
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   return (
-    <section
-      data-workspace
-      className="mx-auto w-full max-w-5xl space-y-6 p-5 sm:p-8"
-    >
+    <section data-workspace className={pageLayouts.courseAnalysis}>
       <Link
         href="/departments/service/learning-logs/courses"
         className="text-sm text-muted-foreground"
@@ -173,76 +178,161 @@ function Records({ courseId }: { courseId: string }) {
       )}
       {course.data && (
         <>
-          <p className="text-sm text-muted-foreground">
-            {course.data.category_name} · 학습 분석과 자동 효과 비교는 준비
-            중입니다.
-          </p>
-          <header className="flex items-center justify-between gap-3">
-            <h2 className="text-xl font-semibold">개선 기록</h2>
-            <Button
-              disabled={mutation.isPending || list.isPending || list.isError}
-              onClick={() => open()}
-            >
-              개선 기록 추가
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="rounded-full bg-[#f3f3f6] px-2.5 py-1 text-xs font-medium text-muted-foreground">
+              {course.data.category_name}
+            </span>
+            <Button disabled title="분석 리포트 양식을 준비하고 있어요.">
+              분석 리포트 만들기
             </Button>
-          </header>
-          {list.isPending && <p role="status">개선 기록을 불러오는 중…</p>}
-          {list.isError && (
-            <div role="alert">
-              {list.error.message}
-              <Button variant="outline" onClick={() => void list.refetch()}>
-                다시 시도
-              </Button>
-            </div>
-          )}
-          {list.isSuccess && !items.length && (
-            <p className="rounded-xl bg-muted/40 p-8 text-center text-muted-foreground">
-              아직 개선 기록이 없어요.
-            </p>
-          )}
-          <ol className="grid list-none gap-4 p-0">
-            {items.map((item) => (
-              <li key={item.id} className="rounded-xl border border-border p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-xs text-muted-foreground">
-                    <time>{item.action_date}</time> · {item.author.name} ·{' '}
-                    <strong className="text-foreground">
-                      {item.status === 'completed' ? '완료' : '예정'}
-                    </strong>
-                  </p>
-                  {item.editable && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={mutation.isPending}
-                      onClick={() => open(item)}
-                    >
-                      수정
-                    </Button>
-                  )}
-                </div>
-                <p className="mt-3 whitespace-pre-wrap break-words text-sm">
-                  {item.action}
-                </p>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {item.content_id
-                    ? (course.data.contents.find(
-                        (c) => c.content_id === item.content_id,
-                      )?.title ?? '이전에 연결된 수업')
-                    : '강좌 전체'}
-                </p>
-              </li>
+          </div>
+          <nav
+            aria-label="분석 영역"
+            className="sticky top-[-24px] z-10 -my-3 flex gap-1 overflow-x-auto bg-background py-3 shadow-[0_0_0_100vmax_var(--pb-surface),0_1px_0_100vmax_var(--pb-border)] [clip-path:inset(0_-100vmax_-1px)] [scrollbar-width:none]! max-[681px]:top-[-20px]"
+          >
+            {[
+              ['summary', '요약'],
+              ['flow', '학습 흐름'],
+              ['quiz', '퀴즈'],
+              ['reviews', '후기'],
+              ['improvements', '개선 기록'],
+            ].map(([id, label]) => (
+              <a
+                key={id}
+                href={'#' + id}
+                className="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground no-underline transition-colors hover:bg-[#f3f3f6] hover:text-foreground"
+              >
+                {label}
+              </a>
             ))}
-          </ol>
-          {list.hasNextPage && (
-            <Button
-              variant="outline"
-              disabled={list.isFetchingNextPage}
-              onClick={() => void list.fetchNextPage()}
-            >
-              기록 더 보기
-            </Button>
-          )}
+          </nav>
+          <section id="summary" className="grid scroll-mt-24 gap-5">
+            <StatStrip
+              items={[
+                {
+                  label: '수강 시작',
+                  value: track ? String(track.learners) : '—',
+                  sub: '최근 30일 처음 수강 시작 기준',
+                },
+                {
+                  label: '완강률',
+                  value: track?.learners
+                    ? `${((track.completed / track.learners) * 100).toFixed(1)}%`
+                    : '—',
+                  sub: '같은 수강 시작 집단 기준',
+                },
+                { label: '평균 점수', value: '—', sub: '집계 준비 중' },
+                { label: '평균 별점', value: '—', sub: '집계 준비 중' },
+              ]}
+            />
+            <div>
+              <SectionTitle title="개선 포인트" />
+              <Panel>
+                <p className="text-sm text-muted-foreground">
+                  분석 데이터가 준비되면 개선 포인트를 표시해요.
+                </p>
+              </Panel>
+            </div>
+          </section>
+          {[
+            ['flow', '학습 흐름'],
+            ['quiz', '퀴즈 분석'],
+            ['reviews', '수강 후기'],
+          ].map(([id, title]) => (
+            <section key={id} id={id} className="scroll-mt-24">
+              <SectionTitle title={title} />
+              <div className="grid gap-4 @min-[860px]/analysis:grid-cols-2">
+                <Panel>
+                  <div className="grid min-h-[260px] place-items-center text-sm text-muted-foreground">
+                    집계 준비 중이에요.
+                  </div>
+                </Panel>
+                <Panel>
+                  <div className="grid min-h-[260px] place-items-center text-sm text-muted-foreground">
+                    분석 데이터가 준비되면 표시돼요.
+                  </div>
+                </Panel>
+              </div>
+            </section>
+          ))}
+          <section id="improvements" className="scroll-mt-24">
+            <SectionTitle
+              title="개선 기록"
+              action={
+                <Button
+                  disabled={
+                    mutation.isPending || list.isPending || list.isError
+                  }
+                  onClick={() => open()}
+                >
+                  개선 기록 추가
+                </Button>
+              }
+            />
+            <Panel>
+              {list.isPending && <p role="status">개선 기록을 불러오는 중…</p>}
+              {list.isError && (
+                <div role="alert">
+                  {list.error.message}
+                  <Button variant="outline" onClick={() => void list.refetch()}>
+                    다시 시도
+                  </Button>
+                </div>
+              )}
+              {list.isSuccess && !items.length && (
+                <p className="rounded-xl bg-muted/40 p-8 text-center text-muted-foreground">
+                  아직 개선 기록이 없어요.
+                </p>
+              )}
+              <ol className="relative m-0 grid list-none gap-5 p-0 pl-5 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-[#e7e7ea]">
+                {items.map((item) => (
+                  <li key={item.id} className="relative">
+                    <span
+                      aria-hidden
+                      className={`absolute top-1.5 -left-5 size-[11px] rounded-full border-2 border-white ${item.status === 'completed' ? 'bg-[#3f8a7c]' : 'bg-[#c9c9d1]'}`}
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="text-xs text-muted-foreground">
+                        <time>{item.action_date}</time> · {item.author.name} ·{' '}
+                        <strong className="text-foreground">
+                          {item.status === 'completed' ? '완료' : '예정'}
+                        </strong>
+                      </p>
+                      {item.editable && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={mutation.isPending}
+                          onClick={() => open(item)}
+                        >
+                          수정
+                        </Button>
+                      )}
+                    </div>
+                    <p className="mt-3 whitespace-pre-wrap break-words text-sm">
+                      {item.action}
+                    </p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {item.content_id
+                        ? (course.data.contents.find(
+                            (c) => c.content_id === item.content_id,
+                          )?.title ?? '이전에 연결된 수업')
+                        : '강좌 전체'}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+              {list.hasNextPage && (
+                <Button
+                  variant="outline"
+                  disabled={list.isFetchingNextPage}
+                  onClick={() => void list.fetchNextPage()}
+                >
+                  기록 더 보기
+                </Button>
+              )}
+            </Panel>
+          </section>
         </>
       )}
       <Dialog

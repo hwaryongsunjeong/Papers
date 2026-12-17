@@ -42,14 +42,14 @@ beforeEach(() => {
 });
 
 describe('학습 로그 사용 범위(로그인 세션)', () => {
-  it('로그인 세션이 있으면 서버 모드로 묻고, 계약 전에는 요청하지 않는다', () => {
+  it('로그인 세션이 있으면 서버 모드로 묻고, 실제 API 조회를 허용한다', () => {
     state.session = {
       user: { id: 'u-1', role: 'STAFF', department_key: 'service' },
     };
     state.query = 'preview=empty';
     const result = scopeOf();
     expect(result.scope).toEqual({ mode: 'server', userId: 'u-1' });
-    expect(result.available).toBe(false);
+    expect(result.available).toBe(true);
   });
 
   it.each([

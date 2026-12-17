@@ -8,12 +8,14 @@ import { num } from '../utils/format';
 /** 학습 로그 머리말: 제목 · 기간 칩 · 문서 버튼. 강좌 로그(`CourseLogList`)의 머리말과 같은 모양 */
 export function DashboardHeader({
   overview,
+  periodLabel,
   acts,
   onCsv,
   onSummary,
   onParent,
 }: {
-  overview: LearningOverview | undefined;
+  overview?: LearningOverview;
+  periodLabel?: string;
   acts: ReturnType<typeof learningActionsState>;
   onCsv: () => void;
   onSummary: () => void;
@@ -26,9 +28,10 @@ export function DashboardHeader({
         {/* 강좌 로그 PeriodChip과 같은 칩. 바탕색도 그 화면 값을 그대로 쓴다 */}
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f3f6] px-3 py-1.5 text-xs text-muted-foreground">
           <CalendarRange size={13} aria-hidden />
-          {overview
-            ? `${period(overview.weeks)} · 콘텐츠 ${num(overview.meta.contents)}개 · 학습자 ${num(overview.meta.learners)}명`
-            : '학습 로그를 불러오고 있어요…'}
+          {periodLabel ??
+            (overview
+              ? `${period(overview.weeks)} · 콘텐츠 ${num(overview.meta.contents)}개 · 학습자 ${num(overview.meta.learners)}명`
+              : '학습 로그를 불러오고 있어요…')}
         </span>
       </div>
       <div className="flex flex-wrap gap-2">

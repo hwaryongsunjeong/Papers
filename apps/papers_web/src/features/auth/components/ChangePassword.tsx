@@ -21,7 +21,9 @@ const fields = [
   ['new_password', '새 비밀번호'],
   ['confirmation', '새 비밀번호 확인'],
 ] as const;
-export function ChangePassword() {
+export function ChangePassword({
+  embedded = false,
+}: { embedded?: boolean } = {}) {
   const session = useIdentitySession();
   const online = useNetworkOnline();
   const [reconnecting, setReconnecting] = useState(false);
@@ -126,6 +128,126 @@ export function ChangePassword() {
       />
     );
   if (!session.data && !session.isError) return <LoadingState />;
+  const form = (
+    <form
+      className={
+        embedded
+          ? 'space-y-4 rounded-xl bg-muted p-6 md:p-8 [&_input]:bg-white [&_input]:border-0'
+          : authClassNames('loginForm')
+      }
+      method="post"
+      noValidate
+      onSubmit={submit}
+    >
+      <header>
+        <h1 className={embedded ? 'm-0 text-base font-semibold' : undefined}>
+          비밀번호 변경
+        </h1>
+        <p>
+          {session.data?.user.must_change_password
+            ? '계속하려면 임시 비밀번호를 변경해 주세요.'
+            : '현재 비밀번호를 확인한 뒤 새 비밀번호를 저장해요.'}
+        </p>
+      </header>
+      {(error || session.isError) && (
+        <p
+          ref={summary}
+          tabIndex={-1}
+          role="alert"
+          className={authClassNames('loginError')}
+        >
+          {error || session.error?.message}
+        </p>
+      )}
+      {changed ? (
+        <>
+          <p role="status">
+            비밀번호가 변경되었습니다. 계정 정보를 다시 확인해 주세요.
+          </p>
+          <Button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await refreshAfterChange();
+              } catch (cause) {
+                setError(
+                  cause instanceof Error
+                    ? cause.message
+                    : '계정을 확인하지 못했어요.',
+                );
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            계속하기
+          </Button>
+        </>
+      ) : (
+        <>
+          {fields.map(([key, label]) => (
+            <FormField
+              key={key}
+              id={key}
+              label={label}
+              error={fieldErrors[key]}
+            >
+              <PasswordInput
+                id={key}
+                name={key}
+                required
+                maxLength={128}
+                disabled={busy || !session.data || session.isError}
+                autoComplete={
+                  key === 'current_password'
+                    ? 'current-password'
+                    : 'new-password'
+                }
+                aria-invalid={!!fieldErrors[key]}
+                aria-describedby={
+                  fieldErrors[key]
+                    ? key + '-message'
+                    : key === 'new_password'
+                      ? 'password-help'
+                      : undefined
+                }
+              />
+            </FormField>
+          ))}
+          <p id="password-help">
+            8~128자, 영문·숫자·특수문자를 모두 포함해 주세요.
+          </p>
+          <Button
+            type="submit"
+            disabled={busy || !session.data || session.isError}
+            aria-busy={busy}
+          >
+            {busy ? '처리 중' : '비밀번호 저장'}
+          </Button>
+        </>
+      )}
+      {session.isError && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void session.refetch()}
+        >
+          다시 연결
+        </Button>
+      )}
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={busy || !session.data}
+        onClick={() => void leave()}
+      >
+        로그아웃
+      </Button>
+    </form>
+  );
+  if (embedded) return form;
   return (
     <Layout>
       <Panel>
@@ -136,119 +258,7 @@ export function ChangePassword() {
         </h2>
         <p>다른 기기에서는 다시 로그인해야 합니다.</p>
       </Panel>
-      <Right>
-        <form
-          className={authClassNames('loginForm')}
-          method="post"
-          noValidate
-          onSubmit={submit}
-        >
-          <header>
-            <h1>비밀번호 변경</h1>
-            <p>
-              {session.data?.user.must_change_password
-                ? '계속하려면 임시 비밀번호를 변경해 주세요.'
-                : '현재 비밀번호를 확인한 뒤 새 비밀번호를 저장해요.'}
-            </p>
-          </header>
-          {(error || session.isError) && (
-            <p
-              ref={summary}
-              tabIndex={-1}
-              role="alert"
-              className={authClassNames('loginError')}
-            >
-              {error || session.error?.message}
-            </p>
-          )}
-          {changed ? (
-            <>
-              <p role="status">
-                비밀번호가 변경되었습니다. 계정 정보를 다시 확인해 주세요.
-              </p>
-              <Button
-                type="button"
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  try {
-                    await refreshAfterChange();
-                  } catch (cause) {
-                    setError(
-                      cause instanceof Error
-                        ? cause.message
-                        : '계정을 확인하지 못했어요.',
-                    );
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                계속하기
-              </Button>
-            </>
-          ) : (
-            <>
-              {fields.map(([key, label]) => (
-                <FormField
-                  key={key}
-                  id={key}
-                  label={label}
-                  error={fieldErrors[key]}
-                >
-                  <PasswordInput
-                    id={key}
-                    name={key}
-                    required
-                    maxLength={128}
-                    disabled={busy || !session.data || session.isError}
-                    autoComplete={
-                      key === 'current_password'
-                        ? 'current-password'
-                        : 'new-password'
-                    }
-                    aria-invalid={!!fieldErrors[key]}
-                    aria-describedby={
-                      fieldErrors[key]
-                        ? key + '-message'
-                        : key === 'new_password'
-                          ? 'password-help'
-                          : undefined
-                    }
-                  />
-                </FormField>
-              ))}
-              <p id="password-help">
-                8~128자, 영문·숫자·특수문자를 모두 포함해 주세요.
-              </p>
-              <Button
-                type="submit"
-                disabled={busy || !session.data || session.isError}
-                aria-busy={busy}
-              >
-                {busy ? '처리 중' : '비밀번호 저장'}
-              </Button>
-            </>
-          )}
-          {session.isError && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void session.refetch()}
-            >
-              다시 연결
-            </Button>
-          )}
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={busy || !session.data}
-            onClick={() => void leave()}
-          >
-            로그아웃
-          </Button>
-        </form>
-      </Right>
+      <Right>{form}</Right>
     </Layout>
   );
 }

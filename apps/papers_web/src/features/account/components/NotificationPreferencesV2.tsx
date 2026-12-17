@@ -41,10 +41,13 @@ export function NotificationPreferencesV2({
     options.some(([key]) => value[key] !== query.data[key]);
   return (
     <section
-      className="space-y-4 rounded-2xl border border-border bg-background p-5"
+      className="space-y-4 rounded-xl bg-muted p-6 md:p-8"
       aria-labelledby="notification-preferences-title"
     >
-      <h2 id="notification-preferences-title" className="text-lg font-bold">
+      <h2
+        id="notification-preferences-title"
+        className="m-0 text-base font-semibold"
+      >
         알림 설정
       </h2>
       <p className="text-sm text-muted-foreground">
