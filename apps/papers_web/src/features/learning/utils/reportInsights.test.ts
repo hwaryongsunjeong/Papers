@@ -138,9 +138,8 @@ describe('학부모용 잘한 점·보강할 점', () => {
     const slow = r.data.learner.progress.filter(
       (t) => !t.completed && t.progress < 50,
     );
-    expect(p.needs.filter((n) => n.endsWith('% 진행')).length).toBe(
-      slow.length,
-    );
+    const isSlow = (n: string) => n.endsWith('% 진행') || n.endsWith('시작 전');
+    expect(p.needs.filter(isSlow).length).toBe(slow.length);
     expect(p.next.length).toBeGreaterThan(0);
   });
 
@@ -159,12 +158,16 @@ describe('학부모용 잘한 점·보강할 점', () => {
           average_score: null,
           progress: [
             { ...track, title: '업무자동화', progress: 37, completed: false },
+            { ...track, title: '클라우드', progress: 0, completed: false },
           ],
         },
       },
     });
     expect(p.strengths).toEqual(['영상 1개를 시청']);
-    expect(p.needs).toEqual(['업무자동화 진도 37% 진행']);
+    expect(p.needs).toEqual([
+      '업무자동화 진도 37% 진행',
+      '클라우드 아직 시작 전',
+    ]);
   });
 });
 

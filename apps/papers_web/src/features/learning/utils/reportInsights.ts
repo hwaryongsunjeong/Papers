@@ -117,7 +117,11 @@ export function parentPoints(report: ParentReportData): ParentPoints {
     (t) => !t.completed && t.progress < LOW_PROGRESS,
   );
   for (const t of slow) {
-    needs.push(`${t.title} 진도 ${t.progress}% 진행`);
+    needs.push(
+      t.progress === 0
+        ? `${t.title} 아직 시작 전`
+        : `${t.title} 진도 ${t.progress}% 진행`,
+    );
     next.push(
       `${t.title} 다음 강의를 이어서 들을 수 있게 함께 시간을 정해 주세요.`,
     );
