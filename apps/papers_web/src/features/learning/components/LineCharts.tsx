@@ -9,6 +9,7 @@ import {
   Scatter,
   XAxis,
   YAxis,
+  usePlotArea,
 } from 'recharts';
 import {
   ChartContainer,
@@ -23,6 +24,38 @@ import { C, chartBox, tick, tipContent } from './ChartFigure';
 const scoreConfig = {
   line: { label: '점수', color: 'var(--chart-1)' },
 } satisfies ChartConfig;
+
+/**
+ * 평균선 이름표. 평균선 위에 두면 점·선을 가려서 그래프 위 여백 오른쪽에
+ * 점선 표시와 함께 둔다(12/18 사용자 결정)
+ */
+function AvgKey({ avg }: { avg: number }) {
+  const area = usePlotArea();
+  if (!area) return null;
+  return (
+    <foreignObject x={area.x} y={area.y - 22} width={area.width} height={18}>
+      <div
+        className="flex h-full items-center justify-end gap-1.5 text-sm font-bold"
+        style={{ color: C.ink2 }}
+      >
+        {/* 평균선과 같은 점선 무늬 */}
+        <svg aria-hidden width={20} height={2} className="shrink-0">
+          <line
+            x1={0}
+            y1={1}
+            x2={20}
+            y2={1}
+            stroke={C.ink}
+            strokeOpacity={0.45}
+            strokeWidth={2}
+            strokeDasharray="4 4"
+          />
+        </svg>
+        전체 평균 {avg.toFixed(1)}
+      </div>
+    </foreignObject>
+  );
+}
 
 /** 날짜(가로) × 점수(세로, 50~100). 선택 기간 밖 점은 회색. brk면 하루 넘게 비면 선을 끊는다 */
 export function ScoreChart({
@@ -100,15 +133,8 @@ export function ScoreChart({
           stroke={C.ink}
           strokeDasharray="4 4"
           strokeOpacity={0.45}
-          label={{
-            value: `전체 평균 ${avg.toFixed(1)}`,
-            position: 'insideTopRight',
-            offset: 8,
-            fill: C.ink2,
-            fontSize: 14,
-            fontWeight: 700,
-          }}
         />
+        <AvgKey avg={avg} />
         <ChartTooltip cursor={false} content={tipContent} />
         <Line
           dataKey="line"
