@@ -66,38 +66,34 @@ it('sends version-bound requests without allowing caller-supplied recipients and
 it('retains consent and disabled state from preview instead of treating them as send permission', async () => {
   vi.stubGlobal(
     'fetch',
-    vi
-      .fn()
-      .mockResolvedValue(
-        Response.json({
-          document_id: id,
-          source_version: 1,
-          title: '학부모 보고서',
-          learner: { user_id: 'u1', name: '학습자' },
-          guardian_email: 'guardian@example.test',
-          reference_revision: 4,
-          consent: { granted: false, version: 4, updated_at: now },
-          requests_enabled: false,
-        }),
-      ),
+    vi.fn().mockResolvedValue(
+      Response.json({
+        document_id: id,
+        source_version: 1,
+        title: '학부모 보고서',
+        learner: { user_id: 'u1', name: '학습자' },
+        guardian_email: 'guardian@example.test',
+        reference_revision: 4,
+        consent: { granted: false, version: 4, updated_at: now },
+        requests_enabled: false,
+      }),
+    ),
   );
   const preview = await readParentMailPreview(id);
   expect(preview.requests_enabled).toBe(false);
   expect(preview.consent.granted).toBe(false);
 });
 it('passes cancellation version and surfaces processing races', async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(
-      Response.json(
-        {
-          code: 'MAIL_NOT_CANCELLABLE',
-          message: '이미 처리 중이에요.',
-          trace_id: 'test',
-        },
-        { status: 409 },
-      ),
-    );
+  const fetch = vi.fn().mockResolvedValue(
+    Response.json(
+      {
+        code: 'MAIL_NOT_CANCELLABLE',
+        message: '이미 처리 중이에요.',
+        trace_id: 'test',
+      },
+      { status: 409 },
+    ),
+  );
   vi.stubGlobal('fetch', fetch);
   await expect(cancelParentMail(id, 7, session)).rejects.toMatchObject({
     status: 409,
