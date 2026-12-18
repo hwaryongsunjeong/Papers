@@ -232,3 +232,64 @@ spec:
   - name: http
     port: 4031
     targetPort: http
+---
+# CI updates the LMS image for all entrypoints in this file. Enable after LMS 008 and evaluation.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lms-absa
+  namespace: lms
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lms-absa
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: lms-absa
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: absa
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-api:dbf46ded69309f1bb4f535c3fafca6f2f166da47
+        imagePullPolicy: IfNotPresent
+        command: ["node", "dist/absa/main.js"]
+        envFrom:
+        - configMapRef:
+            name: lms-api-config
+        - secretRef:
+            name: lms-db-secrets
+        env:
+        - name: LMS_DB_CA
+          valueFrom:
+            configMapKeyRef:
+              name: rds-ca-bundle
+              key: us-east-1-bundle.pem
+        - name: LMS_ABSA_ENABLED
+          value: "false"
+        - name: LMS_ABSA_URL
+          value: http://lms-absa-gateway.lms.svc.cluster.local:4000/v1/chat/completions
+        - name: LMS_ABSA_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: lms-absa-token
+              key: token
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+        resources:
+          requests: { cpu: 50m, memory: 128Mi }
+          limits: { cpu: 500m, memory: 384Mi }

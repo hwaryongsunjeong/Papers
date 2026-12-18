@@ -28,8 +28,11 @@ DB 권한: LMS API에 course_review/review_request SELECT·INSERT·UPDATE, 기�
 
 [설계 및 운영 순서](../../tracks/fullstack/docs/adr/ADR-20261218-lms-absa.md)를 따른다. 본문이 바뀐 수강평을 비동기로 분석하고 최신 결과만 기존 이벤트로 전달한다. 공개 version은 사용자 편집 시에만 증가한다. Document 사본의 source_version은 분석 결과 반영 시에도 증가한다.
 
-- 워커 전용 설정은 `LMS_ABSA_ENABLED=true`, `LMS_ABSA_URL=http://llm-gateway.ailab.svc.cluster.local:4000/v1/chat/completions`, `LMS_ABSA_TOKEN`과 LMS DB 환경이다. 전용 토큰을 런타임에 주입한다. `pnpm --filter @papers/lms-api start:absa`를 별도로 실행해야 한다. 일반 API 시작으로는 실행되지 않는다.
-- LMS API 디렉터리에서 빌드 후 `node scripts/evaluate-absa.mjs --validate`로 합성 사례를 확인한다. `--run`은 URL과 토큰이 필요하며 합성 문장만 한 건씩 전송한다. 전체 감정 정확도, 항목·극성 쌍의 micro F1, 유효하지 않은 응답 수와 소요 시간을 출력한다. 사례는 회귀 점검용이며 실제 분포에 대한 품질 보증은 아니다.
+- 워커 전용 설정은 `LMS_ABSA_ENABLED=true`, `LMS_ABSA_URL=http://lms-absa-gateway.lms.svc.cluster.local:4000/v1/chat/completions`, `LMS_ABSA_TOKEN`과 LMS DB 환경이다. 전용 토큰을 런타임에 주입한다. `pnpm --filter @papers/lms-api start:absa`를 별도로 실행해야 한다. 일반 API 시작으로는 실행되지 않는다.
+- [전용 Gateway와 평가 Job 준비](../../tracks/infra/docs/adr/ADR-20261218-lms-absa-gateway.md)를 따른다. 공용 Gateway 키를 사용하지 않는다.
+- 빌드 후 `node scripts/evaluate-absa.mjs --validate`로 데이터와 채점 로직을 검사한다. `--run`은 전용 URL과 토큰으로 합성 문장만 한 건씩 보낸다. 일반 API와 워커는 실행하지 않아도 된다.
+- [균형 평가](scripts/absa-cases.txt)는 13개 항목 × 긍정·부정 × 8건으로 208건이다. 별도 30건은 기존 18건과 복합 감정, 평가 없는 중립, 지시문과 혼동하기 쉬운 표현 등 12건을 포함한다. 정답은 사람이 검수하기 전의 합성 기준안이다.
+- 두 세트를 분리해 전체 감정 정확도, 항목·극성 쌍의 완전 일치율, micro F1, 정답 표본이 있는 라벨의 macro F1, 라벨별 정밀도·재현율·F1, 잘못된 응답 수와 p95 지연(ms)을 JSON으로 출력한다. 분모가 없는 정밀도와 재현율은 null이다. 잘못된 응답은 전체 감정·완전 일치 실패로 세고 정답 항목은 누락 처리한다. 인프라 장애 시 평가를 중단한다. 오분류는 stderr에 사례 번호와 라벨만 기록한다. 종료 코드 0은 품질 합격 판정이 아니다.
 - `node scripts/check-absa.mjs`는 로컬의 비어 있는 전용 DB 두 개가 필요하다. LMS 이름은 `absa_lms_*`, Document 이름은 `absa_doc_*`로 시작하고 각 DB 호스트는 127.0.0.1이어야 한다. LMS 008 및 시드, Document 024까지 적용하고 두 서비스를 빌드한다. 실제 DB에 테스트 행을 생성하므로 실행 후 임시 DB를 폐기한다. 로컬 HTTP 대역과 Outbox 발행기를 사용하고 수신기에 직접 전달한다.
 
 ## 검증

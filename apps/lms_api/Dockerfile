@@ -24,6 +24,7 @@ COPY --from=build --chown=node:node /app/apps/lms_api/migrations ./migrations
 COPY --from=build --chown=node:node /app/apps/lms_api/seed ./seed
 COPY --from=build --chown=node:node /app/apps/lms_api/package.json ./package.json
 COPY --from=build --chown=node:node /app/packages /app/packages
+COPY --from=build --chown=node:node /app/apps/lms_api/scripts/evaluate-absa.mjs /app/apps/lms_api/scripts/absa-cases.txt ./scripts/
 USER node
 EXPOSE 4030
 CMD ["node", "dist/main.js"]

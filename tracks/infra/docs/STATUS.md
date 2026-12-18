@@ -1,5 +1,10 @@
 # 인프라 STATUS 및 인수인계
 
+## 2026-12-18 LMS ABSA 배포 준비
+
+- [전용 Gateway·워커·수동 평가 Job](adr/ADR-20261218-lms-absa-gateway.md)과 VPC CNI 네트워크 정책 설정 초안. 워커와 Gateway는 0개, 실행 플래그는 비활성이다. Secret 생성, 운영 반영 및 EKS 기동은 하지 않았다.
+- Kubernetes 1.36 스키마 12건 및 ESO 2.15.0 ExternalSecret 스키마 확인. Terraform 1.17.3은 로컬 플랫폼 체크섬을 임시 사본에 추가해 validate를 통과했다. 운영 plan과 실제 정책 적용 검증은 남았다.
+
 ## 2026-12-17 Document 신규 워커 배포 준비
 
 - #191 메시징/IAM PR 머지. Access Analyzer 지적 0, foundation plan 0/2/0, data plan 12/4/0(추가/변경/삭제) 확인 후 저장 plan apply 실행.
