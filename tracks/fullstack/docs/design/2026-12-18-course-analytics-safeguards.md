@@ -1,6 +1,6 @@
 # 강좌 분석 집계 안전장치 설계 (수백 명 규모)
 
-- 상태: 설계안 (구현 전). 사용자 승인 후 구현한다.
+- 상태: 설계 승인(사용자, 2026-12-18). 구현 전이며 공개 API 계약 변경은 팀장 확인 후 시작한다(§6).
 - 결정 기록: [ADR-20261218-course-analytics-safeguards](../adr/ADR-20261218-course-analytics-safeguards.md)
 - 트랙: fullstack
 - 선행: [강좌 분석 지표·집계·조회 API](../adr/ADR-20261217-course-analytics.md), `apps/document/COURSE_ANALYTICS.md`
