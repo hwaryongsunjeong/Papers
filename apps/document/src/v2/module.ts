@@ -1,5 +1,6 @@
 import { LabReportController } from '../lab-reports/controller.js';
 import { LabReports } from '../lab-reports/service.js';
+import { CourseReportWorker } from '../course-reports/queue.js';
 import { CourseReports } from '../course-reports/service.js';
 import { CourseSentenceGenerator } from '../course-reports/generator.js';
 import { CourseReportController } from '../course-reports/controller.js';
@@ -365,6 +366,7 @@ export class LearningReportsController {
     LabReports,
     CourseReports,
     CourseSentenceGenerator,
+    CourseReportWorker,
     CourseQueries,
     ParentMail,
     DocumentExports,

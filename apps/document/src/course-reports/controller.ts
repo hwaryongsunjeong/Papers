@@ -1,4 +1,13 @@
-import { Controller, Put, Post, Param, Body, Req, Res } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Put,
+  Post,
+  Param,
+  Body,
+  Req,
+  Res,
+} from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { parse } from '@papers/server';
@@ -18,6 +27,9 @@ export class CourseReportController {
     );
     res.status(result.status);
     return result.draft;
+  }
+  @Get(':id') status(@Req() req: Request, @Param('id') id: string) {
+    return this.service.status(req, parse(z.uuid(), id));
   }
   @Post(':id/document') async confirm(
     @Req() req: Request,

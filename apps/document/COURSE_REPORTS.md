@@ -4,16 +4,17 @@
 
 기획서 v8와 `contracts/specs/document.md`의 PUT 초안·POST 확정 경로를 구현한다. 공유 Zod는 `packages/schemas/src/document/v2/course-reports.ts`다. 현재 일반 문서 API의 `{kind,version,data}` report_data 봉투를 유지하며 상세 payload에는 서버 강좌 분석 스냅샷·근거·제안·개선 기록을 저장한다. 기존 프리뷰 전용 camelCase 스키마를 운영 계약으로 사용하지 않는다.
 
-- `PUT /v2/course-report-drafts`: `{track_id,period}`. 신규 201, 재사용 200. draft_id/title/report_data/generator_model/sentence_generated_at/expires_at.
+- `PUT /v2/course-report-drafts`: `{track_id,period}`. 새 작업 또는 처리 중인 동일 요청은 202와 `{job_id,status}`를 반환한다. 기존 완성 초안은 200과 종전 초안 응답을 반환한다.
+- `GET /v2/course-report-drafts/:id`는 본인의 작업만 조회한다. `queued` 또는 `running`이면 웹이 2초 후 다시 조회한다. `ready`에는 `draft`, `failed`에는 `error_code`, `confirmed`에는 `document_id`가 있다. 작업 ID가 곧 초안 ID다. 아직 준비되지 않은 작업을 확정하면 409 DRAFT_NOT_READY다.
 - `POST /v2/course-report-drafts/:draft_id/document`: 본문 필요 없음. 신규 201, 재시도 200이며 기존 공유 Document 응답. `lms_course`, service, confirmed, editable=false로 저장한다.
-- 현재 Identity 세션·Origin·CSRF와 활성 서비스팀 STAFF/LEAD가 필요하다. 타인 초안 확정은 역할이 팀장이어도 404다. ADMIN은 생성할 수 없고 만들어진 확정 문서는 기존 조회 권한으로 본다.
+- 모든 요청은 활성 서비스팀 STAFF/LEAD의 Identity 세션이 필요하고 쓰기는 Origin과 CSRF를 확인한다. 타인 초안 확정은 역할이 팀장이어도 404다. ADMIN은 생성할 수 없고 만들어진 확정 문서는 기존 조회 권한으로 본다.
 - 클라이언트가 수치·본문·승인 상태를 전달할 수 없다. 확인 창에서 본 report_data와 본문을 그대로 복사한다. 확정 시 현재 집계로 다시 계산하거나 모델을 다시 호출하지 않는다.
 
 같은 사용자·강좌·기간·집계 generation/갱신 시각은 초안을 재사용한다. 기간 내 개선 기록도 최초 미리보기 시 고정한다. 개선 기록만 바뀌어도 기존 미리보기는 바꾸지 않으며 새 집계/만료 후 새 초안에 반영된다. 기간 끝 날짜 제외 기준은 강좌 집계의 KST 반개구간과 같다. 최초 확정 후 다시 열면 새 초안을 만들 수 있으나 같은 draft_id에서는 문서를 한 번만 만든다.
 
 ## 문장 생성과 대체
 
-`DOCUMENT_REPORT_GENERATOR_URL`은 게이트웨이의 OpenAI 호환 chat completions 전체 URL, `DOCUMENT_REPORT_GENERATOR_TOKEN`은 런타임 Bearer 토큰이다. 가상 모델은 기본 `document-report`이며 `DOCUMENT_REPORT_GENERATOR_MODEL`로 설정한다. 운영 Gateway의 기존 Qwen3-14B-FP8 라우팅을 재사용한다. 최대 30초, JSON schema 출력, thinking 비활성, 자동 재호출 없음. URL 예시는 `http://llm-gateway.ailab.svc.cluster.local:4000/v1/chat/completions`이며 토큰은 런타임 Secret으로만 전달한다.
+`DOCUMENT_REPORT_GENERATOR_URL`은 게이트웨이의 OpenAI 호환 chat completions 전체 URL, `DOCUMENT_REPORT_GENERATOR_TOKEN`은 런타임 Bearer 토큰이다. 가상 모델은 기본 `document-report`이며 `DOCUMENT_REPORT_GENERATOR_MODEL`로 설정한다. 운영 Gateway의 기존 Qwen3-14B-FP8 라우팅을 재사용한다. 최대 30초, JSON schema 출력, thinking 비활성, 일시 장애 시 큐에서 한 번 재시도한다. URL 예시는 `http://llm-gateway.ailab.svc.cluster.local:4000/v1/chat/completions`이며 토큰은 런타임 Secret으로만 전달한다.
 
 숫자와 근거 문장은 서버가 만든다. 생성기에 전달하는 것은 완강·퀴즈·후기·커버리지의 근거 ID와 숫자 문장뿐이다. 학습자 ID·보호자 주소·개별 답안·후기 원문·개선 기록은 전송하지 않는다. 모델은 알려진 근거 ID에 연결된 원인 가설/검토 제안만 응답한다. 중복/없는 근거, 추가 수치 필드, 숫자/HTML/URL이 들어간 문장, 과대/잘못된 응답은 대체한다. 응답 스트림은 64KiB로 제한한다.
 
@@ -23,7 +24,7 @@
 
 020은 초안 본문 테이블과 영속 receipt를 분리하고 document.source_course_draft_id에 고유 키를 추가한다. 001/002/014/019와 기존 일반 문서 구성이 선행 조건이다.
 
-동일 조건의 모델 호출은 MySQL named lock으로 직렬화한다. 잠금 대기는 기본 2초, 초과는 409 DRAFT_BUSY이며 프론트가 재시도할 수 있다. 모델을 기다리는 동안 DB 트랜잭션은 열어 두지 않는다. 모델 응답 뒤 세션/권한을 재확인한다. 모델 호출 이전의 한 repeatable-read 스냅샷에서 분석과 개선 기록을 읽는다.
+024는 `document_course_report_job`을 추가한다. Document v2 API 프로세스에서 HTTP 요청과 별도로 워커가 실행된다. 12건의 활성 작업 한도를 넘는 새 요청은 429 REPORT_QUEUE_FULL, 접수 잠금 2초 초과는 503 DRAFT_BUSY다. 대기 중인 동일 요청은 한도에 도달해도 재사용한다. 전역 모델 호출은 한 번에 하나다. [작업 복구·재시도·배포 순서](../../tracks/fullstack/docs/adr/ADR-20261218-course-report-queue.md)를 따른다.
 
 확정은 receipt를 잠근 뒤 문서·확정 이력·document.document.changed Outbox·receipt 연결·초안 본문 삭제를 원자적으로 처리한다. 동시에 확정해도 1문서/1이력/1Outbox다. 완료 receipt는 24시간 뒤에도 같은 문서를 반환한다. 문서가 삭제됐으면 409 REPORT_DELETED이며 재생성하지 않는다.
 
@@ -34,7 +35,7 @@ pnpm --filter @papers/document cleanup:course-drafts
 pnpm --filter @papers/document start:course-draft-cleanup
 ```
 
-watch 기본 1분 간격, 만료 판정은 요청 시 정확히 24시간이며 물리 본문 삭제는 다음 정리 주기에 수행된다. 정리와 확정은 receipt→본문 잠금 순서로 경합한다. 미리보기 데이터는 600KB, 개선 기록은 1,000건 제한이며 초과를 잘라내지 않고 422 REPORT_TOO_LARGE로 거절한다.
+watch 기본 1분 간격, 만료 판정은 요청 시 정확히 24시간이며 물리 본문 삭제는 다음 정리 주기에 수행된다. 정리와 확정은 receipt→본문 잠금 순서로 경합한다. 미리보기 데이터는 600KB, 개선 기록은 1,000건 제한이며 접수 시 초과하면 422 REPORT_TOO_LARGE로 거절한다. 생성 결과가 한도를 넘으면 작업이 REPORT_TOO_LARGE로 실패한다.
 
 기존 내보내기의 PDF는 저장된 본문으로 생성할 수 있다. 강좌 분석 CSV는 후속 [내보내기 확장](EXPORTS_API.md)에 연결했다. 차트 기반 프론트 문서 렌더링, 운영 020 적용·정리 배포·게이트웨이 연결은 이번 API 구현과 구별한다. 운영 019/020·API/모델/정리 워커가 준비되기 전 프론트를 활성화하지 않는다.
 
