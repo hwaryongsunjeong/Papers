@@ -47,10 +47,10 @@ locals {
   # 정책은 리소스 속성 대신 이름으로 만든 ARN을 쓴다. 구성 세트에 대기 중인 변경이 있으면
   # 속성을 참조한 정책 문서가 apply 시점에 다시 계산돼 plan에 가짜 변경으로 나타나기 때문이다.
   ses_parent_mail_configuration_set_arn = "arn:aws:ses:${var.aws_region}:${var.expected_account_id}:configuration-set/papers-parent-mail"
-  # 메일 워커에 SES 이벤트 분기 코드(#208 설계)가 배포되기 전까지 이벤트 게시를 끈다.
-  # 켜 두면 구성 세트를 지정한 테스트 발송의 이벤트가 메일 작업 큐로 들어와 기존 워커가 파싱하지 못하고
-  # DLQ로 쌓인다(2026-12-18 팀 샌드박스 테스트에서 발생). 분기 코드 배포와 같은 릴리스에서 true로 바꾼다.
-  ses_parent_mail_event_publishing = false
+  # SES 이벤트 게시 여부. 2026-12-18 사용자 결정으로 다시 켰다(#221에서 일시 중지).
+  # 메일 워커의 SES 이벤트 분기 코드(#208 설계)가 배포되기 전에는 구성 세트를 지정한 발송의 이벤트가
+  # 메일 작업 큐에서 파싱 실패 후 DLQ로 간다(14일 보관). 분기 코드 배포 후 DLQ를 원 큐로 되돌려 처리한다.
+  ses_parent_mail_event_publishing = true
 }
 
 resource "aws_sesv2_configuration_set" "parent_mail" {
