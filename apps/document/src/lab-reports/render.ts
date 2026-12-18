@@ -1,5 +1,10 @@
 import { documentBodySchema, type LabReportEvent } from '@papers/schemas';
-export function renderLabReport(payload: LabReportEvent['payload']) {
+import type { LabReportSummary } from './summary.js';
+
+export function renderLabReport(
+  payload: LabReportEvent['payload'],
+  summary?: LabReportSummary | null,
+) {
   const d = payload.report_data;
   const p = (content: string) => ({ type: 'paragraph', content });
   const h = (content: string) => ({
@@ -20,6 +25,14 @@ export function renderLabReport(payload: LabReportEvent['payload']) {
     p(
       `모의 평가: ${d.run.simulation ? '예' : '아니오'} / 가드레일: ${d.run.guardrail ? '사용' : '미사용'} / 요청 속도: ${d.run.requests_per_second}/초 / 맥락: ${d.run.context_mode}`,
     ),
+    ...(summary
+      ? [
+          h(`AI 종합 비교 요약 (${summary.model} · 참고용)`),
+          ...summary.highlights.map((line) => p(`• ${line}`)),
+          p(`트레이드오프: ${summary.tradeoffs}`),
+          p(`도입 검토 의견: ${summary.recommendation}`),
+        ]
+      : []),
     ...d.models.flatMap((m) => [
       h(`모델 ${['A', 'B', 'C'][m.slot]}: ${m.display_name}`),
       p(`모델 ID: ${m.model_id} / 리비전: ${m.model_revision}`),

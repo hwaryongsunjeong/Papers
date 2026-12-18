@@ -4,6 +4,7 @@ import { database, rows, write, transaction, digest } from '@papers/server';
 import { IdentityV2 } from '../v2/identity.js';
 import { plainText } from '../content.js';
 import { renderLabReport } from './render.js';
+import { generateLabReportSummary } from './summary.js';
 export type LabReceipt = {
   request_id: string;
   lab_run_id: string;
@@ -97,7 +98,8 @@ export class LabReportReceiver {
         code = 'REPORT_AUTHOR_FORBIDDEN';
         throw new Error(code);
       }
-      const blocks = renderLabReport(p);
+      const summary = await generateLabReportSummary(p);
+      const blocks = renderLabReport(p, summary);
       return await transaction(this.db, async (c) => {
         const [r] = await rows<LabReceipt>(
           c,
