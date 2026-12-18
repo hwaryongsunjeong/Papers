@@ -1,5 +1,11 @@
 'use client';
-import { courseReportDataSchema } from '@papers/schemas';
+import {
+  courseReportDataSchema,
+  learningReportDataSchema,
+} from '@papers/schemas';
+import { DocumentExportActions } from './DocumentExportActions';
+import { ParentReportDocument } from '@/features/learning/components/ParentReportDocument';
+import { SummaryReportDocument } from '@/features/learning/components/SummaryReportDocument';
 import { LiveCourseReportDocument } from '@/features/course-logs/components/CourseReportDocument';
 import {
   WorkspaceEditorSplit,
@@ -380,6 +386,9 @@ export function DocumentV2View({ id }: { id: string }) {
     );
   }
   const doc = query.data;
+  const learning = learningReportDataSchema.safeParse(doc.report_data);
+  const report =
+    learning.success && learning.data.kind === doc.kind ? learning.data : null;
   return (
     <Surface
       data-view="문서 열람"
@@ -415,9 +424,13 @@ export function DocumentV2View({ id }: { id: string }) {
               수정
             </Button>
           )}
-          <DocumentPersonalActions key={doc.id} document={doc} />
+          <DocumentExportActions
+            key={`${doc.id}:${doc.version}`}
+            document={doc}
+          />
+          <DocumentPersonalActions key={`personal:${doc.id}`} document={doc} />
           <DocumentWorkflowActions
-            key={doc.id}
+            key={`workflow:${doc.id}`}
             document={doc}
             onChanged={saved}
             reload={() => query.refetch()}
@@ -441,6 +454,10 @@ export function DocumentV2View({ id }: { id: string }) {
               <LiveCourseReportDocument
                 report={courseReportDataSchema.parse(doc.report_data)}
               />
+            ) : report?.kind === 'lms_summary' ? (
+              <SummaryReportDocument report={report} />
+            ) : report?.kind === 'lms_parent' ? (
+              <ParentReportDocument report={report} />
             ) : doc.kind === 'general' ? (
               <DynamicEditor {...content(doc.body)} editable={false} />
             ) : (

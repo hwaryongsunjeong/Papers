@@ -1,0 +1,250 @@
+'use client';
+import { useApiMutation } from '@/lib/api/use-api-mutation';
+import { useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { FileCheck2 } from 'lucide-react';
+import {
+  learningReportDataSchema,
+  type LearningDashboardResponse,
+} from '@papers/schemas';
+import { Button, FormSelect } from '@/components/ui';
+import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
+import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
+import {
+  documentDetailKey,
+  documentListKey,
+  readDocumentV2,
+} from '@/features/documents/api/documents-v2';
+import { homeKey } from '@/features/home/api/home-v2';
+import { generateLearningReport } from '../api/reports-v2';
+import { learningDashboardV2Options } from '../api/dashboard-v2';
+import { Paper, PeriodField, Footer, Waiting } from './LearningDialogs';
+import { ParentReportDocument } from './ParentReportDocument';
+import { SummaryReportDocument } from './SummaryReportDocument';
+import type { LearningReportPeriod } from '../utils/reports';
+
+export function LiveLearningReportDialog({
+  kind,
+  initialPeriod,
+  initialLearner,
+  open,
+  onOpenChange,
+}: {
+  kind: 'lms_summary' | 'lms_parent';
+  initialPeriod: LearningReportPeriod;
+  initialLearner?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const session = useAuthenticatedIdentity()!;
+  const client = useQueryClient();
+  const router = useRouter();
+  const [period, setPeriod] = useState(initialPeriod);
+  const [userId, setUserId] = useState(initialLearner ?? '');
+  const requestIds = useRef(new Map<string, string>());
+  const lock = useRef(false);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const overview = useQuery({
+    ...learningDashboardV2Options(session.user.id, { period }),
+    enabled: open && !createdId,
+  });
+  const learners: LearningDashboardResponse['learners'] =
+    overview.data?.learners ?? [];
+  const selected = learners.find((a) => a.user_id === userId);
+  const snapshot = useQuery({
+    queryKey: documentDetailKey(createdId ?? ''),
+    queryFn: ({ signal }) => readDocumentV2(createdId!, signal),
+    enabled: open && !!createdId,
+    retry: false,
+  });
+  const parsed = learningReportDataSchema.safeParse(snapshot.data?.report_data);
+  const report =
+    parsed.success && parsed.data.kind === kind ? parsed.data : null;
+  const create = useApiMutation<
+    void,
+    Awaited<ReturnType<typeof generateLearningReport>>
+  >({
+    csrfToken: session.csrf_token,
+    errorToast: false,
+    mutationFn: () => {
+      const key = JSON.stringify([kind, period, userId]);
+      if (!requestIds.current.has(key))
+        requestIds.current.set(key, crypto.randomUUID());
+      const request_id = requestIds.current.get(key)!;
+      return generateLearningReport(
+        kind === 'lms_parent'
+          ? { kind, period, user_id: userId, request_id }
+          : { kind, period, user_id: userId || undefined, request_id },
+        session,
+      );
+    },
+    onSuccess: (result) => {
+      setCreatedId(result.document_id);
+      void client.invalidateQueries({ queryKey: documentListKey });
+      void client.invalidateQueries({ queryKey: homeKey });
+    },
+  });
+  const start = async () => {
+    if (lock.current || createdId) return;
+    lock.current = true;
+    try {
+      await create.mutateAsync();
+    } catch {
+      /* Keep selection and idempotency key for retry. */
+    } finally {
+      lock.current = false;
+    }
+  };
+  const error = create.error ?? snapshot.error ?? overview.error;
+  const noLogs =
+    overview.data && (userId ? !selected?.events : !overview.data.totals.logs);
+  return (
+    <WorkspaceDialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!create.isPending) onOpenChange(value);
+      }}
+      title={
+        kind === 'lms_parent' ? '학부모용 문서 만들기' : '통합본 문서 만들기'
+      }
+      className={
+        kind === 'lms_parent'
+          ? 'h-[90dvh] grid-rows-[auto_minmax(0,1fr)] break-keep sm:max-w-[920px]'
+          : 'break-keep sm:max-w-[920px]'
+      }
+    >
+      <div className="flex min-h-full flex-col">
+        <fieldset
+          disabled={create.isPending || !!createdId}
+          className="m-0 mt-4 min-w-0 border-0 p-0"
+        >
+          <PeriodField
+            value={period}
+            onChange={(value) => {
+              setPeriod(value);
+              create.reset();
+            }}
+            lead={
+              <label className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">학습자</span>
+                <FormSelect
+                  aria-label="보고서 학습자"
+                  value={userId}
+                  onValueChange={(value) => {
+                    setUserId(value);
+                    create.reset();
+                  }}
+                  className="w-52"
+                >
+                  <option value="">
+                    {kind === 'lms_parent' ? '학습자 선택' : '전체 학습자'}
+                  </option>
+                  {userId && !selected && (
+                    <option value={userId}>{userId}</option>
+                  )}
+                  {learners.map((a) => (
+                    <option key={a.user_id} value={a.user_id}>
+                      {a.name} ({a.user_id})
+                    </option>
+                  ))}
+                </FormSelect>
+              </label>
+            }
+          />
+        </fieldset>
+        {kind === 'lms_parent' && selected?.consent_granted === false && (
+          <p
+            role="note"
+            className="m-0 mt-4 rounded-lg bg-(--pb-rejected-bg) px-3 py-2.5 text-[13px] text-(--pb-warning)"
+          >
+            보호자 전달 동의가 없어요. 리포트는 만들 수 있지만 학부모에게 보낼
+            수는 없어요.
+          </p>
+        )}
+        <div className="mt-4 flex flex-1 flex-col">
+          {report ? (
+            <Paper>
+              {report.kind === 'lms_parent' ? (
+                <ParentReportDocument report={report} />
+              ) : (
+                <SummaryReportDocument report={report} />
+              )}
+            </Paper>
+          ) : (
+            <Waiting fill>
+              {createdId
+                ? snapshot.isPending
+                  ? '저장한 문서를 불러오고 있어요.'
+                  : '문서는 저장됐어요. 문서를 열어 내용을 확인해 주세요.'
+                : noLogs
+                  ? '선택한 기간에 학습 로그가 없어요. 기간이나 학습자를 바꿔 주세요.'
+                  : '선택한 기간의 집계로 문서를 만들어요. 생성 후 이곳에서 저장된 보고서를 확인할 수 있어요.'}
+            </Waiting>
+          )}
+        </div>
+        {error && (
+          <p role="alert" className="mt-4 text-sm text-destructive">
+            {error.message}
+          </p>
+        )}
+        <Footer
+          note="만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 메일은 자동으로 발송하지 않아요."
+          onClose={() => {
+            if (!create.isPending) onOpenChange(false);
+          }}
+        >
+          {createdId && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                requestIds.current.delete(
+                  JSON.stringify([kind, period, userId]),
+                );
+                setCreatedId(null);
+                create.reset();
+              }}
+            >
+              새 문서 만들기
+            </Button>
+          )}
+          {createdId ? (
+            <Button onClick={() => router.push(`/documents/${createdId}`)}>
+              <FileCheck2 size={15} aria-hidden />
+              만든 문서 열기
+            </Button>
+          ) : (
+            <Button
+              disabled={
+                create.isPending ||
+                overview.isPending ||
+                overview.isError ||
+                !!noLogs ||
+                (kind === 'lms_parent' && !selected)
+              }
+              onClick={() => void start()}
+            >
+              <FileCheck2 size={15} aria-hidden />
+              {create.isPending
+                ? '생성 중…'
+                : create.isError
+                  ? '다시 시도'
+                  : kind === 'lms_parent'
+                    ? '문서로 만들기'
+                    : '통합본 만들기'}
+            </Button>
+          )}
+        </Footer>
+        {overview.isError && !createdId && (
+          <Button
+            variant="outline"
+            disabled={overview.isFetching}
+            onClick={() => void overview.refetch()}
+          >
+            집계 다시 불러오기
+          </Button>
+        )}
+      </div>
+    </WorkspaceDialog>
+  );
+}

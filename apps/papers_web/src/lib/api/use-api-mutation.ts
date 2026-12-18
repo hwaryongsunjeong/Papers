@@ -40,6 +40,7 @@ export function mutationErrorMessage(error: unknown) {
  */
 export function useApiMutation<TVariables, TData = unknown>({
   mutationFn,
+  csrfToken,
   invalidate,
   errorToast = true,
   successToast,
@@ -47,6 +48,8 @@ export function useApiMutation<TVariables, TData = unknown>({
   onError,
 }: {
   mutationFn: (variables: TVariables, csrf: string) => Promise<TData>;
+  /** v2 callers pass their authenticated session token; legacy callers use the session cache. */
+  csrfToken?: string;
   invalidate?: (data: TData, variables: TVariables) => QueryKey[];
   errorToast?: boolean;
   successToast?: string;
@@ -60,7 +63,10 @@ export function useApiMutation<TVariables, TData = unknown>({
   const session = useSession(false);
   return useMutation({
     mutationFn: (variables: TVariables) =>
-      mutationFn(variables, requireCsrf(session.account?.csrfToken)),
+      mutationFn(
+        variables,
+        requireCsrf(csrfToken ?? session.account?.csrfToken),
+      ),
     onSuccess: async (data, variables) => {
       if (invalidate)
         await invalidateAfter(client, invalidate(data, variables));

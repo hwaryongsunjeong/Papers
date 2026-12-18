@@ -1,4 +1,8 @@
 'use client';
+import { useEffect, useRef, useState } from 'react';
+import { LiveLearningReportDialog } from './LiveLearningReportDialog';
+import { downloadLiveLearningCsv } from '../api/log-csv-v2';
+import { toast } from '@/store/toast-store';
 import { useQuery } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { lmsIdSchema } from '@papers/schemas';
@@ -29,6 +33,40 @@ export function LiveLearningDashboard({ principal }: { principal: string }) {
     learningDashboardV2Options(principal, { period, user_id }),
   );
   const data = dashboard.data;
+  const [reportDialog, setReportDialog] = useState<{
+    kind: 'lms_summary' | 'lms_parent';
+    period: 'd7' | 'd30';
+    userId?: string;
+  } | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [csvBusy, setCsvBusy] = useState(false);
+  const csvAbort = useRef<AbortController | null>(null);
+  useEffect(() => () => csvAbort.current?.abort(), []);
+  const openReport = (kind: 'lms_summary' | 'lms_parent') => {
+    setReportDialog({ kind, period, userId: user_id });
+    setReportOpen(true);
+  };
+  const downloadCsv = async () => {
+    if (!data || csvAbort.current) return;
+    const controller = new AbortController();
+    csvAbort.current = controller;
+    setCsvBusy(true);
+    try {
+      const count = await downloadLiveLearningCsv(
+        { from: data.period.from, to: data.period.to, user_id },
+        controller.signal,
+      );
+      toast.success(`학습 로그 ${num(count)}행을 CSV로 저장했어요.`);
+    } catch (error) {
+      if (!controller.signal.aborted)
+        toast.error(
+          error instanceof Error ? error.message : 'CSV를 저장하지 못했어요.',
+        );
+    } finally {
+      if (!controller.signal.aborted) setCsvBusy(false);
+      csvAbort.current = null;
+    }
+  };
   const started = data?.tracks.reduce((sum, t) => sum + t.learners, 0) ?? 0;
   const completed = data?.tracks.reduce((sum, t) => sum + t.completed, 0) ?? 0;
   const set = (name: string, value: string) => {
@@ -46,14 +84,33 @@ export function LiveLearningDashboard({ principal }: { principal: string }) {
             : undefined
         }
         acts={{
-          off: true,
-          parentOff: true,
-          hint: '문서 양식과 내보내기를 준비하고 있어요.',
+          off: !data?.totals.logs || dashboard.isError || csvBusy,
+          parentOff: !data?.totals.logs || dashboard.isError || csvBusy,
+          hint: csvBusy
+            ? 'CSV를 준비하고 있어요.'
+            : !data?.totals.logs
+              ? '학습 로그가 있는 기간을 선택해 주세요.'
+              : undefined,
         }}
-        onCsv={() => {}}
-        onSummary={() => {}}
-        onParent={() => {}}
+        onCsv={() => void downloadCsv()}
+        onSummary={() => openReport('lms_summary')}
+        onParent={() => openReport('lms_parent')}
       />
+      {csvBusy && (
+        <p role="status" className="text-sm text-muted-foreground">
+          학습 로그 CSV를 준비하고 있어요…
+        </p>
+      )}
+      {reportDialog && (
+        <LiveLearningReportDialog
+          key={JSON.stringify(reportDialog)}
+          kind={reportDialog.kind}
+          initialPeriod={reportDialog.period}
+          initialLearner={reportDialog.userId}
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+        />
+      )}
       <div
         role="group"
         aria-label="대시보드 필터"
