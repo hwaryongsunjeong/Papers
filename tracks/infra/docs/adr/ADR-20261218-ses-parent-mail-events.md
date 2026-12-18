@@ -1,0 +1,47 @@
+# SES 학부모 메일 전달 결과 이벤트 경로
+
+- 상태: 제안 (Terraform 코드 작성, 미적용). 팀장 확인과 infra 트랙 리뷰 후 수동 워크플로로 적용한다.
+- 관련 설계: [학부모 메일 전달·반송 결과 수신](../../../fullstack/docs/design/2026-12-18-parent-mail-delivery-events.md) §5.2
+
+## 배경
+
+학부모 메일의 `sent`는 SES 접수만 뜻한다. 실제 전달·반송·불만 결과를 받으려면 SES 구성 세트의 이벤트 대상이 필요하다. 현재 SES는 도메인 신원(`paperbird.cloud`)과 DKIM만 있고 구성 세트·이벤트 대상은 없다(Terraform과 실제 계정 모두 확인).
+
+## 결정
+
+- **새 SQS 큐·DLQ를 만들지 않는다.** SES 이벤트를 기존 `papers-document-parent-mail-jobs`(+ 기존 DLQ)로 받는다. 메일 워커가 이미 소비하는 큐이고, 볼륨이 하루 최대 200통(샌드박스 한도) 수준이라 큐를 나눌 이점보다 리소스·권한·설정 증가가 크다. 워커는 메시지 모양으로 SES 이벤트와 기존 Outbox 이벤트를 구분한다.
+- **SNS 토픽은 새로 하나 만든다** (`papers-ses-parent-mail-events`). 기존 토픽은 AWS 관리형 키(`alias/aws/sns`)로 암호화돼 있는데, 이 키는 정책을 바꿀 수 없어 SES가 게시하지 못한다(AWS 문서). 기존 토픽의 암호화를 바꾸면 Outbox 발행 경로까지 영향을 받는다.
+- **토픽은 전용 고객 관리형 KMS 키로 암호화한다** (`alias/papers-ses-parent-mail-events`, 자동 교체, 삭제 대기 30일). SES 이벤트에 수신 주소와 메일 헤더가 들어 있어 비암호화는 택하지 않았다. 키 정책은 계정 관리, Terraform apply 역할의 키 관리(키 정책 잠금 방지 검사 통과용), `ses.amazonaws.com`의 `GenerateDataKey*`·`Decrypt`(`aws:SourceAccount`·구성 세트 ARN 조건)만 허용한다.
+- 구성 세트 `papers-parent-mail`, 이벤트 종류 SEND·DELIVERY·BOUNCE·COMPLAINT·REJECT·DELIVERY_DELAY. 토픽 정책은 계정 소유자 권한과 SES 게시(같은 조건)만 허용한다.
+- 기존 메일 작업 큐 정책의 허용 토픽에 새 토픽 ARN을 추가한다. `event_consumers`의 다른 큐 정책은 바뀌지 않는다.
+- 메일 워커(`papers-workload-doc-export`) IAM은 `ses:SendEmail`·`ses:SendRawEmail` 대상에 구성 세트 ARN만 추가한다. 큐 권한은 그대로다.
+- Terraform CI 역할: plan·destroy 데이터 정책에 구성 세트·KMS 읽기/삭제 권한을 더한다. apply 데이터 정책(`papers-gha-tf-apply-data`)은 배포본이 5,681자로 관리형 정책 한도(6,144자)에 가깝다. 별도 정책을 만들지 않고 같은 정책 안에서 처리한다.
+  - 기존 15개 구문의 `Sid`를 HCL 주석으로 바꾼다. `Sid`는 권한에 영향이 없어 기존 권한은 그대로이며 5,164자가 된다.
+  - 추가 구문은 SES 구성 세트 관리(`configuration-set/papers-*`), KMS 키 생성(`aws:RequestTag/Project=Papers` 조건), 별칭(`alias/papers-*`) 세 개뿐이다. 합계 약 5,860자.
+  - KMS 키 정책 수정·교체·삭제 예약 등 키 관리 권한은 IAM이 아니라 키 정책이 apply 역할에 직접 준다(키가 생기기 전에 필요한 생성·별칭 권한만 IAM에 둔다).
+  - AWS 관리형 정책(`AmazonSESFullAccess`, `AmazonSNSFullAccess`, `AmazonSQSFullAccess` 등)으로 대체하는 안은 모두 `서비스:*`를 모든 리소스에 주어 권한이 크게 넓어지므로(CI 역할의 실제 메일·SMS 발송, 모든 큐 메시지 읽기 등) 택하지 않았다. `AWSKeyManagementServicePowerUser`는 `PutKeyPolicy`·`EnableKeyRotation`·`ScheduleKeyDeletion`이 없어 필요한 권한이 모자란다.
+  - 다음 권한 추가 시 여유는 약 280자다. 그때는 리소스·조건이 같은 구문(`*` 대상 4개)을 합치는 방법(약 125자 절감)을 검토한다.
+
+## 적용 순서
+
+1. `bootstrap` (CI 역할 권한) — plan 확인 후 apply
+2. `data` (구성 세트, KMS 키, 토픽, 기존 큐 구독·큐 정책) — plan 확인 후 apply
+3. `foundation` (메일 워커 IAM) — plan 확인 후 apply
+
+발송 코드가 `ConfigurationSetName`을 지정하기 전까지 이벤트가 생기지 않으므로, 앱 코드보다 먼저 적용해도 기존 큐·워커에 영향이 없다. 반대로 워커의 메시지 분기 코드가 배포되기 전에 발송 코드가 구성 세트를 지정하면 SES 이벤트가 파싱 실패로 DLQ에 쌓이므로 두 코드는 같은 릴리스에 넣는다.
+
+## 비용·영향
+
+- KMS 고객 관리형 키 1개(월 약 1달러와 소량의 API 요청 비용). SNS·SQS 추가 비용은 메일 볼륨 수준으로 미미하다.
+- 노드·GPU·기존 토픽/큐 설정 변경 없음. 기존 메일 작업 큐의 정책만 허용 토픽이 하나 늘어난다.
+
+## 검토한 대안
+
+- 새 토픽 + 새 큐 + DLQ(원래 설계): 재시도·DLQ 분리 이점이 볼륨 대비 작다.
+- 기존 토픽·큐 재사용: 기존 토픽 암호화를 고객 관리형 키로 바꿔야 해 Outbox 발행 권한까지 바뀐다.
+- SES → EventBridge → 기존 큐: 문서상 EventBridge는 AWS 소유 키로 암호화된 SQS 대상을 지원하지 않아 현재 큐 암호화(SSE-SQS)와 호환 여부 확인이 필요하다.
+- 토픽 비암호화: 권한이 단순하지만 수신 주소·헤더가 SNS에 암호화 없이 머물 수 있다.
+
+## 검증 상태
+
+Terraform 코드만 작성했다. `terraform fmt/validate/plan`과 실제 적용은 실행하지 않았다(저장소 규칙상 검사는 `/check` 등 사람이 입력한 스킬로만 실행하고, 적용은 수동 워크플로로 한다).

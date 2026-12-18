@@ -191,8 +191,10 @@ data "aws_iam_policy_document" "doc_export_workload_policy" {
       "ses:SendEmail",
       "ses:SendRawEmail",
     ]
+    # 구성 세트를 지정한 발송은 구성 세트 ARN 권한도 필요하다(data/ses.tf의 papers-parent-mail).
     resources = [
       "arn:aws:ses:${var.aws_region}:${var.expected_account_id}:identity/*",
+      "arn:aws:ses:${var.aws_region}:${var.expected_account_id}:configuration-set/papers-parent-mail",
     ]
   }
 }

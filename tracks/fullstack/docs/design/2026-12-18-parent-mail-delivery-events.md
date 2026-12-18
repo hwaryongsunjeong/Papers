@@ -47,7 +47,7 @@
 
 | | 내용 | 장점 | 단점 |
 |---|---|---|---|
-| **A (선택)** | SES 구성 세트 → SNS → 전용 SQS(+DLQ) → 기존 메일 워커가 소비. append-only 이벤트 테이블 + 메일 행의 요약 컬럼 | 기존 SNS/SQS/DLQ 패턴. 중복·순서 안전. 해소 근거가 남는다 | 테이블·컬럼, 구성 세트·SNS·SQS·IAM 추가 |
+| **A (선택)** | SES 구성 세트 → 전용 SNS 토픽 → 기존 메일 작업 큐 → 기존 메일 워커가 소비. append-only 이벤트 테이블 + 메일 행의 요약 컬럼 | 기존 SNS/SQS/DLQ 패턴. 중복·순서 안전. 해소 근거가 남는다 | 테이블·컬럼, 구성 세트·SNS 토픽·KMS 키·IAM 추가 |
 | B | 같은 전송 경로, 이벤트 테이블 없이 요약 컬럼만 덮어쓰기 | 구현이 가장 작다 | 중복·역순 이벤트로 상태가 뒤로 갈 수 있고 해소 감사 근거가 없다 |
 | C | SNS HTTPS 웹훅을 Document API에 직접 연결 | 큐·소비자 불필요 | 외부 노출 엔드포인트·서명 검증이 필요하고 장애 시 유실. DLQ 없음. 기존 구조와 어긋남 |
 
@@ -60,16 +60,18 @@ A를 선택한다(사용자 승인). 실발송 직전 안전장치라서 이력�
 ```
 SendEmail(ConfigurationSetName=papers-parent-mail, Tags: papers-mail-id)
    → SES 구성 세트 이벤트 대상
-   → SNS 토픽 papers-ses-parent-mail-events
-   → SQS papers-document-parent-mail-delivery (+ -dlq, raw delivery)
-   → 메일 워커의 배송 결과 소비자(새)
-        ├ 파싱·검증(Zod) → 정규화 이벤트
-        ├ document_parent_mail_delivery_event INSERT (dedup_key unique)
-        └ document_parent_mail 요약 컬럼 갱신 / DELIVERY_UNKNOWN 해소
+   → SNS 토픽 papers-ses-parent-mail-events (전용 고객 관리형 KMS 키로 암호화)
+   → 기존 SQS papers-document-parent-mail-jobs (+ 기존 -dlq, raw delivery)
+   → 기존 메일 워커 루프가 메시지 모양으로 분기
+        ├ SES 이벤트(eventType·mail 필드) → 배송 결과 처리(새)
+        │    ├ 파싱·검증(Zod) → 정규화 이벤트
+        │    ├ document_parent_mail_delivery_event INSERT (dedup_key unique)
+        │    └ document_parent_mail 요약 컬럼 갱신 / DELIVERY_UNKNOWN 해소
+        └ 그 외 → 기존 Outbox 이벤트(requested·cancelled·dispatch) 처리
    → API(parentMail.delivery) → 문서 화면 배지
 ```
 
-소비자는 기존 `start:parent-mail-worker` 프로세스의 같은 루프에서 두 번째 큐를 받는다. 별도 Deployment는 만들지 않는다(워커 Pod 하나를 유지해 CPU 여유를 지킨다).
+새 큐는 만들지 않는다. 기존 메일 작업 큐에 SES 토픽 구독을 하나 더 추가하고, 기존 `start:parent-mail-worker` 루프가 받은 메시지의 모양으로 처리기를 고른다. 별도 Deployment도 만들지 않는다(워커 Pod 하나를 유지해 CPU 여유를 지킨다). 하루 최대 200통(샌드박스 한도) 수준의 볼륨이라 큐와 DLQ를 나눌 이점보다 리소스·권한·설정 증가가 더 크다고 판단했다(2026-12-18 사용자 결정, 1안).
 
 ### 5.2 인프라 계약 (infra 트랙에 전달)
 
@@ -77,12 +79,20 @@ SendEmail(ConfigurationSetName=papers-parent-mail, Tags: papers-mail-id)
 |---|---|
 | SES 구성 세트 | `papers-parent-mail` |
 | 이벤트 대상 | 구성 세트 → SNS 토픽. 이벤트 종류: `SEND`, `DELIVERY`, `BOUNCE`, `COMPLAINT`, `REJECT`, `DELIVERY_DELAY` |
-| SNS 토픽 | `papers-ses-parent-mail-events`. SES가 게시할 수 있게 토픽 정책에 `ses.amazonaws.com`(조건 `AWS:SourceAccount`·구성 세트 ARN) 허용. **암호화 확인 필요**: 기존 토픽의 `alias/aws/sns`(AWS 관리형 키)는 SES 게시를 허용하지 못할 수 있다. 서비스 주체를 허용한 고객 관리형 키를 쓰거나 이 토픽만 암호화 예외를 둔다. 인프라 담당이 확정한다. |
-| SQS | `papers-document-parent-mail-delivery` + `-dlq`, 기존 `event_consumers` 패턴(visibility 60초, maxReceiveCount 5, 보관 DLQ 14일), 구독 `raw_message_delivery=true` |
-| IAM(메일 워커 역할) | 새 큐에 `ReceiveMessage·DeleteMessage·ChangeMessageVisibility·GetQueueAttributes`, 새 DLQ에 `SendMessage·GetQueueAttributes`, **`ses:SendEmail`·`ses:SendRawEmail`의 resources에 `configuration-set/papers-parent-mail` ARN 추가** |
-| 앱 설정(ConfigMap) | `DOCUMENT_PARENT_MAIL_DELIVERY_QUEUE_URL`, `DOCUMENT_PARENT_MAIL_DELIVERY_DLQ_URL`, `DOCUMENT_PARENT_MAIL_SES_CONFIGURATION_SET` |
+| SNS 토픽 | 새 토픽 `papers-ses-parent-mail-events` 하나만 만든다. 토픽 정책에 `ses.amazonaws.com`의 `sns:Publish`를 `AWS:SourceAccount`·구성 세트 ARN 조건으로 허용. |
+| 토픽 암호화 | 전용 고객 관리형 KMS 키 `alias/papers-ses-parent-mail-events`(자동 교체). 키 정책에 `ses.amazonaws.com`의 `kms:GenerateDataKey*`·`kms:Decrypt`를 같은 조건으로 허용. 기존 토픽의 AWS 관리형 키(`alias/aws/sns`)는 키 정책을 바꿀 수 없어 SES가 게시하지 못한다(AWS 문서 확인). SES 이벤트에 수신 주소·메일 헤더가 들어 있어 비암호화 대신 고객 관리형 키를 쓴다. |
+| SQS | **새 큐 없음.** 기존 `papers-document-parent-mail-jobs`(+ 기존 DLQ, maxReceiveCount 5)에 새 토픽을 `raw_message_delivery=true`로 구독한다. 큐 정책의 허용 토픽에 새 토픽 ARN을 추가한다. |
+| IAM(메일 워커 역할) | 큐 권한은 기존 그대로. **`ses:SendEmail`·`ses:SendRawEmail`의 resources에 `configuration-set/papers-parent-mail` ARN 추가** |
+| IAM(Terraform CI 역할) | plan·destroy 데이터 정책에 구성 세트·KMS 읽기/삭제 권한 추가. apply 데이터 정책(`papers-gha-tf-apply-data`)은 크기 한도(6,144자)에 맞추려고 `Sid`를 주석으로 바꾸고(권한 변화 없음) 구성 세트 관리·KMS 키 생성·별칭 권한만 추가한다(약 5,860자). KMS 키 관리 권한은 키 정책이 apply 역할에 직접 준다. |
+| 앱 설정(ConfigMap) | `DOCUMENT_PARENT_MAIL_SES_CONFIGURATION_SET`만 추가(큐 URL은 기존 값 재사용). 코드가 이 값을 읽도록 구현할 때 함께 넣는다. |
 
-SES 계정이 샌드박스여도 구성 세트·이벤트 게시는 동작한다.
+SES 계정이 샌드박스여도 구성 세트·이벤트 게시는 동작한다. 발송 코드가 `ConfigurationSetName`을 지정하기 전까지는 이벤트가 생기지 않으므로, 인프라를 먼저 적용해도 기존 큐와 워커에 영향이 없다.
+
+**같은 큐를 쓰는 데 따른 규칙**
+
+- 워커는 메시지를 JSON으로 읽은 뒤 SES 이벤트 모양(`eventType`과 `mail` 필드)이면 배송 결과 처리기로, 아니면 기존 `parentMailEventSchema` 처리기로 보낸다. 어느 쪽에도 맞지 않으면 형식 오류다.
+- **배포 순서 제약**: 분기 코드가 배포되기 전에 SES 이벤트가 들어오면 기존 파서가 실패해 DLQ로 간다. 발송 코드의 구성 세트 지정은 분기 코드와 같은 릴리스에 넣는다.
+- DLQ를 기존 작업과 공유한다. DLQ 메시지는 본문 모양으로 구분하고, 재처리할 때는 원 큐로 되돌린다.
 
 ### 5.3 DB 마이그레이션 022
 
@@ -184,14 +194,14 @@ CHECK: `delivery_status IS NULL OR delivery_status IN (...)`, `event_type IN (..
 - 처리 성공·중복·무관한 이벤트는 ACK한다.
 - DB 일시 오류·잠금 경합은 ACK하지 않고 재시도한다. 5회 수신 후 DLQ로 간다.
 - 형식 오류는 ACK하지 않아 같은 경로로 DLQ에 간다.
-- DLQ 메시지는 사람이 원인을 고친 뒤 원 큐로 되돌리면 같은 `dedup_key`로 안전하게 재처리된다.
+- DLQ 메시지는 사람이 원인을 고친 뒤 원 큐로 되돌리면 같은 `dedup_key`로 안전하게 재처리된다. DLQ는 기존 메일 작업과 공유하므로 본문 모양(SES 이벤트 여부)으로 구분한다.
 - 요약은 이벤트 테이블에서 다시 계산할 수 있다(복구 스크립트는 후속, 병합 규칙이 순서 무관이라 단순 재적용으로 충분하다).
 
 ### 5.11 보안·개인정보
 
 - 이벤트 본문은 수신자 주소를 포함하지만 파싱 단계에서 버린다. 저장·로그 금지.
-- 소비자는 새 큐만 읽는다. 다른 서비스 DB는 읽지 않는다.
-- 이벤트 출처는 큐 정책(SNS 토픽 ARN 조건)과 SNS 토픽 정책(SES 구성 세트 조건)이 보장한다. 큐에 임의 메시지가 들어와도 `mail_id`·`messageId` 일치 규칙과 UUID 검증을 통과해야 반영된다.
+- 소비자는 기존 메일 작업 큐만 읽는다. 다른 서비스 DB는 읽지 않는다.
+- 이벤트 출처는 큐 정책(허용한 두 SNS 토픽 ARN 조건)과 SNS 토픽 정책·KMS 키 정책(SES 구성 세트 조건)이 보장한다. 큐에 임의 메시지가 들어와도 `mail_id`·`messageId` 일치 규칙과 UUID 검증을 통과해야 반영된다.
 - 요약 병합은 순위 상승만 허용하므로, 위조 이벤트가 있어도 `status`를 되돌리거나 재발송을 유발하지 못한다(최악은 잘못된 배지 표시).
 
 ### 5.12 검증 계획
@@ -204,7 +214,7 @@ CHECK: `delivery_status IS NULL OR delivery_status IN (...)`, `event_type IN (..
 
 ### 5.13 배포 순서
 
-1. (infra) 구성 세트·토픽·큐·DLQ·IAM·ConfigMap 값. 코드 변경 전에도 무해하다(이벤트가 아직 없다).
+1. (infra) CI 역할 권한(bootstrap) → 구성 세트·KMS 키·토픽·기존 큐 구독(data) → 메일 워커 IAM(foundation). 코드 변경 전에도 무해하다(이벤트가 아직 없다). Terraform 코드는 작성했고 적용은 별도 승인 후 수동 워크플로로 한다.
 2. 마이그레이션 022 운영 적용(팀장 확인·ADR 필요). 컬럼은 NULL 허용이라 기존 코드와 호환.
 3. 웹 배포(스키마가 `delivery`를 허용).
 4. Document API·메일 워커 배포(새 소비자, 구성 세트 지정 발송).
@@ -217,7 +227,7 @@ CHECK: `delivery_status IS NULL OR delivery_status IN (...)`, `event_type IN (..
 
 - DB 스키마: 마이그레이션 022(테이블 1개 + 컬럼 3개).
 - 공개 API 계약: `parentMail.delivery` 선택 필드 추가, `strictObject` 때문에 배포 순서 제약.
-- 배포 설정·인프라: SES 구성 세트, SNS 토픽(암호화 예외 가능성), SQS·DLQ, IAM 변경. infra 트랙 승인.
+- 배포 설정·인프라: SES 구성 세트, SNS 토픽과 전용 KMS 키, 기존 큐 구독·큐 정책, 메일 워커·Terraform CI IAM 변경. 새 큐는 없다. infra 트랙 승인.
 
 ## 7. 제 판단으로 정한 값 (바로잡아 주세요)
 
@@ -233,6 +243,6 @@ CHECK: `delivery_status IS NULL OR delivery_status IN (...)`, `event_type IN (..
 
 ## 8. 열린 사항 (구현 단계에서 확정)
 
-- SNS 토픽 암호화 방식(인프라 담당): 고객 관리형 키 vs 이 토픽만 비암호화.
+- (결정됨, 2026-12-18) SNS 토픽 암호화는 전용 고객 관리형 키. 큐는 기존 메일 작업 큐 재사용.
 - 이벤트 테이블 보관 기간(예: 90일 후 삭제)은 데이터 보관 정책이 정해질 때 함께 결정한다.
 - 재발송·알림 후속 작업은 이 설계의 `delivery_status`를 그대로 입력으로 쓸 수 있다.

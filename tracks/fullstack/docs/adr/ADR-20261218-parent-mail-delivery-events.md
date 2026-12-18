@@ -5,7 +5,7 @@
 
 ## 결정
 
-SES 구성 세트 이벤트를 SNS → 전용 SQS(+DLQ)로 받아 기존 학부모 메일 워커 프로세스가 소비한다. append-only 이벤트 테이블에 기록하고 메일 행에 요약 컬럼(`delivery_status`·`delivery_detail`·`delivery_updated_at`)을 둔다. 요약은 순위(지연 < 전달 < 반송·거부 < 불만)가 오르거나 같은 순위에서 더 늦은 이벤트일 때만 갱신해 중복·역순에 안전하다. `DELIVERY_UNKNOWN` 메일은 유효한 이벤트(SES 접수 증거)가 오면 `sent`로 승격한다. `status`의 기존 의미는 유지하고 API는 `sent`에 선택 필드 `delivery`를 추가한다. 화면은 기존 상태 영역에 결과 상태만 표시하며 알림·재발송은 후속이다.
+SES 구성 세트 이벤트를 전용 SNS 토픽(고객 관리형 KMS 키)으로 받아 **기존 메일 작업 큐**(`papers-document-parent-mail-jobs`)에 구독시키고, 기존 학부모 메일 워커가 메시지 모양으로 분기해 소비한다(2026-12-18 개정: 새 큐·DLQ를 만들지 않는다). append-only 이벤트 테이블에 기록하고 메일 행에 요약 컬럼(`delivery_status`·`delivery_detail`·`delivery_updated_at`)을 둔다. 요약은 순위(지연 < 전달 < 반송·거부 < 불만)가 오르거나 같은 순위에서 더 늦은 이벤트일 때만 갱신해 중복·역순에 안전하다. `DELIVERY_UNKNOWN` 메일은 유효한 이벤트(SES 접수 증거)가 오면 `sent`로 승격한다. `status`의 기존 의미는 유지하고 API는 `sent`에 선택 필드 `delivery`를 추가한다. 화면은 기존 상태 영역에 결과 상태만 표시하며 알림·재발송은 후속이다.
 
 ## 검토한 대안
 
@@ -14,7 +14,7 @@ SES 구성 세트 이벤트를 SNS → 전용 SQS(+DLQ)로 받아 기존 학부�
 
 ## 영향·승인 필요
 
-- DB 스키마(022: 테이블 1개 + 컬럼 3개), 공개 API 계약(`delivery` 선택 필드, `strictObject`로 인한 웹 먼저 배포), 인프라(구성 세트·SNS·SQS·IAM, 토픽 암호화 방식)가 걸린다. 루트 CLAUDE.md §3에 따라 팀장 확인 후 구현한다.
+- DB 스키마(022: 테이블 1개 + 컬럼 3개), 공개 API 계약(`delivery` 선택 필드, `strictObject`로 인한 웹 먼저 배포), 인프라(구성 세트·SNS 토픽·전용 KMS 키·기존 큐 구독·IAM)가 걸린다. 루트 CLAUDE.md §3에 따라 팀장 확인 후 구현한다.
 - IAM 주의: 현재 `ses:SendEmail` 대상이 `identity/*`뿐이라 구성 세트 ARN을 추가하지 않으면 구성 세트 지정 발송이 거부된다.
 
 ## 범위 밖

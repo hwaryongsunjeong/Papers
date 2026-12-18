@@ -3,6 +3,8 @@
 # - papers-document-events -> papers-omoki-document-events (Document -> 오목이: 문서 색인·권한 변경)
 # - papers-ailab-events    -> papers-document-ailab-events (AI Lab -> Document: 실험 결과 보고서 생성)
 # - papers-doc-export-jobs -> (Document API -> doc_export 비동기 워커: PDF/CSV 내보내기·학부모 메일 발송 작업 큐)
+# - papers-document-parent-mail-events, papers-ses-parent-mail-events(ses.tf) -> papers-document-parent-mail-jobs
+#   (학부모 메일 작업 Outbox와 SES 전달 결과 이벤트를 같은 큐로 받고 메일 워커가 메시지 모양으로 구분한다. DLQ 공유)
 
 locals {
   event_topics = {
@@ -84,8 +86,18 @@ data "aws_iam_policy_document" "sqs_allow_sns" {
     condition {
       test     = "ArnEquals"
       variable = "aws:SourceArn"
-      values   = [aws_sns_topic.events[each.value.topic_key].arn]
+      values = concat(
+        [aws_sns_topic.events[each.value.topic_key].arn],
+        lookup(local.consumer_extra_source_topic_arns, each.key, []),
+      )
     }
+  }
+}
+
+# 기본 토픽 외에 같은 소비자 큐로 구독하는 토픽. 다른 소비자 큐의 정책은 바뀌지 않는다.
+locals {
+  consumer_extra_source_topic_arns = {
+    document_parent_mail = [aws_sns_topic.ses_parent_mail_events.arn]
   }
 }
 
@@ -108,6 +120,16 @@ resource "aws_sns_topic_subscription" "consumer" {
     }) : each.key == "document_lms_detail" ? jsonencode({
     message_type = ["learning_detail"]
   }) : null
+}
+
+# SES 전달 결과 이벤트(ses.tf 토픽)를 기존 학부모 메일 작업 큐로 받는다. 새 큐·DLQ는 만들지 않는다.
+resource "aws_sns_topic_subscription" "parent_mail_ses_events" {
+  topic_arn            = aws_sns_topic.ses_parent_mail_events.arn
+  protocol             = "sqs"
+  endpoint             = aws_sqs_queue.consumer["document_parent_mail"].arn
+  raw_message_delivery = true
+
+  depends_on = [aws_sqs_queue_policy.consumer]
 }
 
 # Document API -> doc_export 비동기 워커 전용 Point-to-Point 작업 큐 + DLQ.

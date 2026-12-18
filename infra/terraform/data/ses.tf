@@ -22,3 +22,176 @@ resource "aws_route53_record" "ses_dkim" {
   ttl     = 600
   records = ["${aws_sesv2_email_identity.domain.dkim_signing_attributes[0].tokens[count.index]}.dkim.amazonses.com"]
 }
+
+# 학부모 메일 전달 결과(SES 이벤트) 수신:
+# 구성 세트 → 전용 SNS 토픽(고객 관리형 KMS 키) → 기존 papers-document-parent-mail-jobs 큐(messaging.tf 구독).
+# SES 이벤트에는 수신 주소와 메일 헤더가 들어 있어 토픽을 암호화한다. 기존 토픽의 AWS 관리형 키(alias/aws/sns)는
+# 키 정책을 바꿀 수 없어 SES가 게시하지 못하므로 이 토픽만 전용 고객 관리형 키를 쓴다.
+# 발송 코드가 ConfigurationSetName을 지정하기 전까지는 이벤트가 생기지 않는다.
+# 설계: tracks/fullstack/docs/design/2026-12-18-parent-mail-delivery-events.md §5.2
+locals {
+  ses_parent_mail_configuration_set = "papers-parent-mail"
+  ses_parent_mail_events_topic      = "papers-ses-parent-mail-events"
+}
+
+resource "aws_sesv2_configuration_set" "parent_mail" {
+  configuration_set_name = local.ses_parent_mail_configuration_set
+
+  sending_options {
+    sending_enabled = true
+  }
+}
+
+data "aws_iam_policy_document" "ses_parent_mail_events_key" {
+  statement {
+    sid       = "AllowAccountAdministration"
+    actions   = ["kms:*"]
+    resources = ["*"]
+
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${var.expected_account_id}:root"]
+    }
+  }
+
+  # Terraform apply 역할의 키 관리 권한은 이 키 정책이 직접 준다(IAM 정책에는 생성·별칭 권한만 둔다).
+  # CreateKey의 키 정책 잠금 방지 검사도 이 구문으로 통과한다.
+  statement {
+    sid = "AllowTerraformApplyKeyAdministration"
+    actions = [
+      "kms:DescribeKey",
+      "kms:GetKeyPolicy",
+      "kms:PutKeyPolicy",
+      "kms:GetKeyRotationStatus",
+      "kms:EnableKeyRotation",
+      "kms:ListResourceTags",
+      "kms:TagResource",
+      "kms:UntagResource",
+      "kms:UpdateKeyDescription",
+      "kms:CreateAlias",
+      "kms:DeleteAlias",
+      "kms:UpdateAlias",
+      "kms:ScheduleKeyDeletion",
+    ]
+    resources = ["*"]
+
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${var.expected_account_id}:role/papers-gha-tf-apply"]
+    }
+  }
+
+  statement {
+    sid       = "AllowSesToPublishToEncryptedTopic"
+    actions   = ["kms:GenerateDataKey*", "kms:Decrypt"]
+    resources = ["*"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["ses.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [var.expected_account_id]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "aws:SourceArn"
+      values   = [aws_sesv2_configuration_set.parent_mail.arn]
+    }
+  }
+}
+
+resource "aws_kms_key" "ses_parent_mail_events" {
+  description             = "Encrypts SES parent mail events on ${local.ses_parent_mail_events_topic}"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+  policy                  = data.aws_iam_policy_document.ses_parent_mail_events_key.json
+  tags                    = { Name = local.ses_parent_mail_events_topic }
+}
+
+resource "aws_kms_alias" "ses_parent_mail_events" {
+  name          = "alias/${local.ses_parent_mail_events_topic}"
+  target_key_id = aws_kms_key.ses_parent_mail_events.key_id
+}
+
+resource "aws_sns_topic" "ses_parent_mail_events" {
+  name              = local.ses_parent_mail_events_topic
+  kms_master_key_id = aws_kms_key.ses_parent_mail_events.arn
+  tags              = { Name = local.ses_parent_mail_events_topic }
+}
+
+data "aws_iam_policy_document" "ses_parent_mail_events_topic" {
+  # 사용자 정의 토픽 정책은 기본 정책을 대체하므로 계정 소유자 권한을 함께 둔다.
+  statement {
+    sid = "AllowAccountTopicManagement"
+    actions = [
+      "sns:GetTopicAttributes",
+      "sns:SetTopicAttributes",
+      "sns:AddPermission",
+      "sns:RemovePermission",
+      "sns:DeleteTopic",
+      "sns:Subscribe",
+      "sns:ListSubscriptionsByTopic",
+      "sns:Publish",
+    ]
+    resources = [aws_sns_topic.ses_parent_mail_events.arn]
+
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${var.expected_account_id}:root"]
+    }
+  }
+
+  statement {
+    sid       = "AllowSesConfigurationSetPublish"
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.ses_parent_mail_events.arn]
+
+    principals {
+      type        = "Service"
+      identifiers = ["ses.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceAccount"
+      values   = [var.expected_account_id]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "AWS:SourceArn"
+      values   = [aws_sesv2_configuration_set.parent_mail.arn]
+    }
+  }
+}
+
+resource "aws_sns_topic_policy" "ses_parent_mail_events" {
+  arn    = aws_sns_topic.ses_parent_mail_events.arn
+  policy = data.aws_iam_policy_document.ses_parent_mail_events_topic.json
+}
+
+resource "aws_sesv2_configuration_set_event_destination" "parent_mail_sns" {
+  configuration_set_name = aws_sesv2_configuration_set.parent_mail.configuration_set_name
+  event_destination_name = "papers-parent-mail-sns"
+
+  event_destination {
+    enabled              = true
+    matching_event_types = ["SEND", "DELIVERY", "BOUNCE", "COMPLAINT", "REJECT", "DELIVERY_DELAY"]
+
+    sns_destination {
+      topic_arn = aws_sns_topic.ses_parent_mail_events.arn
+    }
+  }
+
+  # SES가 게시 권한을 갖고, 이벤트를 받을 큐 구독이 준비된 뒤에 대상을 만든다.
+  depends_on = [
+    aws_kms_key.ses_parent_mail_events,
+    aws_sns_topic_policy.ses_parent_mail_events,
+    aws_sns_topic_subscription.parent_mail_ses_events,
+  ]
+}
