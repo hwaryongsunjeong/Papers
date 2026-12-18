@@ -37,7 +37,7 @@ data:
           api_key: "local-vllm"
       - model_name: ailab-qwen3-14b-fp8
         litellm_params:
-          model: openai/qwen3-14b-fp8
+          model: openai/ailab-qwen3-14b-fp8
           api_base: http://vllm-ailab-qwen14b.ailab.svc.cluster.local:8000/v1
           api_key: "local-vllm"
       - model_name: ailab-gemma3-12b-fp8
