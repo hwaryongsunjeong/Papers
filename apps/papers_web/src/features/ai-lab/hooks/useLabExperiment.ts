@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
 import { demoModels, validCsvFiles } from '../utils/models';
 import { demoAccuracy } from '../utils/comparison';
-import { demoMetrics } from '../utils/metrics';
 import { requestRate as rateRule, toRequestRate } from '../utils/requestRate';
 
 export type LabMetric = {
