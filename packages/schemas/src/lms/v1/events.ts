@@ -55,7 +55,7 @@ function checkLog(p: z.infer<typeof metricFields>, ctx: z.RefinementCtx) {
       message: 'Event and content/score mismatch',
     });
 }
-const learningLog = logFields.superRefine(checkLog);
+export const learningLogSchema = logFields.superRefine(checkLog);
 export const courseLogSchema = metricFields.superRefine(checkLog);
 export const learningDetailSchema = z
   .object({
@@ -110,7 +110,7 @@ export const lmsLearningEnvelopeSchema = z.discriminatedUnion('type', [
   z.object({
     ...envelope,
     type: z.literal('lms.learning_log.recorded'),
-    payload: learningLog,
+    payload: learningLogSchema,
   }),
   z.object({
     ...envelope,
