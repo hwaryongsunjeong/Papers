@@ -3,7 +3,9 @@
 ## API
 
 - POST `/v1/learners/:id/consent`: `{request_id: UUID, granted: boolean, expected_version: number}`. 공개 학습자 조회의 `consent.version`을 사용한다. 성공은 200 + 마스킹된 학습자 프로필이다. `LMS_WEB_ORIGIN`과 같은 Origin 헤더가 필요하다.
-- 같은 요청 ID·내용은 중복 기록하지 않는다. 다른 내용 또는 오래된 버전은 409다. 동의·이력·Outbox 실패는 모두 롤백한다.
+- 기록된 요청 ID와 내용이 같으면 현재 프로필을 반환한다. 기록된 ID의 대상·내용이 다르거나 새로운 요청의 버전이 오래됐으면 409다. 서로 다른 학습자가 같은 ID로 변경을 시도해도 한 건만 반영한다.
+- 최신 버전에서 이미 저장된 값을 다시 보내면 변경 시각·버전·이력·기준 정보·Outbox가 그대로 유지된다. 변경이 없는 요청의 ID는 이력에 저장하지 않는다. 실제 변경은 동의·이력·기준 정보·Outbox를 함께 커밋하거나 롤백한다.
+- 공개 응답은 보호자 이메일에서 @ 앞이 한 글자면 전부 가리고, 두 글자면 첫 글자만 남긴다. 그보다 길면 첫 글자와 마지막 글자만 남긴다. 원문은 공개 API로 반환하지 않는다.
 - 내부 GET `/internal/v1/learners/:id/consent`: `{user_id, guardian_email, granted, version, updated_at}`. 공개 API 포트에는 없다. Document 발송 직전 확인에 사용하며 조회 실패를 미동의로 해석하면 안 된다.
 
 ## 적용 · 실행

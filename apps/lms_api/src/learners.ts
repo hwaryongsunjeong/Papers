@@ -21,8 +21,12 @@ export function utc(value: string) {
   return new Date(value.replace(' ', 'T') + 'Z').toISOString();
 }
 export function maskGuardianEmail(email: string) {
-  const [local, domain] = email.split('@');
-  return `${local.slice(0, 1)}*******${local.length > 1 ? local.slice(-1) : ''}@${domain}`;
+  const [local, domain, extra] = email.split('@');
+  if (!local || !domain || extra !== undefined) return '*******';
+  const first = local.length > 1 ? local.slice(0, 1) : '';
+  const last = local.length > 2 ? local.slice(-1) : '';
+  const masked = `${first}*******${last}@${domain}`;
+  return masked.length <= 254 ? masked : '*******';
 }
 function profile(row: LearnerRow) {
   return lmsLearnerSchema.parse({
@@ -102,21 +106,35 @@ export class Learners implements OnModuleDestroy {
           'CONSENT_CONFLICT',
           '동의 정보가 변경되었습니다. 최신 정보를 불러온 뒤 다시 시도해 주세요.',
         );
+      // Check the version first: a stale choice must not look like a successful edit.
+      if (Boolean(current.consent_flag) === input.granted)
+        return profile(current);
       await write(
         tx,
         'UPDATE guardian_consent SET consent_flag=?,version=version+1,consent_updated_at=UTC_TIMESTAMP(3) WHERE user_id=?',
         [input.granted, id],
       );
-      await write(
-        tx,
-        `INSERT INTO guardian_consent_history(request_id,user_id,granted,previous_granted,expected_version,version,changed_at) SELECT ?,user_id,consent_flag,?,?,version,consent_updated_at FROM guardian_consent WHERE user_id=?`,
-        [
-          input.request_id,
-          Boolean(current.consent_flag),
-          input.expected_version,
-          id,
-        ],
-      );
+      try {
+        await write(
+          tx,
+          `INSERT INTO guardian_consent_history(request_id,user_id,granted,previous_granted,expected_version,version,changed_at) SELECT ?,user_id,consent_flag,?,?,version,consent_updated_at FROM guardian_consent WHERE user_id=?`,
+          [
+            input.request_id,
+            Boolean(current.consent_flag),
+            input.expected_version,
+            id,
+          ],
+        );
+      } catch (error) {
+        // Separate learners lock different rows, but request IDs are globally unique.
+        if (
+          error instanceof Error &&
+          'code' in error &&
+          error.code === 'ER_DUP_ENTRY'
+        )
+          fail(409, 'REQUEST_CONFLICT', '같은 요청 ID의 내용이 다릅니다.');
+        throw error;
+      }
       await enqueueLearner(tx, id);
       const [saved] = await rows<LearnerRow>(
         tx,

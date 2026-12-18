@@ -1,5 +1,10 @@
+import { randomInt } from 'node:crypto';
+import { lmsDeviceSchema } from '@papers/schemas';
 import { rows, write, type Sql } from '@papers/server';
 export async function seedLearners(tx: Sql) {
+  // DEFAULT: keep all three activity levels represented in a fresh demo.
+  const levels = ['low', 'mid', 'high', 'low', 'mid'];
+  const devices = lmsDeviceSchema.options;
   for (let i = 1; i <= 5; i++) {
     const id = `learner0${i}`;
     if (
@@ -7,10 +12,24 @@ export async function seedLearners(tx: Sql) {
         .length
     )
       continue;
+    const [level] = levels.splice(randomInt(levels.length), 1);
+    const sessions =
+      level === 'low'
+        ? randomInt(0, 5)
+        : level === 'mid'
+          ? randomInt(5, 15)
+          : randomInt(15, 31);
     await write(
       tx,
-      "INSERT INTO learner(user_id,name,join_date,activity_level,monthly_sessions,preferred_device_os) VALUES (?,?,'2026-11-01 00:00:00.000','low',0,'Other')",
-      [id, `학습자 ${i}`],
+      'INSERT INTO learner(user_id,name,join_date,activity_level,monthly_sessions,preferred_device_os) VALUES (?,?,?,?,?,?)',
+      [
+        id,
+        `학습자 ${i}`,
+        `2026-10-${String(randomInt(1, 32)).padStart(2, '0')} 00:00:00.000`,
+        level,
+        sessions,
+        devices[randomInt(devices.length)],
+      ],
     );
     await write(
       tx,

@@ -30,6 +30,44 @@ try {
     });
   assert.ok(await syncReferences(db));
   assert.equal(await syncReferences(db), 0);
+  const snapshots = await rows(
+    db,
+    "SELECT payload FROM lms_outbox WHERE event_type='lms.reference.updated' AND JSON_UNQUOTE(JSON_EXTRACT(payload,'$.data.kind'))='learner'",
+  );
+  assert.equal(snapshots.length, 5);
+  for (const { payload } of snapshots) {
+    const { data } =
+      typeof payload === 'string' ? JSON.parse(payload) : payload;
+    assert.deepEqual(Object.keys(data).sort(), [
+      'consent',
+      'guardian_email',
+      'kind',
+      'name',
+      'user_id',
+    ]);
+    assert.deepEqual(Object.keys(data.consent).sort(), [
+      'granted',
+      'updated_at',
+      'version',
+    ]);
+  }
+  const [lesson] = await rows(
+    db,
+    "SELECT content_id FROM content WHERE track_id=? AND content_type='video' ORDER BY content_id LIMIT 1",
+    [id],
+  );
+  const directVideo = (user_id) =>
+    learning.record({
+      log_id: randomUUID(),
+      event_time: new Date().toISOString(),
+      user_id,
+      content_id: lesson.content_id,
+      event_name: 'video_start',
+      position_sec: 0,
+      watched_sec: 0,
+      playback_rate: 1,
+      device_os: 'Other',
+    });
   await start('learner02');
   assert.equal(await retireTrack(db, id), true);
   assert.equal(await retireTrack(db, id), false);
@@ -40,7 +78,22 @@ try {
     start('learner03'),
     (e) => e.getStatus() === 409 && e.getResponse().code === 'TRACK_RETIRED',
   );
+  await assert.rejects(
+    directVideo('learner03'),
+    (e) => e.getStatus() === 409 && e.getResponse().code === 'TRACK_RETIRED',
+  );
+  assert.equal(
+    (
+      await rows(
+        db,
+        "SELECT 1 FROM enrollment WHERE track_id=? AND user_id='learner03'",
+        [id],
+      )
+    ).length,
+    0,
+  );
   await start('learner02');
+  await directVideo('learner02');
   assert.equal(await retireTrack(db, id, true), true);
   assert.equal(await retireTrack(db, id, true), false);
   assert.equal((await catalog.detail(id)).retired_at, undefined);
