@@ -1,6 +1,6 @@
 # 버지니아(us-east-1) G/VT 8 vCPU 쿼터 기준 GPU EC2NodeClass & NodePool 2종 (Spot 우선 + On-Demand 폴백).
 # - gpu-spot     (weight: 100): Spot 우선 풀 — g6.xlarge(4 vCPU), g6.2xlarge(8 vCPU) / limits.cpu: "8"
-# - gpu-ondemand (weight: 10):  Spot 용량 부족 시 폴백 — g6.xlarge(4 vCPU) On-Demand / limits.cpu: "4"
+# - gpu-ondemand (weight: 10):  Spot 용량 부족 시 폴백 — g6.xlarge(4 vCPU), 최후 폴백 g6.2xlarge(8 vCPU) On-Demand / limits.cpu: "8"
 # - GPU 워크로드가 0개가 되면 2분 뒤 자동으로 0대로 축소 ($0 유휴 비용)
 apiVersion: karpenter.k8s.aws/v1
 kind: EC2NodeClass
@@ -91,7 +91,7 @@ spec:
           values: ["on-demand"]
         - key: node.kubernetes.io/instance-type
           operator: In
-          values: ["g6.xlarge"]
+          values: ["g6.xlarge", "g6.2xlarge"]
         - key: kubernetes.io/arch
           operator: In
           values: ["amd64"]
@@ -99,7 +99,7 @@ spec:
           operator: In
           values: ["linux"]
   limits:
-    cpu: "4"
+    cpu: "8"
   disruption:
     consolidationPolicy: WhenEmpty
     consolidateAfter: 2m
