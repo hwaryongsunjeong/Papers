@@ -17,11 +17,11 @@ type Tab = 'done' | 'near';
 const th =
   'h-9 border-b border-border px-2.5 text-left text-xs font-medium text-muted-foreground';
 const td = 'px-2.5 py-2 text-[13px] whitespace-nowrap';
-// 6줄이 다 보이고(머리줄 포함 314px, 줄 사이 2px 포함 한 줄 46px)
+// 4줄이 다 보이고(머리줄 포함 222px, 줄 사이 2px 포함 한 줄 46px)
 // 다음 줄은 12px만 보여 스크롤할 수 있음을 알린다(12/18 사용자 결정,
 // 전에는 400px로 약 8줄)
 const scroller =
-  'max-h-[328px] overflow-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-[1] [&_thead_th]:bg-card';
+  'max-h-[236px] overflow-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-[1] [&_thead_th]:bg-card';
 
 export function ProgressBar({ value }: { value: number }) {
   return (
@@ -75,8 +75,8 @@ export function CompletionListsCard({
     <p className="pt-3.5 text-[13px] text-muted-foreground">
       {num(n)}
       {unit} · {order}
-      {/* 한 번에 6줄이 보여서 6개 넘을 때만 스크롤 안내 */}
-      {n > 6 ? ' · 목록 안에서 스크롤해 모두 볼 수 있어요' : ''}
+      {/* 한 번에 4줄이 보여서 4개 넘을 때만 스크롤 안내 */}
+      {n > 4 ? ' · 목록 안에서 스크롤해 모두 볼 수 있어요' : ''}
     </p>
   );
   return (
