@@ -2,6 +2,12 @@
 
 # fullstack STATUS
 
+## 2026-12-18 #210 LMS 기준 정보 종료·삭제 동기화
+
+- [#227](https://github.com/hwaryongsunjeong/Papers/pull/227)의 강좌 분석 변경 위에서 구현했다. 강좌 종료·복원, 동기화 시 삭제 후보 검토와 명시적 적용, 학습자 누락 중단, Document의 이력 보존과 신규 개선 기록 차단을 포함한다.
+- 임시 MySQL에서 LMS 007과 Document 023, 역순·중복·재생성, 학습 이력과 강좌 분석, 개선 기록을 확인했다. Docker 이미지 읽기 오류로 LocalStack 대신 로컬 Moto의 SNS/SQS에 발행기와 수신기를 연결해 종료·삭제·복원 전달을 확인했다. 390px Chrome에서는 모의 API로 신규·기존 수강생 화면을 확인했다.
+- 운영 미적용. Document 023과 수신기·소비자를 먼저 배포한 뒤 LMS 007과 발행기·API·웹을 배포한다. CLI 전용 DB 권한과 [실행 순서](../../../apps/lms_api/CONSENT_REFERENCE.md)를 확인하고 종료·삭제 명령을 실행한다.
+
 ## 2026-12-18 #226 운영 반영 및 #209 강좌 집계 안전장치
 
 - #226 머지 전 운영 Document 001~021 체크섬을 확인하고 022만 적용했다. 웹·Document CI 통과, API·메일 워커·웹 이미지 `068fc5d` Ready 및 Argo CD Synced/Healthy를 확인했다. Document가 웹보다 먼저 갱신됐다. 접수는 비활성이며 실메일 발송과 DLQ 재처리는 하지 않았다.

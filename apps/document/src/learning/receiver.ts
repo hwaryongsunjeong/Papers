@@ -96,38 +96,56 @@ export class LearningReceiver {
       }
       if (event.type === 'lms.reference.updated') {
         const ref = event.payload;
-        await write(
-          db,
-          `INSERT INTO document_lms_reference(entity_kind,entity_id,revision,payload,source_hash,occurred_at) VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE entity_id=VALUES(entity_id)`,
-          [
-            ref.data.kind,
-            ref.entity_id,
-            ref.revision,
-            JSON.stringify(ref.data),
-            payloadHash,
-            time(event.occurred_at),
-          ],
-        );
-        const [copy] = await rows<{ revision: number; source_hash: string }>(
-          db,
-          'SELECT revision,source_hash FROM document_lms_reference WHERE entity_kind=? AND entity_id=? FOR UPDATE',
-          [ref.data.kind, ref.entity_id],
-        );
-        if (copy.revision === ref.revision && copy.source_hash !== payloadHash)
-          throw new Error('REFERENCE_CONTENT_CONFLICT');
-        if (copy.revision < ref.revision)
+        const kind = 'data' in ref ? ref.data.kind : ref.kind;
+        if ('data' in ref)
           await write(
             db,
-            'UPDATE document_lms_reference SET revision=?,payload=?,source_hash=?,occurred_at=? WHERE entity_kind=? AND entity_id=?',
+            `INSERT INTO document_lms_reference(entity_kind,entity_id,revision,payload,source_hash,occurred_at) VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE entity_id=VALUES(entity_id)`,
             [
+              ref.data.kind,
+              ref.entity_id,
               ref.revision,
               JSON.stringify(ref.data),
               payloadHash,
               time(event.occurred_at),
-              ref.data.kind,
-              ref.entity_id,
             ],
           );
+        const [copy] = await rows<{ revision: number; source_hash: string }>(
+          db,
+          'SELECT revision,source_hash FROM document_lms_reference WHERE entity_kind=? AND entity_id=? FOR UPDATE',
+          [kind, ref.entity_id],
+        );
+        if (!copy) throw new Error('REFERENCE_NOT_YET_RECEIVED');
+        if (copy.revision === ref.revision && copy.source_hash !== payloadHash)
+          throw new Error('REFERENCE_CONTENT_CONFLICT');
+        if (copy.revision < ref.revision) {
+          if (!('data' in ref)) {
+            await write(
+              db,
+              'UPDATE document_lms_reference SET revision=?,removed_at=?,source_hash=?,occurred_at=? WHERE entity_kind=? AND entity_id=?',
+              [
+                ref.revision,
+                time(ref.removed_at),
+                payloadHash,
+                time(event.occurred_at),
+                kind,
+                ref.entity_id,
+              ],
+            );
+          } else
+            await write(
+              db,
+              'UPDATE document_lms_reference SET revision=?,payload=?,removed_at=NULL,source_hash=?,occurred_at=? WHERE entity_kind=? AND entity_id=?',
+              [
+                ref.revision,
+                JSON.stringify(ref.data),
+                payloadHash,
+                time(event.occurred_at),
+                kind,
+                ref.entity_id,
+              ],
+            );
+        }
         await write(
           db,
           "UPDATE document_inbox SET processed_at=UTC_TIMESTAMP(3) WHERE event_id=? AND consumer_name='Document_Service'",

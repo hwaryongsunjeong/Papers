@@ -8,11 +8,11 @@
 
 ## 적용 · 실행
 
-LMS migration 005와 Document v2 migration 007까지 적용하고 공유 schemas/server 및 각 앱을 빌드한다. 이전 migration이 적용된 DB에서는 새 migration만 추가된다. 실제 운영 적용은 PR 리뷰 및 배포 절차를 따른다.
+공유 schemas/server 및 각 앱을 빌드한다. Document v2 023과 수신기·집계기를 먼저 적용한 뒤 LMS 007과 API·발행기·웹을 배포한다. 이전 migration이 적용된 DB에서는 새 migration만 추가된다. 실제 운영 적용은 PR 리뷰 및 배포 절차를 따른다.
 
 ```sh
-pnpm --filter @papers/lms-api migrate
 pnpm --filter @papers/document migrate:v2
+pnpm --filter @papers/lms-api migrate
 pnpm --filter @papers/lms-api sync:references
 pnpm --filter @papers/lms-api start:publisher
 pnpm --filter @papers/document start:lms-consumer
@@ -33,14 +33,30 @@ pnpm --filter @papers/lms-api start:internal
 - `LMS_DB_*`: learner·guardian_consent SELECT만 허용한 전용 계정. 공개 API와 별도 프로세스 환경으로 주입한다.
 - 운영 사설 네트워크와 TLS/키 회전은 인프라·보안 담당과 연결한다. 실제 SES 발송 및 발송 직전 경합 처리는 이번 구현에 포함하지 않는다.
 
+## 강좌 종료와 원본 삭제 반영
+
+```sh
+pnpm --filter @papers/lms-api retire:track -- integer-m1
+pnpm --filter @papers/lms-api retire:track -- integer-m1 --restore
+pnpm --filter @papers/lms-api sync:references
+pnpm --filter @papers/lms-api sync:references -- --apply-removals
+```
+
+- 종료와 복원은 같은 상태에서 반복해도 추가 이벤트가 없다. 종료 시 신규 수강과 새 개선 기록을 막으며 기존 학습과 이력 조회는 계속된다.
+- 동기화는 원본을 삭제하지 않는다. 사라진 항목이 있으면 종류·ID와 건수를 출력하고 `REMOVALS_PENDING`으로 전체 변경을 롤백한다. 대상 DB와 후보를 확인하고 원본 변경을 멈춘 상태에서만 마지막 명령을 실행한다. 적용 시점에 후보를 다시 계산한다.
+- 학습자 누락은 `LEARNER_MISSING`으로 중단한다. 강좌가 하나도 남지 않았으면 삭제 적용을 `EMPTY_CATALOG`로 차단한다. 복구 후 다시 동기화한다.
+- Document는 마지막 사본을 보존한다. 삭제가 최초 사본보다 먼저 도착하면 재시도한다. 반복 실패 시 원본 스냅샷 전달 여부를 확인한 뒤 DLQ를 재처리한다.
+- 폐기 가능한 로컬 MySQL의 빈 `lms_lifecycle_test` DB에 migrate와 seed 후 `apps/lms_api`에서 `node scripts/check-reference-lifecycle.mjs`로 검증한다. 이 검사는 테스트 데이터를 변경한다.
+
 ## DB 권한
 
 - 공개 LMS API: 기존 학습 쓰기 권한 외 guardian_consent UPDATE, guardian_consent_history SELECT/INSERT, lms_reference_state SELECT/INSERT/UPDATE, lms_outbox INSERT. learner 및 카탈로그 SELECT. 학습자 이름은 잠금 없이 읽고 변경 대상인 guardian_consent만 잠근다.
+- 종료·복원 CLI에는 track(retired_at) UPDATE와 track·category SELECT, lms_reference_state SELECT/INSERT/UPDATE 및 lms_outbox INSERT를 부여한다. 공개 API에는 track UPDATE를 부여하지 않는다.
 - 스냅샷 CLI: 원본 SELECT, 동의 잠금 읽기용 guardian_consent UPDATE와 lms_reference_state SELECT/INSERT/UPDATE, lms_outbox INSERT. 동의 API와 같은 잠금 순서로 실행한다.
 - Document 수신기: 기존 세 테이블에 더해 document_lms_reference SELECT/INSERT/UPDATE. LMS DB 접근 권한 없음.
 
 ## 범위
 
-학습자·강좌·섹션·콘텐츠·문항/보기를 엔터티별 스냅샷으로 저장한다. 아직 없는 개념 구간·감정 분석 항목 및 삭제 동기화는 후속이다. Document의 대시보드 집계·보고서 생성·메일 전송 기능은 이 사본과 내부 API를 사용하는 별도 작업이다.
+학습자·강좌·섹션·콘텐츠·문항/보기를 엔터티별 스냅샷으로 저장한다. 학습자 삭제와 개인정보 파기는 별도 설계 대상이다. Document의 대시보드 집계·보고서 생성·메일 전송 기능은 이 사본과 내부 API를 사용하는 별도 작업이다.
 
 `test:integration`은 실제 MySQL/HTTP 동의 API·내부 인증을 검사한다. `test:delivery`는 LocalStack SNS/SQS 기준 정보 전달도 검사한다. `LMS_TEST_PLAYWRIGHT_MODULE`을 지정하면 빌드된 프론트의 동의 저장·실패·충돌·학습자 전환까지 Chrome에서 확인한다.

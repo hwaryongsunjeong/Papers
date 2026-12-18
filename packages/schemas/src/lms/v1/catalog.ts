@@ -63,6 +63,7 @@ export const lmsContentSummarySchema = z.discriminatedUnion('content_type', [
   }),
 ]);
 export const lmsTrackDetailSchema = lmsTrackSummarySchema.extend({
+  retired_at: z.iso.datetime().optional(),
   track_content_id: lmsIdSchema,
   description: z.array(z.string()),
   goals: z.array(z.string()),

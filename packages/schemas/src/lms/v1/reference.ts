@@ -29,6 +29,7 @@ const data = z.discriminatedUnion('kind', [
   }),
   z.object({
     kind: z.literal('track'),
+    retired_at: z.iso.datetime().optional(),
     track_id: id,
     title: name,
     category_id: id,
@@ -91,3 +92,14 @@ export const lmsReferenceSchema = z
       ctx.addIssue({ code: 'custom', message: 'Reference identity mismatch' });
   });
 export type LmsReference = z.infer<typeof lmsReferenceSchema>;
+
+export const lmsReferenceRemovalSchema = z.strictObject({
+  entity_id: id,
+  revision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  kind: z.enum(['track', 'section', 'content', 'question']),
+  removed_at: z.iso.datetime(),
+});
+export const lmsReferenceEventSchema = z.union([
+  lmsReferenceSchema.safeExtend({ removed_at: z.never().optional() }),
+  lmsReferenceRemovalSchema,
+]);

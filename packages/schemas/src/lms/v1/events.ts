@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { lmsReviewEventSchema } from './reviews';
 import { lmsIdSchema } from './catalog';
-import { lmsReferenceSchema } from './reference';
+import { lmsReferenceEventSchema } from './reference';
 import { lmsDeviceSchema } from './learning';
 // The receiver hashes the parsed JSON. Keep the original envelope field order.
 const logFields = z.object({
@@ -130,7 +130,7 @@ export const lmsEventEnvelopeSchema = z.union([
   z.object({
     ...envelope,
     type: z.literal('lms.reference.updated'),
-    payload: lmsReferenceSchema,
+    payload: lmsReferenceEventSchema,
   }),
 ]);
 export type LmsEventEnvelope = z.infer<typeof lmsEventEnvelopeSchema>;

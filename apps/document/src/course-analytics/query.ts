@@ -65,6 +65,7 @@ export class CourseQueries implements OnModuleDestroy {
             typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload,
           ),
         );
+        for (const c of courses) c.course.lifecycle ??= 'active';
         if (courses.some((c) => c.generation !== period.generation))
           throw Error('Course generation mismatch');
         if (track && !courses.length)

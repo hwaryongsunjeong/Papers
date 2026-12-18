@@ -18,10 +18,11 @@ export function LearningLayout({
 }) {
   const load = useCallback((signal: AbortSignal) => getTrack(id, signal), [id]);
   const state = useCatalog(id, load);
-  const { selected } = useLearner();
+  const { selected, enrollments, enrollmentError, retryEnrollments } =
+    useLearner();
   const track = state.data;
   useEffect(() => {
-    if (selected && track)
+    if (selected && track && !track.retired_at)
       courseStart(selected.user_id, track.track_content_id);
   }, [selected, track]);
   if (state.error)
@@ -34,6 +35,27 @@ export function LearningLayout({
       </div>
     );
   if (!track) return <p role="status">강좌를 불러오고 있어요.</p>;
+  if (
+    track.retired_at &&
+    !enrollments?.some((e) => e.track_id === track.track_id)
+  )
+    return (
+      <div className="mx-auto max-w-lg p-6">
+        <LearnerPicker />
+        {enrollmentError ? (
+          <button onClick={retryEnrollments}>수강 현황 다시 불러오기</button>
+        ) : (
+          <p role="status">
+            {selected && !enrollments
+              ? '수강 현황을 불러오고 있어요.'
+              : '종료된 강좌는 기존 수강생만 학습할 수 있어요.'}
+          </p>
+        )}
+        <Link href={`/courses/${track.track_id}`} className="text-brand">
+          강좌 상세로 돌아가기
+        </Link>
+      </div>
+    );
   // Presentation adapter for the existing sidebar/chat; no answer keys are sent to the client.
   const course: Course = {
     id: track.track_id,

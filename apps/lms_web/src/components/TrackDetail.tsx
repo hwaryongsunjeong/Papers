@@ -47,6 +47,11 @@ export function TrackDetail({ id }: { id: string }) {
               <span className="rounded-md bg-white px-2 py-1 font-bold text-ink">
                 {difficultyLabel[track.difficulty]}
               </span>
+              {track.retired_at && (
+                <span className="rounded-md bg-white px-2 py-1 font-bold text-ink">
+                  종료된 강좌
+                </span>
+              )}
               {track.badge && (
                 <span className="rounded-md bg-brand px-2 py-1">
                   {track.badge}

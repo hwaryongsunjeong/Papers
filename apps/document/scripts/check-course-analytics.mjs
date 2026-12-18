@@ -78,6 +78,7 @@ try {
     '002_document_workflow.sql',
     '006_learning_inbox.sql',
     '007_lms_reference.sql',
+    '023_lms_reference_lifecycle.sql',
     '008_lms_reviews.sql',
     '010_learning_dashboard.sql',
     '019_document_course_analytics.sql',
@@ -263,6 +264,60 @@ try {
   assert.equal((await get('/t1?period=term')).course.cohort_learners, 2);
   await assert.rejects(worker.run(new Date('2026-12-15T00:00:00Z')));
   assert.equal((await get('/t1?period=d7')).generation, refreshed.generation);
+  const send = (payload) =>
+    receiver.accept(event('lms.reference.updated', payload));
+  const snapshot = (id, revision) => ({
+    entity_id: id,
+    revision,
+    data: fixture.references.find(
+      (r) => r.kind === 'track' && r.track_id === id,
+    ),
+  });
+  const removed = (id, revision) => ({
+    entity_id: id,
+    revision,
+    kind: 'track',
+    removed_at: now.toISOString(),
+  });
+  const late = event('lms.reference.updated', removed('late', 2));
+  await assert.rejects(receiver.accept(late), /REFERENCE_NOT_YET_RECEIVED/);
+  await send({
+    entity_id: 'late',
+    revision: 1,
+    data: { ...snapshot('t1', 1).data, track_id: 'late' },
+  });
+  assert.equal(await receiver.accept(late), 'stored');
+  assert.equal(await receiver.accept(late), 'duplicate');
+  await send(removed('t2', 2));
+  await send(removed('t2', 2));
+  await send(snapshot('t2', 1));
+  await assert.rejects(send(snapshot('t2', 2)), /REFERENCE_CONTENT_CONFLICT/);
+  const retired = snapshot('t1', 2);
+  await send({
+    ...retired,
+    data: { ...retired.data, retired_at: now.toISOString() },
+  });
+  await worker.run(now);
+  assert.deepEqual(
+    (await get('?period=d7')).items.map((t) => t.lifecycle),
+    ['retired'],
+  );
+  await send(removed('t1', 3));
+  await worker.run(now);
+  const historical = await get('/t1?period=d7');
+  assert.equal(historical.course.lifecycle, 'removed');
+  assert.equal(historical.course.title, c.course.title);
+  assert.deepEqual(historical.videos, refreshed.videos);
+  await send(snapshot('t1', 4));
+  await send(snapshot('t2', 3));
+  await worker.run(now);
+  assert.deepEqual(
+    (await get('?period=d7')).items.map((t) => t.lifecycle),
+    ['active', 'active'],
+  );
+  console.log(
+    'PASS lifecycle ordering, retry, conflict, history and restoration',
+  );
   await checkCourseReports(db, (value) => {
     reportFailure = value;
   });
