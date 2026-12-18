@@ -1121,6 +1121,46 @@ class AiLabApiTest(unittest.TestCase):
         with self.assertRaisesRegex(TimeoutError, "GPU node not scheduled"):
             runner._wait_ready("vllm-ailab-qwen14b")
 
+    def test_saturation_probe_uses_fixed_prompts_and_max_tokens_128(self):
+        from runner.adapters import RunnerOutput
+        from runner.executor import RunExecutor, SATURATION_MAX_TOKENS, SATURATION_PROBE_PROMPTS
+
+        captured: list[tuple[str, int]] = []
+
+        class CaptureRunner:
+            is_simulation = False
+
+            def prepare(self, model):
+                return (0.1, 0.0)
+
+            def evaluate_prompt(self, model, item, *, guardrail, session_id):
+                opts = model.get("default_inference_options") or {}
+                captured.append((item.prompt, int(opts.get("max_tokens", 0))))
+                return RunnerOutput(
+                    response_text="간단한 두 문장 설명입니다.",
+                    response_ms=200,
+                    ttft_ms=50,
+                    input_tokens=10,
+                    output_tokens=12,
+                    guardrail_result=None,
+                )
+
+            def release(self):
+                pass
+
+        ex = RunExecutor(self.repo, CaptureRunner(), sync=True, saturation_concurrency=2, saturation_prompts=4)
+        res = ex._run_saturation_probe(
+            {"model_id": "m1", "default_inference_options": {"gateway_model": "ailab-qwen3-14b-fp8", "max_tokens": 512}},
+            items=[],
+        )
+        self.assertIsNotNone(res)
+        self.assertEqual(len(captured), 4)
+        expected_prompts = {p[1] for p in SATURATION_PROBE_PROMPTS}
+        self.assertTrue(all(p in expected_prompts for p, _ in captured))
+        self.assertTrue(all(mt == SATURATION_MAX_TOKENS for _, mt in captured))
+        self.assertEqual(res["failure_rate_pct"], 0.0)
+        self.assertGreater(res["throughput_tps"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

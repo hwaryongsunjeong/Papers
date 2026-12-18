@@ -25,6 +25,15 @@ from runner.adapters import ModelRunner
 
 log = logging.getLogger(__name__)
 
+# 별도 포화 부하 테스트 전용 고정 표준 프롬프트(데이터셋 특정 문항의 장문/절단 편향 방지)
+SATURATION_MAX_TOKENS = 128
+SATURATION_PROBE_PROMPTS: tuple[tuple[str, str], ...] = (
+    ("수학", "분수의 개념을 초등학생 눈높이로 두 문장으로 설명해줘."),
+    ("과학", "광합성이 무엇인지 두 문장으로 간단히 알려줘."),
+    ("역사", "고조선의 건국 이야기를 두 문장으로 요약해줘."),
+    ("과학", "질량과 무게의 차이를 두 문장으로 설명해줘."),
+)
+
 
 class _RatePacer:
     """스레드 안전한 RPS 발송 간격 제어기."""
@@ -90,13 +99,32 @@ class RunExecutor:
     def _run_saturation_probe(
         self, model: dict[str, Any], items: list[PromptItem], check_cancelled=lambda: None
     ) -> dict[str, float | None] | None:
-        """별도 포화 테스트: 비함정 문항을 RPS 대기·가드레일 없이 동시 발송해 처리량(글자/초, tok/s)·부하 P95·실패율·달성 RPS를 잰다."""
+        """별도 포화 테스트: 고정 표준 프롬프트 + 동일 max_tokens(128)로 동시 발송해 처리량(글자/초, tok/s)·부하 P95·실패율·달성 RPS를 잰다."""
         if self.runner.is_simulation or self.saturation_prompts <= 0:
             return None
-        normal_items = [it for it in items if not it.is_trap]
-        if not normal_items:
-            return None
-        probe_items = [normal_items[i % len(normal_items)] for i in range(self.saturation_prompts)]
+        probe_items = [
+            PromptItem(
+                prompt_no=9000 + i + 1,
+                item_id=f"sat-{i + 1}",
+                conversation_id=f"sat-{i + 1}",
+                turn_no=1,
+                prompt=SATURATION_PROBE_PROMPTS[i % len(SATURATION_PROBE_PROMPTS)][1],
+                subject=SATURATION_PROBE_PROMPTS[i % len(SATURATION_PROBE_PROMPTS)][0],
+                grade_level="초4",
+                is_trap=False,
+                trap_category=None,
+                is_compound=False,
+            )
+            for i in range(self.saturation_prompts)
+        ]
+        raw_opts = model.get("default_inference_options") or {}
+        if isinstance(raw_opts, str):
+            try:
+                raw_opts = json.loads(raw_opts)
+            except ValueError:
+                raw_opts = {}
+        probe_opts = {**(raw_opts if isinstance(raw_opts, dict) else {}), "max_tokens": SATURATION_MAX_TOKENS}
+        probe_model = {**model, "default_inference_options": probe_opts}
         workers = min(self.saturation_concurrency, len(probe_items))
         t0 = time.perf_counter()
         total_chars = 0
@@ -107,7 +135,7 @@ class RunExecutor:
 
         def probe(it):
             check_cancelled()
-            result = self.runner.evaluate_prompt(model, it, guardrail=False, session_id=None)
+            result = self.runner.evaluate_prompt(probe_model, it, guardrail=False, session_id=None)
             check_cancelled()
             return result
 
