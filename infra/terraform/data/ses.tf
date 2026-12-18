@@ -44,6 +44,9 @@ resource "aws_route53_record" "dmarc" {
 locals {
   ses_parent_mail_configuration_set = "papers-parent-mail"
   ses_parent_mail_events_topic      = "papers-ses-parent-mail-events"
+  # 정책은 리소스 속성 대신 이름으로 만든 ARN을 쓴다. 구성 세트에 대기 중인 변경이 있으면
+  # 속성을 참조한 정책 문서가 apply 시점에 다시 계산돼 plan에 가짜 변경으로 나타나기 때문이다.
+  ses_parent_mail_configuration_set_arn = "arn:aws:ses:${var.aws_region}:${var.expected_account_id}:configuration-set/papers-parent-mail"
 }
 
 resource "aws_sesv2_configuration_set" "parent_mail" {
@@ -51,6 +54,12 @@ resource "aws_sesv2_configuration_set" "parent_mail" {
 
   sending_options {
     sending_enabled = true
+  }
+
+  # 설정하지 않은 delivery_options.max_delivery_seconds를 AWS는 0으로 돌려주고 provider는 null로
+  # 맞추려 해 plan마다 변경이 나타난다(2026-12-18 확인). 이 블록은 관리하지 않으므로 차이를 무시한다.
+  lifecycle {
+    ignore_changes = [delivery_options]
   }
 }
 
@@ -112,7 +121,7 @@ data "aws_iam_policy_document" "ses_parent_mail_events_key" {
     condition {
       test     = "ArnLike"
       variable = "aws:SourceArn"
-      values   = [aws_sesv2_configuration_set.parent_mail.arn]
+      values   = [local.ses_parent_mail_configuration_set_arn]
     }
   }
 }
@@ -177,7 +186,7 @@ data "aws_iam_policy_document" "ses_parent_mail_events_topic" {
     condition {
       test     = "ArnLike"
       variable = "AWS:SourceArn"
-      values   = [aws_sesv2_configuration_set.parent_mail.arn]
+      values   = [local.ses_parent_mail_configuration_set_arn]
     }
   }
 }
