@@ -80,7 +80,7 @@ export function ModelCard({
           <h2 className="m-0 truncate text-xl font-semibold tracking-tight">
             {model.split(' · ')[0]}
           </h2>
-          <p className="m-0 mt-0.5 text-xs text-muted-foreground">
+          <p className="m-0 mt-1 text-xs text-muted-foreground">
             {model.split(' · ')[1]}
           </p>
         </div>

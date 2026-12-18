@@ -244,7 +244,7 @@ export function ConnectedCourseList() {
                         <p className="m-0 truncate text-sm font-semibold">
                           {c.title}
                         </p>
-                        <p className="m-0 mt-0.5 truncate text-xs text-muted-foreground">
+                        <p className="m-0 mt-1 truncate text-xs text-muted-foreground">
                           {c.category_name} ·{' '}
                           {(
                             {

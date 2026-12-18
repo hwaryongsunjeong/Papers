@@ -92,7 +92,7 @@ export function ReviewSection({ course }: { course: CourseLog }) {
                 <div
                   role="radiogroup"
                   aria-label="긍정·부정"
-                  className="flex gap-0.5 rounded-lg bg-[#f3f3f6] p-0.5"
+                  className="flex gap-1 rounded-lg bg-[#f3f3f6] p-0.5"
                 >
                   {polarityFilters.map(([value, label]) => (
                     <button

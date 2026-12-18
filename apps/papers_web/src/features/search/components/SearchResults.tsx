@@ -39,7 +39,7 @@ export function SearchResults(model: PreviewSearchState) {
     submit,
   } = model;
   return (
-    <Workspace title="통합 검색">
+    <Workspace title="통합 검색" className={searchClassNames('searchPage')}>
       <form
         className={searchClassNames('discoverySearchForm')}
         action="/search"
@@ -82,6 +82,7 @@ export function SearchResults(model: PreviewSearchState) {
           }}
         />
         <button
+          aria-label="검색 닫기"
           className={searchClassNames('searchClose')}
           type="button"
           onClick={() => router.push('/')}
@@ -89,7 +90,7 @@ export function SearchResults(model: PreviewSearchState) {
           <span>Esc로 닫기</span>
           <X size={16} />
         </button>
-        <button className={'sr-only'} type="submit">
+        <button className={searchClassNames('searchSubmit')} type="submit">
           검색
         </button>
         {showRecent && recentMatches.length > 0 && (
@@ -113,7 +114,7 @@ export function SearchResults(model: PreviewSearchState) {
       </form>
       <div className={searchClassNames('discoverySearchControls')}>
         <div
-          className={searchClassNames('discoveryFilterChips')}
+          className={searchClassNames('searchTabs')}
           role="group"
           aria-label="검색 유형"
           onKeyDown={moveGroupFocus}
@@ -235,7 +236,7 @@ export function SearchResults(model: PreviewSearchState) {
             )}
           </ul>
         ) : (
-          <div className={searchClassNames('discoveryEmpty')}>
+          <div className={searchClassNames('searchEmpty')}>
             <SearchIcon size={30} />
             <h2>
               {query ? `'${query}'에 맞는 결과가 없어요` : '검색 결과가 없어요'}

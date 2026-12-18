@@ -182,30 +182,34 @@ export function ServerSearch({ initial }: { initial: string }) {
       return true;
     });
   return (
-    <Workspace title="통합 검색">
+    <Workspace title="통합 검색" className={searchClassNames('searchPage')}>
       <form
-        className={'flex gap-3 mb-6'}
+        className={searchClassNames('discoverySearchForm')}
+        role="search"
         onSubmit={(e) => {
           e.preventDefault();
           submit(query);
           router.replace('/search?q=' + encodeURIComponent(query));
         }}
       >
-        <label
-          className={'flex flex-1 items-center gap-2 rounded-xl border p-3'}
-        >
-          <SearchIcon size={18} />
-          <input
-            className={'w-full outline-none'}
-            aria-label="검색어"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="문서 제목·본문, 양식 이름 검색"
-          />
-        </label>
-        <Button>검색</Button>
+        <SearchIcon size={18} />
+        <input
+          className={'w-full outline-none'}
+          aria-label="검색어"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="문서 제목·본문, 양식 이름 검색"
+        />
+        <button type="submit" className={searchClassNames('searchSubmit')}>
+          검색
+        </button>
       </form>
-      <div className={searchClassNames('discoveryFilterChips')}>
+      <div
+        className={
+          searchClassNames('searchTabs') +
+          ' mt-4 [&>select]:ml-auto [&>select]:rounded-lg [&>select]:border-0 [&>select]:bg-muted [&>select]:p-2'
+        }
+      >
         {['전체', '문서', '템플릿', '블록'].map((k) => (
           <button key={k} aria-pressed={k === kind} onClick={() => setKind(k)}>
             {k}
@@ -227,17 +231,20 @@ export function ServerSearch({ initial }: { initial: string }) {
       <p className={'my-4 text-sm text-muted-foreground'}>
         접근 가능한 부서의 문서와 양식 {results.length}건
       </p>
-      <div className={'grid gap-3'}>
+      <div className={'grid divide-y divide-border'}>
         {results.map((e) => (
           <Link
             key={e.space + e.kind + e.id}
             href={e.href}
-            className={'block rounded-xl border p-5 hover:bg-muted'}
+            className={
+              searchClassNames('discoveryResult') +
+              ' flex-col items-start! gap-1!'
+            }
           >
             <small className={'text-muted-foreground'}>
               {e.spaceName} · {e.kind}
             </small>
-            <h2 className={'mt-2 font-semibold'}>{e.title}</h2>
+            <h2 className="m-0">{e.title}</h2>
             <p className={'mt-2 line-clamp-2 text-sm text-muted-foreground'}>
               {e.body}
             </p>
@@ -245,7 +252,7 @@ export function ServerSearch({ initial }: { initial: string }) {
         ))}
       </div>
       {!results.length && (
-        <p className={searchClassNames('discoveryEmpty')}>
+        <p className={searchClassNames('searchEmpty')}>
           검색 조건에 맞는 결과가 없어요.
         </p>
       )}

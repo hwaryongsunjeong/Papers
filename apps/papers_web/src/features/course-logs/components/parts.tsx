@@ -133,7 +133,7 @@ export function StatStrip({ items }: { items: Stat[] }) {
             {item.inline}
           </dd>
           {item.sub && (
-            <dd className="m-0 mt-0.5 truncate text-xs text-muted-foreground">
+            <dd className="m-0 mt-1 truncate text-xs text-muted-foreground">
               {item.sub}
             </dd>
           )}

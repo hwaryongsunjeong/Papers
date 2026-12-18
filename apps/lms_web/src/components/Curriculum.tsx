@@ -89,7 +89,7 @@ export function Curriculum({ course }: { course: Course }) {
                             </span>
                           </span>
                           {lesson.kind === 'video' && (
-                            <span className="mt-0.5 block truncate text-xs text-sub">
+                            <span className="mt-1 block truncate text-xs text-sub">
                               {lesson.summary}
                             </span>
                           )}

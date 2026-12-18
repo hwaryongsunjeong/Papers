@@ -182,7 +182,7 @@ export function CompletionListsCard({
             </table>
           </div>
           {count(completed.length, '명', '완료 많은 순')}
-          <p className="text-[13px] text-muted-foreground">
+          <p className="mt-1.5 text-[13px] text-muted-foreground">
             선택한 기간에 콘텐츠를 1개 이상 완료한 학습자예요.
             기간·강의·난이도·기기 필터가 적용되고, 기간에 걸친 콘텐츠를 세서
             강의 완료 현황(처음 기록된 주 기준)과 숫자가 조금 다를 수 있어요.
