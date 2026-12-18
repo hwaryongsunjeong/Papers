@@ -1,5 +1,16 @@
-import { database, rows, write, transaction, digest } from '@papers/server';
-import { lmsEventEnvelopeSchema } from '@papers/schemas';
+import {
+  database,
+  rows,
+  write,
+  transaction,
+  digest,
+  type Sql,
+} from '@papers/server';
+import {
+  lmsEventEnvelopeSchema,
+  type ReferenceReplayItem,
+  type LogRecoveryItem,
+} from '@papers/schemas';
 type Pool = ReturnType<typeof database>;
 const time = (v: string) =>
   new Date(v).toISOString().slice(0, 23).replace('T', ' ');
@@ -7,8 +18,7 @@ export class LearningReceiver {
   constructor(private readonly db: Pool) {}
   async accept(body: string): Promise<'stored' | 'duplicate'> {
     const event = lmsEventEnvelopeSchema.parse(JSON.parse(body));
-    const hash = digest(JSON.stringify(event)),
-      payloadHash = digest(JSON.stringify(event.payload));
+    const hash = digest(JSON.stringify(event));
     return transaction(this.db, async (db) => {
       // Upsert acquires an exclusive lock, avoiding INSERT IGNORE shared-lock upgrade deadlocks.
       await write(
@@ -28,6 +38,7 @@ export class LearningReceiver {
       if (inbox.processed_at) return 'duplicate';
       if (event.type === 'lms.review.changed') {
         const r = event.payload;
+        const payloadHash = digest(JSON.stringify(r));
         await write(
           db,
           `INSERT INTO document_lms_review(review_id,user_id,track_id,rating,text,completed_at_review,source_version,source_created_at,source_updated_at,analysis,mentions,source_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE review_id=document_lms_review.review_id`,
@@ -94,110 +105,9 @@ export class LearningReceiver {
         );
         return 'stored';
       }
-      if (event.type === 'lms.reference.updated') {
-        const ref = event.payload;
-        const kind = 'data' in ref ? ref.data.kind : ref.kind;
-        if ('data' in ref)
-          await write(
-            db,
-            `INSERT INTO document_lms_reference(entity_kind,entity_id,revision,payload,source_hash,occurred_at) VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE entity_id=VALUES(entity_id)`,
-            [
-              ref.data.kind,
-              ref.entity_id,
-              ref.revision,
-              JSON.stringify(ref.data),
-              payloadHash,
-              time(event.occurred_at),
-            ],
-          );
-        const [copy] = await rows<{ revision: number; source_hash: string }>(
-          db,
-          'SELECT revision,source_hash FROM document_lms_reference WHERE entity_kind=? AND entity_id=? FOR UPDATE',
-          [kind, ref.entity_id],
-        );
-        if (!copy) throw new Error('REFERENCE_NOT_YET_RECEIVED');
-        if (copy.revision === ref.revision && copy.source_hash !== payloadHash)
-          throw new Error('REFERENCE_CONTENT_CONFLICT');
-        if (copy.revision < ref.revision) {
-          if (!('data' in ref)) {
-            await write(
-              db,
-              'UPDATE document_lms_reference SET revision=?,removed_at=?,source_hash=?,occurred_at=? WHERE entity_kind=? AND entity_id=?',
-              [
-                ref.revision,
-                time(ref.removed_at),
-                payloadHash,
-                time(event.occurred_at),
-                kind,
-                ref.entity_id,
-              ],
-            );
-          } else
-            await write(
-              db,
-              'UPDATE document_lms_reference SET revision=?,payload=?,removed_at=NULL,source_hash=?,occurred_at=? WHERE entity_kind=? AND entity_id=?',
-              [
-                ref.revision,
-                JSON.stringify(ref.data),
-                payloadHash,
-                time(event.occurred_at),
-                kind,
-                ref.entity_id,
-              ],
-            );
-        }
-        await write(
-          db,
-          "UPDATE document_inbox SET processed_at=UTC_TIMESTAMP(3) WHERE event_id=? AND consumer_name='Document_Service'",
-          [event.event_id],
-        );
-        return 'stored';
-      }
-      if (event.type === 'lms.learning_log.recorded') {
-        const log = event.payload;
-        await write(
-          db,
-          `INSERT INTO document_learning_log(log_id,event_time,user_id,content_id,event_name,progress_status,score,schema_version,batch_id,device_os,content_type,track_id,received_at,source_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE log_id=VALUES(log_id)`,
-          [
-            log.log_id,
-            time(log.event_time),
-            log.user_id,
-            log.content_id,
-            log.event_name,
-            log.progress_status,
-            log.score,
-            log.schema_version,
-            log.batch_id,
-            log.device_os,
-            log.content_type,
-            log.track_id,
-            time(log.received_at),
-            payloadHash,
-          ],
-        );
-      } else {
-        await write(
-          db,
-          'INSERT INTO document_learning_detail(log_id,playback,answers,source_hash) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE log_id=VALUES(log_id)',
-          [
-            event.payload.log_id,
-            JSON.stringify(event.payload.playback),
-            JSON.stringify(event.payload.answers),
-            payloadHash,
-          ],
-        );
-      }
-      const table =
-        event.type === 'lms.learning_log.recorded'
-          ? 'document_learning_log'
-          : 'document_learning_detail';
-      const [copy] = await rows<{ source_hash: string }>(
-        db,
-        `SELECT source_hash FROM ${table} WHERE log_id=? FOR UPDATE`,
-        [event.payload.log_id],
-      );
-      if (copy.source_hash !== payloadHash)
-        throw new Error('LOG_CONTENT_CONFLICT');
+      if (event.type === 'lms.reference.updated')
+        await storeReference(db, event.payload, event.occurred_at);
+      else await storeLearning(db, event.payload);
       await write(
         db,
         "UPDATE document_inbox SET processed_at=UTC_TIMESTAMP(3) WHERE event_id=? AND consumer_name='Document_Service'",
@@ -206,4 +116,129 @@ export class LearningReceiver {
       return 'stored';
     });
   }
+}
+
+// Repair the projection even if the queue Inbox already records a successful delivery.
+// Do not invent event IDs or acknowledge any queue messages during recovery.
+export class LearningRestorer {
+  constructor(private readonly db: Pool) {}
+  reference({ reference, previous, occurred_at }: ReferenceReplayItem) {
+    return transaction(this.db, async (tx) => {
+      if (previous) await storeReference(tx, previous, occurred_at);
+      await storeReference(tx, reference, occurred_at);
+    });
+  }
+  log({ log, detail }: LogRecoveryItem) {
+    return transaction(this.db, async (tx) => {
+      await storeLearning(tx, log);
+      if (detail) await storeLearning(tx, detail);
+    });
+  }
+}
+async function storeReference(
+  db: Sql,
+  ref: ReferenceReplayItem['reference'],
+  occurredAt: string,
+) {
+  const payloadHash = digest(JSON.stringify(ref));
+  const kind = 'data' in ref ? ref.data.kind : ref.kind;
+  if ('data' in ref)
+    await write(
+      db,
+      `INSERT INTO document_lms_reference(entity_kind,entity_id,revision,payload,source_hash,occurred_at) VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE entity_id=VALUES(entity_id)`,
+      [
+        ref.data.kind,
+        ref.entity_id,
+        ref.revision,
+        JSON.stringify(ref.data),
+        payloadHash,
+        time(occurredAt),
+      ],
+    );
+  const [copy] = await rows<{ revision: number; source_hash: string }>(
+    db,
+    'SELECT revision,source_hash FROM document_lms_reference WHERE entity_kind=? AND entity_id=? FOR UPDATE',
+    [kind, ref.entity_id],
+  );
+  if (!copy) throw new Error('REFERENCE_NOT_YET_RECEIVED');
+  if (copy.revision === ref.revision && copy.source_hash !== payloadHash)
+    throw new Error('REFERENCE_CONTENT_CONFLICT');
+  if (copy.revision < ref.revision) {
+    if (!('data' in ref)) {
+      await write(
+        db,
+        'UPDATE document_lms_reference SET revision=?,removed_at=?,source_hash=?,occurred_at=? WHERE entity_kind=? AND entity_id=?',
+        [
+          ref.revision,
+          time(ref.removed_at),
+          payloadHash,
+          time(occurredAt),
+          kind,
+          ref.entity_id,
+        ],
+      );
+    } else
+      await write(
+        db,
+        'UPDATE document_lms_reference SET revision=?,payload=?,removed_at=NULL,source_hash=?,occurred_at=? WHERE entity_kind=? AND entity_id=?',
+        [
+          ref.revision,
+          JSON.stringify(ref.data),
+          payloadHash,
+          time(occurredAt),
+          kind,
+          ref.entity_id,
+        ],
+      );
+  }
+}
+async function storeLearning(
+  db: Sql,
+  payload: LogRecoveryItem['log'] | NonNullable<LogRecoveryItem['detail']>,
+) {
+  const payloadHash = digest(JSON.stringify(payload));
+  if ('event_name' in payload) {
+    const log = payload;
+    await write(
+      db,
+      `INSERT INTO document_learning_log(log_id,event_time,user_id,content_id,event_name,progress_status,score,schema_version,batch_id,device_os,content_type,track_id,received_at,source_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE log_id=VALUES(log_id)`,
+      [
+        log.log_id,
+        time(log.event_time),
+        log.user_id,
+        log.content_id,
+        log.event_name,
+        log.progress_status,
+        log.score,
+        log.schema_version,
+        log.batch_id,
+        log.device_os,
+        log.content_type,
+        log.track_id,
+        time(log.received_at),
+        payloadHash,
+      ],
+    );
+  } else {
+    await write(
+      db,
+      'INSERT INTO document_learning_detail(log_id,playback,answers,source_hash) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE log_id=VALUES(log_id)',
+      [
+        payload.log_id,
+        JSON.stringify(payload.playback),
+        JSON.stringify(payload.answers),
+        payloadHash,
+      ],
+    );
+  }
+  const table =
+    'event_name' in payload
+      ? 'document_learning_log'
+      : 'document_learning_detail';
+  const [copy] = await rows<{ source_hash: string }>(
+    db,
+    `SELECT source_hash FROM ${table} WHERE log_id=? FOR UPDATE`,
+    [payload.log_id],
+  );
+  if (copy.source_hash !== payloadHash) throw new Error('LOG_CONTENT_CONFLICT');
 }

@@ -68,3 +68,20 @@ Docker가 필요하다. 테스트는 기존 LMS API 통합 환경에서 실제 �
 기준 정보는 엔터티별 revision으로 과거 메시지의 덮어쓰기를 차단한다. 초기 스냅샷·동의 변경·내부 동의 API는 [동의·기준 정보 안내](../lms_api/CONSENT_REFERENCE.md)를 따른다.
 
 수강평 사본은 review_id/source_version으로 갱신하고, 작성 당시 완강 여부·원본 작성 시각·학습자/강좌 식별자는 변경하지 않는다. [수강평 API·검증 안내](../lms_api/REVIEWS.md)를 참고한다.
+
+## LMS 사본 복구
+
+공유 패키지와 두 서비스를 빌드한 뒤 복구 API가 포함된 LMS 내부 리스너를 먼저 배포한다. Document 실행 환경에 `LMS_INTERNAL_URL`과 `LMS_DOCUMENT_TOKEN`을 설정한다. 적용 시에는 `DOCUMENT_DB_*`도 필요하다. 토큰은 명령줄에 넣지 않는다.
+
+```sh
+pnpm --filter @papers/document run recover:lms
+pnpm --filter @papers/document run recover:lms -- --apply
+pnpm --filter @papers/document run recover:lms -- --scope logs --after 2026-12-17T00:00:00.000Z --limit 100 --apply
+```
+
+- 기본값은 조회와 응답 검증만 수행하는 dry-run이다. pages, references, logs, details는 읽은 건수다. DB와의 차이 건수는 아니다.
+- scope는 all(기본), reference, logs 중 하나다. all은 기준 정보를 먼저 처리한다. limit은 페이지 크기이며 1~500, 기본 100이다. after는 로그의 원본 수신 시각 기준이며 경계 시각을 제외한다. 지연된 커밋에 대비해 기간을 겹쳐 조회한다.
+- 서명된 커서를 따라 마지막 페이지까지 자동 실행한다. 한 번 실행하고 종료하므로 스케줄러에서도 사용할 수 있다. HTTP 실패, 응답 오류, 원본 충돌은 0이 아닌 종료 코드로 알린다. 원인을 해소한 뒤 같은 범위로 재실행한다.
+- 기존 Inbox와 큐는 건드리지 않는다. 사본이 유실됐으면 처리 이력이 있어도 다시 쓴다. 로그와 상세, 삭제 직전 사본과 삭제 기록은 각각 한 트랜잭션이다. 이미 커밋한 다른 항목은 유지한다. 같은 키·버전의 내용이 다르면 덮어쓰지 않는다.
+- 시드 후 기준 정보 동기화가 필요하다. 보존된 LMS outbox만 조회하며 수강평과 ABSA 결과는 이 도구의 대상이 아니다. 즉시 집계 반영이 필요하면 복구 성공 후 `aggregate:learning`과 `aggregate:courses`를 실행한다.
+- 로컬 재현은 Docker MySQL 8.4와 빌드된 두 서비스에서 `pnpm --filter @papers/lms-api run test:recovery`를 사용한다. 실제 발행기의 출력과 수신기 입력 사이에서 유실·중복·역전을 재현한다. AWS 호출은 없다.
