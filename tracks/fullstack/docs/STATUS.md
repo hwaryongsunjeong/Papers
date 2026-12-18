@@ -2,6 +2,11 @@
 
 # fullstack STATUS
 
+## 2026-12-18 학부모 메일 전달 결과 인프라 경로 수정·Terraform 작성
+
+- 사용자 결정(1안)으로 메일 전달 결과 설계를 개정했다. 새 큐·DLQ 없이 SES 이벤트를 기존 `papers-document-parent-mail-jobs`로 받고 워커가 메시지 모양으로 분기한다. 기존 토픽의 AWS 관리형 키는 SES가 게시할 수 없어(AWS 문서 확인) 전용 고객 관리형 KMS 키로 암호화한 새 토픽 하나만 둔다. [설계](design/2026-12-18-parent-mail-delivery-events.md), [infra ADR](../../infra/docs/adr/ADR-20261218-ses-parent-mail-events.md).
+- Terraform(infra 트랙 경로)을 작성했다: data(구성 세트·KMS 키·토픽·기존 큐 구독·큐 정책·outputs), foundation(메일 워커 SES 구성 세트 권한), bootstrap-cicd(plan·destroy 권한 추가, apply 데이터 정책은 크기 한도에 맞춰 `Sid`를 주석으로 바꾸고 같은 정책에 SES·KMS 생성·별칭 권한만 추가, 키 관리 권한은 키 정책이 직접 부여). fmt/validate/plan·적용은 실행하지 않았다. 적용은 팀장 확인 후 bootstrap → data → foundation 순으로 수동 워크플로에서 한다.
+
 ## 2026-12-18 LMS 기준 정보 종료·삭제 동기화 설계
 
 - LMS 동기화는 upsert 스냅샷뿐이라 삭제·종료가 Document에 전달되지 않고, 이력 있는 항목은 외래키(RESTRICT)로 LMS에서 지울 수도 없음을 확인했다. 범위는 이력 없는 항목 정정과 이력 있는 강좌 종료(학습자 파기는 별도 설계). 사본은 지우지 않고 수명주기 표시(`retired_at`·삭제 변형·`removed_at`)만 붙이는 방식으로 설계했다. [설계](design/2026-12-18-lms-reference-lifecycle.md), [ADR](adr/ADR-20261218-lms-reference-lifecycle.md).
