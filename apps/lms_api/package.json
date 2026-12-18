@@ -13,6 +13,7 @@
     "test": "vitest run --exclude \"**/dist/**\"",
     "seed": "node dist/seed.js",
     "test:integration": "node scripts/check-catalog.mjs",
+    "test:recovery": "LMS_TEST_RECOVERY=1 node scripts/check-catalog.mjs",
     "seed:generate": "node scripts/build-seed.cjs",
     "start:absa": "node dist/absa/main.js",
     "start:publisher": "node dist/events/main.js",

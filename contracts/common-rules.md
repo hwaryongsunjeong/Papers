@@ -101,7 +101,7 @@ contracts/
 ### 서비스 간 요청
 
 - Istio Ambient mTLS가 "어느 서비스가 불렀는지"를 확인한다. 서비스 계정별로 허용한 호출만 통과시킨다. `기획`
-- `/internal/` API는 이 mTLS 신원으로만 권한을 판단하고 직원 쿠키를 받지 않는다. `확정`
+- `/internal/` API는 직원 쿠키를 받지 않는다. 서비스 간 mTLS 신원 정책 외에 LMS 내부 리스너는 Document 전용 Bearer 토큰을 검증한다.
 
 ### 권한 실패를 알리는 방법
 
@@ -187,11 +187,10 @@ contracts/
 ## 8. 동시 수정과 중복 요청
 
 - **동시 수정:** 수정할 수 있는 리소스는 응답에 정수 `version`을 준다. 수정 요청 본문에 읽은 `version`을 다시 싣고, 그사이 바뀌었으면 `409 VERSION_CONFLICT`. `기존`
-- **중복 요청:** 두 번 실행되면 안 되는 생성 요청은 `Idempotency-Key` 헤더(UUID)를 받는다. `확정`
-  - 대상: 통합본·학부모용 보고서 생성, 내보내기 요청, 메일 발송 요청, 계정 생성, 비밀번호 초기화, AI Lab 실행 시작
-  - 과목 분석 보고서는 초안 ID, AI Lab 보고서는 요청 ID가 같은 역할을 해서 헤더를 받지 않는다
-  - 메일·내보내기는 키를 `idempotency_key` 표(UNIQUE)에 저장한다. `확정`
-  - 같은 키로 다시 오면 처음 결과를 그대로 돌려준다. 같은 키에 내용이 다르면 `409 IDEMPOTENCY_CONFLICT`
+- **중복 요청:** 재시도 시 최초 요청의 UUID와 내용을 유지한다.
+  - 계정 생성·비밀번호 초기화와 AI Lab 실행 시작은 `Idempotency-Key` 헤더를 사용한다. 임시 비밀번호는 최초 응답에만 노출한다.
+  - 통합본·학부모용 보고서 생성, 내보내기, 메일 요청, 개선 기록 생성, LMS 수강평·동의 저장은 본문에 `request_id`를 사용한다. `expected_version` 등 충돌 조건은 각 API 명세를 따른다.
+  - 과목 분석 보고서 확정은 초안 ID, AI Lab 보고서는 요청 ID를 사용한다.
   - 키 보관 기간은 `[설계 필요]`(기본안 24시간)
 
 > **이유**
@@ -241,7 +240,7 @@ contracts/
 ### 받는 쪽이 지킬 것
 
 - **중복:** 처리한 `event_id`를 Inbox 테이블에 `(event_id, 소비자 이름)`으로 기록하고 같은 키는 건너뛴다. 원본에 고유 키가 있으면 그것도 쓴다(학습 로그 `log_id`, 보고서 `request_id`). `확정`(인프라 아키텍처)
-- **순서:** 나중에 생긴 일이 먼저 도착할 수 있다. 상태를 덮어쓰는 이벤트(수강평, 기준 정보)는 엔티티별로 하나씩 커지는 정수 `source_version`이 저장값보다 클 때만 반영한다. 같은 버전이 다시 오면 내용이 같을 때는 중복으로 무시하고, 다르면 오류로 기록해 DLQ로 보낸다. 문서 이벤트는 저장된 `version` 이하를 무시한다. `확정`(2026-12-15 사용자 결정) `source_updated_at`(시각)은 표시·추적용으로만 함께 싣는다.
+- **순서:** 나중에 생긴 일이 먼저 도착할 수 있다. 상태를 덮어쓰는 이벤트는 수강평의 `source_version` 또는 기준 정보의 `revision`이 저장값보다 클 때만 반영한다. 같은 버전이 다시 오면 내용이 같을 때는 중복으로 무시하고, 다르면 오류로 기록해 DLQ로 보낸다. 문서 이벤트는 저장된 `version` 이하를 무시한다. `확정`(2026-12-15 사용자 결정) 수강평의 `source_updated_at`은 표시·추적용이다.
 - **실패:** 처리에 실패하면 변경을 되돌리고 메시지를 지우지 않는다. SQS가 다시 보내고, 5번 받고도 처리하지 못하면 DLQ로 옮긴다. `기존`(인프라 `maxReceiveCount=5`) 운영자가 원인을 고친 뒤 **같은 `event_id`로** 다시 넣는다. 받는 쪽의 Inbox가 중복을 거르므로 다시 넣어도 두 번 처리되지 않는다. `확정`(2026-12-15 사용자 결정) 재시도 간격과 재처리 도구는 `[설계 필요]`(풀스택·인프라).
 - **모르는 필드:** 무시한다. 모르는 `version`은 DLQ로 보낸다. `확정`
 
@@ -323,7 +322,6 @@ contracts/
 | UUID 버전(v4·v7) | 풀스택·인프라(DB 스키마 담당) |
 | 이 명세를 기준으로 DB 스키마 다시 쓰기(15장 목록) | 풀스택·인프라 |
 | LMS 상세 큐 추가와 SNS 구독 필터 정책 | 인프라 |
-| 바둑이 API를 받을 서비스와 모델 적용 방법 | 풀스택·AI·인프라 |
 
 ## 15. DB 스키마와 맞춘 상태
 
@@ -337,7 +335,7 @@ contracts/
 | 완강 시각(`completed_at`), 진도 계산 | [LMS](specs/lms.md) |
 | 임시 비밀번호는 해시만 저장하고 다시 보여 주지 않음, 세션 최대 12시간 | [Identity](specs/identity.md) |
 | AI Lab 보고서 생성 상태(`processing`·`completed`·`failed`·`cancelled`), 재시도, 취소, 처리 중엔 새 실행 차단 | [Document](specs/document.md), [AI Lab](specs/ailab.md), [이벤트](specs/events.md) |
-| 학부모 메일 `result_unknown`, `delivery_status`, 1분 선점 | [Document](specs/document.md), [이벤트](specs/events.md) |
+| 학부모 메일 `DELIVERY_UNKNOWN` 수동 확인 절차 | [Document](specs/document.md), [이벤트](specs/events.md) |
 | 대시보드 매일 09:00(KST) 전날까지 집계, 영상 30초 구간 판정 | [Document](specs/document.md) |
 | AI Lab 응답 점수 `score`(없으면 `null`) | [AI Lab](specs/ailab.md) |
 

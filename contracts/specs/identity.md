@@ -183,7 +183,7 @@ type NotificationPreferences = {
 
 - 누가: Document, 오목이 (mTLS 신원으로 허용)
 - 성공 `200`: `{ items: { id, name, role, department_key, is_active, notification_preferences: NotificationPreferences }[] }`. 없는 ID는 빠진다.
-- 최대 100개
+- ids는 UUID 1~100개다. ID 목록 대신 `department_key=service` 또는 `department_key=lab`과 `role=LEAD`를 함께 보내면 해당 부서의 활성 팀장을 조회한다.
 
 > **이유**
 > - 다른 서비스는 작성자·확정자 이름을 **쓸 때 한 번** 받아 자기 행에 함께 저장한다. `확정` 화면을 그릴 때마다 Identity를 부르지 않고, 이름이 나중에 바뀌어도 이미 쓴 문서·이력에는 작성 당시 이름이 남는다. 이 API는 그 "쓸 때"와 리뷰어·참조자 지정 때 쓴다.

@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Param,
+  Query,
   Req,
   Module,
   Catch,
@@ -15,19 +16,37 @@ import { NestFactory } from '@nestjs/core';
 import { equal, fail, parse } from '@papers/server';
 import { lmsIdSchema } from '@papers/schemas';
 import type { Request, Response } from 'express';
+import { Recovery } from './recovery.js';
 import { Learners } from './learners.js';
 function token() {
   const key = process.env.LMS_DOCUMENT_TOKEN;
   if (!key || key.length < 32) throw new Error('Internal credential required');
   return key;
 }
-@Controller('internal/v1/learners')
-class ConsentController {
-  constructor(private readonly learners: Learners) {}
-  @Get(':id/consent') read(@Param('id') id: string, @Req() req: Request) {
-    const header = req.get('authorization') ?? '';
-    if (!equal(header.startsWith('Bearer ') ? header.slice(7) : '', token()))
-      fail(401, 'INTERNAL_UNAUTHORIZED', '내부 호출 인증이 필요합니다.');
+function authorize(req: Request) {
+  const key = token();
+  const header = req.get('authorization') ?? '';
+  if (!equal(header.startsWith('Bearer ') ? header.slice(7) : '', key))
+    fail(401, 'INTERNAL_UNAUTHORIZED', '내부 호출 인증이 필요합니다.');
+  return key;
+}
+@Controller('internal/v1')
+class InternalController {
+  constructor(
+    private readonly learners: Learners,
+    private readonly recovery: Recovery,
+  ) {}
+  @Get('reference') reference(@Req() req: Request, @Query() query: unknown) {
+    return this.recovery.reference(query, authorize(req));
+  }
+  @Get('learning-logs') logs(@Req() req: Request, @Query() query: unknown) {
+    return this.recovery.logs(query, authorize(req));
+  }
+  @Get('learners/:id/consent') read(
+    @Param('id') id: string,
+    @Req() req: Request,
+  ) {
+    authorize(req);
     return this.learners.currentConsent(parse(lmsIdSchema, id));
   }
 }
@@ -45,13 +64,13 @@ class Errors implements ExceptionFilter {
           ? detail
           : {
               code: 'SERVICE_UNAVAILABLE',
-              message: '동의 정보를 확인할 수 없습니다.',
+              message: '내부 정보를 확인할 수 없습니다.',
             }),
         trace_id: randomUUID(),
       });
   }
 }
-@Module({ controllers: [ConsentController], providers: [Learners] })
+@Module({ controllers: [InternalController], providers: [Learners, Recovery] })
 class InternalModule {}
 async function main() {
   token();

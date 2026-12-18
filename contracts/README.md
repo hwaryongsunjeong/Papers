@@ -2,6 +2,10 @@
 
 Papers v8의 사용자용 API, 서비스 간 내부 API, 서비스 간 이벤트를 정하는 곳이다. 상태는 모두 `[설계 필요]` 초안이며 팀장 승인을 받아야 확정된다.
 
+## 2026-12-18 구현 대조
+
+Identity·LMS·Document와 이벤트 명세의 경로 및 메시지 형식을 구현에 맞췄다. LMS 내부 조회의 쿼리와 응답은 [복구 스키마](../packages/schemas/src/lms/v1/recovery.ts)를 공유한다. 바둑이는 웹 목 응답으로만 동작한다. 공통 계약의 팀 승인 상태는 기존과 같다.
+
 ## 작업 순서
 
 **화면 → 명세 → DB 스키마.** (2026-12-14 팀 결정)
@@ -28,7 +32,7 @@ Papers v8의 사용자용 API, 서비스 간 내부 API, 서비스 간 이벤트
 |---|---|---|---|---|---|---|
 | Identity | `apps/identity` · `identity` | 직원 계정, 세션, 부서, 프로필·알림 설정 | `/v2/auth/*`, `/v2/me/*`, `/v2/users` | 직원 이름·부서·알림 설정 조회 | 없음 | 없음 |
 | LMS | `apps/lms_api` · `lms` | 데모 학습자, 강좌 구조, 학습 로그, 수강평·감정 분석, 보호자 이메일·동의 | `/v1/tracks`, `/v1/learners/{user_id}/*` | 발송 직전 동의 확인, 기준 정보·로그 다시 받기 | `lms.*` 4종 | 없음 |
-| Document | `apps/document` + `doc_export` 워커 · `document` | 문서·상태 이력·댓글, 라이브러리, 알림, 캘린더, LMS 사본과 집계, 정형 보고서, AI Lab 보고서 생성 상태, 내보내기·메일 이력 | `/v2/documents`, `/v2/dashboards/*`, `/v2/reports/*` 등 | 오목이 색인 본문·권한 확인, AI Lab 보고서 생성 상태 | `document.document.changed`, 작업 큐 2종 | `lms.*` 4종, `ailab.report.requested` |
+| Document | `apps/document` + `doc_export` 워커 · `document` | 문서·상태 이력·댓글, 라이브러리, 알림, 캘린더, LMS 사본과 집계, 정형 보고서, AI Lab 보고서 생성 상태, 내보내기·메일 이력 | `/v2/documents`, `/v2/dashboards/*`, `/v2/reports/*` 등 | 오목이 색인 본문·권한 확인, AI Lab 보고서 생성 상태 | `document.document.changed`, `document.export.requested`, `document.parent_mail.*` 3종 | `lms.*` 4종, `ailab.report.requested` |
 | AI Lab | `apps/ailab` · `ailab` | 사용자별 최근 실행 1건, 슬롯별 응답·지표, 보고서 요청 | `/v1/models`, `/v1/datasets`, `/v1/runs` | 없음(Document의 보고서 상태 API를 부름) | `ailab.report.requested` | 없음 |
 | 오목이 | `apps/omoki` · `rag` + Qdrant | 색인 상태(대화는 저장하지 않음) | `/v1/chat/messages` | 없음 | 없음 | `document.document.changed` |
 

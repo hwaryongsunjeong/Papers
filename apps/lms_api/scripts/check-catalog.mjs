@@ -340,6 +340,7 @@ try {
     const { checkDelivery } = await import('./check-delivery.mjs');
     await checkDelivery({ db, env, base });
   }
+  await exec('node', ['dist/sync-reference-main.js'], { cwd, env });
   await checkConsent({ db, base, env, start, port, wait });
   if (
     !process.env.LMS_TEST_EVENT_DELIVERY &&

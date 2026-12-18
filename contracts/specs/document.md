@@ -27,16 +27,17 @@
 | | `GET` · `POST /v2/calendar-events`, `PATCH` · `DELETE /v2/calendar-events/{id}` | 일정·반복·설비 예약 | 홈 캘린더 |
 | | `GET /v2/facilities` | 설비 목록 | 일정 만들기 |
 | | `GET /v2/me/calendar-member-favorites`, `PUT` · `DELETE /v2/me/calendar-member-favorites/{email}` | 구성원 일정 즐겨찾기 | 캘린더 "구성원 일정" |
-| 업무 노트 | `GET /v2/me/checklists/{note_slug}`, `PUT /v2/me/checklists/{note_slug}/items/{item_key}` | 체크리스트 상태 | 업무 노트 |
-| 대시보드 | `GET /v2/dashboards/learning`, `GET /v2/dashboards/learning/logs` | 학습 로그 대시보드 | 학생 로그(미구현) |
+| 업무 노트 | `GET /v2/me/work-notes/{note_slug}/checklist`, `PUT /v2/me/work-notes/{note_slug}/checklist/{item_id}` · `DELETE /v2/me/work-notes/{note_slug}/checklist` | 체크리스트 상태 | 업무 노트 |
+| 대시보드 | `GET /v2/dashboards/learning`, `GET /v2/dashboards/learning/logs` | 학습 로그 대시보드 | 학생 로그 |
 | | `GET /v2/dashboards/courses`, `GET /v2/dashboards/courses/{track_id}` | 강좌 로그 목록·과목 분석 | 강좌 로그 |
-| 개선 기록 | `GET` · `POST /v2/tracks/{track_id}/improvements`, `PATCH /v2/improvements/{id}` | 개선 기록 | 강좌 로그 |
-| 정형 보고서 | `POST /v2/reports/learning-summary` · `/parent` | 통합본·학부모용 만들기 | 학생 로그(미구현) |
-| | `PUT /v2/course-report-drafts`, `POST /v2/course-report-drafts/{draft_id}/document` | 과목 분석 초안·문서로 만들기 | 강좌 로그 리포트 미리보기 |
+| 개선 기록 | `GET /v2/learning/courses`, `GET /v2/learning/courses/{track_id}` | 강좌·콘텐츠 선택 | 강좌 로그 |
+| | `GET` · `POST /v2/learning/courses/{track_id}/improvements`, `PATCH` · `DELETE /v2/learning/courses/{track_id}/improvements/{id}` | 개선 기록 | 강좌 로그 |
+| 정형 보고서 | `POST /v2/reports/learning` | 통합본·학부모용 만들기 | 학생 로그 |
+| | `PUT /v2/course-report-drafts`, `GET /v2/course-report-drafts/{draft_id}`, `POST /v2/course-report-drafts/{draft_id}/document` | 초안·진행 상태·문서 확정 | 강좌 로그 |
 | | `GET /v2/lab-reports/{request_id}`, `POST /v2/lab-reports/{request_id}/cancel` | AI Lab 보고서 생성 상태·취소 | AI LAB 보고서 작성하기 |
-| 내보내기 | `POST /v2/exports`, `GET /v2/exports/{id}` | PDF·CSV | 뷰어, 학생 로그 |
-| 학부모 메일 | `GET /v2/documents/{id}/mail-preview`, `POST /v2/documents/{id}/mail-requests` | 발송 확인·요청 | 학부모용 문서 뷰어 |
-| | `GET /v2/mail-requests`, `GET /v2/mail-requests/{id}` | 발송 이력 | 학부모용 문서 뷰어 |
+| 내보내기 | `POST /v2/documents/{id}/exports`, `GET /v2/exports/{id}`, `GET /v2/exports/{id}/download` | PDF·CSV | 뷰어 |
+| 학부모 메일 | `GET /v2/documents/{id}/parent-mails/preview`, `GET` · `POST /v2/documents/{id}/parent-mails` | 미리보기·목록·요청 | 학부모 문서 |
+| | `GET /v2/parent-mails/{id}`, `GET /v2/parent-mails/{id}/history`, `POST /v2/parent-mails/{id}/cancel` | 상태·이력·취소 | 학부모 문서 |
 | 내부 | `GET /internal/v2/documents/{id}/index-content`, `GET /internal/v2/documents`, `POST /internal/v2/documents/readable` | 오목이 색인·권한 확인 | — |
 | | `POST /internal/v2/lab-reports/status` | AI Lab이 새 실행 전에 보고서 생성 상태 확인 | — |
 
@@ -328,10 +329,11 @@ type CalendarEvent = {
 
 ## 업무 노트 체크리스트
 
-- `GET /v2/me/checklists/{note_slug}` → `{ note_slug, items: { item_key, checked, updated_at }[] }`
-- `PUT /v2/me/checklists/{note_slug}/items/{item_key}` `{ checked: boolean }` → `204`
+- `GET /v2/me/work-notes/{note_slug}/checklist` → `{ slug, checked_item_ids: string[] }`
+- `PUT /v2/me/work-notes/{note_slug}/checklist/{item_id}` `{ checked: boolean }` → `204`
 - `note_slug`: `weekly-report`·`review-ready`·`model-comparison`·`reading-reports`. 노트 본문은 화면에 고정되어 있고 체크 상태만 저장한다. `확정`
-- `item_key` 형식은 `[설계 필요]`(기본안: 노트 안 항목 순번 문자열).
+- `item_id`는 [노트별 고정 키](../../packages/schemas/src/document/v2/work-notes.ts)를 사용한다.
+- `DELETE /v2/me/work-notes/{note_slug}/checklist`는 체크 상태를 초기화하고 204를 반환한다.
 
 ## 대시보드
 
@@ -366,74 +368,21 @@ type CalendarEvent = {
 
 ### GET /v2/dashboards/learning/logs — 학습 로그 목록
 
-- 쿼리: `from`, `to`(UTC 시각), `user_id`, `event_name`, `cursor`, `limit`
+- 쿼리: `from`, `to`(UTC 시각, 끝 제외), `user_id`, `track_id`, `event_name`, `cursor`, `limit`(기본 50, 최대 100)
 - 성공 `200`: `{ items: LearningLog[], next_cursor }` (필수 10개 항목 + `content_type`·`track_id`)
 
 ### GET /v2/dashboards/courses — 강좌 로그 목록
 
-- 쿼리: `period`, `category_id`, `q`
-- 성공 `200`
-  ```ts
-  { period; refreshed_at;
-    items: { track_id, title, category_id, category_name, difficulty,
-             started: number, completed: number, completion_rate: number,
-             rating_average: number | null, review_count: number, positive_review_share: number | null,
-             signals: number }[];          // 기준을 넘은 신호 수
-    base: { overall: number; by_category: { category_id, completion_rate: number }[] } }   // 완강률 비교 기준
-  ```
+- 쿼리는 `period`만 받는다. 공통 응답에는 definition_version, generation, period, refreshed_at과 선택 필드 stale이 있다. stale은 집계 지연 여부를 나타낸다.
+- items에 강좌 ID·제목·분류·난이도와 cohort_learners, completed_learners, completion_rate, active_learners, quiz_attempts, average_quiz_score, reviews, average_rating을 제공한다. lifecycle, review_analysis, rating_sum은 선택 필드다.
 
 ### GET /v2/dashboards/courses/{track_id} — 과목 분석 상세
 
-- 쿼리: `period`
-- 성공 `200`: `CourseAnalysis`. 화면의 `CourseLog` 타입(`features/course-logs/types.ts`, PR #83의 섹션 구조)과 같은 모양이다.
-  ```ts
-  type CourseAnalysis = {
-    period; refreshed_at;
-    track: { track_id, title, category_id, category_name, difficulty, instructor_name: string | null };
-    started: number; completed: number;
-    sections: { section_id, title, content_ids: string[] }[];      // 학습 순서
-    contents: { content_id, content_type: 'video' | 'quiz', title, duration_sec: number | null,
-                started: number, finished: number }[];           // 영상: 시작·90% 시청, 퀴즈: 시작·제출
-    watch_bins: { content_id, bin_start_sec: number, bin_len_sec: number,
-                 viewers: number, leaves: number, rewinds: number }[];   // 영상 30초 구간
-    questions: { question_id, content_id, position, prompt, choices: string[], correct_choice_index,
-                 responses: number, correct: number, unanswered: number, picks: number[],
-                 concept: { content_id, start_sec, end_sec, label } | null }[];
-    reviews: { review_id, rating, text, completed: boolean, date,
-               sentiment: 'positive' | 'negative' | 'neutral' | null,
-               mentions: { aspect_key, polarity, keyword, content_id: string | null }[] }[];
-    aspects: { aspect_key, label, positive: number, negative: number,
-               avg_rating_positive: number | null, avg_rating_negative: number | null,
-               negative_completed: number, negative_not_completed: number }[];   // 항목별 후기 반응
-    base: { label: string; completion_rate: number };   // 같은 분류 평균 또는 전체 평균
-  };
-  ```
-- `reviews[].completed`는 수강평을 처음 쓴 순간의 완강 여부(`completed_at_review`, LMS가 보냄)다. 나중에 완강해도 바뀌지 않는다. `확정`(2026-12-15 사용자 결정)
-- 신호 판정·개선 포인트 문장 템플릿은 화면과 보고서 생성이 같은 계산 코드(`packages/`로 옮김)를 쓴다. `확정`
-- 강사 이름(`instructor_name`)은 강좌 정보의 일부로 준다. LMS 기준 정보 메시지로 받은 강좌 사본에서 읽고, 과목 분석 리포트에는 만든 때의 값을 고정한다. 원본에 없으면 `null`. `확정`(2026-12-15 사용자 결정)
-
-> **이유**
-> - 화면이 이미 이 모양으로 만들어져 있어서 API가 같은 모양을 주면 더미 데이터를 API 호출로 바꾸기만 하면 된다.
-> - 이전 초안에서 `[설계 필요]`로 비워 둔 항목별 반응(`mentions`)과 문항↔영상 구간(`concept`)은 이제 LMS 원본(수강평 감정 분석, 문항↔영상 구간 연결)이 기준 정보·수강평 메시지로 와서 채운다.
+같은 period 조건과 공통 응답을 사용한다. course, category_benchmark, stages, videos, questions, reviews, coverage를 반환한다. 수강평 완강 여부는 최초 작성 시점의 값이다. 분석 누락과 실제 0건을 구분하며 상세 데이터 수신 범위는 coverage로 확인한다. [강좌 집계 응답](../../packages/schemas/src/document/v2/course-analytics.ts).
 
 ### 개선 기록
 
-```ts
-type Improvement = {
-  id: string; track_id: string; content_id: string | null; segment_id: string | null;
-  record_date: string;              // YYYY-MM-DD
-  action: string;                  // 1~2000자
-  status: 'done' | 'planned';      // 화면: 완료·예정
-  source_insight_title: string | null;   // "개선 기록에 추가"로 만들 때 인사이트 제목
-  effects: { label: string; before: number; after: number; unit: string }[];
-  author: UserRef;
-  updated_at: string;
-};
-```
-
-- `GET /v2/tracks/{track_id}/improvements` → `{ items: Improvement[] }`
-- `POST /v2/tracks/{track_id}/improvements` → `201`
-- `PATCH /v2/improvements/{id}` `{ ..., effects? }` → `200` (`effects`는 통째로 바꾼다)
+강좌 목록과 상세는 `/v2/learning/courses`와 하위 강좌 ID에서 읽는다. 강좌별 improvements의 GET은 cursor와 limit으로 페이지를 나눈다. POST는 request_id와 action, action_date, content_id, status(planned 또는 completed)를 받는다. 항목별 PATCH는 변경 필드와 version, DELETE는 version을 받는다. [개선 기록 스키마](../../packages/schemas/src/document/v2/improvements.ts).
 
 ## 정형 보고서
 
@@ -441,44 +390,16 @@ type Improvement = {
 
 | 종류 | 만드는 방법 | 제목 |
 |---|---|---|
-| `lms_summary` | `POST /v2/reports/learning-summary` 한 번에 | `학습 로그 통합본 — YYYY.MM.DD` |
-| `lms_parent` | `POST /v2/reports/parent` 한 번에 | `○○ 학습 리포트 — YYYY.MM.DD` |
+| `lms_summary` | `POST /v2/reports/learning` 한 번에 | `학습 로그 통합본 — YYYY.MM.DD` |
+| `lms_parent` | `POST /v2/reports/learning` 한 번에 | `○○ 학습 리포트 — YYYY.MM.DD` |
 | `lms_course` | 초안(`PUT /v2/course-report-drafts`) → 문서로 만들기 | `과목 분석 리포트 — ○○ (YYYY.MM.DD)` |
 | `lab_report` | AI Lab 보고서 요청 → 이벤트로 Document가 만듦 | `AI LAB 모델 비교 — YYYY.MM.DD`, `AI LAB ○○ 평가 — YYYY.MM.DD` (`기존` 화면) |
 
-### POST /v2/reports/learning-summary — 통합본
+### POST /v2/reports/learning — 통합본·학부모용
 
-- 헤더: `Idempotency-Key`
-- 보내는 값: `{ period, user_ids?: string[] }`
-- 성공 `201`: `Document`
-- 실패: `409 NO_LOGS` — 기간 안에 학습 로그가 없음 `확정`
+본문은 `{ request_id, kind, period, user_id? }`다. kind는 lms_summary 또는 lms_parent다. 학부모용은 user_id가 필수다. 발송 동의가 없어도 문서는 생성할 수 있다. [공유 스키마](../../packages/schemas/src/document/v2/reports.ts).
 
-### POST /v2/reports/parent — 학부모용
-
-- 헤더: `Idempotency-Key`
-- 보내는 값: `{ period, user_id }`
-- 성공 `201`: `Document`. 동의가 없는 학습자도 문서는 만든다(전송만 막는다). `확정`
-
-```ts
-type LearningSummaryData = {          // lms_summary
-  generated_at: string; period: { kind; from; to };
-  totals: { logs: number; learners: number; video_views: number; quiz_attempts: number };
-  learners: { user_id: string; name: string; events: number; video_views: number;
-              quiz_attempts: number; average_score: number | null }[];
-  tracks: { track_id: string; title: string; learners: number; completed: number; average_progress: number }[];
-};
-
-type ParentReportData = {             // lms_parent
-  generated_at: string; period: { kind; from; to };
-  learner: { user_id: string; name: string };
-  tracks: { track_id: string; title: string; progress: number; completed: boolean }[];
-  quizzes: { content_id: string; title: string; track_title: string; section_title: string;
-             attempts: number; best_score: number; last_score: number; last_submitted_at: string }[];
-  average_score: number | null;        // 기간 안 퀴즈별 마지막 점수의 평균
-  summary: string;                    // 한 줄 요약
-  text_source: 'model' | 'template';
-};
-```
+성공 시 `{ document_id, kind, status: 'confirmed', version: 1 }`을 반환한다. 저장 데이터에는 기간과 집계·생성 시각이 들어간다. 통합본은 totals, learners, tracks를, 학부모용은 learner, quizzes, narrative를 포함한다.
 
 > **이유**
 > - 통합본·학부모용은 기획서가 미리보기 단계 없이 "문서 만들기"로 바로 만든다. 미리보기 초안은 `lms_course`만 쓴다. 두 번 눌러도 하나만 생기게 멱등 키를 받는다.
@@ -487,12 +408,11 @@ type ParentReportData = {             // lms_parent
 
 ### PUT /v2/course-report-drafts — 과목 분석 초안 열기
 
-- 보내는 값: `{ track_id, period }`
-- 성공: 새로 만들면 `201`, 재사용하면 `200`. `{ draft_id, title, report_data: CourseReportData, generator_model, sentence_generated_at, expires_at }`
-- 같은 사용자·강좌·기간이고 집계 갱신 시각이 같으면 저장된 초안을 그대로 준다. 갱신 시각이 바뀌었으면 초안을 새로 만든다. `확정`
-- 근거·제안 문장은 LLM 게이트웨이의 `papers-report-generator`로 만든다(시간 제한 30초). 실패하면 템플릿 문장으로 채우고 `report_data.text_source: 'template'`을 남긴다. `확정`(생성기), 대체 문장은 `확정`
-- 초안은 만든 지 24시간 뒤 지운다. `확정`
-- 실패: `403 FORBIDDEN`(서비스팀이 아님), `404 TRACK_NOT_FOUND`
+`{ track_id, period }`를 보낸다. 처리 중이면 202와 작업 상태를, 재사용 가능한 완성 초안은 200으로 반환한다. 서버 집계를 근거로 워커가 문장을 생성하며 실패 시 템플릿으로 대체할 수 있다.
+
+### GET /v2/course-report-drafts/{draft_id}
+
+반환된 job_id로 조회한다. queued, running, ready, failed, confirmed 중 하나다. ready는 draft, failed는 error_code, confirmed는 document_id를 포함한다. [작업·초안 스키마](../../packages/schemas/src/document/v2/course-reports.ts).
 
 ### POST /v2/course-report-drafts/{draft_id}/document — 문서로 만들기
 
@@ -540,73 +460,15 @@ type ParentReportData = {             // lms_parent
 
 ## 내보내기
 
-### POST /v2/exports
-
-- 헤더: `Idempotency-Key`
-- 보내는 값: `{ type: 'document_pdf'; document_id } | { type: 'learning_log_csv'; from; to; user_id? }`
-- 성공 `202`: `ExportJob`. Outbox 대신 직통 큐로 `document.export.requested`를 보낸다.
-
-### GET /v2/exports/{id}
-
-```ts
-type ExportJob = {
-  id: string; type: 'document_pdf' | 'learning_log_csv';
-  status: 'requested' | 'running' | 'completed' | 'failed';
-  file_name: string;                  // learning_logs_YYYYMMDD_HHmm.csv 등
-  download_url: string | null;        // completed일 때만. 짧게 유효한 S3 서명 URL
-  download_url_expires_at: string | null;
-  error_code: string | null;
-  created_at: string; completed_at: string | null;
-};
-```
-
-- 화면은 2초 간격으로 상태를 확인한다. `확정`
-- CSV 열 순서·인코딩(UTF-8 BOM)·파일명은 기획서 기본값을 따른다. `기획`
-
-> **이유:** PDF 렌더링이 무거워 `doc_export` 워커로 분리했다(SPEC). 요청은 바로 `202`로 받고 결과는 상태 조회로 받는다. 다운로드는 권한 확인 뒤 짧게 유효한 서명 URL로만 준다.
+- `POST /v2/documents/{id}/exports`는 `{ request_id, format: 'pdf' | 'csv', expected_version }`을 받아 202로 접수한다.
+- `GET /v2/exports/{id}`의 상태는 queued, processing, ready, failed, expired다. ready가 되면 `GET /v2/exports/{id}/download`로 다운로드 정보를 받는다. [내보내기 스키마](../../packages/schemas/src/document/v2/exports.ts).
 
 ## 학부모 메일
 
-대상은 `lms_parent` 문서다. 서비스팀 직원·팀장만 쓴다.
-
-### GET /v2/documents/{id}/mail-preview — 발송 확인 창
-
-- 성공 `200`: `{ document_title, learner: { user_id, name }, recipient_email, consent: { granted, updated_at } }`
-- 값은 Document의 학습자·동의 사본에서 읽는다(LMS를 부르지 않는다). `확정`(인프라 아키텍처)
-
-### POST /v2/documents/{id}/mail-requests — 발송 요청
-
-- 헤더: `Idempotency-Key`
-- 보내는 값: `{ mode: 'manual' } | { mode: 'scheduled', scheduled_at: string }`
-- 성공 `202`: `MailRequest`. 수신자는 요청 시점 사본의 보호자 이메일로 고정한다(요청에서 받지 않는다). `확정`
-- 사본의 동의가 없으면 `409 CONSENT_REQUIRED` — "동의가 없어 보낼 수 없어요" `확정`
-- 예약 시각: 지금부터 10분 뒤 ~ 30일 안, 5분 단위. 벗어나면 `400 INVALID_SCHEDULE` `확정`
-- 같은 문서에 끝나지 않은 요청(`requested`·`scheduled`·`checking_consent`·`sending`·`deferred`)이 있으면 `409 MAIL_ALREADY_PENDING` `확정`
-
-```ts
-type MailRequest = {
-  id: string; document_id: string; learner_user_id: string;
-  mode: 'manual' | 'scheduled'; scheduled_at: string | null;
-  status: 'requested' | 'scheduled' | 'checking_consent' | 'sending' | 'sent'
-        | 'blocked_no_consent' | 'deferred' | 'failed' | 'result_unknown';
-  delivery_status: 'unknown' | 'delivered' | 'bounced';   // sent 뒤 실제 도착·반송
-  recipient_email_masked: string;
-  requested_by: UserRef; created_at: string; completed_at: string | null;
-  attempts: { attempt_no: number; consent_result: 'granted' | 'denied' | 'unavailable';
-              error_code: string | null; attempted_at: string }[];   // 상세 조회에서만
-};
-```
-
-### GET /v2/mail-requests · GET /v2/mail-requests/{id}
-
-- 목록 쿼리: `document_id`, `learner_user_id`, `status`, `cursor`, `limit`
-
-> **이유**
-> - **요청 때 사본으로, 발송 직전 원본으로 확인한다:** 요청 때 사본으로 확인하면 사용자가 바로 결과를 안다. 예약 발송은 그사이 동의가 바뀔 수 있어서 발송 직전에 LMS 원본으로 다시 확인한다(기획서 `확정`).
-> - **확인 불가는 `deferred`:** LMS가 잠시 멈췄다고 "동의 없음"으로 처리하면 안 된다(기획서 `확정`). 제한된 횟수만 다시 시도하고 넘으면 `failed`.
-> - **시도마다 기록하는 이유:** 동의 결과·실패 코드·SES 메시지 ID를 시도 단위로 남겨야 "왜 안 갔는지"를 설명할 수 있다.
-> - **`sent`와 `delivery_status`를 나누는 이유:** SES가 접수한 것과 학부모 메일함에 도착한 것은 다르다. 접수만으로 "보냈어요"라고 단정하지 않는다.
-> - **`result_unknown`을 자동으로 다시 보내지 않는 이유:** 실제로는 이미 갔을 수 있다. 학부모 메일은 두 번 가면 되돌릴 수 없다. `확정`(2026-12-15 사용자 결정)
+- 문서별 `GET /v2/documents/{id}/parent-mails/preview`로 수신 정보와 버전, requests_enabled를 확인한다. 주소는 마스킹하며 요청에서 임의 주소를 받지 않는다.
+- `POST /v2/documents/{id}/parent-mails`는 `{ request_id, expected_version, expected_recipient_revision, scheduled_at? }`를 받아 202로 접수한다. 예약 시각은 UTC 밀리초 문자열이다. 같은 경로의 GET은 해당 문서의 요청만 조회한다.
+- `GET /v2/parent-mails/{id}`로 단건, 하위 /history로 이력을 읽는다. can_cancel이 참이면 하위 /cancel에 `{ expected_version }`을 POST한다.
+- 상태는 queued, scheduled, processing, sent, failed, blocked, cancelled다. sent는 SES 접수다. 선택 필드 delivery는 status(delayed, delivered, bounced, rejected, complained), occurred_at, detail을 제공한다. [메일 스키마](../../packages/schemas/src/document/v2/parent-mail.ts).
 
 ## 내부 API (오목이용)
 
@@ -627,26 +489,22 @@ type MailRequest = {
 
 > **이유:** 오목이 답변 근거는 질문자의 문서 조회 권한과 같다(기획서 `확정`). 권한 규칙을 Document 한 곳에 두고, 오목이는 후보를 이 API로 거른다. 제목을 함께 주는 이유: 오목이가 답변 근거에 문서 제목을 보여 줄 때 권한 확인과 제목을 한 번에 받는다.
 
-## doc_export 워커
+## 내보내기·메일 워커
 
-- API는 없다. `document.export.requested`, `document.mail.requested`를 소비한다.
-- `document` 스키마의 내보내기 작업·메일 요청·발송 시도 기록을 직접 갱신한다. Inbox 소비자 이름은 `DocExport_Worker`. `확정`(인프라 아키텍처)
-- 메일: 1분마다 예약 시각이 된 요청을 선점(잠금·선점 토큰·만료)한다 → `checking_consent` → LMS `/internal/v1/learners/{user_id}/guardian-consent`로 확인 → 동의 없으면 `blocked_no_consent` → 있으면 `sending` → SES → `sent`(SES 접수). 확인 불가·일시 오류는 `deferred`로 두고 다시 시도한다. SES 결과를 알 수 없으면 `result_unknown`으로 두고 자동으로 다시 보내지 않는다. `확정`(2026-12-15 사용자 결정) 재시도 횟수·간격은 `[설계 필요]`.
+두 워커는 각 전용 큐를 소비한다. 메일 워커는 발송 직전에 LMS `GET /internal/v1/learners/{user_id}/consent`로 현재 동의와 수신자를 다시 확인한다. SES 접수 결과가 불확실한 경우 DELIVERY_UNKNOWN을 기록하고 자동 재발송하지 않는다.
 
 ## 이 서비스가 주고받는 이벤트
 
 | 이벤트 | 방향 |
 |---|---|
-| `lms.learning_log.recorded`, `lms.learning_detail.recorded`, `lms.review.changed`, `lms.reference.changed` | 받음 (LMS 사본·집계) |
+| `lms.learning_log.recorded`, `lms.learning_detail.recorded`, `lms.review.changed`, `lms.reference.updated` | 받음 (LMS 사본·집계) |
 | `ailab.report.requested` | 받음 (`lab_report` 생성) |
 | `document.document.changed` | 보냄 → 오목이 |
-| `document.export.requested`, `document.mail.requested` | 보냄 → doc_export |
+| `document.export.requested`, `document.parent_mail.requested`, `document.parent_mail.cancelled`, `document.parent_mail.dispatch` | 보냄 → doc_export |
 
 ## 정할 것
 
-1. **예약 메일 취소.** 학부모 메일 화면이 아직 없다. 화면을 만들 때 예약 취소 버튼을 둘지 정하고, 두면 `canceled` 상태와 `POST /v2/mail-requests/{id}/cancel`을 더한다. (풀스택)
-2. **예약 메일 실패 알림.** 알림 종류에 메일 실패가 없다. 발송 이력 화면에서만 볼지, 알림 종류를 더할지. (풀스택)
-3. **`term` 기간 범위.** 학기 시작·끝 설정 값(매일 09:00 집계는 확정). (풀스택)
-4. **문서 영구 삭제·보존 기간.** 지우기는 논리 삭제이고 복구 화면은 없다(확정). 영구 삭제 시점을 정한다. (풀스택)
-5. **메일 결과 수집.** 선점과 `result_unknown`은 확정. SES 도착·반송 알림 수집과 `result_unknown` 확인 절차. [이벤트 명세](events.md)의 같은 항목을 따른다. (풀스택·인프라)
-6. **영상 구간 판정 세부.** 다시 보기·건너뛰기로 겹친 재생 시간을 어떻게 셀지. (풀스택·AI)
+1. **예약 메일 실패 알림.** 알림 종류에 메일 실패가 없다. 발송 이력 화면에서만 볼지, 알림 종류를 더할지. (풀스택)
+2. **`term` 기간 범위.** 학기 시작·끝 설정 값(매일 09:00 집계는 확정). (풀스택)
+3. **문서 영구 삭제·보존 기간.** 지우기는 논리 삭제이고 복구 화면은 없다(확정). 영구 삭제 시점을 정한다. (풀스택)
+4. **영상 구간 판정 세부.** 다시 보기·건너뛰기로 겹친 재생 시간을 어떻게 셀지. (풀스택·AI)
