@@ -120,11 +120,24 @@ it.each([
     'template',
   );
 });
-it('falls back when gateway rejects the request', async () => {
-  await endpoint({}, 503);
+it.each([429, 503])(
+  'marks temporary HTTP %i failures for one queued retry',
+  async (status) => {
+    await endpoint({}, status);
+    expect(
+      await new CourseSentenceGenerator().generate(evidence),
+    ).toMatchObject({
+      source: 'template',
+      model: null,
+      retryable: true,
+    });
+  },
+);
+it('does not repeat an unauthorized gateway call', async () => {
+  await endpoint({}, 401);
   expect(
-    (await new CourseSentenceGenerator().generate(evidence)).model,
-  ).toBeNull();
+    await new CourseSentenceGenerator().generate(evidence),
+  ).not.toHaveProperty('retryable');
 });
 it('does not infer causes or call the model for an empty cohort', async () => {
   await endpoint({

@@ -127,7 +127,9 @@ export class CourseSentenceGenerator {
         Number(response.headers.get('content-length') ?? 0) > 65536
       ) {
         await response.body?.cancel();
-        return fallback;
+        return response.status === 429 || response.status >= 500
+          ? { ...fallback, retryable: true }
+          : fallback;
       }
       // Bound streamed data as well as headers, using the same request deadline.
       const reader = response.body?.getReader();
@@ -178,8 +180,11 @@ export class CourseSentenceGenerator {
             fallback.insights.find((i) => i.evidence_id === e.id)!,
         ),
       };
-    } catch {
-      return fallback;
+    } catch (error) {
+      return error instanceof TypeError ||
+        (error instanceof Error && error.name === 'TimeoutError')
+        ? { ...fallback, retryable: true }
+        : fallback;
     }
   }
 }
