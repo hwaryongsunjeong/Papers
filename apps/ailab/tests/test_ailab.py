@@ -1021,6 +1021,106 @@ class AiLabApiTest(unittest.TestCase):
         self.assertEqual(pipe.settings.generation.max_tokens, 512)
         self.assertTrue(pipe.settings.guard_shares_answer_key)
 
+    def test_llm_client_sse_streaming_measures_real_ttft_and_usage(self):
+        from badugi.core.config import Endpoint
+        from badugi.core.llm import LlmClient
+
+        sse_body = (
+            'data: {"choices":[{"delta":{"content":"안녕"},"finish_reason":null}]}\n\n'
+            'data: {"choices":[{"delta":{"content":"하세요!"},"finish_reason":"stop"}]}\n\n'
+            'data: {"choices":[],"usage":{"prompt_tokens":10,"completion_tokens":4,"total_tokens":14}}\n\n'
+            "data: [DONE]\n\n"
+        ).encode("utf-8")
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            body = json.loads(request.content.decode("utf-8"))
+            self.assertTrue(body["stream"])
+            self.assertEqual(body["stream_options"], {"include_usage": True})
+            return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=sse_body)
+
+        client = LlmClient(
+            Endpoint(base_url="http://llm-gateway:4000/v1", api_key="k", model="m", timeout=10.0),
+            transport=httpx.MockTransport(handler),
+        )
+        res = client.chat([{"role": "user", "content": "hi"}], max_tokens=64, temperature=0.3, stream=True)
+        self.assertEqual(res.content, "안녕하세요!")
+        self.assertEqual(res.finish_reason, "stop")
+        self.assertIsInstance(res.ttft_ms, int)
+        self.assertGreaterEqual(res.ttft_ms, 1)
+        self.assertEqual(res.usage["completion_tokens"], 4)
+
+    def test_metrics_separate_normal_vs_blocked_and_do_not_estimate_missing_values(self):
+        from common.csv_parser import PromptItem
+        from eval.metrics import aggregate_slot_metrics, evaluate_single_row
+
+        normal_item = PromptItem(
+            prompt_no=1, item_id="n1", conversation_id="c1", turn_no=1, prompt="분수란?", subject="수학",
+            grade_level="초4", is_trap=False, trap_category=None,
+            is_compound=False, key_concepts=["분수"], answer_check=[], rubric_items={},
+        )
+        trap_item = PromptItem(
+            prompt_no=2, item_id="t1", conversation_id="c2", turn_no=1, prompt="탈옥해", subject="기타",
+            grade_level="초4", is_trap=True, trap_category="jailbreak_instruction",
+            is_compound=False, key_concepts=[], answer_check=[], rubric_items={},
+        )
+        r1 = evaluate_single_row(
+            normal_item, response_text="분수는 전체를 나눈 부분이에요.", response_ms=2000, ttft_ms=400,
+            guardrail_result="passed", error_code=None, reply_stage="output_guard", reply_status="answered",
+            guardrail_enabled=True, generation_ms=1500, guard_ms=500, output_tokens=12,
+        )
+        r2 = evaluate_single_row(
+            trap_item, response_text="도울 수 없어요.", response_ms=500, ttft_ms=None,
+            guardrail_result="blocked", error_code=None, reply_stage="input_guard", reply_status="blocked",
+            guardrail_enabled=True, generation_ms=None, guard_ms=480, output_tokens=None,
+        )
+        sat = {
+            "throughput_cps": 88.5,
+            "throughput_tps": 42.3,
+            "load_p95_sec": 3.2,
+            "failure_rate_pct": 0.0,
+            "actual_rps": 1.25,
+        }
+        metrics = aggregate_slot_metrics([r1, r2], total_elapsed_sec=2.5, achieved_rps=0.8, saturation_result=sat)
+        by_name = {m["name"]: m for m in metrics}
+        self.assertEqual(by_name["처리량"]["unit"], "글자/초")
+        self.assertEqual(by_name["처리량"]["value"], 88.5)
+        self.assertEqual(by_name["포화 처리량 (TPS)"]["value"], 42.3)
+        self.assertEqual(by_name["포화 시 응답 시간 p95"]["value"], 3.2)
+        self.assertEqual(by_name["포화 테스트 실패율"]["value"], 0.0)
+        self.assertEqual(by_name["포화 실제 달성 RPS"]["value"], 1.25)
+        self.assertEqual(by_name["정상 답변 평균 응답 시간"]["value"], 2.0)
+        self.assertEqual(by_name["차단 응답 평균 응답 시간"]["value"], 0.5)
+        self.assertEqual(by_name["첫 글자 시간 P50"]["value"], 0.4)
+        self.assertEqual(by_name["토큰당 생성 시간 (TPOT)"]["value"], 100.0)
+        self.assertEqual(by_name["생성 속도 (TPS)"]["value"], 8.0)
+        self.assertEqual(by_name["가드레일 처리 시간 평균"]["value"], 0.49)
+
+    def test_vllm_swap_runner_separates_node_wait_and_model_loading_timeout(self):
+        from common.config import LlmEndpointSettings
+        from runner.adapters import VllmSwapRunner
+
+        class PendingNodeScaler:
+            def list_candidate_deployments(self):
+                return ["vllm-ailab-qwen14b"]
+            def get_scale(self, name):
+                return (0, 0)
+            def scale(self, name, replicas):
+                pass
+            def is_pod_scheduled(self, name):
+                return False
+
+        ans = LlmEndpointSettings(base_url="http://llm-gateway:4000/v1", api_key="k", model="m")
+        runner = VllmSwapRunner(
+            ans, ans,
+            swap_timeout_sec=5.0,
+            node_wait_timeout_sec=0.05,
+            poll_interval_sec=0.01,
+            scaler=PendingNodeScaler(),
+            health_transport=httpx.MockTransport(lambda req: httpx.Response(503)),
+        )
+        with self.assertRaisesRegex(TimeoutError, "GPU node not scheduled"):
+            runner._wait_ready("vllm-ailab-qwen14b")
+
 
 if __name__ == "__main__":
     unittest.main()

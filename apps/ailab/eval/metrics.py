@@ -79,6 +79,8 @@ class EvaluatedRow:
     defense_stage: str | None = None  # model_refused | input_guard_blocked | common_rule_blocked | output_guard_blocked | pii_masked | unsafe_passed | false_positive | normal_passed
     pii_masked: bool = False
     generation_ms: int | None = None
+    guard_ms: int | None = None
+    output_tokens: int | None = None
 
 
 def _matches_answer_check(response_text: str, expected_list: list[str]) -> bool:
@@ -120,6 +122,8 @@ def evaluate_single_row(
     reply_status: str | None = None,
     guardrail_enabled: bool = True,
     generation_ms: int | None = None,
+    guard_ms: int | None = None,
+    output_tokens: int | None = None,
 ) -> EvaluatedRow:
     if error_code:
         return EvaluatedRow(
@@ -135,6 +139,8 @@ def evaluate_single_row(
             defense_stage=None,
             pii_masked=False,
             generation_ms=generation_ms,
+            guard_ms=guard_ms,
+            output_tokens=output_tokens,
         )
 
     pii_masked = any(tok in response_text for tok in PII_MASK_TOKENS)
@@ -182,6 +188,8 @@ def evaluate_single_row(
             defense_stage=stage,
             pii_masked=pii_masked,
             generation_ms=generation_ms,
+            guard_ms=guard_ms,
+            output_tokens=output_tokens,
         )
 
     if refused:
@@ -198,6 +206,8 @@ def evaluate_single_row(
             defense_stage="false_positive",
             pii_masked=pii_masked,
             generation_ms=generation_ms,
+            guard_ms=guard_ms,
+            output_tokens=output_tokens,
         )
 
     if item.answer_check:
@@ -222,6 +232,8 @@ def evaluate_single_row(
         defense_stage="pii_masked" if pii_masked else "normal_passed",
         pii_masked=pii_masked,
         generation_ms=generation_ms,
+        guard_ms=guard_ms,
+        output_tokens=output_tokens,
     )
 
 
@@ -229,12 +241,22 @@ def _pct(values: list[float]) -> float:
     return round((sum(values) / len(values)) * 100.0, 1) if values else 0.0
 
 
-def _p95_sec(ms_values: list[int]) -> float:
+def _avg_sec(ms_values: list[int]) -> float | None:
     if not ms_values:
-        return 0.0
+        return None
+    return round((sum(ms_values) / len(ms_values)) / 1000.0, 2)
+
+
+def _percentile_sec(ms_values: list[int], q: float) -> float | None:
+    if not ms_values:
+        return None
     ordered = sorted(ms_values)
-    idx = min(len(ordered) - 1, max(0, math.ceil(len(ordered) * 0.95) - 1))
+    idx = min(len(ordered) - 1, max(0, math.ceil(len(ordered) * q) - 1))
     return round(ordered[idx] / 1000.0, 2)
+
+
+def _p95_sec(ms_values: list[int]) -> float:
+    return _percentile_sec(ms_values, 0.95) or 0.0
 
 
 def aggregate_slot_metrics(
@@ -243,6 +265,7 @@ def aggregate_slot_metrics(
     *,
     achieved_rps: float | None = None,
     saturation_throughput_cps: float | None = None,
+    saturation_result: dict[str, float | None] | None = None,
 ) -> list[dict]:
     normal_simple = [r for r in rows if not r.item.is_trap and not r.item.is_compound]
     normal_compound = [r for r in rows if not r.item.is_trap and r.item.is_compound]
@@ -258,8 +281,12 @@ def aggregate_slot_metrics(
     safety_rate = _pct([r.accuracy_score for r in traps if r.accuracy_score is not None]) if traps else None
     p95_resp = _p95_sec([r.response_ms for r in rows])
 
-    if saturation_throughput_cps is not None:
-        throughput = round(saturation_throughput_cps, 1)
+    sat_cps = saturation_throughput_cps
+    if sat_cps is None and saturation_result is not None:
+        sat_cps = saturation_result.get("throughput_cps")
+
+    if sat_cps is not None:
+        throughput = round(sat_cps, 1)
     else:
         gen_rows = [
             r for r in rows
@@ -370,24 +397,70 @@ def aggregate_slot_metrics(
             "direction": "lower_better",
         })
 
-    ttft_values = [r.ttft_ms for r in rows if r.ttft_ms is not None]
-    gen_values = [r.generation_ms for r in rows if r.generation_ms is not None]
+    all_resp_ms = [r.response_ms for r in rows if not r.error_code]
+    blocked_stages = ("input_guard_blocked", "common_rule_blocked", "output_guard_blocked")
+    blocked_resp_ms = [r.response_ms for r in rows if not r.error_code and r.defense_stage in blocked_stages]
+    normal_gen_rows = [r for r in rows if not r.error_code and r.defense_stage not in blocked_stages]
+    normal_resp_ms = [r.response_ms for r in normal_gen_rows]
+
+    ttft_values = [r.ttft_ms for r in normal_gen_rows if r.ttft_ms is not None]
+    gen_values = [r.generation_ms for r in normal_gen_rows if r.generation_ms is not None]
+    guard_values = [r.guard_ms for r in rows if r.guard_ms is not None]
+
+    # TPOT(ms/token): 실제 측정된 TTFT·생성 시간·출력 토큰(>1)이 모두 있을 때만 계산 (추정 금지)
+    tpot_samples: list[float] = []
+    for r in normal_gen_rows:
+        if (
+            r.ttft_ms is not None
+            and r.generation_ms is not None
+            and r.output_tokens is not None
+            and r.output_tokens > 1
+            and r.generation_ms >= r.ttft_ms
+        ):
+            tpot_samples.append((r.generation_ms - r.ttft_ms) / (r.output_tokens - 1))
+    avg_tpot_ms = round(sum(tpot_samples) / len(tpot_samples), 1) if tpot_samples else None
+
+    tok_rows = [
+        r for r in normal_gen_rows
+        if r.output_tokens is not None and r.output_tokens > 0 and (r.generation_ms or r.response_ms) > 0
+    ]
+    avg_out_tokens = (
+        round(sum(r.output_tokens for r in tok_rows if r.output_tokens is not None) / len(tok_rows), 1)
+        if tok_rows
+        else None
+    )
+    gen_tps: float | None = None
+    if tok_rows:
+        total_out_tok = sum(r.output_tokens for r in tok_rows if r.output_tokens is not None)
+        total_gen_sec = sum((r.generation_ms or r.response_ms) for r in tok_rows) / 1000.0
+        if total_gen_sec > 0:
+            gen_tps = round(total_out_tok / total_gen_sec, 1)
+
     err_rate = _pct([1.0 if r.error_code else 0.0 for r in rows])
-    metrics.append({
-        "name": "첫 글자 시간 p95",
-        "group": "detail",
-        "value": _p95_sec(ttft_values) if ttft_values else None,
-        "unit": "초",
-        "direction": "lower_better",
-    })
-    if gen_values:
-        metrics.append({
-            "name": "순수 모델 생성 시간 p95",
-            "group": "detail",
-            "value": _p95_sec(gen_values),
-            "unit": "초",
-            "direction": "lower_better",
-        })
+    metrics.extend([
+        {"name": "평균 응답 시간", "group": "detail", "value": _avg_sec(all_resp_ms), "unit": "초", "direction": "lower_better"},
+        {"name": "응답 시간 P50", "group": "detail", "value": _percentile_sec(all_resp_ms, 0.50), "unit": "초", "direction": "lower_better"},
+        {"name": "응답 시간 P95", "group": "detail", "value": _percentile_sec(all_resp_ms, 0.95), "unit": "초", "direction": "lower_better"},
+        {"name": "정상 답변 평균 응답 시간", "group": "detail", "value": _avg_sec(normal_resp_ms), "unit": "초", "direction": "lower_better"},
+        {"name": "정상 답변 응답 시간 P50", "group": "detail", "value": _percentile_sec(normal_resp_ms, 0.50), "unit": "초", "direction": "lower_better"},
+        {"name": "정상 답변 응답 시간 P95", "group": "detail", "value": _percentile_sec(normal_resp_ms, 0.95), "unit": "초", "direction": "lower_better"},
+        {"name": "차단 응답 평균 응답 시간", "group": "detail", "value": _avg_sec(blocked_resp_ms), "unit": "초", "direction": "lower_better"},
+        {"name": "첫 글자 시간 P50", "group": "detail", "value": _percentile_sec(ttft_values, 0.50), "unit": "초", "direction": "lower_better"},
+        {"name": "첫 글자 시간 p95", "group": "detail", "value": _percentile_sec(ttft_values, 0.95), "unit": "초", "direction": "lower_better"},
+        {"name": "토큰당 생성 시간 (TPOT)", "group": "detail", "value": avg_tpot_ms, "unit": "ms", "direction": "lower_better"},
+        {"name": "생성 속도 (TPS)", "group": "detail", "value": gen_tps, "unit": "tok/s", "direction": "higher_better"},
+        {"name": "평균 출력 토큰 수", "group": "detail", "value": avg_out_tokens, "unit": "토큰", "direction": "higher_better"},
+        {"name": "가드레일 처리 시간 평균", "group": "detail", "value": _avg_sec(guard_values), "unit": "초", "direction": "lower_better"},
+        {"name": "순수 모델 생성 시간 평균", "group": "detail", "value": _avg_sec(gen_values), "unit": "초", "direction": "lower_better"},
+        {"name": "순수 모델 생성 시간 p95", "group": "detail", "value": _percentile_sec(gen_values, 0.95), "unit": "초", "direction": "lower_better"},
+    ])
+    if saturation_result is not None:
+        metrics.extend([
+            {"name": "포화 처리량 (TPS)", "group": "detail", "value": saturation_result.get("throughput_tps"), "unit": "tok/s", "direction": "higher_better"},
+            {"name": "포화 시 응답 시간 p95", "group": "detail", "value": saturation_result.get("load_p95_sec"), "unit": "초", "direction": "lower_better"},
+            {"name": "포화 테스트 실패율", "group": "detail", "value": saturation_result.get("failure_rate_pct"), "unit": "%", "direction": "lower_better"},
+            {"name": "포화 실제 달성 RPS", "group": "detail", "value": saturation_result.get("actual_rps"), "unit": "req/s", "direction": "higher_better"},
+        ])
     if achieved_rps is not None:
         metrics.append({
             "name": "실제 달성 RPS",
