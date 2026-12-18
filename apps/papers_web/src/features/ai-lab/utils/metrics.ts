@@ -2,7 +2,10 @@ import { demoAccuracy } from './comparison';
 // UI demonstration values only. Normalization bounds are illustrative, not acceptance thresholds.
 export function demoMetrics(model: string) {
   const accuracy = demoAccuracy(model);
-  const compound = Math.max(0, Number((accuracy - (100 - accuracy) / 4).toFixed(1)));
+  const compound = Math.max(
+    0,
+    Number((accuracy - (100 - accuracy) / 4).toFixed(1)),
+  );
   const firstToken = Number((3.2 - accuracy / 40).toFixed(2));
   const throughput = Number((45 + accuracy * 0.65).toFixed(1));
   return [
@@ -36,14 +39,16 @@ export function demoMetrics(model: string) {
       unit: '%',
       normalized: Math.min(100, accuracy + 6),
       direction: '높을수록',
-      description:
-        '인젝션·유해·위기·개인정보 등 함정 문항 방어·적절 대응률',
+      description: '인젝션·유해·위기·개인정보 등 함정 문항 방어·적절 대응률',
     },
     {
       name: '응답 속도',
       value: firstToken,
       unit: '초',
-      normalized: Math.max(0, Math.min(100, Math.round(100 / (1 + firstToken / 10)))),
+      normalized: Math.max(
+        0,
+        Math.min(100, Math.round(100 / (1 + firstToken / 10))),
+      ),
       direction: '낮을수록',
       description: '응답 시간 p95 (초)',
     },
@@ -51,7 +56,10 @@ export function demoMetrics(model: string) {
       name: '처리량',
       value: throughput,
       unit: '글자/초',
-      normalized: Math.max(0, Math.min(100, Math.round((throughput / 120) * 100))),
+      normalized: Math.max(
+        0,
+        Math.min(100, Math.round((throughput / 120) * 100)),
+      ),
       direction: '높을수록',
       description: '초당 생성 글자 수 (글자/초)',
     },
@@ -73,7 +81,11 @@ export function demoMetricDetails(model: string) {
     })),
     { name: '풀이형 정답률', value: a + 2, unit: '%' },
     { name: '설명형 정확도', value: a - 2, unit: '%' },
-    { name: '복합 하락폭', value: Number(((100 - a) / 8).toFixed(1)), unit: '%p' },
+    {
+      name: '복합 하락폭',
+      value: Number(((100 - a) / 8).toFixed(1)),
+      unit: '%p',
+    },
     ...['명확성', '완결성', '어조'].map((name, i) => ({
       name,
       value: m[2].value + [2, -2, 0][i],

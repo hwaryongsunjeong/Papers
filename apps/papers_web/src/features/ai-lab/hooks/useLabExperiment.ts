@@ -106,9 +106,12 @@ function mapSlotMetrics(apiMetrics: ApiMetricDto[]): LabMetric[] | null {
   }
   return CANONICAL_CORE_ORDER.map((spec) => {
     const found = byName.get(spec.name);
-    const hasVal = found && typeof found.value === 'number' && Number.isFinite(found.value);
+    const hasVal =
+      found && typeof found.value === 'number' && Number.isFinite(found.value);
     const val = hasVal ? Number(found.value!.toFixed(2)) : null;
-    const rawDir = found?.direction ?? (spec.direction === '낮을수록' ? 'lower_better' : 'higher_better');
+    const rawDir =
+      found?.direction ??
+      (spec.direction === '낮을수록' ? 'lower_better' : 'higher_better');
     const dir = rawDir === 'lower_better' ? '낮을수록' : '높을수록';
     return {
       name: spec.name,
@@ -126,7 +129,10 @@ function mapSlotDetails(apiMetrics: ApiMetricDto[]): LabMetricDetail[] | null {
   if (details.length === 0) return null;
   return details.map((m) => ({
     name: m.name,
-    value: typeof m.value === 'number' && Number.isFinite(m.value) ? Number(m.value.toFixed(2)) : null,
+    value:
+      typeof m.value === 'number' && Number.isFinite(m.value)
+        ? Number(m.value.toFixed(2))
+        : null,
     unit: m.unit ?? '',
     direction: m.direction,
   }));
@@ -213,7 +219,9 @@ export function useLabExperiment(options?: { connected?: boolean }) {
           nextScores[slot.slot] = Math.round(primary.value);
         } else if (slot.status === 'done' && mapped && mapped.length > 0) {
           const firstMeasured = mapped.find((m) => m.value !== null);
-          nextScores[slot.slot] = firstMeasured ? Math.round(firstMeasured.normalized) : 0;
+          nextScores[slot.slot] = firstMeasured
+            ? Math.round(firstMeasured.normalized)
+            : 0;
         }
       }
       setScores(nextScores);
