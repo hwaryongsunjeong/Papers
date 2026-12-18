@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: lms-api
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-api:d340d9b458a7df8d783832dead78e9b6770cca8c
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-api:e38cbca8b385e65e487534605a76fd8e95641e75
         imagePullPolicy: IfNotPresent
         ports:
         - name: http
@@ -103,7 +103,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: publisher
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-api:d340d9b458a7df8d783832dead78e9b6770cca8c
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-api:e38cbca8b385e65e487534605a76fd8e95641e75
         imagePullPolicy: IfNotPresent
         env:
         - name: LMS_DB_CA
@@ -166,7 +166,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: lms-internal
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-api:d340d9b458a7df8d783832dead78e9b6770cca8c
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-api:e38cbca8b385e65e487534605a76fd8e95641e75
         imagePullPolicy: IfNotPresent
         ports:
         - name: http
@@ -262,7 +262,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: absa
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-api:d340d9b458a7df8d783832dead78e9b6770cca8c
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-api:e38cbca8b385e65e487534605a76fd8e95641e75
         imagePullPolicy: IfNotPresent
         command: ["node", "dist/absa/main.js"]
         ports:
