@@ -53,6 +53,8 @@ export function RateChart({
           dataKey="label"
           interval={0}
           height={40}
+          // 첫 점 값 글자가 세로축 글자와 겹치지 않게 양 끝을 들인다(12/18)
+          padding={{ left: 24, right: 8 }}
           tickLine={false}
           axisLine={false}
           tick={(raw: unknown) => {
