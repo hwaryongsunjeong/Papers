@@ -72,3 +72,10 @@ Terraform 코드만 작성했다. `terraform fmt/validate/plan`과 실제 적용
 - DMARC 반영용 data plan(`50234150608-1`)에 예상 밖 변경 3건(구성 세트, KMS 키 정책, 토픽 정책)이 나왔다. 설정하지 않은 `delivery_options.max_delivery_seconds`를 AWS는 `0`으로 돌려주고 provider는 `null`로 맞추려 해 매 plan마다 구성 세트 변경이 생긴다. 두 정책 문서가 구성 세트 ARN 속성을 참조해, 구성 세트 변경이 대기 중이면 apply 시점에 다시 계산돼 함께 변경으로 표시된다. 실제 정책 내용은 같다.
 - 정책은 이름으로 만든 구성 세트 ARN(local)을 쓰고, 구성 세트의 `delivery_options`는 `ignore_changes`로 둔다. 이 plan은 적용하지 않았다. 머지 후 다시 plan해 DMARC 레코드 1개 추가·변경 0을 확인하고 적용한다.
 - SES 샌드박스는 해제하지 않고 샌드박스 안에서 팀이 실제 메일 테스트를 진행하기로 결정됐다. 프로덕션 액세스는 신청하지 않는다. DMARC는 도메인 사칭 구분용으로 유지한다.
+
+### 이벤트 게시 일시 중지 (2026-12-18)
+
+- DLQ로 간 첫 메시지는 SES 이벤트 대상 확인 메시지("Successfully validated SNS topic for Amazon SES event publishing.")였다.
+- 팀이 샌드박스 테스트에서 구성 세트를 지정해 발송하자(05:44 구간 2통) 발송당 Send·Delivery 이벤트가 메일 작업 큐로 들어왔고, 기존 워커가 파싱하지 못해 재시도 후 DLQ로 간다. 발송 자체는 정상이다.
+- 사용자 결정으로 이벤트 대상을 `enabled = false`(local `ses_parent_mail_event_publishing`)로 끈다. 메일 워커의 SES 이벤트 분기 코드(#208 설계)를 배포하는 릴리스에서 다시 켠다. 그 사이 발송 이벤트는 기록되지 않는다.
+- 커밋 불일치로 거부된 DMARC apply(`50235806432-1`, 적용 전 중단)는 이 변경과 함께 새 plan으로 적용한다.
