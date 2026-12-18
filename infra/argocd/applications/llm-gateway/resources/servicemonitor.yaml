@@ -16,3 +16,8 @@ spec:
     - port: http
       path: /metrics
       interval: 30s
+      authorization:
+        type: Bearer
+        credentials:
+          name: llm-gateway-secret
+          key: LITELLM_MASTER_KEY

@@ -1,5 +1,6 @@
 # EKS 관리형 Control Plane 환경 경량 kube-prometheus-stack values
-# - Alertmanager 활성화
+# - Alertmanager 활성화 + Discord 알림 연동 (ESO: papers/observability/alertmanager-discord)
+# - EKS 관리형 컨트롤 플레인/단일 노드 환경 불필요 알람 정리 + 메모리 경고 유지/보강
 # - Prometheus gp3 10Gi PVC + Grafana gp3 5Gi PVC 모두 papers.io/velero-backup=required 라벨 부여
 # - Grafana에 Loki · Tempo 데이터소스 자동 프로비저닝
 
@@ -12,9 +13,81 @@ kubeEtcd:
 kubeProxy:
   enabled: false
 
+defaultRules:
+  create: true
+  rules:
+    # EKS 관리형 컨트롤 플레인 및 Linux 전용 환경에서 불필요한 알람 그룹 비활성화
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+    windows: false
+    kubeApiserverBurnrate: false
+    kubeApiserverSlos: false
+  disabled:
+    # 24시간 상시 Firing되는 더미 알람
+    Watchdog: true
+    InfoInhibitor: true
+    # 노드 2대 이상 HA 전제 알람(단일 CPU 노드에서 항상 Firing) — 실제 메모리 경고는 NodeMemoryHighUtilization/OOM/ContainerMemoryNearLimit로 감지
+    KubeCPUOvercommit: true
+    KubeMemoryOvercommit: true
+    # limits.cpu 버스트 시 잦은 오탐 노이즈
+    CPUThrottlingHigh: true
+
+additionalPrometheusRulesMap:
+  papers-memory-alerts:
+    groups:
+      - name: papers-memory
+        rules:
+          - alert: ContainerMemoryNearLimit
+            expr: |
+              (
+                container_memory_working_set_bytes{namespace=~"papers|lms|omoki|ailab|observability", container!="", container!="POD"}
+                /
+                kube_pod_container_resource_limits{namespace=~"papers|lms|omoki|ailab|observability", resource="memory"}
+              ) > 0.85
+            for: 10m
+            labels:
+              severity: warning
+            annotations:
+              summary: "컨테이너 메모리 사용량 85% 초과 ({{ $labels.namespace }}/{{ $labels.pod }})"
+              description: "{{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) 메모리 사용률이 limit 대비 {{ $value | humanizePercentage }}입니다."
+
 alertmanager:
   enabled: true
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      group_by: ["alertname", "namespace"]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      receiver: "discord"
+      routes:
+        - receiver: "null"
+          matchers:
+            - alertname =~ "Watchdog|InfoInhibitor"
+        - receiver: "null"
+          matchers:
+            - severity =~ "none|info"
+    receivers:
+      - name: "null"
+      - name: "discord"
+        discord_configs:
+          - webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord-secret/webhook_url
+            send_resolved: true
+            title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
+            message: |-
+              {{ range .Alerts }}
+              • **{{ .Labels.severity | toUpper }}** | `{{ .Labels.namespace }}`{{ if .Labels.pod }} (`{{ .Labels.pod }}`){{ end }}
+                {{ .Annotations.summary }}{{ if .Annotations.description }}
+                {{ .Annotations.description }}{{ end }}
+              {{ end }}
   alertmanagerSpec:
+    secrets:
+      - alertmanager-discord-secret
     resources:
       requests:
         cpu: 25m
