@@ -22,3 +22,13 @@
 3. PyYAML이 있는 환경에서 `python3 infra/operations/lms-absa/render-evaluation.py`로 Job JSON을 출력한다. 이 명령은 클러스터에 접속하지 않는다. 승인된 운영 시점에 출력 파일을 kubectl create로 한 번 실행한다. Job에는 DB 자격을 주지 않는다. 238건을 직렬 호출하며 실패 시 전체 자동 재시작은 없다. 24시간 뒤 Job이 정리되기 전에 결과를 보관한다.
 4. 분류 오류·응답 유효성·지연과 기존 서비스의 GPU 영향을 검토한다. 운영 승인을 받은 뒤 워커 replicas 1과 실행 플래그 true를 함께 반영한다. 기존 pending 건도 처리되므로 대상 건수를 확인한다.
 5. 문제가 있으면 실행 중인 평가 Job을 중지하거나 워커를 0으로 내리고 플래그를 끈 뒤 전용 Gateway를 0으로 복구한다. 공용 GPU와 기존 Gateway는 유지한다. 클러스터 CNI 롤백은 별도 영향 검토 후 진행한다.
+
+## 워커 관측과 경보
+
+워커 프로세스가 9464의 GET /metrics에서 직전 60초 단위 집계와 큐 상태를 노출한다. 수집 요청은 SQL이나 모델을 실행하지 않으며 원문, 식별자, 토큰을 포함하지 않는다. 첫 집계 전에는 빈 응답, 시도가 없으면 평균 소요 시간 생략, 최종 처리 건이 없으면 성공률 생략이다.
+
+[PodMonitor와 경보](../../../../infra/argocd/applications/lms-api/resources/absa-monitoring.yaml)는 observability의 Prometheus Pod만 허용하는 ingress 규칙과 함께 배포한다. CNI 강제 적용과 실제 Pod 라벨 확인이 선행 조건이다. 워커는 replicas 0과 실행 플래그 false를 유지한다. 경보는 희망 복제본이 양수일 때만 기존 Alertmanager의 warning 경로로 전달된다.
+
+- 기본 경보 기준은 최근 집계 3분 이상 누락 또는 수집 불가가 5분 지속, 15분 이상 대기 지연이 2분 지속, 게이트웨이 장애 구간 5분, 최종 실패 건 5분 지속이다.
+- 저장소 루트에서 PyYAML과 promtool로 `python3 infra/operations/lms-absa/check-monitoring.py`를 실행한다. 선택자, 포트, 경보 구문, 중지·정상·수집 누락·장애 조건을 확인한다.
+- 기동 후 Prometheus 대상과 규칙 로딩을 확인하고 다른 네임스페이스 접근 거부, 30초 수집, 첫 스냅샷, 기존 경보 수신처 연결을 검증한다. 실제 외부 알림은 아직 발송하지 않았다.

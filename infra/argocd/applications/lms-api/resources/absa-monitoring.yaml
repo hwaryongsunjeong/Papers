@@ -1,0 +1,85 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: lms-absa-metrics
+  namespace: lms
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: lms-absa
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - { protocol: TCP, port: 9464 }
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: lms-absa
+  namespace: lms
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lms-absa
+  podMetricsEndpoints:
+    - port: absa-metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 5s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: lms-absa
+  namespace: lms
+spec:
+  groups:
+    - name: lms-absa
+      rules:
+        - alert: LmsAbsaWorkerSilent
+          expr: |
+            (kube_deployment_spec_replicas{namespace="lms",deployment="lms-absa"} > 0)
+            unless on(namespace)
+            (time() - lms_absa_last_snapshot_timestamp_seconds{namespace="lms"} < 180)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "LMS 수강평 분석 워커의 상태 갱신 중단"
+            description: "워커 Pod, DB 연결, PodMonitor 수집과 네트워크 정책을 확인하세요."
+        - alert: LmsAbsaQueueOverdue
+          expr: |
+            (lms_absa_oldest_overdue_seconds{namespace="lms"} >= 900)
+            and on(namespace) (kube_deployment_spec_replicas{namespace="lms",deployment="lms-absa"} > 0)
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "LMS 수강평 분석 예정 시각 15분 초과"
+            description: "대기열과 공유 GPU의 보고서 생성 잠금을 확인하세요."
+        - alert: LmsAbsaGatewayUnavailable
+          expr: |
+            (lms_absa_gateway_unavailable_seconds{namespace="lms"} >= 300)
+            and on(namespace) (kube_deployment_spec_replicas{namespace="lms",deployment="lms-absa"} > 0)
+          labels:
+            severity: warning
+          annotations:
+            summary: "LMS 수강평 분석 Gateway 장애 지속"
+            description: "전용 인증, Gateway와 공유 모델의 가용성을 확인하세요."
+        - alert: LmsAbsaFailedReviews
+          expr: |
+            (lms_absa_failed_reviews{namespace="lms"} > 0)
+            and on(namespace) (kube_deployment_spec_replicas{namespace="lms",deployment="lms-absa"} > 0)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "LMS 수강평 최종 분석 실패"
+            description: "워커 오류를 확인한 뒤 ops.js retry failed로 후보를 검토하세요."
