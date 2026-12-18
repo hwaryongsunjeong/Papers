@@ -150,6 +150,10 @@ export async function checkConsent({ db, base, env, start, port, wait }) {
   await db.query(
     "GRANT SELECT ON lms_test.guardian_consent TO 'consent_reader'@'%'",
   );
+  for (const table of ['lms_outbox', 'lms_reference_state'])
+    await db.query(
+      'GRANT SELECT ON lms_test.' + table + " TO 'consent_reader'@'%'",
+    );
   const proc = start('node', ['dist/internal-main.js'], {
     cwd: fileURLToPath(new URL('..', import.meta.url)),
     env: {
@@ -197,6 +201,13 @@ export async function checkConsent({ db, base, env, start, port, wait }) {
     (await fetch('http://127.0.0.1:' + internalPort + '/v1/learners')).status,
     404,
   );
+  const { checkRecovery } = await import('./check-recovery.mjs');
+  await checkRecovery({ db, internal, base, token });
+  if (process.env.LMS_TEST_RECOVERY === '1') {
+    const { checkDocumentRecovery } =
+      await import('./check-document-recovery.mjs');
+    await checkDocumentRecovery({ db, internal, token, env });
+  }
   const done = new Promise((resolve) => proc.once('exit', resolve));
   proc.kill('SIGTERM');
   await done;
