@@ -49,7 +49,7 @@ pnpm --filter @papers/document start:export-worker
 
 016은 attempts/lease_token/leased_until/cleaned_at을 추가한다. 작업을 DB 잠금으로 선점하고 180초 lease, SQS visibility 240초, 최대 3회 처리한다. 완료/실패/만료를 커밋한 뒤 ACK하며 busy/retry/lease_lost와 잘못된 메시지는 ACK하지 않는다. 원문 삭제/버전 변경/요청자 비활성 또는 부서 권한 회수는 SOURCE_UNAVAILABLE이다. Identity 통신 장애는 제한적으로 재시도한다. 렌더링 전후·업로드 후 권한을 확인한다. 늦게 완료된 워커는 lease token 검사로 ready를 덮어쓸 수 없다.
 
-PDF는 Chromium sandbox를 유지한 A4 인쇄다. 한글 글꼴·텍스트·제목·표·중첩 블록·상태/교육 지표를 표시한다. 본문 HTML/JS/외부 URL을 실행하거나 가져오지 않으며 외부 첨부는 이름/설명만 표시한다. 보고서 PDF는 검증된 report_data의 고정 본문으로 생성한다. 웹 화면의 차트/임의 CSS를 그대로 캡처하는 방식은 아니다. CSV는 `lms_summary`/`lms_parent`만 지원하며 UTF-8 BOM, CRLF, 따옴표 이스케이프와 수식 삽입 방어를 적용한다.
+PDF는 Chromium sandbox를 유지한 A4 인쇄다. 섹션 제목과 중첩 목록의 순서·번호를 보존한다. 본문 HTML이나 외부 URL을 실행하지 않으며 외부 첨부는 이름과 설명만 표시한다. 통합본과 학부모용은 저장한 report_data로 본문을 구성하고 강좌 보고서는 확정 본문을 쓴다. CSV는 UTF-8 BOM, CRLF, 따옴표 이스케이프와 수식 삽입 방어를 적용한다.
 
 S3 업로드의 실제 VersionId·크기를 ready 상태에 저장한다. 메타데이터 `export-id`, `source-version`과 MIME을 다운로드 시 대조한다. 워커는 1분마다 만료 작업의 알려진 파일 버전을 삭제하고 스냅샷을 비운다. 요청 ID와 상태 기록은 보존한다. 업로드 응답 유실/중단으로 DB가 모르는 고아 버전까지 정리하려면 S3 현재/과거 버전 수명 주기 정책이 필요하다.
 

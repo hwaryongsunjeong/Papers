@@ -90,6 +90,33 @@ export async function checkReports({ base, db, setOutboxFailure }) {
   );
   assert.equal(history.length, 1);
   assert.equal(history[0].new_status, 'confirmed');
+  // Do not confirm a report when the count matches but the score list disagrees.
+  const pending = {
+    ...input,
+    request_id: randomUUID(),
+    kind: 'lms_parent',
+    user_id: 'u1',
+  };
+  for (const score of [null, 0]) {
+    await db.execute(
+      "UPDATE document_learning_quiz_rollup SET score=? WHERE period_kind='d7' AND user_id='u1' AND score=60",
+      [score],
+    );
+    try {
+      await post(pending, 503);
+      const [claims] = await db.execute(
+        'SELECT * FROM document_report_request WHERE request_id=?',
+        [pending.request_id],
+      );
+      assert.equal(claims.length, 0);
+    } finally {
+      await db.execute(
+        "UPDATE document_learning_quiz_rollup SET score=60 WHERE period_kind='d7' AND user_id='u1' AND score <=> ?",
+        [score],
+      );
+    }
+  }
+  await post(pending);
   // A newly delivered quiz must not leak into a previously published aggregate.
   const lateQuiz = randomUUID();
   await db.execute(

@@ -69,11 +69,31 @@ function text(v: unknown): string {
   if (typeof obj.text === 'string') return obj.text;
   return obj.content ? text(obj.content) : '';
 }
+function blocksHtml(blocks: DocumentBlock[]): string {
+  const parts: string[] = [];
+  let list = '';
+  for (const b of blocks) {
+    const tag =
+      b.type === 'numberedListItem'
+        ? 'ol'
+        : b.type === 'bulletListItem'
+          ? 'ul'
+          : '';
+    if (list !== tag) {
+      if (list) parts.push(`</${list}>`);
+      if (tag) parts.push(`<${tag}>`);
+      list = tag;
+    }
+    parts.push(blockHtml(b));
+  }
+  if (list) parts.push(`</${list}>`);
+  return parts.join('');
+}
 function blockHtml(b: DocumentBlock): string {
   const props = record(b.props),
     content = escape(text(b.content));
   const children = Array.isArray(b.children)
-    ? (b.children as DocumentBlock[]).map(blockHtml).join('')
+    ? blocksHtml(b.children as DocumentBlock[])
     : '';
   let result: string;
   switch (b.type) {
@@ -107,8 +127,7 @@ function blockHtml(b: DocumentBlock): string {
     }
     case 'bulletListItem':
     case 'numberedListItem':
-      result = `<p>• ${content}</p>`;
-      break;
+      return `<li>${content}${children}</li>`;
     case 'checkListItem':
       result = `<p>${props.checked ? '☑' : '☐'} ${content}</p>`;
       break;
@@ -141,16 +160,16 @@ function blockHtml(b: DocumentBlock): string {
   return result + (children ? `<div class="children">${children}</div>` : '');
 }
 export function exportHtml(snapshot: ExportSnapshot) {
-  let blocks = snapshot.body.sections.flatMap((s) => s.blocks);
+  let sections = snapshot.body.sections;
   if (['lms_summary', 'lms_parent'].includes(snapshot.kind)) {
     const report = learningReportDataSchema.parse(snapshot.report_data);
     if (report.kind !== snapshot.kind)
       throw new ExportFailure('RENDER_FAILED', true);
-    blocks = renderReport(report).body;
+    sections = [{ heading: '', blocks: renderReport(report).body }];
   }
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><style>
 @page { size:A4; margin:18mm; } body{font:11pt "Noto Sans CJK KR","Apple SD Gothic Neo",sans-serif;color:#202124;line-height:1.65;overflow-wrap:anywhere} h1{font-size:22pt}h2{font-size:16pt}h3{font-size:13pt} h1,h2,h3{break-after:avoid}table{border-collapse:collapse;width:100%;font-size:9pt;table-layout:fixed}td{border:1px solid #ccc;padding:6px;vertical-align:top}tr{break-inside:avoid}pre{white-space:pre-wrap;background:#f5f5f5;padding:10px}p{white-space:pre-wrap}.children{margin-left:14px}blockquote{border-left:3px solid #aaa;padding-left:12px}.attachment{color:#666}
-</style></head><body><h1>${escape(snapshot.title)}</h1>${blocks.map(blockHtml).join('')}</body></html>`;
+</style></head><body><h1>${escape(snapshot.title)}</h1>${sections.map(({ heading, blocks }) => (heading.trim() ? `<h2>${escape(heading)}</h2>` : '') + blocksHtml(blocks)).join('')}</body></html>`;
 }
 // UTF-8 BOM + CRLF; protect spreadsheet consumers against formula injection.
 export function csvCell(value: unknown) {
