@@ -28,7 +28,9 @@ const pending = {
   model_version: null,
   analyzed_at: null,
 };
-type ReviewRow = {
+export type ReviewRow = {
+  analysis_revisions: number;
+  text_version: number;
   review_id: string;
   user_id: string;
   track_id: string;
@@ -46,6 +48,7 @@ const select = `SELECT r.*,l.name AS learner_name FROM course_review r JOIN lear
 function publicReview(r: ReviewRow) {
   return lmsReviewSchema.parse({
     ...r,
+    version: r.version - r.analysis_revisions,
     completed_at_review: Boolean(r.completed_at_review),
     created_at: utc(r.created_at),
     updated_at: utc(r.updated_at),
@@ -202,7 +205,10 @@ export class Reviews implements OnModuleDestroy {
           created: false,
         };
       }
-      if ((old?.version ?? 0) !== input.expected_version)
+      if (
+        (old ? old.version - old.analysis_revisions : 0) !==
+        input.expected_version
+      )
         fail(
           409,
           'VERSION_CONFLICT',
@@ -230,11 +236,14 @@ export class Reviews implements OnModuleDestroy {
         const bodyChanged = old.text !== input.text;
         await write(
           db,
-          `UPDATE course_review SET rating=?,text=?,version=version+1,text_version=text_version+?,analysis=?,mentions=?,updated_at=UTC_TIMESTAMP(3) WHERE review_id=?`,
+          `UPDATE course_review SET rating=?,text=?,version=version+1,text_version=text_version+?,
+           analysis_attempts=IF(?,0,analysis_attempts),analysis_due_at=IF(?,UTC_TIMESTAMP(3),analysis_due_at),analysis=?,mentions=?,updated_at=UTC_TIMESTAMP(3) WHERE review_id=?`,
           [
             input.rating,
             input.text,
             bodyChanged ? 1 : 0,
+            bodyChanged,
+            bodyChanged,
             JSON.stringify(bodyChanged ? pending : json(old.analysis)),
             JSON.stringify(bodyChanged ? [] : json(old.mentions)),
             id,
@@ -251,26 +260,7 @@ export class Reviews implements OnModuleDestroy {
         select + ' WHERE r.review_id=?',
         [id],
       );
-      if (changed) {
-        const payload = lmsReviewEventSchema.parse({
-          review_id: id,
-          user_id: user,
-          track_id: track,
-          rating: saved.rating,
-          text: saved.text,
-          completed_at_review: Boolean(saved.completed_at_review),
-          source_created_at: utc(saved.created_at),
-          source_updated_at: utc(saved.updated_at),
-          source_version: saved.version,
-          analysis: json(saved.analysis),
-          mentions: json(saved.mentions),
-        });
-        await write(
-          db,
-          `INSERT INTO lms_outbox(event_id,log_id,event_type,payload) VALUES(?,NULL,'lms.review.changed',?)`,
-          [randomUUID(), JSON.stringify(payload)],
-        );
-      }
+      if (changed) await enqueueReview(db, saved);
       return {
         review: publicReview({
           ...saved,
@@ -290,4 +280,25 @@ export class Reviews implements OnModuleDestroy {
       throw error;
     });
   }
+}
+
+export async function enqueueReview(db: Sql, saved: ReviewRow) {
+  const payload = lmsReviewEventSchema.parse({
+    review_id: saved.review_id,
+    user_id: saved.user_id,
+    track_id: saved.track_id,
+    rating: saved.rating,
+    text: saved.text,
+    completed_at_review: Boolean(saved.completed_at_review),
+    source_created_at: utc(saved.created_at),
+    source_updated_at: utc(saved.updated_at),
+    source_version: saved.version,
+    analysis: json(saved.analysis),
+    mentions: json(saved.mentions),
+  });
+  await write(
+    db,
+    `INSERT INTO lms_outbox(event_id,log_id,event_type,payload) VALUES(?,NULL,'lms.review.changed',?)`,
+    [randomUUID(), JSON.stringify(payload)],
+  );
 }

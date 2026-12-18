@@ -11,7 +11,7 @@
 
 ## 실행
 
-공유 schemas/server, LMS API, Document를 빌드하고 LMS migration 006, Document v2 migration 008까지 적용한다. 기존 로컬 LMS 런처는 새 migration과 필요한 최소 쓰기 권한을 적용한다.
+공유 schemas/server, LMS API, Document를 빌드하고 LMS migration 008, Document v2 migration 008까지 적용한다. 기존 로컬 LMS 런처는 새 migration과 필요한 최소 쓰기 권한을 적용한다.
 
 ```sh
 pnpm --filter @papers/lms-api migrate
@@ -24,9 +24,13 @@ pnpm --filter @papers/document start:lms-consumer
 
 DB 권한: LMS API에 course_review/review_request SELECT·INSERT·UPDATE, 기존 learning_lock/enrollment 잠금 읽기 권한과 Outbox INSERT가 필요하다. 발행기 권한은 그대로다. Document 수신기에 document_lms_review SELECT·INSERT·UPDATE를 추가한다. 서비스 간 DB 접근은 금지한다.
 
-## 감정 분석 후속
+## 감정 분석 워커
 
-원본에 analysis/mentions/text_version을 보존한다. 처음 작성하거나 본문을 바꾸면 pending 및 빈 멘션이 된다. 별점만 바꾸면 기존 분석을 유지한다. 실제 분석 워커/외부 LLM은 이번 구현에 없다. 후속 워커는 분석한 text_version과 현재 본문 버전을 비교하고, 분석 반영·source_version 증가·lms.review.changed Outbox를 원자적으로 저장해야 한다.
+[설계 및 운영 순서](../../tracks/fullstack/docs/adr/ADR-20261218-lms-absa.md)를 따른다. 본문이 바뀐 수강평을 비동기로 분석하고 최신 결과만 기존 이벤트로 전달한다. 공개 version은 사용자 편집 시에만 증가한다. Document 사본의 source_version은 분석 결과 반영 시에도 증가한다.
+
+- 워커 전용 설정은 `LMS_ABSA_ENABLED=true`, `LMS_ABSA_URL=http://llm-gateway.ailab.svc.cluster.local:4000/v1/chat/completions`, `LMS_ABSA_TOKEN`과 LMS DB 환경이다. 전용 토큰을 런타임에 주입한다. `pnpm --filter @papers/lms-api start:absa`를 별도로 실행해야 한다. 일반 API 시작으로는 실행되지 않는다.
+- LMS API 디렉터리에서 빌드 후 `node scripts/evaluate-absa.mjs --validate`로 합성 사례를 확인한다. `--run`은 URL과 토큰이 필요하며 합성 문장만 한 건씩 전송한다. 전체 감정 정확도, 항목·극성 쌍의 micro F1, 유효하지 않은 응답 수와 소요 시간을 출력한다. 사례는 회귀 점검용이며 실제 분포에 대한 품질 보증은 아니다.
+- `node scripts/check-absa.mjs`는 로컬의 비어 있는 전용 DB 두 개가 필요하다. LMS 이름은 `absa_lms_*`, Document 이름은 `absa_doc_*`로 시작하고 각 DB 호스트는 127.0.0.1이어야 한다. LMS 008 및 시드, Document 024까지 적용하고 두 서비스를 빌드한다. 실제 DB에 테스트 행을 생성하므로 실행 후 임시 DB를 폐기한다. 로컬 HTTP 대역과 Outbox 발행기를 사용하고 수신기에 직접 전달한다.
 
 ## 검증
 
@@ -34,6 +38,6 @@ DB 권한: LMS API에 course_review/review_request SELECT·INSERT·UPDATE, 기�
 - `test:delivery`: 위 흐름과 격리 LocalStack SNS/SQS 발행/Document 저장, 중복·역순·충돌·롤백.
 - 빌드된 LMS 웹과 `LMS_TEST_PLAYWRIGHT_MODULE`을 지정하면 Chrome 생성·수정·재시도·충돌·학습자 전환·모바일도 검사한다.
 
-실제 AWS 배포나 운영 큐 발행은 검증에 포함되지 않는다. Document의 수강평 사본을 이용한 강의 분석 집계·보고서는 별도 후속이다.
+실제 AWS 배포나 운영 큐 발행은 검증에 포함되지 않는다. Document는 수강평 사본을 [강좌 분석](../document/COURSE_ANALYTICS.md)에 사용한다.
 
 강좌 상세 첫 진입은 기존 명세대로 course_start를 저장해 수강 기록을 만든다. 이 저장이 성공하면 수강평 작성이 가능해진다. 기록이 없거나 시작 기록 저장에 실패한 경우에는 서버가 작성 요청을 거절한다. 브라우저 수강평 집중 재검증은 `LMS_TEST_BROWSER_FOCUS=reviews`로 실행할 수 있으며, 전체 회귀는 이 값을 생략한다.
