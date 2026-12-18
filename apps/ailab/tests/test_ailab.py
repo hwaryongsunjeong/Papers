@@ -1009,6 +1009,7 @@ class AiLabApiTest(unittest.TestCase):
         self.assertEqual(captured_headers[0].get("authorization"), f"Bearer {token}")
 
     def test_openai_compat_runner_builds_badugi_pipeline_without_type_error(self):
+        from common.config import LlmEndpointSettings
         from runner.adapters import OpenAICompatRunner
 
         ans = LlmEndpointSettings(base_url="http://llm-gateway:4000/v1", api_key="k1", model="ailab-qwen3-14b-fp8")
