@@ -31,6 +31,21 @@ export async function checkConsent({ db, base, env, start, port, wait }) {
   await post({ ...input, guardian_email: 'overwrite@example.com' }, 400);
   await post(input, 403, 'https://bad.example');
   await post(input, 404, 'http://localhost:3001', 'missing');
+  const counts = async () =>
+    (
+      await db.query(
+        "SELECT (SELECT COUNT(*) FROM guardian_consent_history) AS history, (SELECT COUNT(*) FROM lms_outbox WHERE event_type='lms.reference.updated') AS events, (SELECT MAX(revision) FROM lms_reference_state WHERE entity_kind='learner' AND entity_id='learner05') AS revision",
+      )
+    )[0][0];
+  const originalCounts = await counts();
+  const unchanged = {
+    ...input,
+    request_id: randomUUID(),
+    granted: before.consent.granted,
+  };
+  assert.deepEqual(await post(unchanged), before);
+  assert.deepEqual(await post(unchanged), before);
+  assert.deepEqual(await counts(), originalCounts);
   const saved = await Promise.all([post(input), post(input)]);
   assert.equal(saved[0].consent.version, input.expected_version + 1);
   assert.equal(saved[1].consent.version, input.expected_version + 1);
@@ -44,7 +59,7 @@ export async function checkConsent({ db, base, env, start, port, wait }) {
   assert.equal(history[0].n, 1);
   // Two distinct writes using the same version: exactly one succeeds.
   const race = await Promise.all(
-    [true, false].map((granted) =>
+    [1, 2].map(() =>
       fetch(base + '/v1/learners/' + id + '/consent', {
         method: 'POST',
         headers: {
@@ -53,7 +68,7 @@ export async function checkConsent({ db, base, env, start, port, wait }) {
         },
         body: JSON.stringify({
           request_id: randomUUID(),
-          granted,
+          granted: !input.granted,
           expected_version: saved[0].consent.version,
         }),
       }),
@@ -61,6 +76,9 @@ export async function checkConsent({ db, base, env, start, port, wait }) {
   );
   assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
   const current = await get();
+  assert.deepEqual(await post(input), current);
+  assert.equal(current.consent.version, before.consent.version + 2);
+  assert.equal((await counts()).events, originalCounts.events + 2);
   const failed = {
     request_id: randomUUID(),
     granted: !current.consent.granted,
@@ -81,6 +99,47 @@ export async function checkConsent({ db, base, env, start, port, wait }) {
   );
   assert.equal(rolled[0].n, 0);
   await post(failed);
+  // Two learners can contend for the same globally unique request ID.
+  const shared = randomUUID();
+  const learners = await Promise.all(
+    ['learner03', 'learner04'].map(async (user) =>
+      (await fetch(base + '/v1/learners/' + user)).json(),
+    ),
+  );
+  const results = await Promise.all(
+    learners.map((learner) =>
+      fetch(base + '/v1/learners/' + learner.user_id + '/consent', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'http://localhost:3001',
+        },
+        body: JSON.stringify({
+          request_id: shared,
+          granted: !learner.consent.granted,
+          expected_version: learner.consent.version,
+        }),
+      }),
+    ),
+  );
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+  const loser = results.findIndex((r) => r.status === 409);
+  assert.equal((await results[loser].json()).code, 'REQUEST_CONFLICT');
+  const unmodified = await (
+    await fetch(base + '/v1/learners/' + learners[loser].user_id)
+  ).json();
+  assert.deepEqual(unmodified.consent, learners[loser].consent);
+  const winner = await results[1 - loser].json();
+  await post(
+    {
+      request_id: randomUUID(),
+      granted: !winner.consent.granted,
+      expected_version: winner.consent.version,
+    },
+    200,
+    undefined,
+    winner.user_id,
+  );
   // Read-only internal listener: rejects missing/wrong keys; public routes never expose email.
   const internalPort = await port(),
     token = randomBytes(32).toString('hex');
