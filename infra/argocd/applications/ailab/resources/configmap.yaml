@@ -29,8 +29,8 @@ data:
   # 내부 서비스 엔드포인트 (identity:4010, document-internal:4021)
   AILAB_IDENTITY_URL: "http://identity.papers.svc.cluster.local:4010"
   AILAB_DOCUMENT_URL: "http://document-internal.papers.svc.cluster.local:4021"
-  # Document /internal/v2/lab-reports/status 연동 완료 전까지 보고서 생성 기능 비활성화
-  AILAB_REPORTS_ENABLED: "false"
+  # Document /internal/v2/lab-reports/status 및 SQS 수신 워커 연동 활성화
+  AILAB_REPORTS_ENABLED: "true"
   AILAB_API_HOST: "0.0.0.0"
   AILAB_API_PORT: "8000"
   AILAB_ALLOW_USER_HEADER: "false"

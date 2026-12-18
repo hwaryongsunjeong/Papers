@@ -984,6 +984,30 @@ class AiLabApiTest(unittest.TestCase):
         core = {m["name"]: m["value"] for m in results[0]["metrics"] if m["group"] == "core"}
         self.assertEqual(core["기본 정확도"], 90.0)
 
+    def test_report_status_checker_sends_bearer_token_and_masks_repr(self):
+        from api.app import make_report_status_checker
+        from common.config import load_settings
+
+        captured_headers: list[dict[str, str]] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            captured_headers.append(dict(request.headers))
+            return httpx.Response(200, json={"statuses": {"req-1": "completed"}})
+
+        token = "a" * 32
+        cfg = load_settings({"AILAB_DOCUMENT_TOKEN": token})
+        self.assertEqual(cfg.document_token, token)
+        self.assertNotIn(token, repr(cfg))
+
+        checker = make_report_status_checker(
+            "http://document-internal.papers.svc.cluster.local:4021",
+            document_token=cfg.document_token,
+            transport=httpx.MockTransport(handler),
+        )
+        statuses = checker(["req-1"])
+        self.assertEqual(statuses, {"req-1": "completed"})
+        self.assertEqual(captured_headers[0].get("authorization"), f"Bearer {token}")
+
 
 if __name__ == "__main__":
     unittest.main()

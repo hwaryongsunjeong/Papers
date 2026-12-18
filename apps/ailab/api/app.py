@@ -146,18 +146,21 @@ def _require_lab_actor(resolver: Callable[[Request], Actor], request: Request) -
 def make_report_status_checker(
     document_url: str,
     *,
+    document_token: str = "",
     timeout: float = 5.0,
     transport: httpx.BaseTransport | None = None,
 ) -> Callable[[list[str]], dict[str, str]]:
     """Document POST /internal/v2/lab-reports/status로 보고서 생성 상태를 조회한다."""
     client = httpx.Client(transport=transport, timeout=timeout, follow_redirects=False, trust_env=False)
     url = f"{document_url.rstrip('/')}/internal/v2/lab-reports/status"
+    token = document_token.strip()
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
 
     def check(request_ids: list[str]) -> dict[str, str]:
         if not request_ids:
             return {}
         try:
-            res = client.post(url, json={"request_ids": request_ids})
+            res = client.post(url, json={"request_ids": request_ids}, headers=headers)
         except httpx.HTTPError as exc:
             raise ReportStatusUnavailableError("Document 상태 API에 연결할 수 없어요.") from exc
         if res.status_code != 200:
@@ -560,7 +563,7 @@ def create_default_app(settings: Settings | None = None) -> FastAPI:
         saturation_prompts=cfg.saturation_prompts,
     )
     resolver = make_actor_resolver(cfg.identity_url, allow_user_header=cfg.allow_user_header)
-    checker = make_report_status_checker(cfg.document_url)
+    checker = make_report_status_checker(cfg.document_url, document_token=cfg.document_token)
     return create_app(
         repo=repo,
         executor=executor,
