@@ -2,6 +2,11 @@
 
 # fullstack STATUS
 
+## 2026-12-18 LMS 기준 정보 종료·삭제 동기화 설계
+
+- LMS 동기화는 upsert 스냅샷뿐이라 삭제·종료가 Document에 전달되지 않고, 이력 있는 항목은 외래키(RESTRICT)로 LMS에서 지울 수도 없음을 확인했다. 범위는 이력 없는 항목 정정과 이력 있는 강좌 종료(학습자 파기는 별도 설계). 사본은 지우지 않고 수명주기 표시(`retired_at`·삭제 변형·`removed_at`)만 붙이는 방식으로 설계했다. [설계](design/2026-12-18-lms-reference-lifecycle.md), [ADR](adr/ADR-20261218-lms-reference-lifecycle.md).
+- 사용자 설계 승인을 받았다. 구현은 시작하지 않았다. DB 스키마(LMS 007·Document 컬럼), 공개 API 계약, 이벤트 계약 확장, 운영 CLI 계정 권한은 팀장 확인이 필요하다. 배포 순서는 Document → LMS → CLI다.
+
 ## 2026-12-18 강좌 분석 집계 안전장치 설계
 
 - 학습자 수백 명(기준점 17만 로그) 규모에서 집계 워커(메모리 한도 512Mi)가 OOM 또는 20만 행 캡에 걸리는 위험을 합성 부하로 측정하고 설계했다. 28만 로그에서 최대 RSS 566MB로 한도를 넘었고 계산 시간은 문제가 아니다. 전체 재집계는 유지하고 메모리 피크 감소·메모리 가드·구조화 용량 로그·`stale` 표시를 넣는다. [설계](design/2026-12-18-course-analytics-safeguards.md), [ADR](adr/ADR-20261218-course-analytics-safeguards.md).
