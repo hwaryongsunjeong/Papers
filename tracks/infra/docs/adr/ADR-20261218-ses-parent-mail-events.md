@@ -66,3 +66,9 @@ Terraform 코드만 작성했다. `terraform fmt/validate/plan`과 실제 적용
 
 - 운영 워커와 같은 형태(한글 제목·PDF 첨부 Raw MIME, `papers-mail-id` 태그)로 SES 메일박스 시뮬레이터(성공·반송·불만) 3통을 보냈고 모두 접수됐다(구성 세트 미지정, 실제 수신자 없음).
 - 발신 도메인 `paperbird.cloud`는 발송 인증·DKIM `SUCCESS`. DNS에 DMARC·SPF(TXT)가 없어 `_dmarc` TXT(`v=DMARC1; p=none`)를 추가한다(같은 날 후속 PR).
+
+### 후속: plan 가짜 변경 제거와 샌드박스 결정 (2026-12-18)
+
+- DMARC 반영용 data plan(`50234150608-1`)에 예상 밖 변경 3건(구성 세트, KMS 키 정책, 토픽 정책)이 나왔다. 설정하지 않은 `delivery_options.max_delivery_seconds`를 AWS는 `0`으로 돌려주고 provider는 `null`로 맞추려 해 매 plan마다 구성 세트 변경이 생긴다. 두 정책 문서가 구성 세트 ARN 속성을 참조해, 구성 세트 변경이 대기 중이면 apply 시점에 다시 계산돼 함께 변경으로 표시된다. 실제 정책 내용은 같다.
+- 정책은 이름으로 만든 구성 세트 ARN(local)을 쓰고, 구성 세트의 `delivery_options`는 `ignore_changes`로 둔다. 이 plan은 적용하지 않았다. 머지 후 다시 plan해 DMARC 레코드 1개 추가·변경 0을 확인하고 적용한다.
+- SES 샌드박스는 해제하지 않고 샌드박스 안에서 팀이 실제 메일 테스트를 진행하기로 결정됐다. 프로덕션 액세스는 신청하지 않는다. DMARC는 도메인 사칭 구분용으로 유지한다.
