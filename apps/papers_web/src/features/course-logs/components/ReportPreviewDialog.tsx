@@ -1,4 +1,5 @@
 'use client';
+import { CourseFreshness } from './CourseFreshness';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FileCheck2, Info } from 'lucide-react';
@@ -50,6 +51,9 @@ export function ReportPreviewDialog({
     >
       <div className="mt-4 rounded-xl bg-[#f4f4f6] p-2 sm:p-5">
         <div className="mx-auto max-w-[820px] rounded-lg bg-white px-5 py-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)] sm:px-8 sm:py-8">
+          {course.refreshed_at && (
+            <CourseFreshness refreshedAt={course.refreshed_at} />
+          )}
           {report && <CourseReportDocument report={report} />}
         </div>
       </div>

@@ -17,17 +17,16 @@ async function main() {
   try {
     do {
       try {
-        console.log(
-          'Course aggregation:',
-          await aggregator.run(
-            new Date(),
-            process.env.DOCUMENT_LEARNING_TERM_START,
-            process.env.DOCUMENT_LEARNING_TERM_END,
-          ),
+        await aggregator.run(
+          new Date(),
+          process.env.DOCUMENT_LEARNING_TERM_START,
+          process.env.DOCUMENT_LEARNING_TERM_END,
         );
-      } catch (error) {
-        if (!args.includes('--watch')) throw error;
-        console.error('Course aggregation failed; previous snapshot retained');
+      } catch {
+        if (!args.includes('--watch')) {
+          process.exitCode = 1;
+          break;
+        }
       }
       if (!args.includes('--watch')) break;
       // DEFAULT: re-read every 10 minutes to include late detail/analysis arrivals for the same cutoff.

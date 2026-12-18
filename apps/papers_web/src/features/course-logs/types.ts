@@ -74,6 +74,7 @@ export type Improvement = {
 export type CourseSection = { id: string; title: string; lessonIds: string[] };
 
 export type CourseLog = {
+  refreshed_at?: string;
   id: string;
   title: string;
   category: CourseCategory;
