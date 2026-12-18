@@ -87,35 +87,56 @@ export class LearningReports {
               'NO_LEARNING_DATA',
               '선택한 범위에 학습 기록이 없습니다.',
             );
-          const quizzes =
-            input.kind === 'lms_parent'
-              ? (
-                  await rows<{
-                    title: string;
-                    track_title: string;
-                    submitted_at: string;
-                    score: number | null;
-                  }>(
-                    db,
-                    'SELECT title,track_title,submitted_at,score FROM document_learning_quiz_rollup WHERE period_kind=? AND user_id=? ORDER BY submitted_at,log_id',
-                    [input.period, input.user_id],
-                  )
-                ).map((q) =>
-                  learningReportQuizSchema.parse({
-                    ...q,
-                    submitted_at: isoTime(q.submitted_at),
-                  }),
-                )
-              : [];
-          if (
-            input.kind === 'lms_parent' &&
-            quizzes.length !== snapshot.learners[0].quiz_attempts
-          )
-            fail(
-              503,
-              'REPORT_AGGREGATE_NOT_READY',
-              '퀴즈 집계가 일치하지 않습니다.',
+          const quizzes = [];
+          if (input.kind === 'lms_parent') {
+            const [totals] = await rows<{
+              quiz_attempts: number;
+              score_sum: number;
+              score_count: number;
+            }>(
+              db,
+              'SELECT quiz_attempts,score_sum,score_count FROM document_learning_user_rollup WHERE period_kind=? AND user_id=?',
+              [input.period, input.user_id],
             );
+            // A serialized quiz always exceeds 60 bytes. Bound the read before
+            // allocating the detail list, even if a rollup is incomplete.
+            if (totals.quiz_attempts > 10000)
+              fail(422, 'REPORT_TOO_LARGE', '보고서 범위를 줄여 주세요.');
+            const details = await rows<{
+              title: string;
+              track_title: string;
+              submitted_at: string;
+              score: number | null;
+            }>(
+              db,
+              'SELECT title,track_title,submitted_at,score FROM document_learning_quiz_rollup WHERE period_kind=? AND user_id=? ORDER BY submitted_at,log_id LIMIT ?',
+              [input.period, input.user_id, totals.quiz_attempts + 1],
+            );
+            let sum = 0,
+              count = 0;
+            for (const q of details) {
+              if (q.score !== null) {
+                sum += q.score;
+                count++;
+              }
+              quizzes.push(
+                learningReportQuizSchema.parse({
+                  ...q,
+                  submitted_at: isoTime(q.submitted_at),
+                }),
+              );
+            }
+            if (
+              details.length !== totals.quiz_attempts ||
+              count !== totals.score_count ||
+              sum !== totals.score_sum
+            )
+              fail(
+                503,
+                'REPORT_AGGREGATE_NOT_READY',
+                '퀴즈 집계가 일치하지 않습니다.',
+              );
+          }
           const report = reportData(
             snapshot,
             input.kind,

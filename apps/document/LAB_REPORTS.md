@@ -40,7 +40,7 @@ Document 내부 API: `DOCUMENT_AILAB_TOKEN` 32자 이상. 기존 `DOCUMENT_INDEX
 
 워커: Document DB, `IDENTITY_INTERNAL_URL`, `AWS_REGION`, `DOCUMENT_AILAB_QUEUE_URL`, `DOCUMENT_AILAB_DLQ_URL`. 기존 AI Lab 이벤트 전용 큐와 SNS raw delivery 구독을 연결한다. 워커는 큐의 RedrivePolicy 대상이 설정된 DLQ와 일치하고 maxReceiveCount가 4 이상인지 확인한다. 필요한 SQS 권한은 원본 ReceiveMessage/DeleteMessage/GetQueueAttributes, DLQ SendMessage/GetQueueAttributes다. 메시지 본문·응답 원문·인증 값은 애플리케이션 로그에 남기지 않는다.
 
-**AI 담당자 후속:** `apps/ailab/api/app.py`의 `make_report_status_checker`는 현재 인증 헤더 없이 호출한다. Document 내부 주소 설정과 함께 `Authorization: Bearer <전용 런타임 키>`를 보내도록 연결해야 한다. 키는 채팅·Git에 넣지 않는다. AI Lab 소스는 이번 작업에서 수정하지 않았다. 외부 프론트 연결과 운영 배포는 별도다.
+AI Lab의 `make_report_status_checker`는 전용 토큰을 설정하면 Bearer 인증 헤더를 보낸다. 운영에서는 양쪽 런타임 키와 내부 주소, 상태 조회 응답을 함께 확인한다. 키는 채팅·Git에 넣지 않는다.
 
 ## 검증
 
