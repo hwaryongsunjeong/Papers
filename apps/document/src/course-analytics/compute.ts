@@ -5,6 +5,7 @@ import {
   type LmsLearningEnvelope,
   type LmsReviewEvent,
 } from '@papers/schemas';
+import { lifecycle } from '../learning/lifecycle.js';
 import { type Period } from '../dashboard/period.js';
 import { progressOf } from '../dashboard/aggregate.js';
 export type Log = Extract<
@@ -29,6 +30,7 @@ export type MetricLog = Pick<
   | 'score'
 >;
 export type AnalyticsInput = {
+  removedTracks?: ReadonlySet<string>;
   references: Ref[];
   logs: Log[];
   details: Detail[];
@@ -97,7 +99,16 @@ export function computeCourses(
     )
       throw Error('COURSE_REFERENCE_INCOMPLETE');
   }
-  const output: CourseAnalytics[] = tracks.map((track) => {
+  const state = (track: (typeof tracks)[number]) =>
+    lifecycle(
+      Boolean(input.removedTracks?.has(track.track_id)),
+      track.retired_at,
+    );
+  const visible = tracks.filter(
+    (track) =>
+      state(track) === 'active' || starts.get(track.track_id)!.size > 0,
+  );
+  const output: CourseAnalytics[] = visible.map((track) => {
     const all = before
       .filter((l) => l.track_id === track.track_id)
       .sort(
@@ -346,7 +357,11 @@ export function computeCourses(
     };
     const aspects = new Map<
       string,
-      { aspect_key: string; positive_reviews: number; negative_reviews: number }
+      {
+        aspect_key: string;
+        positive_reviews: number;
+        negative_reviews: number;
+      }
     >();
     for (const r of reviews) {
       analysis[r.analysis.status]++;
@@ -383,6 +398,8 @@ export function computeCourses(
       period,
       refreshed_at,
       course: {
+        // Keep the stored active snapshot identical to the original contract.
+        ...(state(track) === 'active' ? {} : { lifecycle: state(track) }),
         track_id: track.track_id,
         title: track.title,
         category_id: track.category_id,

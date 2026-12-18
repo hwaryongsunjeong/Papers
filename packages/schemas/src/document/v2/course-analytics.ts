@@ -22,6 +22,7 @@ const metadata = {
   refreshed_at: z.iso.datetime(),
 };
 export const courseAnalyticsSummarySchema = z.object({
+  lifecycle: z.enum(['active', 'retired', 'removed']).optional(),
   track_id: lmsIdSchema,
   title: z.string(),
   category_id: lmsIdSchema,

@@ -20,6 +20,9 @@ export async function checkReferenceDelivery({
       env: { ...env, LMS_DB_USER: 'lms_reader' },
       timeout: 30000,
     });
+  await db.query(
+    "INSERT INTO section VALUES('lifecycle','integer-m1','Lifecycle',9999)",
+  );
   await sync();
   const [first] = await db.query(
     "SELECT COUNT(*) AS n FROM lms_outbox WHERE event_type='lms.reference.updated'",
@@ -48,24 +51,62 @@ export async function checkReferenceDelivery({
   };
   await change(true);
   await change(false);
+  // Keep long polls alive across revisions. Stopping between phases can
+  // leave a receive in flight until its visibility timeout expires.
   const publisher = child('dist/events/main.js', cwd);
-  await wait('reference publisher', async () => {
-    const [r] = await db.query(
-      'SELECT COUNT(*) AS n FROM lms_outbox WHERE published_at IS NULL',
-    );
-    return r[0].n === 0;
-  });
-  await stop(publisher);
   const consumer = child(
     'dist/learning/main.js',
     fileURLToPath(new URL('../../document/', import.meta.url)),
   );
-  await wait('reference consumer', async () => {
-    const [r] = await db.query(
-      "SELECT COUNT(*) AS n FROM lms_outbox o LEFT JOIN document_delivery_test.document_inbox i ON o.event_id=i.event_id WHERE o.event_type='lms.reference.updated' AND i.processed_at IS NULL",
+  async function deliver() {
+    await wait('reference consumer', async () => {
+      const [r] = await db.query(
+        "SELECT COUNT(*) AS n FROM lms_outbox o LEFT JOIN document_delivery_test.document_inbox i ON o.event_id=i.event_id WHERE o.event_type='lms.reference.updated' AND (o.published_at IS NULL OR i.processed_at IS NULL)",
+      );
+      return r[0].n === 0;
+    });
+  }
+  await deliver();
+  await db.query("DELETE FROM section WHERE section_id='lifecycle'");
+  await assert.rejects(
+    sync(),
+    (err) =>
+      err.code === 1 &&
+      err.stdout.includes('section lifecycle') &&
+      err.stderr.includes('REMOVALS_PENDING'),
+  );
+  await run(
+    process.execPath,
+    ['dist/sync-reference-main.js', '--apply-removals'],
+    { cwd, env: { ...env, LMS_DB_USER: 'lms_reader' } },
+  );
+  const retire = (...args) =>
+    run(
+      process.execPath,
+      ['dist/retire-track-main.js', 'integer-m1', ...args],
+      { cwd, env },
     );
-    return r[0].n === 0;
-  });
+  await retire();
+  await deliver();
+  const [removed] = await db.query(
+    "SELECT removed_at, JSON_UNQUOTE(JSON_EXTRACT(payload,'$.title')) AS title FROM document_delivery_test.document_lms_reference WHERE entity_kind='section' AND entity_id='lifecycle'",
+  );
+  assert(removed[0].removed_at);
+  assert.equal(removed[0].title, 'Lifecycle');
+  const retired = async () =>
+    (
+      await db.query(
+        "SELECT JSON_EXTRACT(payload,'$.retired_at') AS at_time FROM document_delivery_test.document_lms_reference WHERE entity_kind='track' AND entity_id='integer-m1'",
+      )
+    )[0][0].at_time;
+  assert(await retired());
+  await retire('--restore');
+  await deliver();
+  assert.equal(await retired(), null);
+  console.log(
+    'PASS reference retirement, removal and restoration through publisher and consumer',
+  );
+  await stop(publisher);
   await stop(consumer);
   const [source] = await db.query(
     'SELECT entity_kind,entity_id,revision FROM lms_reference_state',

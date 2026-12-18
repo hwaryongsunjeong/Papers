@@ -133,6 +133,7 @@ try {
     '002_document_workflow.sql',
     '006_learning_inbox.sql',
     '007_lms_reference.sql',
+    '023_lms_reference_lifecycle.sql',
     '010_learning_dashboard.sql',
     '011_learning_reports.sql',
   ]) {
@@ -305,6 +306,14 @@ try {
   assert.equal(dash.tracks[0].completed, 1);
   assert.equal(JSON.stringify(dash).includes('guardian_email'), false);
   assert.equal(JSON.stringify(dash).includes('secret@example'), false);
+  await db.query(
+    "UPDATE document_lms_reference SET removed_at=UTC_TIMESTAMP(3) WHERE entity_kind='content'",
+  );
+  await db.query(
+    "UPDATE document_lms_reference SET payload=JSON_SET(payload,'$.retired_at','2026-12-18T00:00:00.000Z') WHERE entity_kind='track'",
+  );
+  await aggregate.run(now);
+  assert.deepEqual((await get('?period=d7')).totals, dash.totals);
   assert.equal((await get('?period=d7&user_id=u1', 'lead')).totals.logs, 14);
   assert.equal((await get('?period=d7&user_id=absent')).totals.logs, 0);
   await get('?period=term', 'staff', 400);

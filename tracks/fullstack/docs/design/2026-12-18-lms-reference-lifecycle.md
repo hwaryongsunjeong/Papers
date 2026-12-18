@@ -1,6 +1,6 @@
 # LMS 기준 정보 종료·삭제 동기화 설계
 
-- 상태: 설계 승인(사용자, 2026-12-18). 구현 전이며 DB 스키마·공개 API·이벤트 계약 변경은 팀장 확인 후 시작한다(§6).
+- 상태: 사용자 요청으로 로컬 구현 및 검증 완료(2026-12-18). 운영 적용 전 §6 검토와 §5.8 배포 순서 확인이 필요하다.
 - 결정 기록: [ADR-20261218-lms-reference-lifecycle](../adr/ADR-20261218-lms-reference-lifecycle.md)
 - 트랙: fullstack (`apps/lms_api`, `apps/lms_web`, `apps/document`, `packages/schemas`)
 - 선행: [LMS 보호자 동의와 기준 정보 동기화](../adr/ADR-20261216-lms-consent-reference.md), `apps/lms_api/CONSENT_REFERENCE.md`

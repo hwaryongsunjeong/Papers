@@ -24,7 +24,9 @@ export async function loadCourses(
   ranges: ReturnType<typeof periods>,
 ): Promise<IndexedInput> {
   const details = new Map<string, MetricDetail>();
+  const removedTracks = new Set<string>();
   const input: IndexedInput = {
+    removedTracks,
     references: [],
     logs: [],
     details,
@@ -46,6 +48,7 @@ export async function loadCourses(
   );
   await readPages<{
     entity_kind: string;
+    removed_at: string | null;
     entity_id: string;
     revision: number;
     payload: unknown;
@@ -53,9 +56,11 @@ export async function loadCourses(
     db,
     run,
     'references',
-    'SELECT entity_kind,entity_id,revision,payload FROM document_lms_reference WHERE 1=1',
+    'SELECT entity_kind,entity_id,revision,payload,removed_at FROM document_lms_reference WHERE 1=1',
     ['entity_kind', 'entity_id'],
     (r) => {
+      if (r.entity_kind === 'track' && r.removed_at)
+        removedTracks.add(r.entity_id);
       input.references.push(
         lmsReferenceSchema.parse({ ...r, data: json(r.payload) }).data,
       );
