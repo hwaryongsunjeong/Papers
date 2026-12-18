@@ -130,5 +130,11 @@ export const courseAnalyticsSchema = z.object({
 export type CourseAnalytics = z.infer<typeof courseAnalyticsSchema>;
 export const courseAnalyticsListSchema = z.object({
   ...metadata,
-  items: z.array(courseAnalyticsSummarySchema),
+  items: z.array(
+    courseAnalyticsSummarySchema.extend({
+      review_analysis:
+        courseAnalyticsSchema.shape.reviews.shape.analysis.optional(),
+      rating_sum: count.optional(),
+    }),
+  ),
 });
