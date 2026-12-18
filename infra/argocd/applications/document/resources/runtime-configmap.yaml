@@ -17,6 +17,7 @@ data:
   DOCUMENT_PARENT_MAIL_DLQ_URL: https://sqs.us-east-1.amazonaws.com/973042980684/papers-document-parent-mail-jobs-dlq
   DOCUMENT_PARENT_MAIL_WORKER_ENABLED: 'true'
   DOCUMENT_PARENT_MAIL_REQUESTS_ENABLED: 'false'
+  DOCUMENT_PARENT_MAIL_SES_CONFIGURATION_SET: papers-parent-mail
   DOCUMENT_PARENT_MAIL_FROM: reports@paperbird.cloud
   LMS_INTERNAL_URL: http://lms-internal.lms.svc.cluster.local:4031
 ---
