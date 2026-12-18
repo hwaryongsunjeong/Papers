@@ -30,7 +30,7 @@ const PERIOD_NOTE =
   '문서는 서버 집계 기간(오늘 0시 전까지, 한국 시간)으로 만들어요. 대시보드의 주차·강의·난이도·기기 필터는 적용하지 않아요.';
 
 /** 미리보기 종이: 담당자 과목 분석 리포트 미리보기와 같은 모양 */
-function Paper({ children }: { children: ReactNode }) {
+export function Paper({ children }: { children: ReactNode }) {
   return (
     <div className="rounded-xl bg-[#f4f4f6] p-2 sm:p-5">
       <div className="mx-auto max-w-[820px] rounded-lg bg-white px-5 py-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)] sm:px-8 sm:py-8">
@@ -40,7 +40,7 @@ function Paper({ children }: { children: ReactNode }) {
   );
 }
 
-function Waiting({
+export function Waiting({
   children,
   fill = false,
 }: {
@@ -64,7 +64,7 @@ function Waiting({
 }
 
 /** 집계 기간 고르기와 안내 */
-function PeriodField({
+export function PeriodField({
   value,
   onChange,
   scope,
@@ -97,7 +97,7 @@ function PeriodField({
   );
 }
 
-function Footer({
+export function Footer({
   note,
   onClose,
   children,
@@ -112,7 +112,7 @@ function Footer({
         <Info size={13} aria-hidden />
         {note}
       </p>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={onClose}>
           닫기
         </Button>

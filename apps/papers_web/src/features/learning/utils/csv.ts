@@ -24,7 +24,10 @@ export function csvFileName(now: Date) {
 
 const escapeCell = (value: string | number | null) => {
   if (value === null || value === undefined) return '';
-  const text = String(value);
+  const raw = String(value);
+  // Treat externally supplied text as data when opened by spreadsheet software.
+  const text =
+    typeof value === 'string' && /^[\s]*[=+@-]/.test(raw) ? "'" + raw : raw;
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 };
 
