@@ -66,4 +66,3 @@ Terraform 코드만 작성했다. `terraform fmt/validate/plan`과 실제 적용
 
 - 운영 워커와 같은 형태(한글 제목·PDF 첨부 Raw MIME, `papers-mail-id` 태그)로 SES 메일박스 시뮬레이터(성공·반송·불만) 3통을 보냈고 모두 접수됐다(구성 세트 미지정, 실제 수신자 없음).
 - 발신 도메인 `paperbird.cloud`는 발송 인증·DKIM `SUCCESS`. DNS에 DMARC·SPF(TXT)가 없어 `_dmarc` TXT(`v=DMARC1; p=none`)를 추가한다(같은 날 후속 PR).
-
