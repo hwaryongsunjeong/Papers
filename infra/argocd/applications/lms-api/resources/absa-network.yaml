@@ -1,0 +1,89 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: lms-absa-gateway
+  namespace: lms
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: lms-absa-gateway
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [lms-absa, lms-absa-evaluation]
+      ports:
+        - { protocol: TCP, port: 4000 }
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: omoki
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: vllm-shared
+      ports:
+        - { protocol: TCP, port: 8000 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: lms-absa-clients
+  namespace: lms
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [lms-absa, lms-absa-evaluation]
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: lms-absa-gateway
+      ports:
+        - { protocol: TCP, port: 4000 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: lms-absa-db
+  namespace: lms
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: lms-absa
+  policyTypes: [Egress]
+  egress:
+    # Database subnets in infra/terraform/foundation/network.tf
+    - to:
+        - ipBlock: { cidr: 10.0.51.0/24 }
+        - ipBlock: { cidr: 10.0.52.0/24 }
+        - ipBlock: { cidr: 10.0.53.0/24 }
+      ports:
+        - { protocol: TCP, port: 3306 }

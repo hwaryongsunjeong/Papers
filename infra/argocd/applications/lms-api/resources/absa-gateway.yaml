@@ -1,0 +1,103 @@
+# Separate CPU proxy and credential. The only upstream is the existing shared GPU.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lms-absa-route
+  namespace: lms
+data:
+  config.yaml: |
+    model_list:
+      - model_name: lms-absa
+        litellm_params:
+          model: openai/qwen3-14b-fp8
+          api_base: http://vllm-shared.omoki.svc.cluster.local:8000/v1
+          api_key: "local-vllm"
+    general_settings:
+      master_key: os.environ/LITELLM_MASTER_KEY
+    litellm_settings:
+      request_timeout: 28
+      num_retries: 0
+      turn_off_message_logging: true
+      set_verbose: false
+      drop_params: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lms-absa-gateway
+  namespace: lms
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: lms-absa-gateway
+  ports:
+    - name: http
+      port: 4000
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lms-absa-gateway
+  namespace: lms
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lms-absa-gateway
+  template:
+    metadata:
+      annotations:
+        papers.io/config-revision: absa-v1
+      labels:
+        app.kubernetes.io/name: lms-absa-gateway
+        app.kubernetes.io/part-of: papers
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: litellm
+          image: ghcr.io/berriai/litellm:main-stable
+          imagePullPolicy: IfNotPresent
+          args: ["--config", "/app/config.yaml", "--port", "4000", "--host", "0.0.0.0"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: LITELLM_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: lms-absa-token
+                  key: token
+            - name: LITELLM_LOCAL_MODEL_COST_MAP
+              value: "true"
+            - name: STORE_MODEL_IN_DB
+              value: "false"
+            - name: DISABLE_ADMIN_UI
+              value: "true"
+          ports:
+            - name: http
+              containerPort: 4000
+          readinessProbe:
+            httpGet:
+              path: /health/liveliness
+              port: http
+            periodSeconds: 10
+          volumeMounts:
+            - name: route
+              mountPath: /app/config.yaml
+              subPath: config.yaml
+              readOnly: true
+          resources:
+            requests: { cpu: 100m, memory: 384Mi }
+            limits: { cpu: 500m, memory: 1Gi }
+      volumes:
+        - name: route
+          configMap:
+            name: lms-absa-route
