@@ -2,6 +2,11 @@
 
 # fullstack STATUS
 
+## 2026-12-18 강좌 분석 집계 안전장치 설계
+
+- 학습자 수백 명(기준점 17만 로그) 규모에서 집계 워커(메모리 한도 512Mi)가 OOM 또는 20만 행 캡에 걸리는 위험을 합성 부하로 측정하고 설계했다. 28만 로그에서 최대 RSS 566MB로 한도를 넘었고 계산 시간은 문제가 아니다. 전체 재집계는 유지하고 메모리 피크 감소·메모리 가드·구조화 용량 로그·`stale` 표시를 넣는다. [설계](design/2026-12-18-course-analytics-safeguards.md), [ADR](adr/ADR-20261218-course-analytics-safeguards.md).
+- 구현은 시작하지 않았다. 공개 API 계약(`stale` 선택 필드) 팀장 확인이 필요하다. DB 스키마·인프라 변경은 없다(수용 기준 미달 시에만 메모리 한도 상향 요청). 증분 집계·강좌별 청킹·페이지네이션은 용량 트리거 충족 시 후속이다.
+
 ## 2026-12-18 학부모 메일 전달·반송 결과 수신 설계
 
 - `sent`(SES 접수) 이후의 전달·반송·불만 결과를 받는 설계를 작성하고 사용자 승인을 받았다. SES 구성 세트 → SNS → 전용 SQS(+DLQ) → 기존 메일 워커 소비, append-only 이벤트 테이블과 요약 컬럼, 순서 무관 병합, `DELIVERY_UNKNOWN`의 `sent` 승격, 화면은 상태 표시만. [설계](design/2026-12-18-parent-mail-delivery-events.md), [ADR](adr/ADR-20261218-parent-mail-delivery-events.md).
