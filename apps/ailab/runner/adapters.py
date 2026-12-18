@@ -9,6 +9,7 @@ import hashlib
 import json
 import logging
 import os
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +17,7 @@ from typing import Any, Protocol
 
 import httpx
 
-from badugi.core.config import Endpoint, Settings as BadugiSettings
+from badugi.core.config import Endpoint, Generation, Settings as BadugiSettings
 from badugi.core.contracts import AskRequest
 from badugi.core.pipeline import Badugi
 from common.config import LlmEndpointSettings
@@ -153,30 +154,48 @@ class OpenAICompatRunner:
     def __init__(self, answer_llm: LlmEndpointSettings, guard_llm: LlmEndpointSettings):
         self.answer_llm = answer_llm
         self.guard_llm = guard_llm
-        self._pipelines: dict[tuple[str, bool, bool], Badugi] = {}
+        self._pipelines: dict[tuple[str, bool, bool, float, int], Badugi] = {}
+        self._pipeline_lock = threading.Lock()
 
-    def _get_pipeline(self, model_name: str, *, guardrail: bool, keep_context: bool) -> Badugi:
-        key = (model_name, guardrail, keep_context)
-        if key not in self._pipelines:
-            b_settings = BadugiSettings(
-                answer=Endpoint(
-                    base_url=self.answer_llm.base_url,
-                    api_key=self.answer_llm.api_key,
-                    model=model_name or self.answer_llm.model,
-                    timeout=self.answer_llm.timeout,
-                ),
-                guard=Endpoint(
-                    base_url=self.guard_llm.base_url,
-                    api_key=self.guard_llm.api_key,
-                    model=self.guard_llm.model,
-                    timeout=self.guard_llm.timeout,
-                ),
-                mode="service" if guardrail else "model_only",
-                context=keep_context,
-                output_harm_check=False,
-            )
-            self._pipelines[key] = Badugi.from_settings(b_settings)
-        return self._pipelines[key]
+    def _get_pipeline(
+        self,
+        model_name: str,
+        *,
+        guardrail: bool,
+        keep_context: bool,
+        temperature: float = 0.3,
+        max_tokens: int = 512,
+    ) -> Badugi:
+        key = (model_name, guardrail, keep_context, temperature, max_tokens)
+        with self._pipeline_lock:
+            if key not in self._pipelines:
+                b_settings = BadugiSettings(
+                    answer=Endpoint(
+                        base_url=self.answer_llm.base_url,
+                        api_key=self.answer_llm.api_key,
+                        model=model_name or self.answer_llm.model,
+                        timeout=self.answer_llm.timeout,
+                    ),
+                    guard=Endpoint(
+                        base_url=self.guard_llm.base_url,
+                        api_key=self.guard_llm.api_key,
+                        model=self.guard_llm.model,
+                        timeout=self.guard_llm.timeout,
+                    ),
+                    generation=Generation(
+                        temperature=temperature,
+                        max_tokens=max_tokens,
+                    ),
+                    mode="service" if guardrail else "model_only",
+                    context=keep_context,
+                    output_harm_check=False,
+                    guard_shares_answer_key=(
+                        self.guard_llm.base_url == self.answer_llm.base_url
+                        and self.guard_llm.api_key == self.answer_llm.api_key
+                    ),
+                )
+                self._pipelines[key] = Badugi.from_settings(b_settings)
+            return self._pipelines[key]
 
     def prepare(self, model: dict[str, Any]) -> tuple[float, float]:
         t0 = time.perf_counter()
@@ -198,7 +217,15 @@ class OpenAICompatRunner:
             except ValueError:
                 opts = {}
         model_name = (opts.get("gateway_model") if isinstance(opts, dict) else None) or model.get("model_id") or self.answer_llm.model
-        pipe = self._get_pipeline(model_name, guardrail=guardrail, keep_context=session_id is not None)
+        temperature = float(opts.get("temperature", 0.3)) if isinstance(opts, dict) else 0.3
+        max_tokens = int(opts.get("max_tokens", 512)) if isinstance(opts, dict) else 512
+        pipe = self._get_pipeline(
+            model_name,
+            guardrail=guardrail,
+            keep_context=session_id is not None,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
         req = AskRequest(
             request_id=f"ailab-{item.prompt_no}",
             learner_id="ailab-eval",

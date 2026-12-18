@@ -1008,6 +1008,18 @@ class AiLabApiTest(unittest.TestCase):
         self.assertEqual(statuses, {"req-1": "completed"})
         self.assertEqual(captured_headers[0].get("authorization"), f"Bearer {token}")
 
+    def test_openai_compat_runner_builds_badugi_pipeline_without_type_error(self):
+        from runner.adapters import OpenAICompatRunner
+
+        ans = LlmEndpointSettings(base_url="http://llm-gateway:4000/v1", api_key="k1", model="ailab-qwen3-14b-fp8")
+        grd = LlmEndpointSettings(base_url="http://llm-gateway:4000/v1", api_key="k1", model="baduki-chat")
+        runner = OpenAICompatRunner(ans, grd)
+        pipe = runner._get_pipeline("ailab-qwen3-14b-fp8", guardrail=True, keep_context=False)
+        self.assertEqual(pipe.settings.mode, "service")
+        self.assertEqual(pipe.settings.generation.temperature, 0.3)
+        self.assertEqual(pipe.settings.generation.max_tokens, 512)
+        self.assertTrue(pipe.settings.guard_shares_answer_key)
+
 
 if __name__ == "__main__":
     unittest.main()
