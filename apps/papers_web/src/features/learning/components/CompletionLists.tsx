@@ -65,8 +65,11 @@ export function CompletionListsCard({
       리포트
     </Button>
   );
+  // 본문 레이아웃이 <p> 바깥 여백을 0으로 덮어써서 안쪽 여백으로 띄운다.
+  // 표 아래는 다른 카드의 차트→설명 간격(14px)과 맞추고, 아래 설명 줄은
+  // 4px만 띄워 한 묶음으로 보이게 한다(12/18 사용자 결정)
   const count = (n: number, unit: string, order: string) => (
-    <p className="mt-2 text-[13px] text-muted-foreground">
+    <p className="pt-3.5 text-[13px] text-muted-foreground">
       {num(n)}
       {unit} · {order}
       {n > 8 ? ' · 목록 안에서 스크롤해 모두 볼 수 있어요' : ''}
@@ -137,7 +140,7 @@ export function CompletionListsCard({
               </table>
             </div>
             {count(near.length, '건', '진도 높은 순')}
-            <p className="text-[13px] text-muted-foreground">
+            <p className="pt-1 text-[13px] text-muted-foreground">
               진도 80% 이상에서 멈춘 학습이에요. 기간·강의·난이도 필터가
               적용돼요.
             </p>
@@ -182,7 +185,7 @@ export function CompletionListsCard({
             </table>
           </div>
           {count(completed.length, '명', '완료 많은 순')}
-          <p className="text-[13px] text-muted-foreground">
+          <p className="pt-1 text-[13px] text-muted-foreground">
             선택한 기간에 콘텐츠를 1개 이상 완료한 학습자예요.
             기간·강의·난이도·기기 필터가 적용되고, 기간에 걸친 콘텐츠를 세서
             강의 완료 현황(처음 기록된 주 기준)과 숫자가 조금 다를 수 있어요.
