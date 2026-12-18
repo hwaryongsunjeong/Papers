@@ -93,7 +93,8 @@ export function OmokProfileSheet({
   const shade = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const closing = useRef(false);
-  const toComposer = useRef(false);
+  // 메시지·예시 질문으로 닫을 때 포커스를 옮길 입력창. 누르는 순간 담아 cleanup에서 쓴다.
+  const focusTarget = useRef<HTMLElement | null>(null);
   const [tab, setTab] = useState<Tab>('posts');
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({
     posts: null,
@@ -122,14 +123,9 @@ export function OmokProfileSheet({
     });
     return () => {
       context.revert();
-      requestAnimationFrame(() =>
-        (toComposer.current
-          ? (composerRef?.current ?? previous)
-          : previous
-        )?.focus(),
-      );
+      requestAnimationFrame(() => (focusTarget.current ?? previous)?.focus());
     };
-  }, [composerRef]);
+  }, []);
   function close() {
     if (closing.current) return;
     closing.current = true;
@@ -146,13 +142,12 @@ export function OmokProfileSheet({
     });
   }
   function message(prompt?: string) {
-    toComposer.current = true;
+    focusTarget.current = composerRef?.current ?? null;
     if (prompt) onAsk?.(prompt);
     close();
   }
   function moveTab(event: KeyboardEvent<HTMLDivElement>) {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key))
-      return;
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
     const index = TABS.findIndex((t) => t.id === tab);
     const next =
@@ -237,8 +232,8 @@ export function OmokProfileSheet({
           <p className="m-0 mt-0.5 text-[13px] text-[#8c8491]">@omok</p>
 
           <p className="m-0 mt-3 break-keep text-[13px] leading-[1.7] text-[#3d3740]">
-            흩어진 문서를 모으고, 복잡한 이야기를 정리해요. 오늘도 당신의
-            보고서 옆에 있을게요.
+            흩어진 문서를 모으고, 복잡한 이야기를 정리해요. 오늘도 당신의 보고서
+            옆에 있을게요.
             <span className="mt-1 block font-medium text-[#9c435b]">
               #문서탐험가 #따뜻한햇살
             </span>
