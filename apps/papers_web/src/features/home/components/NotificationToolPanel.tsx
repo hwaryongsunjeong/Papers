@@ -126,7 +126,7 @@ function PreviewNotificationToolPanel({
                 <span className={icon}>
                   <Bell size={17} />
                 </span>
-                <span className="grid min-w-0 flex-1 gap-0.5">
+                <span className="grid min-w-0 flex-1 gap-1">
                   <small>{notificationLabels[n.kind]}</small>
                   <b>{n.title || '제목 없음'}</b>
                 </span>
@@ -148,7 +148,7 @@ function PreviewNotificationToolPanel({
                 <span className={cn(icon, toneClass[tone])}>
                   <Icon size={17} />
                 </span>
-                <span className="grid min-w-0 flex-1 gap-0.5">
+                <span className="grid min-w-0 flex-1 gap-1">
                   <span className="flex items-center justify-between gap-3">
                     <small>{kind}</small>
                     <time className="ml-auto whitespace-nowrap">{time}</time>

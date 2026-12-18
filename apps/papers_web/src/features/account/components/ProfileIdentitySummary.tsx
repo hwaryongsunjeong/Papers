@@ -33,7 +33,7 @@ export function ProfileIdentitySummary({
               : 'Papers'}{' '}
           · {roleName[identity.role]}
         </p>
-        <p className="mb-5 mt-4 whitespace-pre-wrap break-words text-xs leading-6 text-muted-foreground">
+        <p className="my-2 whitespace-pre-wrap break-words text-xs leading-6 text-muted-foreground">
           {profile.bio || '소개를 추가해 동료들에게 담당 업무를 알려주세요.'}
         </p>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -42,7 +42,7 @@ export function ProfileIdentitySummary({
             {profile.email || '연락 이메일 미등록'}
           </span>
         </div>
-        <nav className="mt-6 space-y-1">
+        <nav className="mt-4 space-y-1">
           <Link
             href="/me"
             className={`flex items-center gap-2 rounded-lg p-3 text-sm ${!settings ? 'bg-[#344a5c] font-semibold text-white' : 'text-secondary-foreground hover:bg-white/60'}`}

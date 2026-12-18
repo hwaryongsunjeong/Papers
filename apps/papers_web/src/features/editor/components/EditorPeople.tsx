@@ -78,7 +78,7 @@ export function EditorAddPerson({
     <Slot.Root
       {...props}
       className={cn(
-        "in-[[data-view='문서_작성']]:[&.writeAddPerson]:inline-flex in-[[data-view='문서_작성']]:[&.writeAddPerson]:items-center in-[[data-view='문서_작성']]:[&.writeAddPerson]:gap-0.5 in-[[data-view='문서_작성']]:[&.writeAddPerson]:[border:1px_dashed_#d4d4d8] in-[[data-view='문서_작성']]:[&.writeAddPerson]:rounded-[999px] in-[[data-view='문서_작성']]:[&.writeAddPerson]:bg-transparent in-[[data-view='문서_작성']]:[&.writeAddPerson]:pt-1 in-[[data-view='문서_작성']]:[&.writeAddPerson]:pr-2.5 in-[[data-view='문서_작성']]:[&.writeAddPerson]:pb-1 in-[[data-view='문서_작성']]:[&.writeAddPerson]:pl-2.5 in-[[data-view='문서_작성']]:[&.writeAddPerson]:text-xs in-[[data-view='문서_작성']]:[&.writeAddPerson]:font-normal in-[[data-view='문서_작성']]:[&.writeAddPerson]:min-h-7.5 in-[[data-view='문서_작성']]:[&.writeAddPerson]:text-[var(--pb-text-tertiary)]",
+        "in-[[data-view='문서_작성']]:[&.writeAddPerson]:inline-flex in-[[data-view='문서_작성']]:[&.writeAddPerson]:items-center in-[[data-view='문서_작성']]:[&.writeAddPerson]:gap-1 in-[[data-view='문서_작성']]:[&.writeAddPerson]:[border:1px_dashed_#d4d4d8] in-[[data-view='문서_작성']]:[&.writeAddPerson]:rounded-[999px] in-[[data-view='문서_작성']]:[&.writeAddPerson]:bg-transparent in-[[data-view='문서_작성']]:[&.writeAddPerson]:pt-1 in-[[data-view='문서_작성']]:[&.writeAddPerson]:pr-2.5 in-[[data-view='문서_작성']]:[&.writeAddPerson]:pb-1 in-[[data-view='문서_작성']]:[&.writeAddPerson]:pl-2.5 in-[[data-view='문서_작성']]:[&.writeAddPerson]:text-xs in-[[data-view='문서_작성']]:[&.writeAddPerson]:font-normal in-[[data-view='문서_작성']]:[&.writeAddPerson]:min-h-7.5 in-[[data-view='문서_작성']]:[&.writeAddPerson]:text-[var(--pb-text-tertiary)]",
         className,
       )}
     />

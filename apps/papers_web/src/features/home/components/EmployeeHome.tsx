@@ -129,7 +129,7 @@ export function EmployeeHome() {
               <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="m-0 text-base font-semibold">내 업무 데스크</h2>
                 <Tabs value={tab} onValueChange={setTab}>
-                  <TabsList className="h-auto gap-0.5 bg-muted/70 p-1">
+                  <TabsList className="h-auto gap-1 bg-muted/70 p-1">
                     {['최근 문서', '이어서 작성', '즐겨찾기'].map((t) => (
                       <TabsTrigger key={t} value={t} className="px-2 text-xs">
                         {t}

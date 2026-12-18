@@ -260,7 +260,7 @@ export function CourseReportDocument({ report }: { report: CourseReport }) {
                 <span className="text-xs text-muted-foreground tabular-nums">
                   {formatDate(item.date)} · {item.status}
                 </span>
-                <p className="m-0 mt-0.5 font-medium">{item.action}</p>
+                <p className="m-0 mt-1 font-medium">{item.action}</p>
                 {item.effect && (
                   <p className="m-0 mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                     {item.effect.map((e) => (
@@ -362,7 +362,7 @@ const Unit = ({ children }: { children: ReactNode }) => (
   </span>
 );
 const Sub = ({ children }: { children: ReactNode }) => (
-  <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+  <span className="mt-1 block text-xs font-normal text-muted-foreground">
     {children}
   </span>
 );
@@ -559,7 +559,7 @@ export function LiveCourseReportDocument({
                   {formatDate(i.action_date)} ·{' '}
                   {i.status === 'completed' ? '완료' : '예정'}
                 </span>
-                <p className="m-0 mt-0.5 font-medium">{i.action}</p>
+                <p className="m-0 mt-1 font-medium">{i.action}</p>
               </li>
             ))}
           </ul>

@@ -34,7 +34,7 @@ function Tile({
         </span>
       </p>
       {hint && (
-        <p className="m-0 mt-0.5 truncate text-[11px] text-muted-foreground">
+        <p className="m-0 mt-1 truncate text-[11px] text-muted-foreground">
           {hint}
         </p>
       )}
@@ -93,7 +93,7 @@ export function HomeDepartmentStatus({
                 <span className="block text-[11px] text-muted-foreground">
                   최근 통합본 · {shortDate(status.latest.updatedAt)}
                 </span>
-                <strong className="block truncate font-medium">
+                <strong className="mt-1 block truncate font-medium">
                   {status.latest.title}
                 </strong>
               </span>
@@ -128,7 +128,7 @@ export function HomeDepartmentStatus({
                   <span className="block text-[11px] text-muted-foreground">
                     최근 보고서 · {shortDate(status.latest.updatedAt)}
                   </span>
-                  <strong className="block truncate font-medium">
+                  <strong className="mt-1 block truncate font-medium">
                     {status.latest.title}
                   </strong>
                 </span>

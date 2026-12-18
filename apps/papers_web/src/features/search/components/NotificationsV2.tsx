@@ -81,7 +81,7 @@ export function NotificationsV2({
     }
   };
   const content = (
-    <div className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 gap-4 [&>.notificationHeading]:mb-0! [&>.notificationFilters]:mb-0!">
       {!compact && (
         <div className={searchClassNames('notificationHeading')}>
           <p className="text-sm text-muted-foreground">

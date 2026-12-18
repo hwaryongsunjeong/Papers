@@ -44,7 +44,7 @@ export function FlowSection({
               <div
                 role="tablist"
                 aria-label="영상 선택"
-                className="flex gap-0.5 rounded-lg bg-[#f3f3f6] p-0.5"
+                className="flex gap-1 rounded-lg bg-[#f3f3f6] p-0.5"
               >
                 {videos.map((v) => (
                   <button

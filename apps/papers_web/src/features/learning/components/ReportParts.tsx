@@ -83,7 +83,7 @@ export const Unit = ({ children }: { children: ReactNode }) => (
 );
 
 export const Sub = ({ children }: { children: ReactNode }) => (
-  <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+  <span className="mt-1 block text-xs font-normal text-muted-foreground">
     {children}
   </span>
 );

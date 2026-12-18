@@ -209,7 +209,7 @@ export function ProgressCalendarCard({
           })}
         </div>
         <Legend className="mt-3">
-          <span className="inline-flex items-center gap-[3px]">
+          <span className="inline-flex items-center gap-1">
             적음
             {[0, 0.33, 0.66, 1].map((x) => (
               <Swatch

@@ -81,7 +81,7 @@ function Handle({ size = 16 }: { size?: number }) {
 
 function PostAuthor() {
   return (
-    <p className="m-0 mt-0.5 flex flex-wrap items-center gap-x-1 text-[13px]">
+    <p className="m-0 mt-1 flex flex-wrap items-center gap-x-1 text-[13px]">
       <Handle size={14} />
       <span className="text-[#8c8491]">@omok</span>
     </p>
@@ -239,7 +239,7 @@ export function OmokProfileSheet({
           >
             <Handle size={19} />
           </h2>
-          <p className="m-0 mt-0.5 text-[13px] text-[#8c8491]">@omok</p>
+          <p className="m-0 mt-1 text-[13px] text-[#8c8491]">@omok</p>
 
           <p className="m-0 mt-3 break-keep text-[13px] leading-[1.7] text-[#3d3740]">
             흩어진 문서를 모으고, 복잡한 이야기를 정리해요. 오늘도 당신의 보고서
@@ -375,7 +375,7 @@ export function OmokProfileSheet({
                       <span className="block text-[11px] text-[#9a929e]">
                         Papers 우체국
                       </span>
-                      <span className="mt-0.5 block break-keep text-[13px] font-semibold text-[#242027]">
+                      <span className="mt-1 block break-keep text-[13px] font-semibold text-[#242027]">
                         흩어진 문서, 오목이가 모아 드릴게요
                       </span>
                     </figcaption>
@@ -394,7 +394,7 @@ export function OmokProfileSheet({
                     <p className="m-0 text-[13px] font-semibold text-[#242027]">
                       {title}
                     </p>
-                    <p className="m-0 mt-0.5 break-keep text-xs leading-[1.6] text-[#77727d]">
+                    <p className="m-0 mt-1 break-keep text-xs leading-[1.6] text-[#77727d]">
                       {text}
                     </p>
                   </div>

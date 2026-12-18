@@ -230,7 +230,7 @@ export function LabReportDocument({
                     {m.unit}
                   </span>
                 </p>
-                <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">
+                <p className="m-0 mt-1 text-[11px] text-muted-foreground">
                   {m.lowerBetter ? '낮을수록 좋음' : '높을수록 좋음'}
                 </p>
               </div>
@@ -532,7 +532,7 @@ function Stat({
           {unit}
         </span>
       </dd>
-      <dd className="m-0 mt-0.5 truncate text-[11px] text-muted-foreground">
+      <dd className="m-0 mt-1 truncate text-[11px] text-muted-foreground">
         {sub}
       </dd>
     </div>

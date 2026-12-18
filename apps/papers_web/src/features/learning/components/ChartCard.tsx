@@ -60,7 +60,7 @@ export function ChartCard({
             {title}
           </h3>
           {desc && (
-            <p className="mt-0.5 text-[13px] text-muted-foreground">{desc}</p>
+            <p className="mt-1 text-[13px] text-muted-foreground">{desc}</p>
           )}
         </div>
         {action}
@@ -189,7 +189,7 @@ export function Segmented<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex gap-0.5 rounded-[9px] border border-border bg-muted p-0.5"
+      className="inline-flex gap-1 rounded-[9px] border border-border bg-muted p-0.5"
     >
       {options.map(([key, text]) => (
         <button
