@@ -54,6 +54,7 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
   const [profile, setProfile] = useState(false);
   const [error, setError] = useState('');
   const list = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     list.current?.scrollTo({
@@ -272,6 +273,7 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
         <footer>
           <div className={assistantClassNames('floatingOmokComposer')}>
             <textarea
+              ref={composer}
               aria-label="오목이에게 메시지"
               placeholder="궁금한 문서를 물어보세요"
               value={draft}
@@ -298,7 +300,13 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
           </div>
         </footer>
       </div>
-      {profile && <OmokProfileSheet onClose={() => setProfile(false)} />}
+      {profile && (
+        <OmokProfileSheet
+          onClose={() => setProfile(false)}
+          onAsk={setDraft}
+          composerRef={composer}
+        />
+      )}
     </div>
   );
 }

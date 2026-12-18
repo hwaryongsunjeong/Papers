@@ -46,7 +46,10 @@ export function ReportFigure({
   );
 }
 
-/** 가로 막대(0~100%) */
+/**
+ * 가로 막대(0~100%). 강좌명이 길어도 겹치지 않도록 차트 축 대신 행마다
+ * 이름(단어 단위 줄바꿈) → 전체 폭 막대 순으로 쌓는다. 값은 이름 줄 오른쪽에 둔다.
+ */
 export function PercentBars({
   rows,
   name,
@@ -54,45 +57,41 @@ export function PercentBars({
   rows: { label: string; value: number }[];
   name: string;
 }) {
-  const data = rows.map((r) => ({ ...r, text: `${Math.round(r.value)}%` }));
   return (
-    <ChartContainer
-      config={config}
-      className="aspect-auto w-full"
-      style={{ height: Math.max(66, data.length * 36) }}
-      aria-label={`${name}: ${data.map((d) => `${d.label} ${d.text}`).join(', ')}`}
-    >
-      <BarChart
-        data={data}
-        layout="vertical"
-        margin={{ top: 0, right: 40, bottom: 0, left: 0 }}
-      >
-        <XAxis type="number" hide domain={[0, 100]} />
-        <YAxis
-          type="category"
-          dataKey="label"
-          width={88}
-          tickLine={false}
-          axisLine={false}
-          tick={{ ...tick, fontSize: 13, fill: C.ink }}
-        />
-        <Bar
-          dataKey="value"
-          fill="var(--color-value)"
-          barSize={12}
-          radius={6}
-          minPointSize={4}
-          background={{ fill: C.soft, radius: 6 }}
-          isAnimationActive={false}
-        >
-          <LabelList
-            dataKey="text"
-            position="right"
-            style={{ ...strongTick, fill: C.ink }}
-          />
-        </Bar>
-      </BarChart>
-    </ChartContainer>
+    <ul aria-label={name} className="m-0 grid list-none gap-3.5 p-0">
+      {rows.map((row, index) => {
+        const value = Math.max(0, Math.min(100, row.value));
+        const text = `${Math.round(row.value)}%`;
+        return (
+          <li key={`${row.label}-${index}`} className="grid min-w-0 gap-1.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <span
+                className="min-w-0 break-keep text-[13px] leading-snug [overflow-wrap:anywhere]"
+                style={{ color: C.ink }}
+              >
+                {row.label}
+              </span>
+              <span
+                className="shrink-0 text-[13px] font-semibold tabular-nums"
+                style={{ color: C.ink }}
+              >
+                {text}
+              </span>
+            </div>
+            <div
+              aria-hidden="true"
+              className="h-2 overflow-hidden rounded-full"
+              style={{ background: C.soft }}
+            >
+              <div
+                className="h-full rounded-full"
+                style={{ width: `${value}%`, background: 'var(--chart-1)' }}
+              />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

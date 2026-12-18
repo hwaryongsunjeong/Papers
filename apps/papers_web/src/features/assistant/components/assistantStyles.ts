@@ -46,9 +46,9 @@ const styles: Record<string, string> = {
   omokChatHeader:
     "[[data-workspace][data-view='오목이']_&]:h-17.5 [[data-workspace][data-view='오목이']_&]:flex [[data-workspace][data-view='오목이']_&]:items-center [[data-workspace][data-view='오목이']_&]:gap-4 [[data-workspace][data-view='오목이']_&]:pt-4.5 [[data-workspace][data-view='오목이']_&]:pr-6 [[data-workspace][data-view='오목이']_&]:pb-4.5 [[data-workspace][data-view='오목이']_&]:pl-6 [[data-workspace][data-view='오목이']_&]:[border-bottom:1px_solid_var(--pb-border-subtle)] max-[901px]:[[data-workspace][data-view='오목이']_&]:h-auto min-[1001px]:[[data-workspace][data-view='오목이']_&]:[flex-shrink:0] [[data-workspace][data-view='오목이']_&_h2]:text-base [[data-workspace][data-view='오목이']_&_h2]:mt-0 [[data-workspace][data-view='오목이']_&_h2]:mr-0 [[data-workspace][data-view='오목이']_&_h2]:mb-0 [[data-workspace][data-view='오목이']_&_h2]:ml-0 [[data-workspace][data-view='오목이']_&_p]:text-xs [[data-workspace][data-view='오목이']_&_p]:text-muted-foreground [[data-workspace][data-view='오목이']_&_p]:mt-0.5 [[data-workspace][data-view='오목이']_&_p]:mr-0 [[data-workspace][data-view='오목이']_&_p]:mb-0 [[data-workspace][data-view='오목이']_&_p]:ml-0 min-[1001px]:[&]:[flex:none]",
   omokConversation:
-    "[[data-workspace][data-view='오목이']_&]:p-6 [[data-workspace][data-view='오목이']_&]:[flex:1] [[data-workspace][data-view='오목이']_&]:[overflow-wrap:anywhere] max-[901px]:[[data-workspace][data-view='오목이']_&]:p-5 min-[1001px]:[&]:[flex:1] min-[1001px]:[&]:min-h-0 min-[1001px]:[&]:overflow-auto",
+    "[[data-workspace][data-view='오목이']_&]:p-6 [[data-workspace][data-view='오목이']_&]:[flex:1] [[data-workspace][data-view='오목이']_&]:break-keep [[data-workspace][data-view='오목이']_&]:[overflow-wrap:anywhere] max-[901px]:[[data-workspace][data-view='오목이']_&]:p-5 min-[1001px]:[&]:[flex:1] min-[1001px]:[&]:min-h-0 min-[1001px]:[&]:overflow-auto",
   omokUserMessage:
-    "[[data-workspace][data-view='오목이']_&]:font-normal [[data-workspace][data-view='오목이']_&]:mt-0 [[data-workspace][data-view='오목이']_&]:mr-0 [[data-workspace][data-view='오목이']_&]:mb-3.5 [[data-workspace][data-view='오목이']_&]:ml-0 [[data-workspace][data-view='오목이']_&]:bg-primary [[data-workspace][data-view='오목이']_&]:text-white [[data-workspace][data-view='오목이']_&]:rounded-[19px_19px_4px_19px] [[data-workspace][data-view='오목이']_&]:p-4 [[data-workspace][data-view='오목이']_&]:text-sm [[data-workspace][data-view='오목이']_&]:leading-[1.75] [[data-workspace][data-view='오목이']_&]:whitespace-pre-wrap",
+    "[[data-workspace][data-view='오목이']_&]:font-normal [[data-workspace][data-view='오목이']_&]:mt-0 [[data-workspace][data-view='오목이']_&]:mr-0 [[data-workspace][data-view='오목이']_&]:mb-3.5 [[data-workspace][data-view='오목이']_&]:ml-0 [[data-workspace][data-view='오목이']_&]:bg-primary [[data-workspace][data-view='오목이']_&]:text-white [[data-workspace][data-view='오목이']_&]:rounded-[19px_19px_4px_19px] [[data-workspace][data-view='오목이']_&]:p-4 [[data-workspace][data-view='오목이']_&]:text-sm [[data-workspace][data-view='오목이']_&]:leading-[1.75] [[data-workspace][data-view='오목이']_&]:whitespace-pre-wrap [[data-workspace][data-view='오목이']_&]:break-keep [[data-workspace][data-view='오목이']_&]:[overflow-wrap:anywhere]",
   omokAssistantMessage:
     "[[data-workspace][data-view='오목이']_&]:flex [[data-workspace][data-view='오목이']_&]:gap-3 [[data-workspace][data-view='오목이']_&]:items-start [[data-workspace][data-view='오목이']_&]:mb-5",
   omokAssistantResponse:
@@ -102,7 +102,7 @@ const styles: Record<string, string> = {
   floatingOmokWelcome:
     '[&]:flex [&]:min-h-full [&]:flex-col [&]:items-center [&]:justify-center [&]:text-center [&]:py-6 [&_h2]:text-xl [&_h2]:mt-5 [&_h2]:mr-0 [&_h2]:mb-3 [&_h2]:ml-0 [&_h2]:font-bold [&_p]:text-xs [&_p]:text-[#85858f]',
   floatingOmokMessage:
-    '[&]:flex [&]:gap-2 [&]:mt-4 [&]:mr-0 [&]:mb-4 [&]:ml-0 [&]:[align-items:start] [&_p]:rounded-[16px] [&_p]:p-3 [&_p]:bg-white [&_p]:whitespace-pre-wrap [&_p]:[overflow-wrap:anywhere] [&_p]:text-xs [&_p]:leading-[1.7] [&_p]:max-w-[85%]',
+    '[&]:flex [&]:gap-2 [&]:mt-4 [&]:mr-0 [&]:mb-4 [&]:ml-0 [&]:[align-items:start] [&_p]:rounded-[16px] [&_p]:p-3 [&_p]:bg-white [&_p]:whitespace-pre-wrap [&_p]:break-keep [&_p]:[overflow-wrap:anywhere] [&_p]:text-xs [&_p]:leading-[1.7] [&_p]:max-w-[85%]',
   user: '[.floatingOmokMessage&]:justify-end [.floatingOmokMessage&_p]:[background:#7a1f2e] [.floatingOmokMessage&_p]:text-white [.floatingOmokMessage&_p]:[border-bottom-right-radius:4px]',
   floatingOmokThinking:
     '[&]:flex [&]:items-start [&]:gap-2.5 [&]:pt-3 [&]:pr-0 [&]:pb-3 [&]:pl-0',
@@ -125,21 +125,6 @@ const styles: Record<string, string> = {
     "[&]:relative [&]:h-30 [&]:[background:#f4e8e4_url('/images/omok-cover.webp')_center_42%_/_cover] [&::after]:[content:''] [&::after]:absolute [&::after]:[inset:0] [&::after]:[background:linear-gradient(90deg,_#6a183855,_transparent)] [&::after]:pointer-events-none [&_>_button]:absolute [&_>_button]:right-3.5 [&_>_button]:top-5 [&_>_button]:grid [&_>_button]:place-items-center [&_>_button]:w-7.5 [&_>_button]:h-7.5 [&_>_button]:rounded-[50%] [&_>_button]:text-[#29252d] [&_>_button]:[background:#ffffffe6] [&_>_button]:z-[1]",
   omokProfileHandle:
     '[&]:absolute [&]:w-8 [&]:h-1 [&]:[background:#fff9] [&]:top-2.5 [&]:left-[calc(50%_-_16px)] [&]:rounded-[4px] [&]:z-[1]',
-  omokProfileTag:
-    '[&]:absolute [&]:left-5 [&]:top-5.5 [&]:flex [&]:gap-[5px] [&]:items-center [&]:text-white [&]:text-xs [&]:font-bold [&]:[letter-spacing:1px] [&]:z-[1]',
-  omokProfileBody:
-    '[&]:relative [&]:pt-10.5 [&]:pr-6 [&]:pb-5.5 [&]:pl-6 [&_h2]:flex [&_h2]:items-center [&_h2]:gap-[7px] [&_h2]:text-2xl [&_h2]:font-[750] [&_h2]:text-[#242027] [&_h2_svg]:text-[#9c435b] [&_>_p]:text-xs [&_>_p]:leading-[1.8] [&_>_p]:text-[#655e6a] [&_>_p]:mt-4 [&_>_p]:mr-0 [&_>_p]:mb-4 [&_>_p]:ml-0',
-  omokProfilePortrait:
-    '[&]:absolute [&]:top-[-38px] [&]:left-6 [&]:w-18 [&]:h-18 [&]:[border:4px_solid_white] [&]:[box-shadow:0_3px_12px_#22112514]',
-  omokProfileOnline:
-    '[&]:absolute [&]:right-6 [&]:top-[15px] [&]:flex [&]:items-center [&]:gap-[5px] [&]:text-xs [&]:text-[#77727d] [&_i]:w-1.5 [&_i]:h-1.5 [&_i]:rounded-[50%] [&_i]:[background:#43a877]',
-  omokProfileUsername: '[&]:text-xs [&]:text-[#8c8491]',
-  omokProfileInterests:
-    '[&]:flex [&]:gap-1.5 [&]:flex-wrap [&_span]:flex [&_span]:items-center [&_span]:gap-[5px] [&_span]:[border:1px_solid_#eee5e9] [&_span]:rounded-[99px] [&_span]:pt-1.5 [&_span]:pr-[9px] [&_span]:pb-1.5 [&_span]:pl-[9px] [&_span]:text-xs [&_span]:text-[#865263]',
-  omokProfileAbout:
-    '[&]:[border-top:1px_solid_#efedf1] [&]:mt-5 [&]:pt-4 [&]:text-xs [&_p]:text-[#827887] [&_p]:leading-[1.8] [&_p]:mt-1.5',
-  omokProfileChatButton:
-    '[.floatingOmokChat_&]:flex [.floatingOmokChat_&]:items-center [.floatingOmokChat_&]:justify-center [.floatingOmokChat_&]:gap-2 [.floatingOmokChat_&]:w-full [.floatingOmokChat_&]:mt-5 [.floatingOmokChat_&]:p-3 [.floatingOmokChat_&]:rounded-[12px] [.floatingOmokChat_&]:[background:#7a1f2e] [.floatingOmokChat_&]:text-white [.floatingOmokChat_&]:text-xs [.floatingOmokChat_&]:font-[650]',
 };
 
 export function assistantClassNames(value: string | undefined) {

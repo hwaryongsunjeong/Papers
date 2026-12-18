@@ -1,17 +1,105 @@
 'use client';
 import { assistantClassNames } from '@/features/assistant/components/assistantStyles';
 
-import { homeClassNames } from '@/features/home/components/homeStyles';
-
-import { useLayoutEffect, useRef } from 'react';
+import {
+  type KeyboardEvent,
+  type RefObject,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { gsap } from 'gsap';
-import { BookOpen, Heart, MessageCircle, Sparkles, X } from 'lucide-react';
+import {
+  BadgeCheck,
+  FileSearch,
+  Lock,
+  Mail,
+  MessageCircle,
+  NotebookPen,
+  Pin,
+  ScrollText,
+  X,
+} from 'lucide-react';
 
-export function OmokProfileSheet({ onClose }: { onClose: () => void }) {
+// DEFAULT: 고정 게시물의 예시 질문. 누르면 입력창에 채우기만 하고 바로 보내지 않는다.
+const PROMPTS = [
+  '최근 확정된 학습 보고서 찾아줘',
+  '이 문서 핵심만 세 줄로 요약해줘',
+  '보고서 초안 문장 같이 다듬어줘',
+];
+const SKILLS = [
+  {
+    icon: FileSearch,
+    title: '필요한 문서 찾기',
+    text: '내가 볼 수 있는 문서 안에서만 찾아요.',
+  },
+  {
+    icon: ScrollText,
+    title: '긴 내용 요약하기',
+    text: '회의록·보고서의 핵심을 짧게 정리해요.',
+  },
+  {
+    icon: NotebookPen,
+    title: '보고서 초안 함께 다듬기',
+    text: '문장을 읽기 쉽게 고치는 걸 도와요.',
+  },
+];
+const TABS = [
+  { id: 'posts', label: '게시물' },
+  { id: 'about', label: '소개' },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
+
+const portrait = {
+  background: "#faf6f0 url('/images/omok-profile.webp') center / cover",
+};
+
+function Avatar({ className }: { className: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`block shrink-0 rounded-full ${className}`}
+      style={portrait}
+    />
+  );
+}
+
+function Handle({ size = 16 }: { size?: number }) {
+  return (
+    <>
+      <span className="font-[750] text-[#242027]">오목이</span>
+      <BadgeCheck
+        size={size}
+        className="shrink-0 fill-[#7a1f2e] text-white"
+        aria-label="Papers 공식 비서"
+      />
+    </>
+  );
+}
+
+export function OmokProfileSheet({
+  onClose,
+  onAsk,
+  composerRef,
+}: {
+  onClose: () => void;
+  /** 예시 질문을 입력창에 채운다. 없으면 시트만 닫는다. */
+  onAsk?: (prompt: string) => void;
+  /** 메시지·예시 질문으로 닫을 때 포커스를 옮길 입력창 */
+  composerRef?: RefObject<HTMLTextAreaElement | null>;
+}) {
   const sheet = useRef<HTMLElement>(null);
   const shade = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const closing = useRef(false);
+  const toComposer = useRef(false);
+  const [tab, setTab] = useState<Tab>('posts');
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({
+    posts: null,
+    about: null,
+  });
+  const baseId = useId();
   useLayoutEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     closeButton.current?.focus();
@@ -34,9 +122,14 @@ export function OmokProfileSheet({ onClose }: { onClose: () => void }) {
     });
     return () => {
       context.revert();
-      requestAnimationFrame(() => previous?.focus());
+      requestAnimationFrame(() =>
+        (toComposer.current
+          ? (composerRef?.current ?? previous)
+          : previous
+        )?.focus(),
+      );
     };
-  }, []);
+  }, [composerRef]);
   function close() {
     if (closing.current) return;
     closing.current = true;
@@ -52,6 +145,26 @@ export function OmokProfileSheet({ onClose }: { onClose: () => void }) {
       onComplete: onClose,
     });
   }
+  function message(prompt?: string) {
+    toComposer.current = true;
+    if (prompt) onAsk?.(prompt);
+    close();
+  }
+  function moveTab(event: KeyboardEvent<HTMLDivElement>) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key))
+      return;
+    event.preventDefault();
+    const index = TABS.findIndex((t) => t.id === tab);
+    const next =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? TABS.length - 1
+          : (index + (event.key === 'ArrowRight' ? 1 : -1) + TABS.length) %
+            TABS.length;
+    setTab(TABS[next].id);
+    tabRefs.current[TABS[next].id]?.focus();
+  }
   return (
     <div
       className={assistantClassNames('omokProfileOverlay')}
@@ -63,7 +176,7 @@ export function OmokProfileSheet({ onClose }: { onClose: () => void }) {
         }
         if (event.key === 'Tab') {
           const items = sheet.current?.querySelectorAll<HTMLElement>(
-            'button:not(:disabled), a[href]',
+            'button:not(:disabled):not([tabindex="-1"]), a[href]',
           );
           if (!items?.length) return;
           const first = items[0],
@@ -90,7 +203,7 @@ export function OmokProfileSheet({ onClose }: { onClose: () => void }) {
         className={assistantClassNames('omokProfileSheet')}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="omok-profile-name"
+        aria-labelledby={`${baseId}-name`}
       >
         <div className={assistantClassNames('omokProfileCover')}>
           <span className={assistantClassNames('omokProfileHandle')} />
@@ -101,53 +214,143 @@ export function OmokProfileSheet({ onClose }: { onClose: () => void }) {
           >
             <X size={18} />
           </button>
-          <span className={assistantClassNames('omokProfileTag')}>
-            <Sparkles size={12} /> YOUR PAPERS
-          </span>
         </div>
-        <div className={assistantClassNames('omokProfileBody')}>
-          <span
-            className={assistantClassNames(
-              homeClassNames('omokAvatar omokProfilePortrait'),
-            )}
-            aria-hidden
-          />
-          <span className={assistantClassNames('omokProfileOnline')}>
-            <i /> 함께 일하는 중
-          </span>
-          <h2 id="omok-profile-name">
-            오목이 <Sparkles size={16} />
-          </h2>
-          <small className={assistantClassNames('omokProfileUsername')}>
-            @omok · Papers
-          </small>
-          <p>
-            흩어진 문서를 모으고, 복잡한 이야기를 정리해요.
-            <br />
-            오늘도 당신의 보고서 옆에 있을게요.
-          </p>
-          <div className={assistantClassNames('omokProfileInterests')}>
-            <span>
-              <BookOpen size={13} /> 문서 탐험가
-            </span>
-            <span>
-              <Heart size={13} /> 따뜻한 햇살
-            </span>
+
+        <div className="px-5">
+          <div className="flex items-start justify-between gap-3">
+            <Avatar className="-mt-10 size-20 border-4 border-white shadow-[0_3px_12px_#22112514]" />
+            <button
+              type="button"
+              onClick={() => message()}
+              className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-[#7a1f2e] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#651826] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181b]"
+            >
+              <MessageCircle size={15} aria-hidden /> 메시지
+            </button>
           </div>
-          <div className={assistantClassNames('omokProfileAbout')}>
-            <strong>우리, 이런 일을 같이 해요</strong>
-            <p>
-              필요한 문서 찾기 · 긴 내용 요약하기
-              <br />
-              보고서 초안 함께 다듬기
-            </p>
-          </div>
-          <button
-            className={assistantClassNames('omokProfileChatButton')}
-            onClick={close}
+
+          <h2
+            id={`${baseId}-name`}
+            className="m-0 mt-3 flex items-center gap-1 text-xl leading-tight"
           >
-            <MessageCircle size={16} /> 오목이와 대화하기
-          </button>
+            <Handle size={19} />
+          </h2>
+          <p className="m-0 mt-0.5 text-[13px] text-[#8c8491]">@omok</p>
+
+          <p className="m-0 mt-3 break-keep text-[13px] leading-[1.7] text-[#3d3740]">
+            흩어진 문서를 모으고, 복잡한 이야기를 정리해요. 오늘도 당신의
+            보고서 옆에 있을게요.
+            <span className="mt-1 block font-medium text-[#9c435b]">
+              #문서탐험가 #따뜻한햇살
+            </span>
+          </p>
+
+          <p className="m-0 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#77727d]">
+            <span className="inline-flex items-center gap-1">
+              <Mail size={13} aria-hidden /> Papers 우체국
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Lock size={13} aria-hidden /> 권한 안의 문서만 찾아요
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <i
+                aria-hidden
+                className="block size-1.5 rounded-full bg-[#43a877]"
+              />
+              함께 일하는 중
+            </span>
+          </p>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="오목이 프로필"
+          onKeyDown={moveTab}
+          className="mt-4 flex border-b border-[#efedf1]"
+        >
+          {TABS.map((t) => {
+            const selected = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                ref={(el) => {
+                  tabRefs.current[t.id] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`${baseId}-tab-${t.id}`}
+                aria-selected={selected}
+                aria-controls={`${baseId}-panel-${t.id}`}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => setTab(t.id)}
+                className={`relative flex h-11 flex-1 items-center justify-center text-[13px] font-semibold transition-colors hover:bg-[#faf7f8] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#18181b] ${selected ? 'text-[#242027]' : 'text-[#8c8491]'}`}
+              >
+                {t.label}
+                {selected && (
+                  <i
+                    aria-hidden
+                    className="absolute bottom-0 h-1 w-12 rounded-full bg-[#7a1f2e]"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          role="tabpanel"
+          id={`${baseId}-panel-${tab}`}
+          aria-labelledby={`${baseId}-tab-${tab}`}
+          className="px-5 pb-6"
+        >
+          {tab === 'posts' ? (
+            <article className="flex gap-3 py-4">
+              <Avatar className="size-10" />
+              <div className="min-w-0 flex-1">
+                <p className="m-0 flex items-center gap-1 text-[11px] font-medium text-[#8c8491]">
+                  <Pin size={12} aria-hidden /> 고정된 게시물
+                </p>
+                <p className="m-0 mt-0.5 flex flex-wrap items-center gap-x-1 text-[13px]">
+                  <Handle size={14} />
+                  <span className="text-[#8c8491]">@omok</span>
+                </p>
+                <p className="m-0 mt-1.5 break-keep text-[13px] leading-[1.7] text-[#3d3740]">
+                  안녕하세요! 권한에 맞는 사내 문서를 찾아서 근거와 함께 답해
+                  드려요. 이렇게 물어보세요.
+                </p>
+                <ul className="m-0 mt-3 grid list-none gap-2 p-0">
+                  {PROMPTS.map((prompt) => (
+                    <li key={prompt}>
+                      <button
+                        type="button"
+                        onClick={() => message(prompt)}
+                        className="w-full break-keep rounded-xl border border-[#eee5e9] px-3 py-2.5 text-left text-[13px] text-[#4a2531] transition-colors hover:border-[#dfc9d0] hover:bg-[#fbf5f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181b]"
+                      >
+                        “{prompt}”
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ) : (
+            <ul className="m-0 grid list-none gap-4 p-0 py-4">
+              {SKILLS.map(({ icon: Icon, title, text }) => (
+                <li key={title} className="flex gap-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f6e7ea] text-[#7a1f2e]">
+                    <Icon size={16} aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="m-0 text-[13px] font-semibold text-[#242027]">
+                      {title}
+                    </p>
+                    <p className="m-0 mt-0.5 break-keep text-xs leading-[1.6] text-[#77727d]">
+                      {text}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
     </div>
