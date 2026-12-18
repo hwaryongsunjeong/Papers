@@ -20,7 +20,7 @@
 - 예약 메일은 `doc_export`가 1분 주기로 만기 작업을 잠금·선점하며, 발송 직전 LMS 동의를 확인한다. SES 접수 성공과 실제 전달·반송은 별도 상태로 취급하며 확인 불가 상태는 성공으로 단정하지 않는다. 외부 발송 결과 불명 시 자동 중복 재발송을 피한다.
 - AI Lab 지표는 고정 6개로 제한하지 않는다. 정의되지 않은 응답 점수는 NULL이다. 보고서 요청은 대기·처리 중·완료·실패를 구분하고 같은 요청 ID로 재시도한다. 보고서 요청 처리 중에는 새 실험을 시작할 수 없다. 생성 결과는 최신 계약대로 화면이 Document API를 폴링해 확인하며 완료 이벤트는 사용하지 않는다(사용자 결정).
 - 세션 최대 수명은 12시간이다. 개인 캘린더는 소유자만 조회한다. 팀 캘린더는 최신 계약대로 같은 부서만 조회하며 부서가 없는 관리자는 팀 캘린더를 조회하지 않는다. 문서는 논리 삭제하고 복구 화면은 만들지 않는다.
-- `ADMIN` 역할, 영문 enum 및 JSON `snake_case`, 오목이 대화·인용 무저장, 계정 감사 테이블 미사용은 최신 main 결정을 따른다. 기존 코드가 이를 이미 구현했다는 뜻은 아니다.
+- `ADMIN` 역할, 영문 enum 및 JSON `snake_case`, 오목이 대화·인용 무저장은 기존 결정을 유지한다. 2026-12-18부터 관리자 비밀번호 초기화에 한해 최소 이력을 기록한다([Identity 계약](../../contracts/specs/identity.md), [설계 결정](../../tracks/fullstack/docs/adr/ADR-20261218-identity-password-reset-events.md)).
 
 ### 기준 플랫폼
 
@@ -105,6 +105,8 @@ API·이벤트의 URL·필드 수준 계약은 범위 밖이다(요구사항 문
 
 ## identity 스키마
 
+2026-12-18 기준 [Identity v2 마이그레이션 001~005](../../apps/identity/migrations-v2)에 맞췄다. 계정·세션과 초기화 이력은 아래 관계를 따른다. 인증 요청 제한과 [멱등 요청 저장](#api-멱등-요청-저장)은 별도 테이블이며 계정 외래 키를 두지 않는다.
+
 ### ER 다이어그램
 
 ```mermaid
@@ -113,6 +115,8 @@ erDiagram
     app_user ||--o| user_profile : "has"
     app_user ||--o| notification_preference : "has"
     app_user ||--o{ login_session : "owns"
+    app_user ||--o{ password_reset_events : "target_user_id"
+    app_user ||--o{ password_reset_events : "reset_by"
 
     department {
         varchar dept_key PK
@@ -121,7 +125,8 @@ erDiagram
     app_user {
         char id PK
         varchar name
-        varchar login_id UK
+        varchar login_id
+        varchar login_id_norm UK
         varchar role
         tinyint is_active
         varchar dept_key FK
@@ -145,6 +150,12 @@ erDiagram
         datetime expires_at
         datetime revoked_at
     }
+    password_reset_events {
+        bigint id PK
+        char target_user_id FK
+        char reset_by FK
+        datetime created_at
+    }
 ```
 
 ### department (R2.1)
@@ -166,13 +177,13 @@ erDiagram
 |---|---|---|---|---|---|
 | `id` | CHAR(36) | N | PK | | User ID(UUID) |
 | `name` | VARCHAR(40) | N | | | 1~40자(trim 후), 애플리케이션에서 trim |
-| `login_id` | VARCHAR(80) | N | UK | | 이메일 형식, 대소문자 무시 유일 |
+| `login_id` | VARCHAR(80) | N | | | 이메일 형식. 유일성은 `login_id_norm`에서 검사 |
 | `role` | VARCHAR(10) | N | CHECK | | `ADMIN`/`LEAD`/`STAFF` |
 | `is_active` | TINYINT(1) | N | | 1 | 활성 여부 |
 | `version` | INT | N | | 1 | 계정 변경 시 증가하는 낙관적 잠금 버전 |
 | `dept_key` | VARCHAR(20) | Y | FK | NULL | `LEAD`/`STAFF`는 필수, `ADMIN`는 NULL |
 | `password_hash` | VARCHAR(255) | N | | | 해시만 저장, 평문 금지 |
-| `must_change_password` | TINYINT(1) | N | 1 | | 임시 비밀번호 플래그 |
+| `must_change_password` | TINYINT(1) | N | | 1 | 임시 비밀번호 플래그 |
 | `login_id_norm` | VARCHAR(80) | N | UK(생성) | | `LOWER(login_id)` 생성 컬럼, 대소문자 무시 유일 |
 | `admin_guard` | CHAR(1) | Y | UK(생성) | | `CASE WHEN role='ADMIN' AND is_active=1 THEN 'Y' ELSE NULL END` 생성 컬럼 |
 | `created_at` / `updated_at` | DATETIME(3) | N | | CURRENT | |
@@ -218,7 +229,34 @@ erDiagram
 
 세션 수명은 생성 시점부터 최대 12시간이며 활동으로 연장하지 않는다(사용자 결정). 인덱스 `(user_id, revoked_at)`로 사용자 세션 일괄 폐기를 지원. Append-only로 두지 않고 `revoked_at`만 갱신하므로 `updated_at` 생략, `created_at`만 둔다.
 
-계정 생성·비활성화·비밀번호 초기화에 대한 별도 감사 테이블은 두지 않는다(최신 팀 결정). 비활성화·비밀번호 초기화 시 세션은 폐기한다.
+비활성화와 관리자 비밀번호 초기화는 대상의 모든 세션을 폐기한다. 본인이 비밀번호를 변경하면 현재 세션만 유지한다. 만료 조회용 인덱스는 `login_session_expiry (expires_at)`다.
+
+### password_reset_events
+
+[005_password_reset_events.sql](../../apps/identity/migrations-v2/005_password_reset_events.sql)에서 추가한 관리자 비밀번호 초기화 이력이다. 성공한 초기화마다 한 행을 추가한다. 계정 생성·비활성화·본인 비밀번호 변경은 기록 대상에서 제외한다.
+
+| 컬럼 | 타입 | NULL | 키 | 기본값 | 설명 |
+|---|---|---|---|---|---|
+| `id` | BIGINT UNSIGNED | N | PK | AUTO_INCREMENT | 내부 행 식별자 |
+| `target_user_id` | CHAR(36) | N | FK | | 초기화 대상 `app_user.id` |
+| `reset_by` | CHAR(36) | N | FK | | 요청 시 권한을 재확인한 관리자 `app_user.id` |
+| `created_at` | DATETIME(3) | N | | CURRENT_TIMESTAMP(3) | DB가 기록한 초기화 시각 |
+
+- `password_reset_target_time (target_user_id, created_at)`으로 대상별 이력을 조회한다. 두 외래 키는 모두 같은 스키마의 `app_user`를 참조한다. MySQL은 관리자 외래 키에 `password_reset_actor_fk (reset_by)` 인덱스를 생성한다.
+- 새 비밀번호 해시 저장, `must_change_password=1`, 계정 버전 증가, 기존 세션 폐기, 이력 추가와 멱등 기록을 한 트랜잭션으로 처리한다. 이력 저장이 실패하면 전체를 롤백한다.
+- 이력에 비밀번호·해시·세션·멱등 키를 저장하지 않는다. 동일 요청 재전송 시 추가 행을 만들지 않는다. 005 적용 전 초기화는 소급 기록하지 않는다.
+
+### auth_rate_buckets
+
+[001_auth.sql](../../apps/identity/migrations-v2/001_auth.sql)의 인증 요청 제한 테이블이다. 기본키는 `(scope, key_hash)`이며 `auth_rate_expiry (expires_at)` 인덱스를 둔다.
+
+| 컬럼 | 타입 | NULL | 설명 |
+|---|---|---|---|
+| `scope` | VARCHAR(24) | N | 제한 종류, ASCII 이진 비교 |
+| `key_hash` | CHAR(64) | N | 제한 대상의 해시, ASCII 이진 비교 |
+| `window_start` | DATETIME(3) | N | 집계 시작 시각 |
+| `count` | INT UNSIGNED | N | 집계 구간 내 횟수 |
+| `expires_at` | DATETIME(3) | N | 집계 구간 만료 시각 |
 
 ---
 
@@ -1308,17 +1346,20 @@ lab_report 화면 v1
 | `created_at` / `updated_at` | DATETIME(3) | N | 공통 기본값 |
 | `expires_at` | DATETIME(3) | N | 기본 보관 24시간(계약 기본안) |
 
-PK `(actor_user_id, operation, idempotency_key)`. 같은 키·같은 요청은 최초 결과를 재현하고 다른 요청은 충돌로 거부한다. 업무 데이터·멱등 기록을 같은 트랜잭션으로 처리한다. 계정 생성·비밀번호 초기화의 임시 비밀번호는 해시만 저장한다(사용자 결정). 원래 요청의 응답에서만 평문을 보여주며 `response_reference` 등에는 넣지 않는다. 완료된 동일 요청을 다시 보내면 계정 생성이나 초기화를 재실행하지 않고, 비밀번호 재전달이 불가능하다는 결과와 대상 계정 식별자만 반환한다. 응답을 잃은 관리자는 새로운 멱등 키로 별도 비밀번호 초기화를 요청한다. 동일 평문을 재전달하도록 적힌 기존 Identity API 계약은 이 결정에 맞춰 수정이 필요하다.
+PK `(actor_user_id, operation, idempotency_key)`. 같은 키·같은 요청은 최초 결과를 재현하고 다른 요청은 충돌로 거부한다. 업무 데이터·멱등 기록을 같은 트랜잭션으로 처리한다.
+
+Identity는 `app_user.password_hash`에 해시만 저장하고 `response_reference`에는 대상 계정 ID만 기록한다. 평문 임시 비밀번호는 최초 성공 응답에만 포함한다. 같은 키와 같은 내용으로 재전송하면 계정 생성은 사용자 정보와 `temporary_password: null`을, 초기화는 `{ temporary_password: null }`만 반환한다. 같은 키로 다른 내용을 보내면 409로 거부한다. 응답을 잃은 경우 새 키로 초기화를 요청한다. Identity는 만료 예정 시각을 24시간 후로 기록하지만 자동 삭제나 만료 후 재실행은 하지 않는다.
 
 ---
 
-## 최신 API·이벤트 계약 대조 (2026-12-15 반영)
+## 최신 API·이벤트 계약 대조 (2026-12-18 Identity 갱신)
 
 2026-12-15에 계약 브랜치 `docs/contracts/backend-final-alignment`에서 아래 정합 대기 항목을 계약에 반영했다. 처음 대조 기준은 원격 `main`의 `f953bcf`에 있는 `contracts/common-rules.md`, `contracts/specs/{identity,lms,document,ailab,omoki,events}.md`다. 현재 작업 브랜치의 계약 파일은 더 오래될 수 있다. 사용자에 따르면 외부 artifact의 원문은 저장소 계약 문서와 데이터 사전이다. artifact 화면 자체의 표시 내용은 직접 열 수 없어 별도로 검증하지 못했다. 데이터 사전은 `origin/main:tracks/fullstack/docs/design/2026-12-13-data-dictionary.md`를 기준으로 확인했다. 계약 수정과 승인 없이 아래 정합 대기를 완료된 계약으로 취급하지 않는다.
 
 | 항목 | 최신 main 계약 | 이 문서·사용자 결정 | 상태 |
 |---|---|---|---|
 | API·이벤트 필드 | `snake_case`, 상태 영문 enum | 같은 기준을 적용. 화면 코드의 camelCase 스냅샷은 변환 필요 | 구현·전환 필요 |
+| 관리자 비밀번호 초기화 이력 | [Identity 계약](../../contracts/specs/identity.md)에 따라 관리자·대상·시각 기록 | Identity 005, 같은 요청의 중복 기록 방지 | 일치(2026-12-18) |
 | 계정 임시 비밀번호 | 해시만 저장. 같은 멱등 키 재요청은 `temporary_password: null` | 해시만 저장, 재전달 불가 시 새 초기화 | 일치(2026-12-15 계약 반영) |
 | 수강 진도·완강 | 영상·퀴즈 진도 정수 내림 90% 이상 | 같은 기준 채택, 최초 완강 시각 보존 | 일치 |
 | 기준 정보 `lms.reference.changed` | `instructor_name` 포함, `source_version`으로 순서 판정 | `instructor_name` 복제, `source_version`으로 순서 판정 | 일치(2026-12-15 계약 반영) |
