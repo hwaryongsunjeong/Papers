@@ -62,9 +62,9 @@ function History({ id }: { id: string }) {
   return (
     <section
       aria-label="상태 이력"
-      className="grid gap-4 rounded-2xl bg-white p-5 sm:p-8"
+      className="grid min-w-0 gap-3 border-t border-border pt-5"
     >
-      <h2 className="text-lg font-semibold">상태 이력</h2>
+      <h2 className="text-base font-semibold">상태 이력</h2>
       <p className="text-xs text-muted-foreground">최근 변경부터 표시합니다.</p>
       {!query.isPending && !query.isError && !items.length && (
         <p className="text-sm text-muted-foreground">
@@ -110,8 +110,10 @@ export function DocumentActivity({
   id: string;
   authorId: string;
 }) {
+  // 전역 CSS에 Tailwind preflight가 없어 브라우저 기본 목록 번호·문단 여백이 남는다.
+  // 사이드바 활동 영역에서는 기존 코멘트 섹션처럼 구분선과 간격만 쓰도록 여기서 초기화한다.
   return (
-    <div className="grid gap-5">
+    <div className="mt-5 grid min-w-0 gap-5 [&_h2]:m-0 [&_ol]:m-0 [&_ol]:list-none [&_ol]:p-0 [&_p]:m-0 [&_ul]:m-0 [&_ul]:list-none [&_ul]:p-0">
       <History id={id} />
       <DocumentCommentsV2 id={id} authorId={authorId} />
     </div>

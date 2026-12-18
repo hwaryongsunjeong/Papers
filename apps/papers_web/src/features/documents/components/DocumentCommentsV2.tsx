@@ -268,9 +268,9 @@ export function DocumentCommentsV2({
   return (
     <section
       aria-label="댓글"
-      className="grid gap-4 rounded-2xl bg-white p-5 sm:p-8"
+      className="grid min-w-0 gap-3 border-t border-border pt-5"
     >
-      <h2 className="text-lg font-semibold">댓글</h2>
+      <h2 className="text-base font-semibold">댓글</h2>
       <p className="text-xs text-muted-foreground">
         최근 댓글부터 표시합니다. 문서 작성자만 댓글당 답글 하나를 남길 수
         있어요.
@@ -285,7 +285,7 @@ export function DocumentCommentsV2({
           }}
         />
       )}
-      <p role="status" className="text-sm text-muted-foreground">
+      <p role="status" className="text-sm text-muted-foreground empty:hidden">
         {query.isPending ? '불러오는 중…' : message}
       </p>
       {query.isError ? (
