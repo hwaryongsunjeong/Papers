@@ -8,6 +8,8 @@ import { DocumentExportActions } from './DocumentExportActions';
 import { ParentReportDocument } from '@/features/learning/components/ParentReportDocument';
 import { SummaryReportDocument } from '@/features/learning/components/SummaryReportDocument';
 import { LiveCourseReportDocument } from '@/features/course-logs/components/CourseReportDocument';
+import { LabReportDocument } from '@/features/ai-lab/components/LabReportDocument';
+import { parseV2LabReport } from '@/features/ai-lab/utils/report';
 import {
   WorkspaceEditorSplit,
   WorkspaceDocumentStage,
@@ -390,6 +392,10 @@ export function DocumentV2View({ id }: { id: string }) {
   const learning = learningReportDataSchema.safeParse(doc.report_data);
   const report =
     learning.success && learning.data.kind === doc.kind ? learning.data : null;
+  const labReport =
+    doc.kind === 'lab_report'
+      ? parseV2LabReport(doc.report_data, doc.body)
+      : null;
   return (
     <Surface
       data-view="문서 열람"
@@ -445,31 +451,47 @@ export function DocumentV2View({ id }: { id: string }) {
       <DocumentReadLayout>
         <DocumentReadStage>
           <DocumentReadPaper>
-            <DocumentTypeBadge>{kindLabels[doc.kind]}</DocumentTypeBadge>
-            <h1 className="mb-3 text-2xl font-bold sm:text-3xl">{doc.title}</h1>
-            <p className="mb-8 text-sm text-muted-foreground">
-              {doc.author.name} ·{' '}
-              {new Date(doc.updated_at).toLocaleString('ko-KR', {
-                timeZone: 'Asia/Seoul',
-              })}{' '}
-              수정
-            </p>
-            {doc.kind === 'lms_course' &&
-            courseReportDataSchema.safeParse(doc.report_data).success ? (
-              <LiveCourseReportDocument
-                report={courseReportDataSchema.parse(doc.report_data)}
+            {labReport ? (
+              <LabReportDocument
+                doc={{
+                  title: doc.title,
+                  body: '',
+                  updatedAt: doc.updated_at,
+                  author: doc.author.name,
+                  labReport,
+                }}
               />
-            ) : report?.kind === 'lms_summary' ? (
-              <SummaryReportDocument report={report} />
-            ) : report?.kind === 'lms_parent' ? (
-              <ParentReportDocument report={report} />
-            ) : doc.kind === 'general' ||
-              (doc.kind === 'lab_report' && (doc.body?.length ?? 0) > 0) ? (
-              <DynamicEditor {...content(doc.body)} editable={false} />
             ) : (
-              <p className="text-sm text-muted-foreground">
-                자동 생성 보고서는 수정할 수 없어요.
-              </p>
+              <>
+                <DocumentTypeBadge>{kindLabels[doc.kind]}</DocumentTypeBadge>
+                <h1 className="mb-3 text-2xl font-bold sm:text-3xl">
+                  {doc.title}
+                </h1>
+                <p className="mb-8 text-sm text-muted-foreground">
+                  {doc.author.name} ·{' '}
+                  {new Date(doc.updated_at).toLocaleString('ko-KR', {
+                    timeZone: 'Asia/Seoul',
+                  })}{' '}
+                  수정
+                </p>
+                {doc.kind === 'lms_course' &&
+                courseReportDataSchema.safeParse(doc.report_data).success ? (
+                  <LiveCourseReportDocument
+                    report={courseReportDataSchema.parse(doc.report_data)}
+                  />
+                ) : report?.kind === 'lms_summary' ? (
+                  <SummaryReportDocument report={report} />
+                ) : report?.kind === 'lms_parent' ? (
+                  <ParentReportDocument report={report} />
+                ) : doc.kind === 'general' ||
+                  (doc.kind === 'lab_report' && (doc.body?.length ?? 0) > 0) ? (
+                  <DynamicEditor {...content(doc.body)} editable={false} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    자동 생성 보고서는 수정할 수 없어요.
+                  </p>
+                )}
+              </>
             )}
           </DocumentReadPaper>
         </DocumentReadStage>

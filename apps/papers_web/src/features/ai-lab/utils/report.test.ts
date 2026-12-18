@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createLabSnapshot,
+  parseV2LabReport,
   readLabSnapshot,
   labReportSchema,
   labReportSummary,
@@ -75,5 +76,71 @@ describe('saved evaluation report', () => {
     );
     snapshot.models[0].metrics[0].value = Number.NaN;
     expect(labReportSchema.safeParse(snapshot).success).toBe(false);
+  });
+  it('parses v2 server lab_report report_data and AI summary blocks', () => {
+    const parsed = parseV2LabReport(
+      {
+        kind: 'lab_report',
+        version: 1,
+        data: {
+          version: 1,
+          generated_at: '2026-12-18T08:00:00Z',
+          run: {
+            started_at: '2026-12-18T07:30:00Z',
+            finished_at: '2026-12-18T07:55:00Z',
+            dataset: {
+              file_name: 'edubm_demo_20.csv',
+              source: 'uploaded',
+              prompt_count: 20,
+            },
+            guardrail: true,
+            requests_per_second: 1,
+            context_mode: 'keep',
+            simulation: false,
+          },
+          models: [
+            {
+              slot: 0,
+              display_name: 'Qwen3-14B-FP8',
+              model_id: 'Qwen/Qwen3-14B-FP8',
+              model_revision: 'main',
+              loading: null,
+              metrics: [
+                {
+                  name: '기본 정확도',
+                  group: 'core',
+                  value: 88.5,
+                  unit: '%',
+                  direction: 'higher_better',
+                },
+                {
+                  name: '첫 글자 시간 p95',
+                  group: 'detail',
+                  value: 0.3,
+                  unit: '초',
+                  direction: 'lower_better',
+                },
+              ],
+              samples: [],
+            },
+          ],
+        },
+      },
+      [
+        {
+          type: 'heading',
+          content: 'AI 종합 비교 요약 (document-report · 참고용)',
+        },
+        { type: 'paragraph', content: '• 기본 정확도 88.5%로 우수합니다.' },
+        { type: 'paragraph', content: '트레이드오프: 속도와 정확도 균형.' },
+        { type: 'paragraph', content: '도입 검토 의견: 우선 검토 권장.' },
+      ],
+    );
+    expect(parsed?.simulation).toBe(false);
+    expect(parsed?.models[0].metrics[0].value).toBe(88.5);
+    expect(parsed?.aiSummary?.model).toBe('document-report');
+    expect(parsed?.aiSummary?.highlights).toEqual([
+      '기본 정확도 88.5%로 우수합니다.',
+    ]);
   });
 });
