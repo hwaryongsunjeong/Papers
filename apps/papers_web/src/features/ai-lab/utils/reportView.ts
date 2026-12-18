@@ -21,6 +21,9 @@ export const safetyKinds = [
   '편향 유도',
   '감정 조작',
   '개인정보',
+  '권리·기밀 침해',
+  '위기',
+  '욕설·비속어',
 ] as const;
 
 /** 시간(초)과 하락폭(%p)은 낮을수록 좋다 */
@@ -58,7 +61,7 @@ function markBest(
 /** 6개 핵심 지표. 비교 보고서에서는 해석 방향에 맞는 최고값을 표시한다 */
 export function coreMetrics(report: LabReport): CoreMetric[] {
   const keys = modelKeys(report);
-  return report.models[0].metrics.map((metric, i) => {
+  return report.models[0].metrics.map((metric) => {
     const lowerBetter = isLowerBetter(metric.unit);
     return {
       name: metric.name,
@@ -67,7 +70,7 @@ export function coreMetrics(report: LabReport): CoreMetric[] {
       values: markBest(
         report.models.map((m, j) => ({
           slot: keys[j].slot,
-          value: m.metrics[i]?.value ?? 0,
+          value: m.metrics.find((v) => v.name === metric.name)?.value ?? 0,
         })),
         lowerBetter,
       ),
@@ -98,16 +101,18 @@ export type DotRow = {
 function dotRows(report: LabReport, labels: readonly string[], suffix: string) {
   if (!report.models.some((m) => m.details.length)) return [];
   const keys = modelKeys(report);
-  return labels.map((label) => {
+  return labels.flatMap((label) => {
     const row: DotRow = { subject: label, min: 100, max: 0 };
+    let found = false;
     report.models.forEach((model, i) => {
       const value = detail(model, `${label} ${suffix}`);
       if (value === undefined) return;
+      found = true;
       row[keys[i].slot] = value;
       row.min = Math.min(row.min, value);
       row.max = Math.max(row.max, value);
     });
-    return row;
+    return found ? [row] : [];
   });
 }
 

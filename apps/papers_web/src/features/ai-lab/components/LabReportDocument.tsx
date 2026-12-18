@@ -52,6 +52,14 @@ export function LabReportDocument({
   const single = keys.length === 1;
   const metrics = coreMetrics(report);
   const accuracy = metrics.find((m) => m.name === '기본 정확도');
+  const accuracyDiff = accuracy
+    ? Number(
+        (
+          Math.max(...accuracy.values.map((v) => v.value)) -
+          Math.min(...accuracy.values.map((v) => v.value))
+        ).toFixed(1),
+      )
+    : 0;
   const speed = metrics.find((m) => m.name === '응답 속도');
   const subjectsAcc = subjectRows(report, '정확도');
   const subjectsQuality = subjectRows(report, '설명 품질');
@@ -71,7 +79,8 @@ export function LabReportDocument({
           </span>
           <span className="flex flex-wrap gap-1.5">
             <span className="inline-flex items-center gap-1 rounded-full bg-[#fbefd9] px-2.5 py-1 text-[11px] font-medium text-[#8a5a12]">
-              <FlaskConical size={11} /> 모의 평가
+              <FlaskConical size={11} />{' '}
+              {report.simulation ? '모의 평가' : '실제 평가'}
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] text-muted-foreground">
               <Lock size={11} /> 정형 문서 · 수정 불가
@@ -111,6 +120,38 @@ export function LabReportDocument({
         </div>
       </header>
 
+      {report.aiSummary && (
+        <section className="rounded-2xl border border-primary/15 bg-[#faf7fc] p-5 sm:p-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="m-0 text-sm font-semibold text-primary">
+              AI 종합 비교 요약
+            </h3>
+            <span className="text-[11px] text-muted-foreground">
+              {report.aiSummary.model} · 참고용
+            </span>
+          </div>
+          {report.aiSummary.highlights.length > 0 && (
+            <ul className="m-0 mb-3 list-disc space-y-1.5 pl-4 text-sm leading-relaxed">
+              {report.aiSummary.highlights.map((line, idx) => (
+                <li key={idx}>{line}</li>
+              ))}
+            </ul>
+          )}
+          {report.aiSummary.tradeoffs && (
+            <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+              <strong className="text-foreground">트레이드오프:</strong>{' '}
+              {report.aiSummary.tradeoffs}
+            </p>
+          )}
+          {report.aiSummary.recommendation && (
+            <p className="mt-1.5 mb-0 text-xs leading-relaxed text-muted-foreground">
+              <strong className="text-foreground">도입 검토 의견:</strong>{' '}
+              {report.aiSummary.recommendation}
+            </p>
+          )}
+        </section>
+      )}
+
       {!single && (
         <Block title={numbered('요약')}>
           <dl className="m-0 grid grid-cols-2 overflow-hidden rounded-xl border border-border/70 @min-[640px]/report:grid-cols-4">
@@ -140,7 +181,7 @@ export function LabReportDocument({
               <Stat
                 index={2}
                 label="정확도 차이"
-                value={`${Math.max(...accuracy.values.map((v) => v.value)) - Math.min(...accuracy.values.map((v) => v.value))}`}
+                value={`${accuracyDiff}`}
                 unit="%p"
                 sub="최고 − 최저"
               />
@@ -148,7 +189,7 @@ export function LabReportDocument({
             {speed && (
               <Stat
                 index={3}
-                label="첫 글자 시간 p95"
+                label="응답 시간 p95"
                 value={`${Math.min(...speed.values.map((v) => v.value)).toFixed(2)}–${Math.max(...speed.values.map((v) => v.value)).toFixed(2)}`}
                 unit="초"
                 sub="낮을수록 좋음"
