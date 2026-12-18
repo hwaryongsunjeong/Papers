@@ -16,6 +16,18 @@ export type Detail = Extract<
   { type: 'lms.learning_detail.recorded' }
 >['payload'];
 type Ref = LmsReference['data'];
+export type MetricLog = Pick<
+  Log,
+  | 'log_id'
+  | 'event_time'
+  | 'user_id'
+  | 'track_id'
+  | 'content_id'
+  | 'content_type'
+  | 'event_name'
+  | 'progress_status'
+  | 'score'
+>;
 export type AnalyticsInput = {
   references: Ref[];
   logs: Log[];
@@ -26,15 +38,24 @@ export type AnalyticsInput = {
 export const ratio = (n: number, d: number) =>
   d ? Math.round((n / d) * 10000) / 100 : null;
 const unique = (values: string[]) => new Set(values).size;
+export type MetricDetail = Pick<Detail, 'playback' | 'answers'>;
+export type IndexedInput = Omit<AnalyticsInput, 'logs' | 'details'> & {
+  logs: MetricLog[];
+  details: ReadonlyMap<string, MetricDetail>;
+};
 export function computeCourses(
-  input: AnalyticsInput,
+  input: AnalyticsInput | IndexedInput,
   period: Period,
   generation: string,
   refreshed_at: string,
 ): CourseAnalytics[] {
-  const before = input.logs.filter((l) => l.event_time < period.to);
+  const before = input.logs.every((l) => l.event_time < period.to)
+    ? input.logs
+    : input.logs.filter((l) => l.event_time < period.to);
   const within = (time: string) => time >= period.from && time < period.to;
-  const details = new Map(input.details.map((d) => [d.log_id, d]));
+  const details = Array.isArray(input.details)
+    ? new Map(input.details.map((d) => [d.log_id, d]))
+    : input.details;
   const sections = new Map(
     input.references
       .filter((r) => r.kind === 'section')
@@ -55,19 +76,22 @@ export function computeCourses(
     if (!s || s.track_id !== c.track_id || c.position === null)
       throw Error('COURSE_REFERENCE_INCOMPLETE');
   }
-  const starts = new Map<string, string>();
-  for (const l of before)
-    if (l.event_name === 'course_start') {
-      const key = l.track_id + ':' + l.user_id;
-      if (!starts.has(key) || starts.get(key)! > l.event_time)
-        starts.set(key, l.event_time);
-    }
+  const starts = new Map(
+    tracks.map((track) => [track.track_id, new Map<string, string>()]),
+  );
+  for (const l of before) {
+    if (l.event_name !== 'course_start') continue;
+    const byUser = starts.get(l.track_id);
+    if (!byUser) throw Error('COURSE_REFERENCE_INCOMPLETE');
+    const previous = byUser.get(l.user_id);
+    if (!previous || l.event_time < previous)
+      byUser.set(l.user_id, l.event_time);
+  }
   for (const l of before) {
     const c = catalog.get(l.content_id);
     if (
       !learners.has(l.user_id) ||
-      !tracks.some((t) => t.track_id === l.track_id) ||
-      !starts.has(l.track_id + ':' + l.user_id) ||
+      !starts.get(l.track_id)?.has(l.user_id) ||
       (l.content_type !== 'track' &&
         (!c || c.track_id !== l.track_id || c.content_type !== l.content_type))
     )
@@ -81,7 +105,10 @@ export function computeCourses(
           a.event_time.localeCompare(b.event_time) ||
           a.log_id.localeCompare(b.log_id),
       );
-    const logs = all.filter((l) => within(l.event_time));
+    const logs =
+      all.length && within(all[0].event_time)
+        ? all
+        : all.filter((l) => within(l.event_time));
     const ordered = contents
       .filter((c) => c.track_id === track.track_id)
       .sort(
@@ -91,11 +118,9 @@ export function computeCourses(
           a.position! - b.position! ||
           a.content_id.localeCompare(b.content_id),
       );
-    const cohort = new Set(
-      [...starts]
-        .filter(([k, v]) => k.startsWith(track.track_id + ':') && within(v))
-        .map(([k]) => k.slice(track.track_id.length + 1)),
-    );
+    const cohort = new Set<string>();
+    for (const [user, start] of starts.get(track.track_id)!)
+      if (within(start)) cohort.add(user);
     const completions = new Map<string, Map<string, string>>();
     for (const l of all)
       if (
@@ -144,19 +169,25 @@ export function computeCourses(
           .every((prior) => completions.get(u)?.has(prior.content_id)),
       ).length,
     }));
-    const expected = logs.filter(
-      (l) => l.content_type === 'video' || l.event_name === 'quiz_submit',
-    );
-    let invalid = 0;
-    const usable = new Map<string, Detail>();
-    for (const l of expected) {
+    let expected = 0;
+    let missing = 0;
+    const invalidIds = new Set<string>();
+    const usable = (id: string) =>
+      invalidIds.has(id) ? undefined : details.get(id);
+    for (const l of logs) {
+      if (l.content_type !== 'video' && l.event_name !== 'quiz_submit')
+        continue;
+      expected++;
       const d = details.get(l.log_id);
-      if (!d) continue;
+      if (!d) {
+        missing++;
+        continue;
+      }
       if (
         (l.content_type === 'video' && !d.playback) ||
         (l.event_name === 'quiz_submit' && !d.answers)
       ) {
-        invalid++;
+        invalidIds.add(l.log_id);
         continue;
       }
       const content = catalog.get(l.content_id)!;
@@ -166,7 +197,7 @@ export function computeCourses(
         (d.playback.position_sec > content.duration_sec ||
           (d.playback.prev_position_sec ?? 0) > content.duration_sec)
       ) {
-        invalid++;
+        invalidIds.add(l.log_id);
         continue;
       }
       if (
@@ -181,16 +212,11 @@ export function computeCourses(
         )
       )
         throw Error('COURSE_QUESTION_REFERENCE_INCOMPLETE');
-      usable.set(l.log_id, d);
     }
     const videos = ordered
       .filter((c) => c.content_type === 'video')
       .map((c) => {
-        const events = logs.filter((l) => l.content_id === c.content_id);
-        const users = new Set(events.map((l) => l.user_id));
-        const unfinished = [...users].filter(
-          (u) => !completions.get(u)?.has(c.content_id),
-        );
+        const users = new Set<string>();
         // DEFAULT: 30-second bins, matching the course dashboard design. Heartbeats are observations, not continuous watch-time.
         if (c.duration_sec && c.duration_sec > 300000)
           throw Error('COURSE_DURATION_TOO_LARGE');
@@ -207,21 +233,22 @@ export function computeCourses(
           : [];
         const bin = (position: number) =>
           Math.min(buckets.length - 1, Math.floor(position / 30));
-        let located = 0;
-        for (const u of unfinished) {
-          const heartbeat = events
-            .filter(
-              (l) => l.user_id === u && l.event_name === 'video_heartbeat',
-            )
-            .at(-1);
-          const p = heartbeat ? usable.get(heartbeat.log_id)?.playback : null;
-          if (p && c.duration_sec && p.position_sec <= c.duration_sec) {
-            buckets[bin(p.position_sec)].unfinished_learners++;
-            located++;
+        // Events are chronological. A missing last heartbeat must clear any
+        // earlier position, even though it contributes no bucket observation.
+        const last = new Map<string, number | null>();
+        const viewers = buckets.map(() => new Set<string>());
+        for (const l of logs) {
+          if (l.content_id !== c.content_id) continue;
+          users.add(l.user_id);
+          const p = usable(l.log_id)?.playback;
+          if (l.event_name === 'video_heartbeat') {
+            const index =
+              p && c.duration_sec && p.position_sec <= c.duration_sec
+                ? bin(p.position_sec)
+                : null;
+            last.set(l.user_id, index);
+            if (index !== null) viewers[index].add(l.user_id);
           }
-        }
-        for (const l of events) {
-          const p = usable.get(l.log_id)?.playback;
           if (
             l.event_name === 'video_seek' &&
             p &&
@@ -232,22 +259,20 @@ export function computeCourses(
           )
             buckets[bin(p.position_sec)].backward_seeks++;
         }
+        const unfinished = [...users].filter(
+          (u) => !completions.get(u)?.has(c.content_id),
+        );
+        let located = 0;
+        for (const user of unfinished) {
+          const index = last.get(user);
+          if (index != null) {
+            buckets[index].unfinished_learners++;
+            located++;
+          }
+        }
         for (let i = 0; i < buckets.length; i++) {
           const b = buckets[i];
-          b.observed_viewers = unique(
-            events
-              .filter((l) => l.event_name === 'video_heartbeat')
-              .filter((l) => {
-                const p = usable.get(l.log_id)?.playback;
-                return (
-                  p &&
-                  c.duration_sec &&
-                  p.position_sec <= c.duration_sec &&
-                  bin(p.position_sec) === i
-                );
-              })
-              .map((l) => l.user_id),
-          );
+          b.observed_viewers = viewers[i].size;
           b.unfinished_rate = ratio(b.unfinished_learners, b.observed_viewers);
           b.rewinds_per_viewer = b.observed_viewers
             ? Math.round((b.backward_seeks / b.observed_viewers) * 100) / 100
@@ -276,7 +301,7 @@ export function computeCourses(
             (l) =>
               l.content_id === q.content_id && l.event_name === 'quiz_submit',
           )
-          .flatMap((l) => usable.get(l.log_id)?.answers ?? [])
+          .flatMap((l) => usable(l.log_id)?.answers ?? [])
           .filter((a) => a.question_id === q.question_id);
         const correct = answers.filter((a) => a.is_correct).length;
         return {
@@ -391,10 +416,10 @@ export function computeCourses(
         ),
       },
       coverage: {
-        detail_expected: expected.length,
-        detail_received: usable.size,
-        missing_details: expected.filter((l) => !details.has(l.log_id)).length,
-        invalid_details: invalid,
+        detail_expected: expected,
+        detail_received: expected - invalidIds.size - missing,
+        missing_details: missing,
+        invalid_details: invalidIds.size,
         reviews_updated_after_cutoff: reviews.filter(
           (r) => r.source_updated_at >= period.to,
         ).length,

@@ -61,7 +61,7 @@ const wrap = (target) =>
   });
 const db = wrap(source),
   receiver = new LearningReceiver(db),
-  worker = new CourseAggregator(db);
+  worker = new CourseAggregator(db, { pageSize: 2 });
 const now = new Date('2026-12-16T00:00:00.000Z');
 const event = (type, payload) =>
   JSON.stringify({
@@ -199,6 +199,32 @@ try {
   assert(!JSON.stringify(c).includes('guardian_email'));
   const list = courseAnalyticsListSchema.parse(await get('?period=d7', 'lead'));
   assert.equal(list.items.length, 2);
+  await db.query(
+    "UPDATE document_course_analytics_period SET refreshed_at=UTC_TIMESTAMP(3)-INTERVAL 31 MINUTE WHERE kind='d7'",
+  );
+  assert.equal((await get('/t1?period=d7')).stale, true);
+  assert.equal((await get('?period=d7')).stale, true);
+  await db.query(
+    "UPDATE document_course_analytics_period SET refreshed_at=UTC_TIMESTAMP(3) WHERE kind='d7'",
+  );
+  assert.equal((await get('/t1?period=d7')).stale, false);
+  assert.equal((await get('?period=d7')).stale, false);
+  await assert.rejects(
+    new CourseAggregator(db, {
+      pageSize: 2,
+      sourceLimit: fixture.references.length,
+    }).run(now),
+    /COURSE_SOURCE_LIMIT:logs/,
+  );
+  let samples = 0;
+  await assert.rejects(
+    new CourseAggregator(db, {
+      limitMB: 100,
+      rss: () => (++samples > 2 ? 90 * 1024 * 1024 : 0),
+    }).run(now),
+    /COURSE_MEMORY_GUARD/,
+  );
+  assert.equal((await get('/t1?period=d7')).generation, c.generation);
   assert.equal(list.generation, c.generation);
   await get('/unknown', 'staff', 404);
   await get('?period=term', 'staff', 400);

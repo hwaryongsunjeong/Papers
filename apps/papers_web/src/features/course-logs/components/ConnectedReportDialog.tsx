@@ -1,4 +1,5 @@
 'use client';
+import { CourseFreshness } from './CourseFreshness';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -75,7 +76,12 @@ export function ConnectedReportDialog({
               </Button>
             </div>
           ) : draft.data ? (
-            <LiveCourseReportDocument report={draft.data.report_data} />
+            <>
+              <CourseFreshness
+                refreshedAt={draft.data.report_data.data.analytics.refreshed_at}
+              />
+              <LiveCourseReportDocument report={draft.data.report_data} />
+            </>
           ) : null}
         </div>
       </div>

@@ -11,6 +11,7 @@ import type { Request } from 'express';
 import { database, rows, fail, parse } from '@papers/server';
 import {
   courseAnalyticsSchema,
+  isCourseAnalyticsStale,
   courseAnalyticsListSchema,
   courseAnalyticsQuerySchema,
   lmsIdSchema,
@@ -38,9 +39,12 @@ export class CourseQueries implements OnModuleDestroy {
           from_at: string;
           to_at: string;
           refreshed_at: string;
-        }>(db, 'SELECT * FROM document_course_analytics_period WHERE kind=?', [
-          query.period,
-        ]);
+          db_now: string;
+        }>(
+          db,
+          'SELECT *,UTC_TIMESTAMP(3) AS db_now FROM document_course_analytics_period WHERE kind=?',
+          [query.period],
+        );
         if (!period)
           fail(
             query.period === 'term' ? 400 : 503,
@@ -65,10 +69,15 @@ export class CourseQueries implements OnModuleDestroy {
           throw Error('Course generation mismatch');
         if (track && !courses.length)
           fail(404, 'NOT_FOUND', '집계된 강좌를 찾을 수 없습니다.');
+        const stale = isCourseAnalyticsStale(
+          isoTime(period.refreshed_at),
+          Date.parse(isoTime(period.db_now)),
+        );
         const output = track
-          ? courses[0]
+          ? { ...courses[0], stale }
           : courseAnalyticsListSchema.parse({
               definition_version: 1,
+              stale,
               generation: period.generation,
               period: {
                 kind: query.period,

@@ -7,7 +7,11 @@ export const courseAnalyticsQuerySchema = z.strictObject({
   period: learningPeriodKindSchema.default('d30'),
 });
 export type CourseAnalyticsQuery = z.infer<typeof courseAnalyticsQuerySchema>;
+export const COURSE_ANALYTICS_STALE_AFTER_SECONDS = 1800;
+export const isCourseAnalyticsStale = (refreshedAt: string, now: number) =>
+  now - Date.parse(refreshedAt) > COURSE_ANALYTICS_STALE_AFTER_SECONDS * 1000;
 const metadata = {
+  stale: z.boolean().optional(),
   definition_version: z.literal(1),
   generation: z.uuid(),
   period: z.object({
