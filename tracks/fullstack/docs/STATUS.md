@@ -2,6 +2,11 @@
 
 # fullstack STATUS
 
+## 2026-12-18 ABSA 평가 확장 및 Document #240
+
+- #240 머지 c88bc55, Document CI 성공, GitOps 태그 갱신 af433d4. EKS 기동과 운영 Pod 검증은 하지 않았다.
+- [합성 평가](../../../apps/lms_api/REVIEWS.md)는 균형 208건과 별도 30건이다. 입력과 채점 검증, 모의 중립 응답 238건, 모델 어댑터 테스트 16건 통과. 실제 Qwen 정확도·지연은 미측정이다. #241은 LMS 008 적용 전 머지하지 않는다.
+
 ## 2026-12-18 LMS 데모 동의 처리와 학습자 데이터 보호
 
 - #229의 강좌 종료·복원과 기준 정보 삭제 동기화는 main에 병합됐고 LMS API·웹 및 Document 이미지 태그도 갱신됐다. 이전 ‘운영 미적용’ 기록은 구현 당시 상태다. [EKS 종료](https://github.com/hwaryongsunjeong/Papers/actions/runs/50292044442) 후 클러스터를 다시 기동하지 않았다.

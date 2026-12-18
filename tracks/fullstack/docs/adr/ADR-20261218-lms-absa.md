@@ -22,6 +22,6 @@
 ## 반영 순서
 
 1. 운영 LMS 001~007 이력과 권한 확인 후 008을 적용한다. 새 API 코드가 008 컬럼을 사용하므로 자동 배포 전에 적용해야 한다. 기존 API가 모두 교체될 때까지 워커는 끈다.
-2. 인프라에서 Gateway 별칭 lms-absa를 openai/qwen3-14b-fp8, http://vllm-shared.omoki.svc.cluster.local:8000/v1 에 연결한다. 다른 모델로 대체 라우팅하지 않는다. LMS 전용 토큰, DNS·Gateway 통신, DB 접근과 필요한 런타임 권한을 점검한다.
+2. [전용 Gateway 구성](../../../infra/docs/adr/ADR-20261218-lms-absa-gateway.md)에 따라 공용 마스터 키와 분리된 Gateway 별칭 lms-absa를 openai/qwen3-14b-fp8, http://vllm-shared.omoki.svc.cluster.local:8000/v1 에 연결한다. 다른 모델로 대체 라우팅하지 않는다. LMS 전용 토큰, DNS·Gateway 통신, DB 접근과 필요한 런타임 권한을 점검한다.
 3. 합성 평가를 먼저 수행한다. 항목별 오분류·무응답·지연과 공유 GPU의 기존 서비스 영향을 확인하고 운영 처리 여부를 판단한다.
 4. LMS 이미지에서 node dist/absa/main.js를 별도 워커로 실행한다. 최초 1개 인스턴스, 종료 유예는 30초 요청 제한보다 길게 둔다. course_review SELECT·UPDATE와 lms_outbox INSERT가 필요하다. 장애 시 워커만 중단하고 기존 수강평 저장과 발행기는 유지한다. 분석 결과가 생긴 뒤에는 편집 버전 계산을 유지하는 API를 사용한다.

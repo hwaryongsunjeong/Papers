@@ -73,9 +73,11 @@ export function gateway(endpoint: string, token: string): Analyze {
     url.password ||
     url.search ||
     url.hash ||
-    !['127.0.0.1', 'localhost', 'llm-gateway.ailab.svc.cluster.local'].includes(
-      url.hostname,
-    ) ||
+    ![
+      '127.0.0.1',
+      'localhost',
+      'lms-absa-gateway.lms.svc.cluster.local',
+    ].includes(url.hostname) ||
     url.pathname !== '/v1/chat/completions' ||
     !token.trim()
   )

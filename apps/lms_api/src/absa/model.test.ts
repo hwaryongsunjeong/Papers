@@ -77,3 +77,18 @@ it('rejects truncated or oversized output', async () => {
     await expect(analyze(review)).rejects.toThrow();
   }
 });
+
+it('accepts the dedicated ABSA service and excludes the shared master-key gateway', () => {
+  expect(
+    gateway(
+      'http://lms-absa-gateway.lms.svc.cluster.local:4000/v1/chat/completions',
+      token,
+    ),
+  ).toBeTypeOf('function');
+  expect(() =>
+    gateway(
+      'http://llm-gateway.ailab.svc.cluster.local:4000/v1/chat/completions',
+      token,
+    ),
+  ).toThrow();
+});
