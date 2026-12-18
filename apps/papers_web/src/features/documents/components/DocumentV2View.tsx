@@ -3,6 +3,7 @@ import {
   courseReportDataSchema,
   learningReportDataSchema,
 } from '@papers/schemas';
+import { ParentMailActions } from './ParentMailActions';
 import { DocumentExportActions } from './DocumentExportActions';
 import { ParentReportDocument } from '@/features/learning/components/ParentReportDocument';
 import { SummaryReportDocument } from '@/features/learning/components/SummaryReportDocument';
@@ -424,6 +425,10 @@ export function DocumentV2View({ id }: { id: string }) {
               수정
             </Button>
           )}
+          <ParentMailActions
+            key={`mail:${doc.id}:${doc.version}`}
+            document={doc}
+          />
           <DocumentExportActions
             key={`${doc.id}:${doc.version}`}
             document={doc}
