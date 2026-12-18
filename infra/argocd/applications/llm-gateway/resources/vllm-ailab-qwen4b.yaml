@@ -136,6 +136,7 @@ metadata:
   labels:
     app.kubernetes.io/name: vllm-ailab-qwen4b
     app.kubernetes.io/part-of: papers
+    app.kubernetes.io/component: vllm
 spec:
   type: ClusterIP
   selector:
