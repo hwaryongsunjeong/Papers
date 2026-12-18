@@ -12,6 +12,7 @@ import {
 import { gsap } from 'gsap';
 import {
   BadgeCheck,
+  ChevronRight,
   FileSearch,
   Lock,
   Mail,
@@ -24,9 +25,9 @@ import {
 
 // DEFAULT: 고정 게시물의 예시 질문. 누르면 입력창에 채우기만 하고 바로 보내지 않는다.
 const PROMPTS = [
-  '최근 확정된 학습 보고서 찾아줘',
-  '이 문서 핵심만 세 줄로 요약해줘',
-  '보고서 초안 문장 같이 다듬어줘',
+  { icon: FileSearch, text: '최근 확정된 학습 보고서 찾아줘' },
+  { icon: ScrollText, text: '이 문서 핵심만 세 줄로 요약해줘' },
+  { icon: NotebookPen, text: '보고서 초안 문장 같이 다듬어줘' },
 ];
 const SKILLS = [
   {
@@ -75,6 +76,15 @@ function Handle({ size = 16 }: { size?: number }) {
         aria-label="Papers 공식 비서"
       />
     </>
+  );
+}
+
+function PostAuthor() {
+  return (
+    <p className="m-0 mt-0.5 flex flex-wrap items-center gap-x-1 text-[13px]">
+      <Handle size={14} />
+      <span className="text-[#8c8491]">@omok</span>
+    </p>
   );
 }
 
@@ -213,7 +223,7 @@ export function OmokProfileSheet({
 
         <div className="px-5">
           <div className="flex items-start justify-between gap-3">
-            <Avatar className="-mt-10 size-20 border-4 border-white shadow-[0_3px_12px_#22112514]" />
+            <Avatar className="relative z-[1] -mt-10 size-20 border-4 border-white shadow-[0_3px_12px_#22112514]" />
             <button
               type="button"
               onClick={() => message()}
@@ -277,7 +287,7 @@ export function OmokProfileSheet({
                 aria-controls={`${baseId}-panel-${t.id}`}
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setTab(t.id)}
-                className={`relative flex h-11 flex-1 items-center justify-center text-[13px] font-semibold transition-colors hover:bg-[#faf7f8] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#18181b] ${selected ? 'text-[#242027]' : 'text-[#8c8491]'}`}
+                className={`relative flex h-11 flex-1 items-center justify-center bg-transparent text-[13px] font-semibold transition-colors hover:bg-[#faf7f8] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#18181b] ${selected ? 'text-[#242027]' : 'text-[#8c8491]'}`}
               >
                 {t.label}
                 {selected && (
@@ -295,38 +305,84 @@ export function OmokProfileSheet({
           role="tabpanel"
           id={`${baseId}-panel-${tab}`}
           aria-labelledby={`${baseId}-tab-${tab}`}
-          className="px-5 pb-6"
+          className="px-5 pb-4"
         >
           {tab === 'posts' ? (
-            <article className="flex gap-3 py-4">
-              <Avatar className="size-10" />
-              <div className="min-w-0 flex-1">
-                <p className="m-0 flex items-center gap-1 text-[11px] font-medium text-[#8c8491]">
-                  <Pin size={12} aria-hidden /> 고정된 게시물
-                </p>
-                <p className="m-0 mt-0.5 flex flex-wrap items-center gap-x-1 text-[13px]">
-                  <Handle size={14} />
-                  <span className="text-[#8c8491]">@omok</span>
-                </p>
-                <p className="m-0 mt-1.5 break-keep text-[13px] leading-[1.7] text-[#3d3740]">
-                  안녕하세요! 권한에 맞는 사내 문서를 찾아서 근거와 함께 답해
-                  드려요. 이렇게 물어보세요.
-                </p>
-                <ul className="m-0 mt-3 grid list-none gap-2 p-0">
-                  {PROMPTS.map((prompt) => (
-                    <li key={prompt}>
-                      <button
-                        type="button"
-                        onClick={() => message(prompt)}
-                        className="w-full break-keep rounded-xl border border-[#eee5e9] px-3 py-2.5 text-left text-[13px] text-[#4a2531] transition-colors hover:border-[#dfc9d0] hover:bg-[#fbf5f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181b]"
+            <>
+              <article className="flex gap-3 border-b border-[#f1ecef] py-4">
+                <Avatar className="relative size-10" />
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 flex items-center gap-1 text-[11px] font-medium text-[#8c8491]">
+                    <Pin size={12} aria-hidden /> 고정된 게시물
+                  </p>
+                  <PostAuthor />
+                  <p className="m-0 mt-1.5 break-keep text-[13px] leading-[1.7] text-[#3d3740]">
+                    안녕하세요! 권한에 맞는 사내 문서를 찾아서 근거와 함께 답해
+                    드려요. 이렇게 물어보세요.
+                  </p>
+                  {/* 채팅 루트가 모든 버튼의 테두리를 지우므로 테두리는 목록 요소에 둔다. */}
+                  <ul className="m-0 mt-3 list-none overflow-hidden rounded-2xl border border-[#eee5e9] bg-white p-0">
+                    {PROMPTS.map(({ icon: Icon, text }) => (
+                      <li
+                        key={text}
+                        className="border-t border-[#f3eef0] first:border-t-0"
                       >
-                        “{prompt}”
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </article>
+                        <button
+                          type="button"
+                          onClick={() => message(text)}
+                          className="flex w-full items-center gap-3 bg-transparent px-3.5 py-3 text-left transition-colors hover:bg-[#fbf5f7] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#18181b]"
+                        >
+                          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#f6e7ea] text-[#7a1f2e]">
+                            <Icon size={15} aria-hidden />
+                          </span>
+                          <span className="min-w-0 flex-1 break-keep text-[13px] font-medium leading-snug text-[#3a2730]">
+                            {text}
+                          </span>
+                          <ChevronRight
+                            size={16}
+                            aria-hidden
+                            className="shrink-0 text-[#c4b3ba]"
+                          />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="m-0 mt-2 text-[11px] text-[#9a929e]">
+                    누르면 입력창에 채워져요. 보내기 전에 고칠 수 있어요.
+                  </p>
+                </div>
+              </article>
+
+              <article className="flex gap-3 py-4">
+                <Avatar className="relative size-10" />
+                <div className="min-w-0 flex-1">
+                  <PostAuthor />
+                  <p className="m-0 mt-1.5 break-keep text-[13px] leading-[1.7] text-[#3d3740]">
+                    답할 때는 근거가 된 문서를 함께 보여 드려요. 내가 볼 수 없는
+                    문서는 찾지 않아요.
+                  </p>
+                  <figure className="m-0 mt-3 overflow-hidden rounded-2xl border border-[#eee5e9] bg-white">
+                    <div
+                      role="img"
+                      aria-label="종이로 접은 오목이 일러스트"
+                      className="aspect-[16/9] w-full"
+                      style={{
+                        background:
+                          "#f4e8e4 url('/images/omok-cover.webp') center 42% / cover",
+                      }}
+                    />
+                    <figcaption className="px-3.5 py-2.5">
+                      <span className="block text-[11px] text-[#9a929e]">
+                        Papers 우체국
+                      </span>
+                      <span className="mt-0.5 block break-keep text-[13px] font-semibold text-[#242027]">
+                        흩어진 문서, 오목이가 모아 드릴게요
+                      </span>
+                    </figcaption>
+                  </figure>
+                </div>
+              </article>
+            </>
           ) : (
             <ul className="m-0 grid list-none gap-4 p-0 py-4">
               {SKILLS.map(({ icon: Icon, title, text }) => (
