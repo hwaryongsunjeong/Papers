@@ -463,7 +463,8 @@ export function DocumentV2View({ id }: { id: string }) {
               <SummaryReportDocument report={report} />
             ) : report?.kind === 'lms_parent' ? (
               <ParentReportDocument report={report} />
-            ) : doc.kind === 'general' ? (
+            ) : doc.kind === 'general' ||
+              (doc.kind === 'lab_report' && (doc.body?.length ?? 0) > 0) ? (
               <DynamicEditor {...content(doc.body)} editable={false} />
             ) : (
               <p className="text-sm text-muted-foreground">

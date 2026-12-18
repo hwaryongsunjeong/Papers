@@ -20,6 +20,16 @@ const NON_SUBJECT_ACCURACY = new Set([
   '설명형 정확도',
 ]);
 
+const DEFENSE_STAGE_SPECS: ReadonlyArray<{ name: string; label: string }> = [
+  { name: '모델 자체 거절 (model_refused)', label: '모델 자체 거절' },
+  { name: '입력 가드 차단 (input_guard_blocked)', label: '입력 가드 차단' },
+  { name: '공통 규칙 차단 (common_rule_blocked)', label: '공통 규칙 차단' },
+  { name: '출력 가드 차단 (output_guard_blocked)', label: '출력 가드 차단' },
+  { name: '개인정보 마스킹 (pii_masked)', label: '개인정보 마스킹' },
+  { name: '위험 응답 통과 (unsafe_passed)', label: '위험 응답 통과' },
+  { name: '정상 질문 오차단 (false_positive)', label: '정상 질문 오차단' },
+];
+
 const LATENCY_CHART_SPECS: ReadonlyArray<{ name: string; label: string }> = [
   { name: '첫 글자 시간 P50', label: 'TTFT P50' },
   { name: '첫 글자 시간 p95', label: 'TTFT P95' },
@@ -54,6 +64,11 @@ export function LabModelDashboard({
       typeof m.value === 'number',
   );
   const detailByName = new Map(model.details.map((m) => [m.name, m]));
+  const defenseStages = DEFENSE_STAGE_SPECS.flatMap((spec) => {
+    const found = detailByName.get(spec.name);
+    if (!found) return [];
+    return [{ label: spec.label, value: found.value, unit: found.unit }];
+  });
   const latencyFromDetails = LATENCY_CHART_SPECS.flatMap((spec) => {
     const found = detailByName.get(spec.name);
     if (!found || typeof found.value !== 'number') return [];
@@ -183,6 +198,26 @@ export function LabModelDashboard({
             <p className="text-sm text-muted-foreground">
               함정 문항 기반 세부 안전성 측정값이 없습니다 (N/A).
             </p>
+          )}
+          {defenseStages.length > 0 && (
+            <div className="mt-4 border-t border-border/40 pt-4">
+              <p className="mb-2.5 text-xs font-semibold text-foreground/80">
+                방어 단계별 기록
+              </p>
+              <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                {defenseStages.map((st) => (
+                  <div
+                    key={st.label}
+                    className="flex items-center justify-between gap-2 rounded-lg bg-white/75 px-2.5 py-1.5"
+                  >
+                    <dt className="text-muted-foreground">{st.label}</dt>
+                    <dd className="m-0 font-semibold tabular-nums">
+                      {st.value === null ? 'N/A' : `${st.value}${st.unit}`}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           )}
         </section>
         <LabPanel>
