@@ -2,6 +2,11 @@
 
 # fullstack STATUS
 
+## 2026-12-18 학부모 메일 전달·반송 결과 수신 설계
+
+- `sent`(SES 접수) 이후의 전달·반송·불만 결과를 받는 설계를 작성하고 사용자 승인을 받았다. SES 구성 세트 → SNS → 전용 SQS(+DLQ) → 기존 메일 워커 소비, append-only 이벤트 테이블과 요약 컬럼, 순서 무관 병합, `DELIVERY_UNKNOWN`의 `sent` 승격, 화면은 상태 표시만. [설계](design/2026-12-18-parent-mail-delivery-events.md), [ADR](adr/ADR-20261218-parent-mail-delivery-events.md).
+- 구현·마이그레이션 022·인프라는 시작하지 않았다. DB 스키마, 공개 API 계약(`delivery` 선택 필드), 인프라(구성 세트·SNS·SQS·IAM, 토픽 암호화 방식)는 팀장 확인이 필요하다. 현재 IAM은 구성 세트 ARN을 허용하지 않아 추가해야 한다. 직원 알림·재발송은 후속이다.
+
 ## 2026-12-18 학부모 메일 화면 운영 배포
 
 - 승인된 #206을 de9b387로 머지하고 웹 CI·이미지 발행·GitOps 배포를 완료했다. 새 웹 Pod Ready 1/1 및 Argo CD Synced/Healthy 확인.
