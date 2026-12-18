@@ -78,6 +78,12 @@ it('renders factual snapshot with explicit template fallback when unconfigured',
   const rendered = renderCourseReport(report);
   expect(JSON.stringify(rendered)).toContain('원인 가설(미확정)');
   expect(JSON.stringify(rendered)).toContain('완강 1명');
+  const body = JSON.stringify(rendered);
+  expect(body).toContain('같은 분류·난이도 완강률');
+  expect(body).toContain('별점 분포');
+  expect(body).toContain(
+    JSON.stringify([analytics.questions[0].prompt, '3', '1']),
+  );
 });
 it('accepts bounded structured suggestions linked to known evidence', async () => {
   await endpoint({
@@ -89,9 +95,10 @@ it('accepts bounded structured suggestions linked to known evidence', async () =
       },
     ],
   });
-  expect((await new CourseSentenceGenerator().generate(evidence)).source).toBe(
-    'model',
-  );
+  expect(
+    (await new CourseSentenceGenerator().generate(evidence, ['completion']))
+      .source,
+  ).toBe('model');
 });
 it.each([
   {
@@ -113,12 +120,22 @@ it.each([
       { evidence_id: 'completion', hypothesis: '<script>', suggestion: '제안' },
     ],
   },
+  ...[
+    '９９점',
+    'ftp://example.org',
+    'www.example.org',
+    '  ',
+    '가'.repeat(221),
+  ].map((hypothesis) => ({
+    insights: [{ evidence_id: 'completion', hypothesis, suggestion: '검토' }],
+  })),
   { insights: [] },
 ])('falls back on ungrounded/malformed model output', async (value) => {
   await endpoint(value);
-  expect((await new CourseSentenceGenerator().generate(evidence)).source).toBe(
-    'template',
-  );
+  expect(
+    (await new CourseSentenceGenerator().generate(evidence, ['completion']))
+      .source,
+  ).toBe('template');
 });
 it.each([429, 503])(
   'marks temporary HTTP %i failures for one queued retry',
@@ -161,4 +178,35 @@ it('rejects model claims for excluded evidence', async () => {
     (await new CourseSentenceGenerator().generate(evidence, ['completion']))
       .source,
   ).toBe('template');
+});
+
+it.each([1, 2])(
+  'rejects missing or repeated evidence (%i answers)',
+  async (count) => {
+    await endpoint({
+      insights: Array(count).fill({
+        evidence_id: 'completion',
+        hypothesis: '가설',
+        suggestion: '제안',
+      }),
+    });
+    expect(
+      (
+        await new CourseSentenceGenerator().generate(evidence, [
+          'completion',
+          'quiz',
+        ])
+      ).source,
+    ).toBe('template');
+  },
+);
+it('distinguishes missing data from a small sample without assigning a causal probability', () => {
+  const sample = structuredClone(analytics);
+  sample.course.cohort_learners = 0;
+  sample.course.quiz_attempts = 9;
+  sample.course.reviews = 10;
+  const facts = evidenceFor(sample);
+  expect(facts[0].text).toContain('자료 없음');
+  expect(facts[1].text).toContain('표본 부족');
+  expect(facts[2].text).toContain('추가 검증');
 });

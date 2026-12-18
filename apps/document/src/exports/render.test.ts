@@ -64,3 +64,33 @@ it('rejects malformed snapshot versions and unsafe block envelopes', () => {
   bad.body.sections[0].blocks[0].type = 'script';
   expect(() => parseSnapshot(bad)).toThrow();
 });
+it('preserves section titles, nested lists and numbering resets in PDF input', () => {
+  const html = exportHtml(
+    parseSnapshot({
+      ...snapshot(),
+      body: {
+        version: 1,
+        sections: [
+          {
+            heading: '<검토>',
+            blocks: [
+              {
+                type: 'numberedListItem',
+                content: '하나',
+                children: [{ type: 'bulletListItem', content: '근거' }],
+              },
+              { type: 'numberedListItem', content: '둘' },
+            ],
+          },
+          {
+            heading: '다음',
+            blocks: [{ type: 'numberedListItem', content: '다시' }],
+          },
+        ],
+      },
+    }),
+  );
+  expect(html).toContain(
+    '<h2>&lt;검토&gt;</h2><ol><li>하나<ul><li>근거</li></ul></li><li>둘</li></ol><h2>다음</h2><ol><li>다시</li></ol>',
+  );
+});

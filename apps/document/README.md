@@ -4,21 +4,21 @@
 
 ## LMS 학습 로그 수신
 
-별도 `start:lms-consumer` 워커가 LMS 로그·상세 큐를 수신하여 Document 사본과 Inbox를 함께 저장한다. [설정·재처리·통합 검증 안내](LMS_DELIVERY.md)를 따른다. 대시보드 집계·프론트 연결과 운영 배포는 별도다.
+`start:lms-consumer`가 LMS 메시지를 받아 [학습 로그 사본](LMS_DELIVERY.md)을 저장한다. [학습 대시보드](LEARNING_DASHBOARD.md)와 [강좌 분석](COURSE_ANALYTICS.md)은 사전 집계한 데이터를 조회한다.
 
 ## 오목이 내부 API
 
-현재 구현·실행·권한 규칙과 작업자 연결 예제는 [INTERNAL_API.md](INTERNAL_API.md)를 참고한다. 별도 내부 프로세스에서 목록/색인 본문/현재 사용자 권한 조회를 제공한다. Outbox 외부 발행과 전체 RAG 답변 연결은 후속 작업이다.
+[내부 조회와 실시간 권한 검사](INTERNAL_API.md)는 별도 프로세스에서 실행한다. 문서 변경의 [Outbox 발행과 재처리](OUTBOX_DELIVERY.md)는 조회와 분리된다.
 
 ## 현재 결정 사항
 
-문서 생성용 LLM은 OpenAI API를 사용한다. 이미지 처리 필요 여부는 미정이다.
+[강좌 보고서](COURSE_REPORTS.md)는 비동기 큐에서 Gateway의 `document-report`를 호출한다. [통합본·학부모 보고서](LEARNING_REPORTS.md)는 집계로 고정 본문을 만들며 [AI Lab 보고서](LAB_REPORTS.md)는 평가 결과를 수신한다.
 
 Document는 일반 문서·정형 문서·AI Lab 결과 보고서, 대시보드용 학습 로그 사본과 학부모 메일 발송을 소유한다. 같은 부서의 팀장·팀원은 승인 여부와 관계없이 문서를 조회하며, 대표는 승인된 전체 문서만 조회한다. 팀장은 자기 문서를 승인할 수 있고 정형 문서는 생성 즉시 승인된다.
 
 LMS 원본 로그는 Outbox → SNS → SQS로 받아 자체 MySQL 스키마에 사본을 저장한다. 문서 생성·변경도 Outbox → SNS → SQS로 오목이에 전달한다. 이벤트 실패는 DLQ를 사용하고 상세 계약과 재처리 정책은 풀스택이 설계한다. Identity 확인 실패 시 문서 조회·변경을 거부한다. 학부모 메일은 발송 직전 LMS에서 현재 동의를 확인하고, 미동의는 발송 차단·안내, 일시적 확인·발송 오류는 제한된 재시도 후 실패 안내로 처리한다.
 
-문서 내보내기는 반복 렌더링과 비공개 S3 산출물 재사용을 비교한다. 재사용 시 현재 문서 조회 권한을 확인하고 짧게 만료되는 presigned URL을 발급한다. [비교 실험 기준](../../tracks/infra/docs/architecture-v8.md#문서-내보내기-비교-실험)
+[PDF·CSV 내보내기](EXPORTS_API.md)는 요청 시점 사본을 사용하며 권한 재확인 후 비공개 S3의 서명 URL을 제공한다. [학부모 메일](PARENT_MAIL_WORKER.md)은 별도 워커에서 처리한다. SES 샌드박스 유지와 앱의 발송 접수 여부는 별도 설정이다.
 
 ## OUTDATED — 기존 구현 및 실행 안내
 
