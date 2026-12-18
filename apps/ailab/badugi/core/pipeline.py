@@ -91,6 +91,8 @@ class Badugi:
             return Turn(self._reply(request, "unavailable", "generation", reason, fixed_text("unavailable")),
                         timings, usage, verdict, crisis_flag)
         timings["generation"] = round((time.perf_counter() - started) * 1000)
+        if draft.ttft_ms is not None:
+            timings["ttft"] = draft.ttft_ms
         usage["answer"] = draft.usage
 
         # ③ 출력

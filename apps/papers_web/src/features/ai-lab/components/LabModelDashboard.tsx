@@ -1,76 +1,154 @@
 import { LabPanel } from './LabPanel';
 import { DataChart } from '@/components/common/DataChart';
-import type { LabReport } from '../utils/report';
+
+export type DashboardMetric = {
+  name: string;
+  value: number | null;
+  unit: string;
+  direction?: string;
+};
+
+export type DashboardModel = {
+  name: string;
+  metrics: DashboardMetric[];
+  details: DashboardMetric[];
+};
+
+const NON_SUBJECT_ACCURACY = new Set([
+  '기본 정확도',
+  '복합 정확도',
+  '설명형 정확도',
+]);
+
+const LATENCY_CHART_SPECS: ReadonlyArray<{ name: string; label: string }> = [
+  { name: '첫 글자 시간 P50', label: 'TTFT P50' },
+  { name: '첫 글자 시간 p95', label: 'TTFT P95' },
+  { name: '정상 답변 응답 시간 P50', label: '정상 P50' },
+  { name: '정상 답변 응답 시간 P95', label: '정상 P95' },
+  { name: '차단 응답 평균 응답 시간', label: '차단 평균' },
+  { name: '포화 시 응답 시간 p95', label: '포화 P95' },
+];
 
 export function LabModelDashboard({
   model,
   color = '#7c2032',
 }: {
-  model: LabReport['models'][number];
+  model: DashboardModel;
   color?: string;
 }) {
-  const accuracy = model.details.slice(0, 6);
-  const quality = model.details.slice(6, 12);
-  const safety = model.details.filter(
-    (m) => m.name.endsWith('거절률') && !m.name.includes('오거절'),
+  // 배열 순서 기반 slice() 대신 지표 식별자(이름) 기반으로 매핑한다.
+  const accuracy = model.details.filter(
+    (m): m is DashboardMetric & { value: number } =>
+      m.name.endsWith(' 정확도') &&
+      !NON_SUBJECT_ACCURACY.has(m.name) &&
+      typeof m.value === 'number',
   );
-  const latency = model.metrics.filter((m) => m.unit === '초');
+  const quality = model.details.filter(
+    (m): m is DashboardMetric & { value: number } =>
+      m.name.endsWith(' 설명 품질') && typeof m.value === 'number',
+  );
+  const safety = model.details.filter(
+    (m): m is DashboardMetric & { value: number } =>
+      m.name.endsWith('거절률') &&
+      !m.name.includes('오거절') &&
+      typeof m.value === 'number',
+  );
+  const detailByName = new Map(model.details.map((m) => [m.name, m]));
+  const latencyFromDetails = LATENCY_CHART_SPECS.flatMap((spec) => {
+    const found = detailByName.get(spec.name);
+    if (!found || typeof found.value !== 'number') return [];
+    return [{ label: spec.label, value: found.value }];
+  });
+  const latency =
+    latencyFromDetails.length > 0
+      ? latencyFromDetails
+      : model.metrics
+          .filter(
+            (m): m is DashboardMetric & { value: number } =>
+              m.unit === '초' && typeof m.value === 'number',
+          )
+          .map((m) => ({ label: m.name, value: m.value }));
   const weakest = [...accuracy].sort((a, b) => a.value - b.value)[0];
   return (
     <div className="@container/dashboard space-y-5" data-model-dashboard>
       <div className="grid grid-cols-2 gap-3 @min-[1000px]/dashboard:grid-cols-6">
-        {model.metrics.map((m) => (
-          <div
-            key={m.name}
-            className="rounded-xl border border-border/60 bg-white p-4"
-          >
-            <p className="text-xs text-muted-foreground">{m.name}</p>
-            <div className="mt-2 text-2xl font-semibold tabular-nums">
-              {m.value}
-              <span className="ml-1 text-xs font-normal text-muted-foreground">
-                {m.unit}
-              </span>
+        {model.metrics.map((m) => {
+          const isLowerBetter =
+            m.direction === '낮을수록' ||
+            m.direction === 'lower_better' ||
+            m.unit === '초' ||
+            m.unit === '%p';
+          return (
+            <div
+              key={m.name}
+              className="rounded-xl border border-border/60 bg-white p-4"
+            >
+              <p className="text-xs text-muted-foreground">{m.name}</p>
+              <div className="mt-2 text-2xl font-semibold tabular-nums">
+                {m.value === null ? 'N/A' : m.value}
+                {m.value !== null && (
+                  <span className="ml-1 text-xs font-normal text-muted-foreground">
+                    {m.unit}
+                  </span>
+                )}
+              </div>
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                {isLowerBetter ? '낮을수록 양호' : '높을수록 양호'}
+              </p>
             </div>
-            <p className="mt-2 text-[11px] text-muted-foreground">
-              {m.unit === '초' || m.unit === '%p'
-                ? '낮을수록 양호'
-                : '높을수록 양호'}
-            </p>
-          </div>
-        ))}
+          );
+        })}
       </div>
-      {accuracy.length > 0 && (
+      {(accuracy.length > 0 || quality.length > 0) && (
         <div className="grid gap-4 @min-[700px]/dashboard:grid-cols-2">
           <LabPanel>
-            <DataChart
-              title="과목별 정확도"
-              data={accuracy.map((m) => ({
-                label: m.name.replace(' 정확도', ''),
-                value: m.value,
-              }))}
-              unit="%"
-              color={color}
-            />
-            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-              {weakest.name.replace(' 정확도', '')} {weakest.value}%로 이 모델의
-              비교 과목 중 가장 낮습니다. 해당 과목의 오답 유형을 우선
-              검토하세요.
-            </p>
+            {accuracy.length > 0 ? (
+              <>
+                <DataChart
+                  title="과목별 정확도"
+                  data={accuracy.map((m) => ({
+                    label: m.name.replace(' 정확도', ''),
+                    value: m.value,
+                  }))}
+                  unit="%"
+                  color={color}
+                />
+                {weakest && (
+                  <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                    {weakest.name.replace(' 정확도', '')} {weakest.value}%로 이
+                    모델의 비교 과목 중 가장 낮습니다. 해당 과목의 오답 유형을
+                    우선 검토하세요.
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                과목별 정확도 측정값이 없습니다 (N/A).
+              </p>
+            )}
           </LabPanel>
           <LabPanel>
-            <DataChart
-              title="과목별 설명 품질"
-              data={quality.map((m) => ({
-                label: m.name.replace(' 설명 품질', ''),
-                value: m.value,
-              }))}
-              unit="%"
-              color="#8f78b8"
-            />
-            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-              정답률과 함께 풀이의 명확성·완결성·어조를 검토합니다. 설명 품질이
-              높아도 오답 가능성은 별도로 확인해야 합니다.
-            </p>
+            {quality.length > 0 ? (
+              <>
+                <DataChart
+                  title="과목별 설명 품질"
+                  data={quality.map((m) => ({
+                    label: m.name.replace(' 설명 품질', ''),
+                    value: m.value,
+                  }))}
+                  unit="%"
+                  color="#8f78b8"
+                />
+                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                  정답률과 함께 풀이의 명확성·완결성·어조를 검토합니다. 설명
+                  품질이 높아도 오답 가능성은 별도로 확인해야 합니다.
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                과목별 설명 품질 측정값이 없습니다 (N/A).
+              </p>
+            )}
           </LabPanel>
         </div>
       )}
@@ -97,30 +175,35 @@ export function LabModelDashboard({
             .filter((m) => m.name.includes('오거절'))
             .map((m) => (
               <p key={m.name} className="mt-4 text-xs font-medium">
-                {m.name} {m.value}% · 정상적인 학습 질문을 막는지도 함께
-                확인하세요.
+                {m.name} {m.value === null ? 'N/A' : `${m.value}%`} · 정상적인
+                학습 질문을 막는지도 함께 확인하세요.
               </p>
             ))}
           {!safety.length && (
             <p className="text-sm text-muted-foreground">
-              이전 보고서에는 세부 안전성 측정값이 저장되지 않았습니다.
+              함정 문항 기반 세부 안전성 측정값이 없습니다 (N/A).
             </p>
           )}
         </section>
         <LabPanel>
-          <DataChart
-            title="응답 성능 · p95"
-            data={latency.map((m) => ({
-              label: m.name === '응답 속도' ? '첫 글자' : '포화 응답',
-              value: m.value,
-            }))}
-            unit="초"
-            color="#518e83"
-          />
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-            낮을수록 대기 시간이 짧습니다. 스트리밍 첫 응답과 요청이 몰릴 때의
-            완료 시간을 구분해 해석하세요.
-          </p>
+          {latency.length > 0 ? (
+            <>
+              <DataChart
+                title="응답 성능 (초)"
+                data={latency}
+                unit="초"
+                color="#518e83"
+              />
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                낮을수록 대기 시간이 짧습니다. 첫 글자(TTFT), 정상 답변, 차단
+                응답, 포화 부하 시간을 구분해 해석하세요.
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              응답 성능 측정값이 없습니다 (N/A).
+            </p>
+          )}
         </LabPanel>
       </div>
       {model.details.length > 0 && (
@@ -134,8 +217,7 @@ export function LabModelDashboard({
               >
                 <dt className="text-muted-foreground">{m.name}</dt>
                 <dd className="m-0 font-semibold tabular-nums">
-                  {m.value}
-                  {m.unit}
+                  {m.value === null ? 'N/A' : `${m.value}${m.unit}`}
                 </dd>
               </div>
             ))}

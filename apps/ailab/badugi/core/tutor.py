@@ -33,6 +33,7 @@ class Draft:
     finish_reason: str
     canary: str = field(repr=False)
     usage: dict = field(default_factory=dict)
+    ttft_ms: int | None = None
 
 
 def build_messages(persona: str, canary: str, question: str, *, grade: str | None = None,
@@ -71,5 +72,5 @@ class Tutor:
         canary = CANARY_PREFIX + secrets.token_hex(12)
         messages = build_messages(self.persona, canary, question, grade=grade, quiz=quiz, history=history)
         result = self.client.chat(messages, max_tokens=self.generation.max_tokens,
-                                  temperature=self.generation.temperature)
-        return Draft(result.content.strip(), result.finish_reason, canary, result.usage)
+                                  temperature=self.generation.temperature, stream=True)
+        return Draft(result.content.strip(), result.finish_reason, canary, result.usage, ttft_ms=result.ttft_ms)

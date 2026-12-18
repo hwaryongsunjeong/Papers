@@ -541,6 +541,7 @@ def create_default_app(settings: Settings | None = None) -> FastAPI:
             cfg.guard_llm,
             namespace=cfg.k8s_namespace,
             swap_timeout_sec=cfg.swap_timeout_sec,
+            node_wait_timeout_sec=cfg.node_wait_timeout_sec,
         )
     elif cfg.runner_mode == "openai_compat":
         runner = OpenAICompatRunner(cfg.answer_llm, cfg.guard_llm)

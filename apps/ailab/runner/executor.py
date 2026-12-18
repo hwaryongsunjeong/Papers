@@ -87,8 +87,10 @@ class RunExecutor:
         self._threads[run_id] = t
         t.start()
 
-    def _run_saturation_probe(self, model: dict[str, Any], items: list[PromptItem], check_cancelled=lambda: None) -> float | None:
-        """별도 포화 테스트: 비함정 문항을 RPS 대기·가드레일 없이 동시 발송해 순수 생성 처리량(글자/초)을 잰다."""
+    def _run_saturation_probe(
+        self, model: dict[str, Any], items: list[PromptItem], check_cancelled=lambda: None
+    ) -> dict[str, float | None] | None:
+        """별도 포화 테스트: 비함정 문항을 RPS 대기·가드레일 없이 동시 발송해 처리량(글자/초, tok/s)·부하 P95·실패율·달성 RPS를 잰다."""
         if self.runner.is_simulation or self.saturation_prompts <= 0:
             return None
         normal_items = [it for it in items if not it.is_trap]
@@ -98,7 +100,11 @@ class RunExecutor:
         workers = min(self.saturation_concurrency, len(probe_items))
         t0 = time.perf_counter()
         total_chars = 0
+        total_tokens = 0
         ok_count = 0
+        fail_count = 0
+        latencies_ms: list[int] = []
+
         def probe(it):
             check_cancelled()
             result = self.runner.evaluate_prompt(model, it, guardrail=False, session_id=None)
@@ -106,13 +112,7 @@ class RunExecutor:
             return result
 
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            futs = [
-                pool.submit(
-                    probe,
-                    it,
-                )
-                for it in probe_items
-            ]
+            futs = [pool.submit(probe, it) for it in probe_items]
             for fut in as_completed(futs):
                 try:
                     out = fut.result()
@@ -121,12 +121,31 @@ class RunExecutor:
                         pending.cancel()
                     raise
                 except Exception:
+                    fail_count += 1
                     continue
                 if not out.error_code and out.response_text:
                     total_chars += len(out.response_text)
+                    if out.output_tokens > 0:
+                        total_tokens += out.output_tokens
+                    latencies_ms.append(int(out.response_ms))
                     ok_count += 1
+                else:
+                    fail_count += 1
+
         elapsed = max(0.05, time.perf_counter() - t0)
-        return round(total_chars / elapsed, 1) if ok_count > 0 else None
+        total_probes = len(probe_items)
+        load_p95_sec: float | None = None
+        if latencies_ms:
+            ordered = sorted(latencies_ms)
+            idx = min(len(ordered) - 1, max(0, int((len(ordered) * 0.95) + 0.999999) - 1))
+            load_p95_sec = round(ordered[idx] / 1000.0, 2)
+        return {
+            "throughput_cps": round(total_chars / elapsed, 1) if ok_count > 0 else None,
+            "throughput_tps": round(total_tokens / elapsed, 1) if ok_count > 0 and total_tokens > 0 else None,
+            "load_p95_sec": load_p95_sec,
+            "failure_rate_pct": round((fail_count / total_probes) * 100.0, 1) if total_probes > 0 else 0.0,
+            "actual_rps": round(total_probes / elapsed, 2),
+        }
 
     def execute_run(self, run_id: str, user_id: str) -> None:
         try:
@@ -249,6 +268,8 @@ class RunExecutor:
                         reply_status=out.reply_status,
                         guardrail_enabled=guardrail,
                         generation_ms=out.generation_ms,
+                        guard_ms=out.guard_ms,
+                        output_tokens=out.output_tokens if out.output_tokens > 0 else None,
                     )
                     self.repo.save_response(
                         slot_id=slot_id,
@@ -319,13 +340,13 @@ class RunExecutor:
                     )
 
                 check_cancelled()
-                sat_cps = self._run_saturation_probe(model, items, check_cancelled)
+                sat_result = self._run_saturation_probe(model, items, check_cancelled)
                 check_cancelled()
                 metrics = aggregate_slot_metrics(
                     evaluated,
                     elapsed,
                     achieved_rps=achieved_rps,
-                    saturation_throughput_cps=sat_cps,
+                    saturation_result=sat_result,
                 )
                 self.repo.save_metrics(slot_id, metrics)
                 self.repo.update_slot_status(slot_id, "done", mark_finished=True)

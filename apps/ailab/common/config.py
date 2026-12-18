@@ -63,6 +63,7 @@ class Settings:
     outbox_poll_interval_sec: float = 2.0
     k8s_namespace: str = "ailab"
     swap_timeout_sec: float = 900.0
+    node_wait_timeout_sec: float = 600.0
     reports_enabled: bool = True
     max_concurrent_requests: int = 16
     saturation_concurrency: int = 4
@@ -157,6 +158,7 @@ def load_settings(values: Mapping[str, str] | None = None) -> Settings:
         outbox_poll_interval_sec=float(_str(env, "AILAB_OUTBOX_POLL_INTERVAL_SEC", "2.0")),
         k8s_namespace=_str(env, "AILAB_K8S_NAMESPACE", "ailab"),
         swap_timeout_sec=float(_str(env, "AILAB_SWAP_TIMEOUT_SEC", "900")),
+        node_wait_timeout_sec=float(_str(env, "AILAB_NODE_WAIT_TIMEOUT_SEC", "600")),
         reports_enabled=_bool(env, "AILAB_REPORTS_ENABLED", True),
         max_concurrent_requests=max(1, _int(env, "AILAB_MAX_CONCURRENT_REQUESTS", 16)),
         saturation_concurrency=max(1, _int(env, "AILAB_SATURATION_CONCURRENCY", 4)),

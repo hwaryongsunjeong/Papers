@@ -182,10 +182,16 @@ export function ModelEvaluation({
                 {m.name}
               </dt>
               <dd className="m-0 shrink-0 font-semibold tabular-nums">
-                {score === null ? '—' : m.value.toLocaleString('ko-KR')}
-                <span className="ml-1 font-normal text-muted-foreground">
-                  {m.unit}
-                </span>
+                {score === null
+                  ? '—'
+                  : m.value === null
+                    ? 'N/A'
+                    : m.value.toLocaleString('ko-KR')}
+                {m.value !== null && (
+                  <span className="ml-1 font-normal text-muted-foreground">
+                    {m.unit}
+                  </span>
+                )}
               </dd>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-white/80">
