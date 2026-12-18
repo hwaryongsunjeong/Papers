@@ -86,7 +86,14 @@ export class CourseQueries implements OnModuleDestroy {
                 to: isoTime(period.to_at),
               },
               refreshed_at: isoTime(period.refreshed_at),
-              items: courses.map((c) => c.course),
+              items: courses.map((c) => ({
+                ...c.course,
+                review_analysis: c.reviews.analysis,
+                rating_sum: c.reviews.rating_distribution.reduce(
+                  (sum, r) => sum + r.rating * r.count,
+                  0,
+                ),
+              })),
             });
         await db.commit();
         return output;

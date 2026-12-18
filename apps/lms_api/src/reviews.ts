@@ -20,7 +20,7 @@ import {
   type LmsReviewWrite,
 } from '@papers/schemas';
 import { utc } from './learners.js';
-const pending = {
+export const pending = {
   status: 'pending',
   sentiment: null,
   sentiment_score: null,

@@ -5,9 +5,11 @@ import { createServer } from 'node:http';
 import { database, rows, write } from '@papers/server';
 import { Reviews } from '../dist/reviews.js';
 import { gateway } from '../dist/absa/model.js';
+import { requeue, queueHealth } from '../dist/absa/operations.js';
 import { processReview } from '../dist/absa/worker.js';
 import { OutboxPublisher } from '../dist/events/publisher.js';
 import { LearningReceiver } from '../../document/dist/learning/receiver.js';
+import { CourseQueries } from '../../document/dist/course-analytics/query.js';
 import { computeCourses } from '../../document/dist/course-analytics/compute.js';
 
 for (const key of ['LMS', 'DOCUMENT']) {
@@ -175,6 +177,36 @@ try {
   console.log(
     'PASS HTTP mock, privacy, concurrency, rating change, edit version, outbox, reverse delivery, dedup and Document metrics',
   );
+  await write(
+    doc,
+    `INSERT INTO document_course_analytics_period VALUES ('d7',?, '2000-01-01','2100-01-01',UTC_TIMESTAMP(3))`,
+    [report.generation],
+  );
+  await write(doc, `INSERT INTO document_course_analytics VALUES ('d7',?,?)`, [
+    track,
+    JSON.stringify(report),
+  ]);
+  const reader = new CourseQueries({ session: async (req) => req });
+  try {
+    const staff = { role: 'STAFF', department_key: 'service', is_active: true };
+    await assert.rejects(
+      reader.read({ ...staff, department_key: 'other' }, { period: 'd7' }),
+    );
+    const { items } = await reader.read(staff, { period: 'd7' });
+    assert.equal(items[0].rating_sum, 4);
+    assert.deepEqual(items[0].review_analysis, report.reviews.analysis);
+    const detail = await reader.read(staff, { period: 'd7' }, track);
+    assert.deepEqual(detail.reviews, report.reviews);
+    assert.doesNotMatch(
+      JSON.stringify([items, detail]),
+      /learner01|example\.com|010-1234|설명이 좋아요/,
+    );
+    console.log(
+      'PASS dashboard authorization, summary totals, detail and privacy',
+    );
+  } finally {
+    await reader.onModuleDestroy();
+  }
   await save(text + ' 수정', 3);
   assert.equal(
     await work(async (body) => {
@@ -199,6 +231,37 @@ try {
     assert.equal(await work(), 'idle');
   }
   assert.equal((await current()).analysis_status, 'failed');
+  assert.equal((await queueHealth(db)).failed, 1);
+  const [candidate] = await requeue(db, 'failed', []);
+  const target = candidate.review_id + ':' + candidate.version;
+  await assert.rejects(requeue(db, 'failed', [target, target]));
+  assert.equal((await current()).analysis_status, 'failed');
+  const results = await Promise.allSettled([
+    requeue(db, 'failed', [target]),
+    requeue(db, 'failed', [target]),
+  ]);
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+  assert.equal((await current()).analysis_attempts, 0);
+  await write(
+    db,
+    'UPDATE course_review SET analysis_due_at=UTC_TIMESTAMP(3)-INTERVAL 16 MINUTE',
+  );
+  assert.equal((await queueHealth(db)).delayed, true);
+  reply = answer;
+  assert.equal(await work(), 'completed');
+  await assert.rejects(requeue(db, 'absa-v1', []));
+  await assert.rejects(requeue(db, 'absa-v999', []));
+  await write(
+    db,
+    `UPDATE course_review SET analysis=JSON_SET(analysis,'$.model_version','absa-v0')`,
+  );
+  const [old] = await requeue(db, 'absa-v0', []);
+  await requeue(db, 'absa-v0', [old.review_id + ':' + old.version]);
+  assert.deepEqual((await current()).mentions, []);
+  assert.equal((await reviews.own(user, track)).review.version, 5);
+  console.log(
+    'PASS retry, concurrency, rollback, overdue and version migration',
+  );
   await save(text, 5);
   reply = answer;
   // Fault only the transaction's Outbox write. Keep real MySQL commit/rollback.

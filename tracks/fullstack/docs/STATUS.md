@@ -2,6 +2,11 @@
 
 # fullstack STATUS
 
+## 2026-12-18 ABSA 재처리·모니터링과 강좌 대시보드
+
+- [운영 명령과 대시보드](adr/ADR-20261218-absa-operations-dashboard.md)를 로컬 구현했다. LMS 008을 재사용하며 Document 강좌 목록 응답에 분석 건수와 별점 합계를 추가했다.
+- 임시 MySQL과 모의 모델로 재처리 경쟁, 롤백, 지연, 서비스팀 권한 및 목록·상세 집계를 확인했다. Chrome에서 후기 영역을 320·390·1200px로 확인했다. 실제 Qwen, 운영 배포와 경보 연동은 미검증이다.
+
 ## 2026-12-18 ABSA 평가 확장 및 Document #240
 
 - #240 머지 c88bc55, Document CI 성공, GitOps 태그 갱신 af433d4. EKS 기동과 운영 Pod 검증은 하지 않았다.

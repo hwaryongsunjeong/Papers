@@ -44,3 +44,19 @@ DB 권한: LMS API에 course_review/review_request SELECT·INSERT·UPDATE, 기�
 실제 AWS 배포나 운영 큐 발행은 검증에 포함되지 않는다. Document는 수강평 사본을 [강좌 분석](../document/COURSE_ANALYTICS.md)에 사용한다.
 
 강좌 상세 첫 진입은 기존 명세대로 course_start를 저장해 수강 기록을 만든다. 이 저장이 성공하면 수강평 작성이 가능해진다. 기록이 없거나 시작 기록 저장에 실패한 경우에는 서버가 작성 요청을 거절한다. 브라우저 수강평 집중 재검증은 `LMS_TEST_BROWSER_FOCUS=reviews`로 실행할 수 있으며, 전체 회귀는 이 값을 생략한다.
+
+## ABSA 운영 명령
+
+LMS 008 이상과 LMS DB 접속 권한이 있는 운영 환경에서 현재 워커와 같은 빌드를 사용한다. CLI는 워커를 시작하거나 Qwen을 직접 호출하지 않는다.
+
+```sh
+node dist/absa/ops.js status
+node dist/absa/ops.js retry failed
+node dist/absa/ops.js retry absa-v0
+```
+
+- `status`는 대기 전체(pending), 예정 시각 도달(due), 최장 예정 시각 초과 초(overdue_seconds), 실패(failed)를 반환한다. 실패가 있거나 예정 시각을 15분 이상 초과하면 종료 코드 2, 실행 오류는 1, 정상이면 0이다. 최초 등록 후 경과 시간과는 다르다. 게이트웨이 장애 시 예정 시각이 연기되므로 unavailable 로그도 확인한다.
+- `retry failed`는 실패한 건, `retry absa-v0`는 해당 이전 버전으로 완료된 건의 후보를 최대 50개 보여 준다. 버전은 현재 absa-v1보다 작은 정수 버전만 허용한다. 출력은 내부 검토용 UUID와 이벤트 버전이다.
+- 원인을 해결하고 워커 가동을 확인한 뒤 `node dist/absa/ops.js retry failed --apply UUID:VERSION`에서 마지막 인자를 미리보기 값으로 바꾼다. 구버전도 조회와 동일한 버전을 지정한다. 공백으로 최대 50건까지 지정하며 한 건이라도 상태나 버전이 바뀌면 전체 취소된다.
+- 적용 시 기존 분석과 항목을 비우고 대기 이벤트를 전달한다. 재분석 실패 시 이전 결과가 자동 복구되지 않는다. 동일 대상을 다시 적용하려면 새 미리보기가 필요하다. 집계 워커의 다음 갱신 이후 대시보드를 새로고침한다.
+- 실행 중인 워커는 약 60초마다 `lms_absa_window` JSON을 출력한다. counts는 상태별 횟수, terminal_per_minute는 분당 완료와 최종 실패 합계, success_rate는 그중 완료 비율(0~1), mean_attempt_ms는 유휴 조회를 제외한 시도당 평균 처리 시간이다. 분모가 없으면 평균과 비율은 null이다. 창은 프로세스별이며 재시작 시 초기화된다. 로그가 없으면 워커 가동 여부와 DB 접속부터 확인한다.

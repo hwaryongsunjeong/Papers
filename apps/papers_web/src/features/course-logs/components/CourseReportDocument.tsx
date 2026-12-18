@@ -1,4 +1,5 @@
 'use client';
+import { ReviewBreakdown } from './ReviewBreakdown';
 import { kstDate } from '@/features/learning/utils/live-format';
 import type { CourseReportData } from '@papers/schemas';
 import type { ReactNode } from 'react';
@@ -544,14 +545,8 @@ export function LiveCourseReportDocument({
               ))}
             </ul>
           </Figure>
-          <Figure title="후기 분석 상태">
-            <p className="text-sm">
-              분석 완료 {a.reviews.analysis.completed}건 · 대기{' '}
-              {a.reviews.analysis.pending}건
-            </p>
-            <p className="text-xs text-muted-foreground">
-              분석되지 않은 후기를 긍정·부정으로 추정하지 않아요.
-            </p>
+          <Figure title="후기 분석">
+            <ReviewBreakdown reviews={a.reviews} />
           </Figure>
         </div>
       </Block>
