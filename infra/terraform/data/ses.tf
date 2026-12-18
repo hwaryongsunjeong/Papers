@@ -23,6 +23,18 @@ resource "aws_route53_record" "ses_dkim" {
   records = ["${aws_sesv2_email_identity.domain.dkim_signing_attributes[0].tokens[count.index]}.dkim.amazonses.com"]
 }
 
+# 수신 측(Gmail 등)이 확인하는 DMARC 정책. SES DKIM 서명(d=paperbird.cloud)이 정렬돼 DMARC를 통과한다.
+# 사용자 지정 MAIL FROM이 없어 SPF는 정렬되지 않으므로 DKIM 정렬에 의존한다.
+# 처음에는 모니터링 정책(p=none)으로 시작한다. 집계 보고 수신 주소(rua)는 운영 메일함이 정해지면 추가하고,
+# 발송이 안정되면 quarantine으로 강화한다. SES 샌드박스 해제 신청 전에 적용한다.
+resource "aws_route53_record" "dmarc" {
+  zone_id = data.aws_route53_zone.main.zone_id
+  name    = "_dmarc.${local.ses_domain}"
+  type    = "TXT"
+  ttl     = 600
+  records = ["v=DMARC1; p=none"]
+}
+
 # 학부모 메일 전달 결과(SES 이벤트) 수신:
 # 구성 세트 → 전용 SNS 토픽(고객 관리형 KMS 키) → 기존 papers-document-parent-mail-jobs 큐(messaging.tf 구독).
 # SES 이벤트에는 수신 주소와 메일 헤더가 들어 있어 토픽을 암호화한다. 기존 토픽의 AWS 관리형 키(alias/aws/sns)는
