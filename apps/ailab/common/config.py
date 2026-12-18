@@ -47,12 +47,13 @@ class Settings:
     db: DbSettings
     identity_url: str
     document_url: str
-    runner_mode: str  # simulation | openai_compat
-    answer_llm: LlmEndpointSettings
-    guard_llm: LlmEndpointSettings
-    judge_llm: LlmEndpointSettings | None
-    datasets_dir: Path
-    upload_dir: Path
+    document_token: str = field(default="", repr=False)
+    runner_mode: str = "simulation"  # simulation | openai_compat | vllm_swap
+    answer_llm: LlmEndpointSettings = field(default_factory=LlmEndpointSettings)
+    guard_llm: LlmEndpointSettings = field(default_factory=LlmEndpointSettings)
+    judge_llm: LlmEndpointSettings | None = None
+    datasets_dir: Path = DEFAULT_DATASETS_DIR
+    upload_dir: Path = DEFAULT_UPLOAD_DIR
     max_upload_bytes: int = 10 * 1024 * 1024  # 10MB
     allow_user_header: bool = False
     api_host: str = "0.0.0.0"
@@ -140,6 +141,7 @@ def load_settings(values: Mapping[str, str] | None = None) -> Settings:
         db=db,
         identity_url=_str(env, "AILAB_IDENTITY_URL", "http://identity.papers.svc.cluster.local:8000").rstrip("/"),
         document_url=_str(env, "AILAB_DOCUMENT_URL", "http://document.papers.svc.cluster.local:8000").rstrip("/"),
+        document_token=_str(env, "AILAB_DOCUMENT_TOKEN", ""),
         runner_mode=runner_mode,
         answer_llm=answer_llm,
         guard_llm=guard_llm,
