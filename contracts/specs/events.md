@@ -2,22 +2,24 @@
 
 - 상태: `[설계 필요]` 초안. 2026-12-14에 [인프라 아키텍처 「서비스 데이터와 이벤트 흐름」](../../tracks/infra/docs/architecture-v8.md)의 `[확정]` 결정(메시지 4종, 상세 큐, Inbox, AI Lab 보고서 이벤트)과 화면을 기준으로 다시 썼다. [DB 스키마 초안](../../docs/product/db-schema-v8.md)은 참고만 했다.
 - 기준: [공통 규칙 10장](../common-rules.md) — 봉투, 최소 한 번 전달, 중복·순서·실패 처리
-- 인프라: `infra/terraform/data/messaging.tf`에 토픽·큐·DLQ가 있다. 상세 큐는 아직 없다(아래 "정할 것" 1). `기존`
+- 인프라: `infra/terraform/data/messaging.tf`에 토픽·큐·DLQ가 있다. `기존`
 
 ## 전달 경로
 
 | 토픽 (SNS) | 큐 (SQS) → 소비자 | 이벤트 | 표시 |
 |---|---|---|---|
 | `papers-lms-events` | `papers-document-lms-events` → Document | 학습 로그, 수강평, 기준 정보 | `기존` |
-| `papers-lms-events` | 상세 큐(이름 미정) → Document | 재생·응답 상세 | `확정`, 큐는 인프라 추가 필요 |
+| `papers-lms-events` | `papers-document-lms-details` → Document | 재생·응답 상세 | `기존` |
 | `papers-document-events` | `papers-omoki-document-events` → 오목이 | `document.document.changed` | `기존` |
 | `papers-ailab-events` | `papers-document-ailab-events` → Document | `ailab.report.requested` | `기존` |
-| — (SNS 없이 직통) | `papers-doc-export-jobs` → doc_export | `document.export.requested`, `document.mail.requested` | `기존` |
+| `papers-document-export-events` | `papers-doc-export-jobs` → 내보내기 워커 | `document.export.requested` | 구현 |
+| `papers-document-parent-mail-events` | `papers-document-parent-mail-jobs` → 메일 워커 | `document.parent_mail.*` | 구현 |
+| `papers-ses-parent-mail-events` | `papers-document-parent-mail-jobs` → 메일 워커 | SES 구성 세트 전달 이벤트 | 구현 |
 
 - 큐마다 DLQ(`<큐 이름>-dlq`)가 있고, 같은 메시지를 **5번** 받고도 처리하지 못하면 DLQ로 간다. DLQ는 14일 보관한다. `기존`(인프라 설정)
 - visibility timeout: 이벤트 큐 60초, doc_export 큐 180초. `기존`
 - SNS raw message delivery라 소비자는 SQS 본문을 봉투로 바로 읽는다. `기존`
-- **SNS 메시지 속성:** SNS 생산자는 `type`(String, 이벤트 이름), `version`(Number)을 싣고, LMS 토픽에서만 `message_type`(String)을 추가한다. LMS 토픽은 `message_type`으로 구독 필터를 건다. `확정`(`message_type` 필터), 나머지 `확정`. SNS 없이 직통으로 보내는 작업 큐에는 적용하지 않는다.
+- **SNS 메시지 속성:** SNS 생산자는 `type`(String, 이벤트 이름), `version`(Number)을 싣고, LMS 토픽에서만 `message_type`(String)을 추가한다. LMS 토픽은 `message_type`으로 구독 필터를 건다. `확정`(`message_type` 필터), 나머지 `확정`. SES 원본 이벤트는 별도로 처리한다.
   - 기본 큐: `message_type` ∈ `learning_log`·`review`·`reference`
   - 상세 큐: `message_type` = `learning_detail`
 - 소비자는 받은 봉투를 `@papers/schemas`로 검사하고, 맞지 않으면 처리하지 않고 DLQ로 보낸다(공통 규칙 13장). `확정`
@@ -27,7 +29,7 @@
 > - **상세 큐를 따로 두는 이유:** 재생 위치는 30초마다 `video_heartbeat`로 쌓여 양이 가장 많다. 같은 큐에 두면 학습 로그·수강평 처리가 그 뒤에서 기다린다. 인프라 아키텍처가 `[확정]`으로 정했다.
 > - **큐 사이 순서는 보장하지 않는다:** 상세 메시지가 학습 로그보다 먼저 와도 각각 저장한다(`log_id`로 나중에 이어 본다). 다른 큐의 메시지를 기다리면 한쪽 큐가 멈출 때 둘 다 멈춘다.
 > - **생산자별 토픽 + 소비자별 큐:** 받을 곳이 늘어도 생산자는 고칠 것이 없다.
-> - **doc_export 직통 큐:** 받는 곳이 워커 하나뿐인 작업 지시라 SNS를 거치지 않는다.
+> - 내보내기와 학부모 메일은 각각 전용 토픽과 큐를 쓴다.
 
 ## 한눈에 보기
 
@@ -36,11 +38,13 @@
 | `lms.learning_log.recorded` | `learning_log` | lms_api → document | 학습 활동마다 | `log_id` | 필요 없음(쌓기만 함) |
 | `lms.learning_detail.recorded` | `learning_detail` | lms_api → document | 영상 이벤트, 퀴즈 제출 | `log_id` | 필요 없음 |
 | `lms.review.changed` | `review` | lms_api → document | 수강평 쓰기·고치기, 감정 분석 완료·실패 | `event_id` | `source_version`이 더 클 때만 |
-| `lms.reference.changed` | `reference` | lms_api → document | 학습자·보호자 동의·강좌 구조·분석 항목 변경 | `event_id` | 엔티티별 `source_version`이 더 클 때만 |
+| `lms.reference.updated` | `reference` | lms_api → document | 학습자·보호자 동의·강좌 구조 변경 | `event_id` | 엔티티별 `revision`이 더 클 때만 |
 | `document.document.changed` | — | document → 오목이 | 문서 생성·수정·상태 변경·삭제 | `event_id` | `version`이 더 높을 때만 |
 | `ailab.report.requested` | — | ailab → document | 보고서 작성 요청 | `request_id` | 필요 없음(요청당 문서 1개) |
-| `document.export.requested` | — | document → doc_export | 내보내기 요청 | `job_id` | 필요 없음 |
-| `document.mail.requested` | — | document → doc_export | 메일 발송 요청 | `mail_request_id` | 처리 직전 저장된 상태 확인 |
+| `document.export.requested` | — | document → doc_export | 내보내기 요청 | `export_id` | 필요 없음 |
+| `document.parent_mail.requested` | — | Document → 메일 워커 | 접수 | `mail_id` | 예약 시각 확인 |
+| `document.parent_mail.cancelled` | — | Document → 메일 워커 | 취소 | `mail_id` | 현재 상태 확인 |
+| `document.parent_mail.dispatch` | — | 스케줄러 → 메일 워커 | 발송 시도 | `mail_id`, `dispatch_version` | 선점 세대 확인 |
 
 - 수강 등록·완료는 이벤트로 보내지 않는다. Document가 학습 로그(`course_start`, `video_complete`, `quiz_submit`)로 수강생·완료 수를 계산한다. `확정`
 
@@ -56,7 +60,8 @@ payload: {
   event_time: string;      // 학습자가 행동한 시각, UTC
   user_id: string;         // 학습자 ID, learner01~05
   content_id: string;      // 영상·퀴즈 ID. course_start는 강좌 콘텐츠(content_type=track) ID
-  event_name: LearningEventName;   // progress_status: number; // 0~100
+  event_name: LearningEventName;
+  progress_status: number; // 0~100
   score: number | null;   // quiz_submit만 0~100, 그 밖에는 null
   schema_version: string;  // 지금 '1.0'
   batch_id: string | null; // 지금은 null
@@ -139,49 +144,18 @@ payload: {
 - 학습자 이름은 싣지 않는다. 학습자 사본에서 가져온다.
 
 > **이유**
-> - **수강평과 분석 결과를 한 이벤트로 두는 이유:** 수강평 저장과 감정 분석은 따로 일어나지만(분석은 외부 LLM으로 비동기 재시도), 받는 쪽에는 "이 수강평의 지금 상태" 하나만 있으면 된다. 전체 상태를 실으면 순서가 바뀌어도 버전 비교 한 가지로 맞춘다.
+> - **수강평과 분석 결과를 한 이벤트로 두는 이유:** 수강평 저장과 감정 분석은 따로 일어나지만(분석은 ABSA 워커에서 내부 LLM 게이트웨이로 비동기 재시도), 받는 쪽에는 "이 수강평의 지금 상태" 하나만 있으면 된다. 전체 상태를 실으면 순서가 바뀌어도 버전 비교 한 가지로 맞춘다.
 > - **시각 대신 정수 버전으로 순서를 정하는 이유:** 같은 밀리초에 두 번 바뀌거나 서버 시계가 어긋나면 시각 비교가 틀린다. 원본이 바꿀 때마다 1씩 올리는 정수는 그런 일이 없다.
 > - **본문을 고치면 다시 분석하고, 별점만 바꾸면 분석을 유지한다** (기획서 `[확정]`). 그래서 별점만 바뀐 이벤트에도 기존 분석 결과가 함께 실린다.
 > - 미니 LMS 화면에 수강평 삭제가 없어 삭제 이벤트도 두지 않는다.
 
-## lms.reference.changed (v1) — 기준 정보
+## lms.reference.updated (v1) — 기준 정보
 
-```ts
-payload: {
-  entity: 'learner' | 'guardian_consent'
-        | 'category' | 'track' | 'section' | 'content' | 'question' | 'choice'
-        | 'concept_segment' | 'question_segment_link' | 'aspect';
-  change: 'upserted' | 'deleted';
-  id: string;                     // 엔티티 ID. choice는 'question_id:choice_index'
-  source_version: number;         // 엔티티별로 바뀔 때마다 1씩 커지는 정수. 순서 판정 기준
-  source_updated_at: string;      // 표시·추적용
-  data: ReferenceData | null;     // deleted면 null
-}
-```
+[공유 스키마](../../packages/schemas/src/lms/v1/reference.ts)와 [LMS 복구 API](lms.md)의 항목이 같은 형태를 쓴다.
 
-| `entity` | `data` (분석 필드만) |
-|---|---|
-| `learner` | `{ user_id, name }` |
-| `guardian_consent` | `{ user_id, guardian_email, granted: boolean }` |
-| `category` | `{ id, name }` |
-| `track` | `{ track_id, title, category_id, difficulty: 'basic' \| 'intermediate' \| 'advanced', instructor_name: string \| null }` |
-| `section` | `{ section_id, track_id, title, position }` |
-| `content` | `{ content_id, content_type: 'track' \| 'video' \| 'quiz', track_id, section_id: string \| null, position: number \| null, title, duration_sec: number \| null }` — `track`이면 섹션·위치·길이가 `null` |
-| `question` | `{ question_id, content_id, position, prompt, correct_choice_index }` |
-| `choice` | `{ question_id, choice_index, text }` |
-| `concept_segment` | `{ id, content_id, start_sec, end_sec, label }` |
-| `question_segment_link` | `{ question_id, segment_id }` |
-| `aspect` | `{ aspect_key, label, is_active }` |
-
-- 소비: 엔티티별 사본에 엔티티 ID당 한 행으로 저장하고, `source_version`이 더 클 때만 덮어쓴다. `확정`(인프라 아키텍처, 버전 기준은 2026-12-15 사용자 결정)
-- 화면 전용 필드(강좌 소개·목표·강사 소개·썸네일 등)는 싣지 않는다. 사본은 구조·제목·길이·구간·보기·과목·난이도와 **강사 이름**을 받는다. 강사 이름은 강좌 정보의 일부로 과목 분석 화면·보고서에 쓴다. `확정`(2026-12-15 사용자 결정)
-- 학습자의 활동 수준·기기 같은 무작위 시드 값은 싣지 않는다. `기획`
-- **보호자 이메일을 싣는다.** 학부모 메일 수신자를 사본에서 가져오기 때문이다(인프라 아키텍처 `[확정]`). 그래도 발송 직전에는 LMS 원본으로 동의를 다시 확인한다(기획서 `[확정]`).
-
-> **이유**
-> - **기준 정보를 이벤트 하나에 `entity`로 나누는 이유:** 인프라 아키텍처가 메시지를 4종으로 정했다. 엔티티마다 이벤트 이름을 만들면 같은 처리 규칙(시각 비교 후 덮어쓰기)이 열 벌 생긴다.
-> - **강좌 구조를 엔티티 단위로 보내는 이유:** 섹션 하나·문항 하나만 바뀌어도 강좌 전체를 다시 보내면 메시지가 커지고 순서 비교가 어려워진다. 사본 테이블도 엔티티별로 되어 있다.
-> - 이전 초안의 "보호자 이메일은 이벤트에 싣지 않는다"는 `[확정]` 결정에 맞춰 바꿨다. 이벤트·큐·DLQ에 이메일이 남는 범위는 보안 담당 검토 대상으로 남긴다(정할 것 4).
+- 생성·수정은 `{ entity_id, revision, data }`다. data.kind는 learner, track, section, content, question 중 하나다. 학습자는 보호자 이메일과 동의 버전·시각을 포함한다. 분류는 강좌에, 보기는 문항에 포함된다.
+- 강좌 종료는 track.retired_at으로 표시한다. 삭제는 `{ entity_id, revision, kind, removed_at }`이며 learner 삭제는 지원하지 않는다.
+- Document는 종류·ID별로 더 큰 revision만 반영한다. 삭제 기록을 유지해 지연된 과거 이벤트가 사본을 복원하지 않도록 한다. 개인정보가 든 원문은 진단 로그에 남기지 않는다.
 
 ## document.document.changed (v1)
 
@@ -245,40 +219,23 @@ type LabReportData = {
 
 > **이유:** 인프라 아키텍처가 "보고서 요청 시 `ailab`이 보고서 데이터를 Outbox → SNS → SQS로 보내고 Document가 요청 ID당 한 번만 만든다"로 정했다. 이전 초안의 동기 API(`report-data`)는 지운다. 화면은 요청 뒤 Document에서 생성 여부를 확인한다([Document 명세](document.md) "AI Lab 보고서").
 
-## document.export.requested (v1) — 작업 큐
+## document.export.requested (v1) — 내보내기
 
-```ts
-payload: {
-  job_id: string;
-  type: 'document_pdf' | 'learning_log_csv';
-  document_id: string | null;
-  filter: { from: string; to: string; user_id: string | null } | null;
-  requested_by: string;
-}
-```
+`{ export_id, document_id, source_version, format: 'pdf' | 'csv' }`. Document는 요청과 outbox를 함께 저장한다. 워커는 작업 상태와 원본 버전을 확인한다. [공유 스키마](../../packages/schemas/src/document/v2/exports.ts).
 
-- 소비: doc_export가 내보내기 작업을 `running` → 파일 생성·S3 저장 → `completed`(또는 `failed`)로 갱신한다. `확정`(상태 값)
+## 학부모 메일 이벤트 (v1)
 
-## document.mail.requested (v1) — 작업 큐
+| type | payload |
+|---|---|
+| `document.parent_mail.requested` | `{ mail_id, document_id, source_version, not_before }` |
+| `document.parent_mail.cancelled` | `{ mail_id, document_id, version }` |
+| `document.parent_mail.dispatch` | `{ mail_id, document_id, source_version, dispatch_version }` |
 
-```ts
-payload: { mail_request_id: string }
-```
-
-- 소비: doc_export가 저장된 메일 요청을 읽어 처리한다. 예약 건은 doc_export가 1분마다 예약 시각이 된 요청을 찾아 선점(잠금·선점 토큰)한 뒤 처리한다. `확정`(2026-12-15 사용자 결정) 처리 순서: `checking_consent`(LMS 원본으로 동의 확인) → `sending` → `sent`. 동의가 없으면 `blocked_no_consent`, 확인 불가·일시 오류면 `deferred`로 두고 다시 시도한다. 시도마다 기록을 남긴다. `기획`(발송 직전 원본 확인, 확인 불가는 거부가 아님), 상태 이름은 `확정`
-- `sent`는 **SES가 접수했다**는 뜻이다. 실제 도착·반송은 따로 `delivery_status`(`unknown`·`delivered`·`bounced`)로 기록한다. `확정`(2026-12-15 사용자 결정)
-- SES 접수 결과를 알 수 없으면(응답 전에 끊김 등) `result_unknown`으로 두고 **자동으로 다시 보내지 않는다**. 사람이 확인한다. `확정`(2026-12-15 사용자 결정)
-- 이미 `sent`·`blocked_no_consent`·`failed`·`result_unknown`이면 아무것도 하지 않는다.
-
-> **이유**
-> - 메시지에는 ID만 싣고 상태·수신자는 저장된 요청에서 읽는다. 큐에 머무는 동안 상태가 바뀔 수 있어서다.
-> - 종결 상태 확인은 이미 완료 기록이 있는 요청의 재발송을 막는다. 하지만 동시 소비나 SES 접수 직후 `sent` 저장 전에 중단된 경우까지 한 번만 발송됨을 보장하지 않는다. 요청 선점과 발송 결과가 불명확한 시도의 복구 정책은 아래 설계 항목으로 남긴다.
+이벤트에는 이메일 주소와 PDF를 싣지 않는다. 실제 발송 직전에 현재 동의를 확인한다. SES 접수와 전달 결과는 다르다. 같은 큐의 SES 원본은 앱 봉투와 구분해 [메일 스키마](../../packages/schemas/src/document/v2/parent-mail.ts)로 검증한다. 전달·지연·반송·거부·불만을 delivery에 반영한다. 결과가 불확실한 발송을 자동 재발송하지 않는다.
 
 ## 정할 것
 
-1. **상세 큐 추가.** 인프라에 `learning_detail` 전용 SQS·DLQ와 SNS 구독 필터 정책이 아직 없다. 이름 제안: `papers-document-lms-details`. (인프라)
-2. **재처리 도구와 재시도 간격.** 운영자가 원인을 고친 뒤 같은 `event_id`로 다시 넣는 것은 확정. 도구와 재시도 간격을 정한다. (풀스택·인프라)
-3. **처리한 `event_id` 보관 기간.** Inbox 행을 언제 지울지. 기본안 7일. (풀스택)
-4. **이벤트에 싣는 개인정보.** 기준 정보 메시지의 보호자 이메일이 큐·DLQ·로그에 남는 범위. (보안)
-5. **`video_heartbeat` 간격과 상세 메시지 양.** 30초 간격 기준으로 큐 비용·처리량 확인. (인프라·풀스택)
-6. **메일 결과 수집.** 선점(1분 주기)과 `result_unknown`은 확정. SES 도착·반송 알림을 어떻게 받아 `delivery_status`에 쓸지, `result_unknown`을 사람이 확인하는 화면·절차를 정한다. (풀스택·인프라)
+1. **재처리 도구와 재시도 간격.** 운영자가 원인을 고친 뒤 같은 `event_id`로 다시 넣는 것은 확정. 도구와 재시도 간격을 정한다. (풀스택·인프라)
+2. **처리한 `event_id` 보관 기간.** Inbox 행을 언제 지울지. 기본안 7일. (풀스택)
+3. **이벤트에 싣는 개인정보.** 기준 정보 메시지의 보호자 이메일이 큐·DLQ·로그에 남는 범위. (보안)
+4. **`video_heartbeat` 간격과 상세 메시지 양.** 30초 간격 기준으로 큐 비용·처리량 확인. (인프라·풀스택)
