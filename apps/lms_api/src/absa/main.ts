@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { database } from '@papers/server';
 import { queueHealth, WorkerMetrics } from './operations.js';
+import { workerMonitor } from './metrics.js';
 import { gateway } from './model.js';
 import { processReview } from './worker.js';
 
@@ -13,9 +14,14 @@ async function main() {
   const stop = new AbortController();
   for (const signal of ['SIGINT', 'SIGTERM'] as const)
     process.once(signal, () => stop.abort());
+  const monitor = workerMonitor();
   let metrics = new WorkerMetrics(),
     since = performance.now();
   try {
+    await new Promise<void>((resolve, reject) => {
+      monitor.server.once('error', reject);
+      monitor.server.listen(9464, '0.0.0.0', resolve);
+    });
     while (!stop.signal.aborted) {
       const start = performance.now();
       let status = 'database_error';
@@ -28,13 +34,12 @@ async function main() {
       const seconds = (performance.now() - since) / 1000;
       if (seconds >= 60) {
         try {
-          console.log(
-            JSON.stringify({
-              event: 'lms_absa_window',
-              ...metrics.snapshot(seconds),
-              ...(await queueHealth(db)),
-            }),
-          );
+          const window = {
+            ...metrics.snapshot(seconds),
+            ...(await queueHealth(db)),
+          };
+          monitor.publish(window);
+          console.log(JSON.stringify({ event: 'lms_absa_window', ...window }));
           metrics = new WorkerMetrics();
           since = performance.now();
         } catch {
@@ -52,6 +57,7 @@ async function main() {
       ).catch(() => undefined);
     }
   } finally {
+    monitor.server.close();
     await db.end();
   }
 }

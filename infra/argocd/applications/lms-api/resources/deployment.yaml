@@ -265,6 +265,9 @@ spec:
         image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-api:ac2131a0a9994633f16e2e95850b67b456e23b92
         imagePullPolicy: IfNotPresent
         command: ["node", "dist/absa/main.js"]
+        ports:
+        - name: absa-metrics
+          containerPort: 9464
         envFrom:
         - configMapRef:
             name: lms-api-config
