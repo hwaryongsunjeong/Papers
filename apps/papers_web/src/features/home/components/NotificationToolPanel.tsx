@@ -77,9 +77,9 @@ export function NotificationToolPanel(props: {
       <Link
         href="/notifications"
         onClick={props.onClose}
-        className="mx-5 mb-5 text-sm text-primary"
+        className="mx-5 mb-5 flex items-center justify-center gap-1 rounded-lg bg-background px-3 py-3 text-sm font-medium text-primary no-underline visited:text-primary hover:underline"
       >
-        모든 알림 보기
+        모든 알림 보기 <ArrowUpRight size={15} aria-hidden />
       </Link>
     </>
   );
@@ -169,7 +169,7 @@ function PreviewNotificationToolPanel({
         onClick={onClose}
         className="mx-5 mb-5 flex shrink-0 items-center justify-between border-t border-black/[0.07] pt-4 text-xs font-medium text-primary no-underline"
       >
-        모든 알림 보기
+        모든 알림 보기 <ArrowUpRight size={15} aria-hidden />
         <ArrowUpRight size={15} />
       </Link>
     </>

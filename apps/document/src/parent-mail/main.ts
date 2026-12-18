@@ -47,6 +47,7 @@ async function main() {
   const sender = new SesMailSender(
     ses,
     process.env.DOCUMENT_PARENT_MAIL_FROM ?? '',
+    process.env.DOCUMENT_PARENT_MAIL_SES_CONFIGURATION_SET ?? '',
   );
   const sqs = new SQSClient({ region, maxAttempts: 1 });
   const db = database('document');

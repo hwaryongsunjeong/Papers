@@ -50,7 +50,24 @@ it('requires state-specific timestamps/errors and does not expose snapshots or a
   expect(
     parentMailSchema.safeParse({ ...base, status: 'queued' }).success,
   ).toBe(true);
+  const sent = {
+    ...base,
+    status: 'sent',
+    sent_at: base.created_at,
+    can_cancel: false,
+  };
+  const delivery = {
+    status: 'delivered',
+    detail: null,
+    occurred_at: base.created_at,
+  };
+  expect(parentMailSchema.parse(sent)).toEqual(sent);
+  expect(parentMailSchema.parse({ ...sent, delivery })).toEqual({
+    ...sent,
+    delivery,
+  });
   for (const extra of [
+    { status: 'queued', delivery },
     { status: 'scheduled' },
     { status: 'sent' },
     { status: 'failed' },

@@ -1,4 +1,5 @@
 'use client';
+import type { ParentMailDelivery } from '@papers/schemas';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useApiMutation } from '@/lib/api/use-api-mutation';
 import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
@@ -26,7 +27,7 @@ export const mailFailureLabel: Record<string, string> = {
   RENDER_FAILED: '첨부 파일을 만들지 못했어요.',
   SEND_FAILED: '발송 요청에 실패했어요.',
   DELIVERY_UNKNOWN:
-    '발송 결과를 확인할 수 없어 자동 재발송을 막았어요. 운영 확인이 필요해요.',
+    '발송 결과를 확인할 수 없어 자동 재발송을 막았어요. SES 결과 이벤트가 오면 자동으로 확인돼요.',
 };
 const actionLabel: Record<string, string> = {
   requested: '요청',
@@ -44,6 +45,42 @@ export const mailTime = (value: string) =>
     timeStyle: 'short',
   });
 
+export const deliveryLabel = {
+  delayed: '지연',
+  delivered: '전달됨',
+  bounced: '반송',
+  rejected: '거부',
+  complained: '신고',
+};
+export function deliveryMessage(result?: ParentMailDelivery) {
+  switch (result?.status) {
+    case 'delayed':
+      return '전달이 지연되고 있어요. SES가 재시도 중이에요.';
+    case 'delivered':
+      return '수신 서버에 전달됐어요. 열람 여부는 알 수 없어요.';
+    case 'bounced':
+      return result.detail?.startsWith('Transient')
+        ? '일시적으로 반송됐어요.'
+        : '반송됐어요. 보호자 주소를 확인해 주세요.';
+    case 'rejected':
+      return '메일 서비스가 발송을 거부했어요.';
+    case 'complained':
+      return '보호자가 스팸으로 신고했어요. 추가 발송은 피해 주세요.';
+    default:
+      return '전달 결과를 기다리는 중이에요.';
+  }
+}
+export function waitingForDelivery(
+  mail: Awaited<ReturnType<typeof readParentMail>>,
+  now = Date.now(),
+) {
+  return (
+    mail.status === 'sent' &&
+    (!mail.delivery || mail.delivery.status === 'delayed') &&
+    now - Date.parse(mail.sent_at) < 30 * 60 * 1000
+  );
+}
+
 export function ParentMailHistory({
   id,
   onChanged,
@@ -57,11 +94,14 @@ export function ParentMailHistory({
     queryKey: key,
     queryFn: ({ signal }) => readParentMail(id, signal),
     retry: false,
-    refetchInterval: (q) =>
-      !q.state.error &&
-      ['queued', 'scheduled', 'processing'].includes(q.state.data?.status ?? '')
+    refetchInterval: (q) => {
+      const mail = q.state.data;
+      if (q.state.error || !mail) return false;
+      if (waitingForDelivery(mail)) return 30000;
+      return ['queued', 'scheduled', 'processing'].includes(mail.status)
         ? 5000
-        : false,
+        : false;
+    },
   });
   const history = useInfiniteQuery({
     queryKey: [...key, 'history', status.data?.version],
@@ -118,8 +158,25 @@ export function ParentMailHistory({
         </p>
       )}
       {current?.status === 'sent' && (
-        <p className="m-0 text-muted-foreground">
-          메일 서비스가 발송을 접수했어요. 수신함 도착 여부를 뜻하지는 않아요.
+        <p
+          className={
+            current.delivery &&
+            ['bounced', 'rejected', 'complained'].includes(
+              current.delivery.status,
+            )
+              ? 'm-0 text-destructive'
+              : 'm-0 text-muted-foreground'
+          }
+        >
+          {deliveryMessage(current.delivery)}
+          {current.delivery && (
+            <time
+              className="mt-1 block text-xs"
+              dateTime={current.delivery.occurred_at}
+            >
+              {mailTime(current.delivery.occurred_at)}
+            </time>
+          )}
         </p>
       )}
       {current && 'error_code' in current && (
