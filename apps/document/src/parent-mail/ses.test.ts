@@ -31,9 +31,13 @@ it('accepts a provider ID and bounds the single SDK request', async () => {
   const sender = new SesMailSender(
     { send } as unknown as SESv2Client,
     'reports@paperbird.cloud',
+    'papers-parent-mail',
   );
   expect(await sender.send(input)).toBe('accepted');
   expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0][0].input.ConfigurationSetName).toBe(
+    'papers-parent-mail',
+  );
   expect(send.mock.calls[0][0].input.Destination).toEqual({
     ToAddresses: [input.recipient],
   });
@@ -49,12 +53,14 @@ it('distinguishes explicit rejection, throttle and ambiguous response loss', asy
     const sender = new SesMailSender(
       { send: vi.fn().mockRejectedValue({ name }) } as unknown as SESv2Client,
       'reports@paperbird.cloud',
+      'papers-parent-mail',
     );
     await expect(sender.send(input)).rejects.toMatchObject({ outcome });
   }
   const sender = new SesMailSender(
     { send: vi.fn().mockResolvedValue({}) } as unknown as SESv2Client,
     'reports@paperbird.cloud',
+    'papers-parent-mail',
   );
   await expect(sender.send(input)).rejects.toMatchObject({
     code: 'DELIVERY_UNKNOWN',

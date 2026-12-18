@@ -44,7 +44,7 @@ POST 예시:
 
 취소 입력은 `{ "expected_version": 1 }`이다. 현재 버전과 다르면 409 `VERSION_CONFLICT`, processing/종료 상태는 409 `MAIL_NOT_CANCELLABLE`. 이미 취소된 요청을 같은 권한으로 다시 취소하면 기존 cancelled 상태를 반환하며 이력을 중복 추가하지 않는다. 새로운 요청을 취소하는 권한으로 확장되지는 않는다.
 
-상태: queued / scheduled / processing / sent / failed / blocked / cancelled. sent는 sent_at, cancelled는 cancelled_at, failed/blocked는 제한된 error_code를 반환한다. 모든 상태에 version/can_cancel이 있다. 문서 변경·Identity 장애 등을 확인하지 못한 상태에서 보냈다고 표시하지 않는다.
+상태: queued / scheduled / processing / sent / failed / blocked / cancelled. sent는 sent_at, cancelled는 cancelled_at, failed/blocked는 제한된 error_code를 반환한다. 목록과 단건의 sent 응답에는 결과가 있을 때만 `delivery`가 포함된다. `status`는 delayed, delivered, bounced, rejected, complained 중 하나이고 `detail`은 유형 코드 또는 null, `occurred_at`은 UTC 발생 시각이다. 이력 API에는 전달 이벤트를 추가하지 않는다. 모든 상태에 version/can_cancel이 있다. 문서 변경·Identity 장애 등을 확인하지 못한 상태에서 보냈다고 표시하지 않는다.
 
 주요 오류: 400 입력/cursor 오류, 401 세션 없음, 403 권한/CSRF/비밀번호 변경, 404 문서/요청 없음, 409 버전/수신자/동의/중복/취소 경합, 422 보고서 종류/예약 범위, 503 접수 비활성/동의 사본 불명/보고서 정보 불명/Identity 또는 DB 장애.
 

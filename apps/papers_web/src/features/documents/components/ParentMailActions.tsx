@@ -20,6 +20,8 @@ import {
 } from '../api/parent-mails-v2';
 import {
   ParentMailHistory,
+  deliveryLabel,
+  waitingForDelivery,
   mailStatusLabel,
   mailTime,
 } from './ParentMailHistory';
@@ -62,6 +64,13 @@ export function ParentMailActions({
     queryFn: ({ pageParam, signal }) =>
       listParentMails(doc.id, pageParam, signal),
     getNextPageParam: (p) => p.next_cursor ?? undefined,
+    refetchInterval: (q) =>
+      !q.state.error &&
+      q.state.data?.pages.some((page) =>
+        page.items.some((mail) => waitingForDelivery(mail)),
+      )
+        ? 30000
+        : false,
     enabled: open && allowed,
     retry: false,
   });
@@ -301,8 +310,11 @@ export function ParentMailActions({
                       onClick={() => setSelected(mail.id)}
                     >
                       <span>
-                        {mailStatusLabel[mail.status]} ·{' '}
-                        {mail.recipient_email_masked}
+                        {mailStatusLabel[mail.status]}
+                        {mail.status === 'sent' && mail.delivery
+                          ? ' · ' + deliveryLabel[mail.delivery.status]
+                          : ''}{' '}
+                        · {mail.recipient_email_masked}
                       </span>
                       <time className="text-xs" dateTime={mail.created_at}>
                         {mailTime(mail.created_at)}

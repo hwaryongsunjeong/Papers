@@ -55,6 +55,9 @@ type MailRow = {
   version: number;
   error_code: string | null;
   sent_at: string | null;
+  delivery_status: string | null;
+  delivery_updated_at: string | null;
+  delivery_detail: string | null;
   cancelled_at: string | null;
   created_at: string;
   updated_at: string;
@@ -87,7 +90,20 @@ const view = (row: MailRow, user: IdentityUser) =>
     status: row.status,
     created_at: isoTime(row.created_at),
     updated_at: isoTime(row.updated_at),
-    ...(row.status === 'sent' ? { sent_at: isoTime(row.sent_at!) } : {}),
+    ...(row.status === 'sent'
+      ? {
+          sent_at: isoTime(row.sent_at!),
+          ...(row.delivery_status
+            ? {
+                delivery: {
+                  status: row.delivery_status,
+                  detail: row.delivery_detail,
+                  occurred_at: isoTime(row.delivery_updated_at!),
+                },
+              }
+            : {}),
+        }
+      : {}),
     ...(row.status === 'cancelled'
       ? { cancelled_at: isoTime(row.cancelled_at!) }
       : {}),

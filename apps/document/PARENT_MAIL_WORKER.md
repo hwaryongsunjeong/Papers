@@ -12,7 +12,7 @@ pnpm --filter @papers/document start:parent-mail-worker
 ```
 
 - publisher: `AWS_REGION`, `DOCUMENT_EVENTS_TOPIC_ARN`, Document DB 환경.
-- worker: `DOCUMENT_PARENT_MAIL_WORKER_ENABLED=true`, `AWS_REGION`, `DOCUMENT_PARENT_MAIL_QUEUE_URL`, `DOCUMENT_PARENT_MAIL_DLQ_URL`, `DOCUMENT_PARENT_MAIL_FROM`, `IDENTITY_INTERNAL_URL`, `LMS_INTERNAL_URL`, `LMS_DOCUMENT_TOKEN`, Document DB 환경. Chromium은 기존 내보내기와 같은 `DOCUMENT_EXPORT_CHROMIUM_PATH`(기본 `/usr/bin/chromium`)를 사용한다.
+- worker: `DOCUMENT_PARENT_MAIL_WORKER_ENABLED=true`, `AWS_REGION`, `DOCUMENT_PARENT_MAIL_QUEUE_URL`, `DOCUMENT_PARENT_MAIL_DLQ_URL`, `DOCUMENT_PARENT_MAIL_FROM`, `DOCUMENT_PARENT_MAIL_SES_CONFIGURATION_SET=papers-parent-mail`, `IDENTITY_INTERNAL_URL`, `LMS_INTERNAL_URL`, `LMS_DOCUMENT_TOKEN`, Document DB 환경. Chromium은 기존 내보내기와 같은 `DOCUMENT_EXPORT_CHROMIUM_PATH`(기본 `/usr/bin/chromium`)를 사용한다.
 - worker API 포트는 없다. 내보내기 큐와 메일 큐는 분리한다. 메일 큐 구독은 `document.parent_mail.requested`, `document.parent_mail.cancelled`, `document.parent_mail.dispatch` 세 타입을 raw delivery로 받는다. SNS 소스 제한 큐 정책, redrive/DLQ가 필요하다. startup에서 지정 DLQ가 실제 redrive 대상인지 확인한다.
 - SQS Receive/Delete/GetQueueAttributes, 실패 메타데이터 DLQ SendMessage, SES SendEmail, Identity 내부 접근, LMS 내부 토큰·네트워크 접근이 필요하다. API와 같은 Document DB를 쓰며 다른 서비스 DB는 조회하지 않는다.
 - 기존 API 접수 플래그는 워커·발행·구독·발신 주소가 준비된 뒤 켠다. 이 커밋은 운영 DDL·IAM·SNS 구독·Secret·Deployment를 변경하지 않는다.
@@ -39,7 +39,15 @@ LMS와 SES 사이에 분산 트랜잭션은 없다. 위 검사는 최종 조회 
 
 SES SDK `maxAttempts=1`로 SDK 내부 자동 재발송을 막는다. SES MessageId를 받으면 sent/접수 시각/ID와 이력을 커밋한다. sent는 메일함 도착 확인이 아니라 SES 접수다. 명시적인 throttling 등 거절은 안전한 제한 재시도, 영구 거절은 SEND_FAILED로 처리한다.
 
-타임아웃·소켓 끊김·불명확한 응답, 발송 시작 이후 프로세스 중단, SES 접수 이후 DB 기록 실패는 DELIVERY_UNKNOWN으로 보존한다. send_started_at이 있는 만료 작업을 다른 워커가 자동 재발송하지 않는다. 발송 시작 커밋 응답만 유실된 경우도 보수적으로 불명확 상태로 남기므로 실제로 안 보낸 건이 포함될 수 있다. 정확히 한 번 전달을 보장하는 대신 중복 위험이 있는 자동 재전송을 차단한다. 기존 API도 DELIVERY_UNKNOWN에 새 요청을 허용하지 않는다. SES 결과 이벤트/수동 대조에 의한 해소 절차는 별도 운영 작업이다.
+타임아웃·소켓 끊김·불명확한 응답, 발송 시작 이후 프로세스 중단, SES 접수 이후 DB 기록 실패는 DELIVERY_UNKNOWN으로 보존한다. send_started_at이 있는 만료 작업을 다른 워커가 자동 재발송하지 않는다. 발송 시작 커밋 응답만 유실된 경우도 보수적으로 불명확 상태로 남기므로 실제로 안 보낸 건이 포함될 수 있다. 정확히 한 번 전달을 보장하는 대신 중복 위험이 있는 자동 재전송을 차단한다. 기존 API도 DELIVERY_UNKNOWN에 새 요청을 허용하지 않는다. 유효한 SES 이벤트가 도착하면 같은 트랜잭션에서 sent로 전환하고 이력을 남긴다. 이벤트가 먼저 도착한 경우에는 스케줄러가 미확정 건을 다시 대조한다.
+
+## SES 전달 결과 수신
+
+배포 순서는 022 마이그레이션 → 웹 → Document API·워커다. 워커는 구성 세트 이름이 없으면 기동하지 않는다. 샌드박스와 접수 플래그는 별도로 유지한다.
+
+기존 큐에서 Send, Delivery, DeliveryDelay, Bounce, Reject, Complaint를 수신한다. 메일 태그와 SES 메시지 ID로 연결하고 중복을 제거한다. 주소·헤더·진단 원문은 이벤트 테이블이나 로그에 남기지 않는다. 지연보다 전달을, 전달보다 반송·거부를, 그보다 신고를 우선한다. 같은 순위에서는 최신 결과를 쓴다.
+
+DLQ는 작업 이벤트와 공유한다. 태그 없는 테스트 발송이나 구성 세트 확인 메시지는 자동으로 연결할 수 없다. 일괄 재처리하지 말고 원인과 태그를 확인한 뒤 유효한 이벤트만 재처리한다.
 
 ## 메일 형식과 안전한 검증
 
