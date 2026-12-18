@@ -29,13 +29,13 @@ function FeedControls({
   return (
     <>
       {loading && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="m-0 text-sm text-muted-foreground">
           불러오는 중…
         </p>
       )}
       {error && (
         <div role="alert" className="space-y-2">
-          <p className="text-sm text-destructive">{error.message}</p>
+          <p className="m-0 text-sm text-destructive">{error.message}</p>
           <Button variant="outline" onClick={retry} disabled={fetching}>
             다시 불러오기
           </Button>
@@ -62,29 +62,33 @@ function History({ id }: { id: string }) {
   return (
     <section
       aria-label="상태 이력"
-      className="grid min-w-0 gap-3 border-t border-border pt-5"
+      className="grid min-w-0 gap-3 border-t border-border"
     >
-      <h2 className="text-base font-semibold">상태 이력</h2>
-      <p className="text-xs text-muted-foreground">최근 변경부터 표시합니다.</p>
+      <header className="border-b border-(--pb-border-subtle) pt-5 pb-3">
+        <h2 className="m-0 text-base leading-5 font-bold">상태 이력</h2>
+        <p className="mb-0 mt-1 text-xs text-muted-foreground">
+          최근 변경부터 표시합니다.
+        </p>
+      </header>
       {!query.isPending && !query.isError && !items.length && (
-        <p className="text-sm text-muted-foreground">
+        <p className="m-0 text-sm text-muted-foreground">
           아직 상태 변경 이력이 없어요.
         </p>
       )}
       {!query.isError && (
         <ol className="grid gap-3">
           {items.map((item, index) => (
-            <li key={index} className="rounded-xl bg-muted/50 p-4">
-              <p className="text-sm font-medium">
+            <li key={index} className="rounded-[10px] bg-muted px-4 py-3">
+              <p className="m-0 text-sm font-semibold">
                 {item.from_status ? stages[item.from_status] : '생성'} →{' '}
                 {stages[item.to_status]}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mb-0 mt-1 text-xs text-muted-foreground">
                 {item.actor.name} ·{' '}
                 <time dateTime={item.created_at}>{date(item.created_at)}</time>
               </p>
               {item.reason && (
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm">
+                <p className="mb-0 mt-2 whitespace-pre-wrap break-words text-sm">
                   {item.reason}
                 </p>
               )}
@@ -110,10 +114,10 @@ export function DocumentActivity({
   id: string;
   authorId: string;
 }) {
-  // 전역 CSS에 Tailwind preflight가 없어 브라우저 기본 목록 번호·문단 여백이 남는다.
+  // 전역 CSS에 Tailwind preflight가 없어 브라우저 기본 목록 번호·여백이 남는다. 문단(p)은 각자 margin을 지정한다.
   // 사이드바 활동 영역에서는 기존 코멘트 섹션처럼 구분선과 간격만 쓰도록 여기서 초기화한다.
   return (
-    <div className="mt-5 grid min-w-0 gap-5 [&_h2]:m-0 [&_ol]:m-0 [&_ol]:list-none [&_ol]:p-0 [&_p]:m-0 [&_ul]:m-0 [&_ul]:list-none [&_ul]:p-0">
+    <div className="mt-5 grid min-w-0 gap-5 [&_h2]:m-0 [&_ol]:m-0 [&_ol]:list-none [&_ol]:p-0 [&_ul]:m-0 [&_ul]:list-none [&_ul]:p-0">
       <History id={id} />
       <DocumentCommentsV2 id={id} authorId={authorId} />
     </div>
