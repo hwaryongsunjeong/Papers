@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: ailab-api
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/ailab:79cdb365b981d78834dfc1f27ba8b133ebb1b0d9
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/ailab:e6f62ddbd02fc12d4d3601d6024bcca1caf1a43b
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "api.run"]
           ports:
