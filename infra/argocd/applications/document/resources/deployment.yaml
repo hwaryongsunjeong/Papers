@@ -561,6 +561,8 @@ spec:
             name: document-event-config
         - configMapRef:
             name: document-runtime-config
+        - secretRef:
+            name: document-report-generator-secret
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true

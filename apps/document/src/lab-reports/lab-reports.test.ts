@@ -8,6 +8,7 @@ import {
 import { authorizeInternal, internalKey } from '../internal/access.js';
 import { receiveLabReport } from './receiver.js';
 import { renderLabReport } from './render.js';
+import { generateLabReportSummary } from './summary.js';
 import { plainText } from '../content.js';
 import { labFixture } from './fixture.js';
 afterEach(() => vi.unstubAllEnvs());
@@ -91,5 +92,46 @@ describe('AI Lab report boundary', () => {
       ),
     ).rejects.toThrow();
     expect(ack).toHaveBeenCalledOnce();
+  });
+  it('generates AI comparison summary via shared gateway and falls back safely', async () => {
+    const e = labReportEventSchema.parse(labFixture());
+    vi.stubEnv('DOCUMENT_REPORT_GENERATOR_URL', '');
+    vi.stubEnv('DOCUMENT_REPORT_GENERATOR_TOKEN', '');
+    expect(await generateLabReportSummary(e.payload)).toBeNull();
+
+    vi.stubEnv(
+      'DOCUMENT_REPORT_GENERATOR_URL',
+      'http://llm-gateway.ailab.svc.cluster.local:4000/v1/chat/completions',
+    );
+    vi.stubEnv('DOCUMENT_REPORT_GENERATOR_TOKEN', 'test-token');
+    vi.stubEnv('DOCUMENT_REPORT_GENERATOR_MODEL', 'document-report');
+
+    const failFetch = (async () =>
+      new Response('err', { status: 503 })) as typeof fetch;
+    expect(await generateLabReportSummary(e.payload, failFetch)).toBeNull();
+
+    const okFetch = (async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  highlights: ['정확도 지표가 가장 높습니다.'],
+                  tradeoffs: '응답 속도와 정확도 간 트레이드오프가 있습니다.',
+                  recommendation: '목적에 따라 후보 모델을 선택하세요.',
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      )) as typeof fetch;
+    const summary = await generateLabReportSummary(e.payload, okFetch);
+    expect(summary?.model).toBe('document-report');
+    const text = plainText(renderLabReport(e.payload, summary));
+    expect(text).toContain('AI 종합 비교 요약 (document-report · 참고용)');
+    expect(text).toContain('정확도 지표가 가장 높습니다.');
+    expect(text).toContain('도입 검토 의견:');
   });
 });
