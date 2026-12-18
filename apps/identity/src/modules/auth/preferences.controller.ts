@@ -33,12 +33,13 @@ export class NotificationPreferencesController {
   }
   @Put() async put(@Req() req: Request, @Body() body: unknown) {
     const value = request(notificationPreferencesSchema, body);
-    const { user } = await this.auth.principal(req);
-    await write(
-      this.auth.repository.db,
-      'INSERT INTO notification_preference(user_id,comments,review,summary) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE comments=VALUES(comments),review=VALUES(review),summary=VALUES(summary)',
-      [user.id, value.comments, value.review, value.summary],
-    );
-    return value;
+    return this.auth.updateSettings(req, async (db, user) => {
+      await write(
+        db,
+        'INSERT INTO notification_preference(user_id,comments,review,summary) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE comments=VALUES(comments),review=VALUES(review),summary=VALUES(summary)',
+        [user.id, value.comments, value.review, value.summary],
+      );
+      return value;
+    });
   }
 }

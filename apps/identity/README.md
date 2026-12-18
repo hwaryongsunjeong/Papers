@@ -4,13 +4,13 @@
 
 ## 현재 결정 사항
 
-### 구현된 v2 인증 (2026-12-15)
+### 구현된 v2 인증 (2026-12-18)
 
-기본 실행은 v2 인증 모듈이다. `POST /v2/auth/login`, `GET /v2/auth/me`, `POST /v2/auth/password`, `POST /v2/auth/logout`을 제공한다. 요청·응답은 `@papers/schemas`를 공유한다. 세션은 12시간 고정 만료이며 비밀번호 변경 시 현재 세션만 유지한다. 관리자 직원 목록·생성·비밀번호 초기화와 부서 목록 API도 제공한다. 프로필 API 및 Document v2 연동은 후속이다.
+기본 실행은 v2 인증 모듈이다. `POST /v2/auth/login`, `GET /v2/auth/me`, `POST /v2/auth/password`, `POST /v2/auth/logout`을 제공한다. 요청·응답은 `@papers/schemas`를 공유한다. 세션은 12시간 고정 만료이며 비밀번호 변경 시 현재 세션만 유지한다. 관리자 직원 목록·생성·비밀번호 초기화와 부서 목록 API도 제공한다. `GET/PATCH /v2/me/profile`은 표시 이름·연락 이메일·소개를, `GET/PUT /v2/me/notification-preferences`는 본인의 알림 설정을 관리한다. 변경 시 계정 잠금 후 세션을 다시 확인한다. Document는 내부 `GET /internal/v2/users`에서 사용자와 알림 설정을 확인한다.
 
 - `IDENTITY_DB_HOST`, `IDENTITY_DB_PORT`, `IDENTITY_DB_NAME`, `IDENTITY_DB_USER`, `IDENTITY_DB_PASSWORD`로 **Identity 전용** DB를 지정한다. 운영 DB의 TLS CA 설정은 기존 `IDENTITY_DB_CA`를 따른다.
 - `WEB_ORIGIN`은 웹의 정확한 origin(예: `http://localhost:3960`)으로 지정한다. 로그인은 Origin을, 로그인 후 변경은 Origin과 `X-CSRF-Token`을 검증한다. `/me`는 익명 요청에 401을 반환한다.
-- SQL은 `migrations-v2/001_auth.sql`, `002_idempotency.sql`이다. 적용 대상 확인 후 `pnpm --filter @papers/schemas build`, `pnpm --filter @papers/server build`, `pnpm --filter @papers/identity build`, `pnpm --filter @papers/identity migrate:v2` 순서로 실행한다. 기존 v1 데이터를 자동 변환하거나 삭제하지 않는다.
+- v2 SQL은 `migrations-v2/001_auth.sql`부터 `005_password_reset_events.sql`까지 순서대로 적용한다. 005는 신규 API 배포 전에 필요하다. 적용 대상 확인 후 `pnpm --filter @papers/schemas build`, `pnpm --filter @papers/server build`, `pnpm --filter @papers/identity build`, `pnpm --filter @papers/identity migrate:v2` 순서로 실행한다. 기존 v1 데이터를 자동 변환하거나 삭제하지 않는다.
 - 최초 관리자: `IDENTITY_ADMIN_LOGIN_ID`, `IDENTITY_ADMIN_PASSWORD`를 안전하게 주입하고 `pnpm --filter @papers/identity seed:v2`를 실행한다. 비밀번호는 로그에 출력하지 않으며 첫 로그인에 변경이 필요하다. 이미 활성 관리자가 있으면 실패한다.
 - 기존 구현을 별도로 실행할 때만 `IDENTITY_API_MODE=legacy`를 쓴다. v1·v2 계정을 서로 호환되는 것으로 취급하지 않는다.
 - 서버 시작: `pnpm --filter @papers/identity start`(기본 포트 4010). DB 준비 전에 실행하면 인증 요청은 저장소 오류로 실패한다.
@@ -26,7 +26,7 @@
 - `GET /v2/users`: 관리자 목록. department_key/role/is_active/q/cursor/limit 필터, 기본 20·최대 100. `GET /v2/departments`는 로그인 사용자에게 부서 목록을 반환한다.
 - `POST /v2/users`: `{name,login_id,role:'STAFF'|'LEAD',department_key}` → 201 `{user,temporary_password}`.
 - `PATCH /v2/users/:id`: `{name?,is_active?,version}` → 갱신한 User. 이름·활성 상태만 수정하며 stale version은 409, 관리자 자신의 비활성화는 409다. 비활성화와 모든 세션 폐기를 함께 처리하고 다시 활성화해도 기존 세션은 복구하지 않는다.
-- `POST /v2/users/:id/password-reset`: 200 `{temporary_password}`. 비밀번호 해시·최초 변경 플래그·version을 갱신하고 기존 세션을 모두 폐기한다.
+- `POST /v2/users/:id/password-reset`: 200 `{temporary_password}`. 비밀번호 해시·최초 변경 플래그·version을 갱신하고 기존 세션을 모두 폐기한다. 같은 트랜잭션에 `password_reset_events` 한 건을 저장하며 실패하면 초기화도 롤백한다. 동일 키 재전송과 본인 비밀번호 변경은 이력을 추가하지 않는다.
 - 두 POST 모두 `Idempotency-Key` UUID와 Origin/CSRF가 필요하다. 같은 키·같은 내용의 재전송은 비밀번호 null이며, 다른 내용은 409다. 잃어버린 임시 비밀번호는 새 키의 초기화로 재발급한다.
 - `IDENTITY_IDEMPOTENCY_HMAC_KEY`를 DB 밖에서 32자 이상으로 주입한다. 재시작·모든 인스턴스에서 동일한 키를 유지해야 한다. 미설정이면 변경 API는 503이다. 로컬 런처는 OS 임시 디렉토리의 `papers-identity-v2-hmac.key`(0600)를 생성·재사용한다. 운영 키 관리는 별도다.
 - 멱등 기록 만료는 기본안 24시간을 기록하지만, 보존 정책 확정 전까지 자동 삭제하거나 요청을 재실행하지 않는다. [직원 관리 ADR](../../tracks/fullstack/docs/adr/ADR-20261215-identity-v2-user-administration.md).

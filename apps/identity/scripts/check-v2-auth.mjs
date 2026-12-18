@@ -515,14 +515,142 @@ try {
     ).status,
     403,
   );
+  const own = { cookie: employeeCookie, csrf: employeeLogin.data.csrf_token };
+  const profile = '/v2/me/profile';
+  const preferences = '/v2/me/notification-preferences';
+  const choices = { comments: false, review: true, summary: true };
+  assert.equal(
+    (await request(profile, own)).data.display_name,
+    employeeInput.name,
+  );
+  assert.equal(
+    (
+      await request(profile, {
+        ...own,
+        method: 'PATCH',
+        csrf: 'wrong',
+        body: { intro: 'blocked' },
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await request(profile, {
+        ...own,
+        method: 'PATCH',
+        body: {
+          display_name: '표시 이름',
+          contact_email: 'contact@example.com',
+        },
+      })
+    ).status,
+    200,
+  );
+  const edited = await request(profile, {
+    ...own,
+    method: 'PATCH',
+    body: { intro: '소개' },
+  });
+  assert.equal(edited.data.display_name, '표시 이름');
+  assert.equal(edited.data.contact_email, 'contact@example.com');
+  assert.equal((await request(profile, own)).data.intro, '소개');
+  assert.equal(
+    (await request('/v2/auth/me', own)).data.user.name,
+    employeeInput.name,
+  );
+  assert.equal(
+    (await request(profile, { cookie: admin.cookie })).data.contact_email,
+    null,
+  );
+  assert.equal(
+    (
+      await request(preferences, {
+        ...own,
+        method: 'PUT',
+        body: choices,
+        csrf: 'wrong',
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await request(preferences, { ...own, method: 'PUT', body: choices }))
+      .status,
+    200,
+  );
+  assert.deepEqual((await request(preferences, own)).data, choices);
+  assert.deepEqual(
+    (await request(preferences, { cookie: admin.cookie })).data,
+    { comments: true, review: true, summary: false },
+  );
   const resetKey = randomUUID();
   const resetPath = '/v2/users/' + created.user.id + '/password-reset';
-  const resets = await Promise.all(
-    [1, 2].map(() => request(resetPath, { ...adminOptions, key: resetKey })),
+  const reset = () => request(resetPath, { ...adminOptions, key: resetKey });
+  const accountState = async () =>
+    (
+      await db.execute(
+        'SELECT password_hash,version,must_change_password FROM app_user WHERE id=?',
+        [created.user.id],
+      )
+    )[0][0];
+  const original = await accountState();
+  // Only the disposable database has this trigger.
+  await db.query(
+    "CREATE TRIGGER reject_reset BEFORE INSERT ON password_reset_events FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='test rollback'",
   );
+  try {
+    assert.equal((await reset()).status, 503);
+    const unchanged = await accountState();
+    assert.ok(unchanged.password_hash === original.password_hash);
+    assert.equal(unchanged.version, original.version);
+    assert.equal(unchanged.must_change_password, 0);
+    assert.equal((await request('/v2/auth/me', own)).status, 200);
+    assert.equal(
+      (
+        await db.execute(
+          'SELECT 1 FROM idempotency_record WHERE idempotency_key=?',
+          [resetKey],
+        )
+      )[0].length,
+      0,
+    );
+  } finally {
+    await db.query('DROP TRIGGER reject_reset');
+  }
+  const resets = await Promise.all([1, 2].map(reset));
   assert.deepEqual(
     resets.map((r) => r.status),
     [200, 200],
+  );
+  const [events] = await db.query('SELECT * FROM password_reset_events');
+  assert.equal(events.length, 1);
+  assert.deepEqual(Object.keys(events[0]).sort(), [
+    'created_at',
+    'id',
+    'reset_by',
+    'target_user_id',
+  ]);
+  assert.equal(events[0].target_user_id, created.user.id);
+  assert.equal(events[0].reset_by, id);
+  assert.ok(events[0].created_at);
+  assert.equal(
+    (
+      await request(profile, {
+        ...own,
+        method: 'PATCH',
+        body: { intro: 'blocked' },
+      })
+    ).status,
+    401,
+  );
+  assert.equal(
+    (await request(preferences, { ...own, method: 'PUT', body: choices }))
+      .status,
+    401,
+  );
+  console.log(
+    'PASS: settings isolation, reset rollback and single minimal event on concurrent retry.',
   );
   const resetPassword = resets.find((r) => r.data.temporary_password !== null)
     .data.temporary_password;

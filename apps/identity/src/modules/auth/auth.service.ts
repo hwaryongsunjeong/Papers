@@ -8,6 +8,7 @@ import {
   type LoginRequest,
 } from '@papers/schemas';
 import {
+  type Sql,
   cookies,
   cookie,
   digest,
@@ -118,6 +119,24 @@ export class AuthService {
     return authSessionSchema.parse({
       user: current.user,
       csrf_token: csrfFor(current.raw),
+    });
+  }
+  async updateSettings<T>(
+    req: Request,
+    save: (db: Sql, user: UserRow) => Promise<T>,
+  ) {
+    const { user, raw } = await this.principal(req);
+    return this.repository.transaction(async (db) => {
+      // Logout, deactivation and reset take the same account lock.
+      const current = await this.repository.lockUser(db, user.id);
+      if (
+        !current?.is_active ||
+        !(await this.repository.session(digest(raw), db))
+      )
+        fail(401, 'UNAUTHENTICATED', '로그인이 필요합니다.');
+      if (current.must_change_password)
+        fail(403, 'PASSWORD_CHANGE_REQUIRED', '먼저 비밀번호를 변경해 주세요.');
+      return save(db, current);
     });
   }
   async changePassword(req: Request, input: ChangePasswordRequest) {

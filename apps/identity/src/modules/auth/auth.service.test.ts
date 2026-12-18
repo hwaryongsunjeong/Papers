@@ -193,6 +193,16 @@ describe('Identity v2 authentication', () => {
     );
     expect(repository.changePassword).not.toHaveBeenCalled();
   });
+  it('blocks a settings write if the session was revoked while waiting for the account lock', async () => {
+    const { service, repository, user, req } = await fixture();
+    user.must_change_password = 0;
+    repository.session
+      .mockResolvedValueOnce(user)
+      .mockResolvedValueOnce(undefined as unknown as SessionRow);
+    const save = vi.fn();
+    await errorCode(service.updateSettings(req, save), 'UNAUTHENTICATED');
+    expect(save).not.toHaveBeenCalled();
+  });
   it('revokes and clears the current session on logout', async () => {
     const { service, repository, req, res } = await fixture();
     await service.logout(req, res);

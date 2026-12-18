@@ -2,6 +2,12 @@
 
 # fullstack STATUS
 
+## 2026-12-18 Identity v2 초기화 이력과 설정 저장
+
+- 사용자 결정에 따라 [Identity 005](adr/ADR-20261218-identity-password-reset-events.md)에 관리자·대상·시각만 기록한다. 프로필과 알림 설정 저장은 계정 잠금 후 세션을 다시 확인한다.
+- 인증 서비스 테스트 12건 및 로컬 MySQL 8.4 HTTP 시나리오 통과. Docker 이미지 저장소 오류로 임시 사본의 DB 기동부만 네이티브 MySQL로 교체했다. 이력 쓰기 실패 시 전체 롤백, 동시 재전송 시 단일 이력, 설정 격리와 세션 폐기를 확인했다.
+- Identity 포맷·린트·타입 검사·테스트(39건)·빌드 통과. 운영 적용 전이다. [계약 #235](https://github.com/hwaryongsunjeong/Papers/pull/235)를 먼저 반영하고 Identity API 자동 배포 전에 운영 005 적용과 INSERT 권한을 확인한다. 공용 DB 설계서의 초기화 이력 예외는 별도 하네스 변경이 필요하다.
+
 ## 2026-12-18 Qwen 강좌 분석 보고서 비동기 전환
 
 - [설계 결정과 배포 순서](adr/ADR-20261218-course-report-queue.md). Document 024 작업 테이블, 본인 전용 조회 API, 백그라운드 생성과 웹 상태 조회를 로컬 구현했다. 기존 문서 확정과 PDF·CSV 경로는 유지한다.
