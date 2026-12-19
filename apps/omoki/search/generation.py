@@ -17,6 +17,7 @@ from pydantic import ValidationError
 
 from common.contracts import MAX_HISTORY_TURNS, DraftAnswer, Evidence, HistoryTurn, Plan
 from common.llm import LlmClient, LlmError, loads_strict
+from search.timings import current_timings
 
 PERSONA_FILE = Path(__file__).with_name("persona.txt")
 MAX_ANSWER_CHARS = 3000
@@ -77,6 +78,9 @@ class Generator:
             result = self.llm.chat(self.model, messages, max_tokens=1200, json_object=True)
         except LlmError as error:
             raise GenerationFailure("LLM_UNAVAILABLE" if error.code.startswith("LLM_HTTP") else error.code) from None
+        timings = current_timings()
+        if timings is not None:
+            timings.record_usage("generation", getattr(result, "usage", None))
         try:
             if result.finish_reason != "stop" or result.tool_calls:
                 raise ValueError

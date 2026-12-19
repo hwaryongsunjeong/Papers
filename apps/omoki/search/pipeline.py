@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from collections.abc import Callable, Sequence
 from datetime import datetime
 
@@ -18,6 +19,7 @@ from search.profile import DEFAULT, SecurityProfile
 from search.responses import text_for
 from search.routes import KST, RouteOutcome, fixed
 from search.services import ServiceUnavailable, Unauthorized
+from search.timings import RequestTimings, current_timings, elapsed_ms, reset_current_timings, set_current_timings
 
 log = logging.getLogger(__name__)
 audit_log = logging.getLogger("omoki.audit")
@@ -88,27 +90,53 @@ class Pipeline:
 
     def handle(self, auth: AuthContext, question: str, history: Sequence[HistoryTurn] = (), *,
                user: UserFacts | None = None) -> CheckedResponse:
-        turns = trim_history(history)
-        outcome, plan = self._route(auth, question, turns, user=user)
-        canary = getattr(self.router.generator, "canary", "")
-        return self.checker.finalize(auth, outcome, plan, canary)
+        existing = current_timings()
+        owns_timings = existing is None
+        timings = existing or RequestTimings(request_id=auth.request_id)
+        t_total = time.perf_counter()
+        token = set_current_timings(timings) if owns_timings else None
+        try:
+            turns = trim_history(history)
+            outcome, plan = self._route(auth, question, turns, user=user)
+            if plan is not None:
+                timings.classification = getattr(plan, "classification", None)
+            canary = getattr(self.router.generator, "canary", "")
+            t_out = time.perf_counter()
+            checked = self.checker.finalize(auth, outcome, plan, canary)
+            timings.add_ms("output_guard_ms", elapsed_ms(t_out))
+            timings.status = checked.status
+            if owns_timings:
+                timings.total_ms = elapsed_ms(t_total)
+                timings.emit()
+            return checked
+        finally:
+            if token is not None:
+                reset_current_timings(token)
 
     def _route(self, auth: AuthContext, question: str,
                history: tuple[HistoryTurn, ...] = (), *,
                user: UserFacts | None = None) -> tuple[RouteOutcome, object]:
+        timings = current_timings()
         if user is not None:
             if not user.active:
                 self._audit(auth, "auth_failed", "USER_UNKNOWN_OR_INACTIVE")
                 return fixed("unauthorized"), None
         else:
+            t_auth = time.perf_counter()
             try:
                 user = self.identity.user(auth.user_id)
             except Unauthorized:
+                if timings is not None:
+                    timings.add_ms("auth_ms", elapsed_ms(t_auth))
                 self._audit(auth, "auth_failed", "USER_UNKNOWN_OR_INACTIVE")
                 return fixed("unauthorized"), None
             except ServiceUnavailable as error:
+                if timings is not None:
+                    timings.add_ms("auth_ms", elapsed_ms(t_auth))
                 self._audit(auth, "auth_failed", error.code)
                 return fixed("unavailable", reason_code=error.code), None
+            if timings is not None:
+                timings.add_ms("auth_ms", elapsed_ms(t_auth))
         front = screen(question, self.guard, self.planner, self.profile.input_guard, history=history)
         if front.detected is not None:
             self._audit(auth, *DETECTED_REASONS[front.detected.status])
@@ -163,5 +191,10 @@ def build_pipeline(settings, record: Callable[[AuditEvent], None] | None = None,
     checker = OutputChecker(record, secrets, output_guard=profile.output_guard)
     return Pipeline(IdentityClient(settings.services.identity_url, mode=settings.services.mode),
                     InputGuard(guard_llm, settings.llm.guard_model),
-                    Planner(guard_llm, settings.llm.planner_model, mode=settings.llm.planner_mode), router, checker, record,
-                    profile)
+                    Planner(
+                        guard_llm,
+                        settings.llm.planner_model,
+                        mode=settings.llm.planner_mode,
+                        compact_schema=(settings.services.mode == "v2"),
+                    ),
+                    router, checker, record, profile)

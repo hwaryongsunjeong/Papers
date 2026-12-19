@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+import time
 from typing import Literal
 
 from common.contracts import (
@@ -28,6 +29,7 @@ from search.generation import Draft, GenerationFailure
 from search.responses import text_for
 from search.retrieval import StaleIndex, find_named, find_topic
 from search.services import ServiceUnavailable, Unauthorized
+from search.timings import current_timings, elapsed_ms
 
 KST = timezone(timedelta(hours=9))
 OutcomeStatus = ResponseStatus | Literal["draft"]
@@ -111,8 +113,14 @@ class Router:
             return fixed("insufficient_evidence", "too_long", "CONTEXT_TOO_LONG")
         if found.status == "no_evidence":
             return fixed("no_evidence")
-        draft = (self.generator.generate(question, plan, found.evidence, history=history)
-                 if history else self.generator.generate(question, plan, found.evidence))
+        timings = current_timings()
+        t_gen = time.perf_counter()
+        try:
+            draft = (self.generator.generate(question, plan, found.evidence, history=history)
+                     if history else self.generator.generate(question, plan, found.evidence))
+        finally:
+            if timings is not None:
+                timings.add_ms("generation_ms", elapsed_ms(t_gen))
         if draft.answer.sufficiency != "supported":
             return fixed("insufficient_evidence")
         return RouteOutcome("draft", reason_code="DRAFTED", draft=draft)
