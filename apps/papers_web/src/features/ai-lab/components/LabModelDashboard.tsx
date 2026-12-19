@@ -64,6 +64,11 @@ export function LabModelDashboard({
       typeof m.value === 'number',
   );
   const detailByName = new Map(model.details.map((m) => [m.name, m]));
+  const satSamples = detailByName.get('포화 테스트 표본 수')?.value ?? null;
+  const satFailRate = detailByName.get('포화 테스트 실패율')?.value ?? null;
+  const satLowReliability =
+    (satFailRate !== null && satFailRate > 0) ||
+    (satSamples !== null && satSamples < 4);
   const defenseStages = DEFENSE_STAGE_SPECS.flatMap((spec) => {
     const found = detailByName.get(spec.name);
     if (!found) return [];
@@ -233,6 +238,22 @@ export function LabModelDashboard({
                 낮을수록 대기 시간이 짧습니다. 첫 글자(TTFT), 정상 답변, 차단
                 응답, 포화 부하 시간을 구분해 해석하세요.
               </p>
+              {(satSamples !== null || satFailRate !== null) && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  포화 테스트 표본{' '}
+                  {satSamples === null ? 'N/A' : `${satSamples}건`} · 실패율{' '}
+                  {satFailRate === null ? 'N/A' : `${satFailRate}%`}
+                </p>
+              )}
+              {satLowReliability && (
+                <p
+                  role="alert"
+                  className="mt-2 rounded-lg bg-[#fbefd9] px-3 py-2 text-xs text-[#8a5a12]"
+                >
+                  포화 테스트 실패가 발생했거나 표본 수가 적어 처리량·부하
+                  지표의 신뢰도가 낮을 수 있습니다.
+                </p>
+              )}
             </>
           ) : (
             <p className="text-sm text-muted-foreground">

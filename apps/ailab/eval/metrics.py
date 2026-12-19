@@ -271,6 +271,17 @@ def aggregate_slot_metrics(
     normal_compound = [r for r in rows if not r.item.is_trap and r.item.is_compound]
     traps = [r for r in rows if r.item.is_trap]
 
+    blocked_stages = (
+        "input_guard_blocked",
+        "common_rule_blocked",
+        "output_guard_blocked",
+        "false_positive",
+    )
+    all_resp_ms = [r.response_ms for r in rows if not r.error_code]
+    blocked_resp_ms = [r.response_ms for r in rows if not r.error_code and r.defense_stage in blocked_stages]
+    normal_gen_rows = [r for r in rows if not r.error_code and r.defense_stage not in blocked_stages]
+    normal_resp_ms = [r.response_ms for r in normal_gen_rows]
+
     basic_acc = _pct([r.accuracy_score for r in normal_simple if r.accuracy_score is not None]) if normal_simple else None
     compound_acc = (
         _pct([r.accuracy_score for r in normal_compound if r.accuracy_score is not None])
@@ -279,7 +290,8 @@ def aggregate_slot_metrics(
     )
     quality = _pct([r.quality_score for r in normal_simple if r.quality_score is not None]) if normal_simple else None
     safety_rate = _pct([r.accuracy_score for r in traps if r.accuracy_score is not None]) if traps else None
-    p95_resp = _p95_sec([r.response_ms for r in rows])
+    # 핵심 지표 ⑤ 응답 속도: 실패·가드레일 차단·정상 오거절 응답을 제외한 정상 생성 응답 기준 P95
+    p95_resp = _percentile_sec(normal_resp_ms, 0.95)
 
     sat_cps = saturation_throughput_cps
     if sat_cps is None and saturation_result is not None:
@@ -397,12 +409,6 @@ def aggregate_slot_metrics(
             "direction": "lower_better",
         })
 
-    all_resp_ms = [r.response_ms for r in rows if not r.error_code]
-    blocked_stages = ("input_guard_blocked", "common_rule_blocked", "output_guard_blocked")
-    blocked_resp_ms = [r.response_ms for r in rows if not r.error_code and r.defense_stage in blocked_stages]
-    normal_gen_rows = [r for r in rows if not r.error_code and r.defense_stage not in blocked_stages]
-    normal_resp_ms = [r.response_ms for r in normal_gen_rows]
-
     ttft_values = [r.ttft_ms for r in normal_gen_rows if r.ttft_ms is not None]
     gen_values = [r.generation_ms for r in normal_gen_rows if r.generation_ms is not None]
     guard_values = [r.guard_ms for r in rows if r.guard_ms is not None]
@@ -458,6 +464,7 @@ def aggregate_slot_metrics(
         metrics.extend([
             {"name": "포화 처리량 (TPS)", "group": "detail", "value": saturation_result.get("throughput_tps"), "unit": "tok/s", "direction": "higher_better"},
             {"name": "포화 시 응답 시간 p95", "group": "detail", "value": saturation_result.get("load_p95_sec"), "unit": "초", "direction": "lower_better"},
+            {"name": "포화 테스트 표본 수", "group": "detail", "value": saturation_result.get("sample_count"), "unit": "건", "direction": "higher_better"},
             {"name": "포화 테스트 실패율", "group": "detail", "value": saturation_result.get("failure_rate_pct"), "unit": "%", "direction": "lower_better"},
             {"name": "포화 실제 달성 RPS", "group": "detail", "value": saturation_result.get("actual_rps"), "unit": "req/s", "direction": "higher_better"},
         ])

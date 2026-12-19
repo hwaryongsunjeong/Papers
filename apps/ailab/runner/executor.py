@@ -171,6 +171,7 @@ class RunExecutor:
             "throughput_cps": round(total_chars / elapsed, 1) if ok_count > 0 else None,
             "throughput_tps": round(total_tokens / elapsed, 1) if ok_count > 0 and total_tokens > 0 else None,
             "load_p95_sec": load_p95_sec,
+            "sample_count": float(total_probes),
             "failure_rate_pct": round((fail_count / total_probes) * 100.0, 1) if total_probes > 0 else 0.0,
             "actual_rps": round(total_probes / elapsed, 2),
         }
