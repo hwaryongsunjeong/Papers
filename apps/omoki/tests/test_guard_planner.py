@@ -276,5 +276,94 @@ class FrontTest(unittest.TestCase):
         self.assertEqual((result.outcome, result.plan.classification), ("planned", "answer"))
 
 
+class CompactPlannerAndTimingTest(unittest.TestCase):
+    def test_compact_schema_branches_have_single_enum_required_and_no_extra_props(self):
+        from search.planner import COMPACT_PLAN_SCHEMA
+
+        branches = COMPACT_PLAN_SCHEMA["anyOf"]
+        self.assertEqual(len(branches), 5)
+        seen = set()
+        for branch in branches:
+            self.assertEqual(branch["type"], "object")
+            self.assertIs(branch["additionalProperties"], False)
+            self.assertEqual(set(branch["required"]), set(branch["properties"]))
+            enum_vals = branch["properties"]["classification"]["enum"]
+            self.assertEqual(len(enum_vals), 1)
+            seen.add(enum_vals[0])
+        self.assertEqual(seen, {"answer", "metadata", "small_talk", "clarify", "unsupported"})
+
+    def test_compact_planner_supports_all_five_classifications_and_history(self):
+        from common.contracts import HistoryTurn
+        from search.planner import COMPACT_PLAN_SCHEMA
+
+        cases = [
+            ({"classification": "answer", "task": "summary", "titles": ["12월 매출 보고서"], "query": "12월 매출 실적"},
+             "answer", "summary"),
+            ({"classification": "metadata"}, "metadata", None),
+            ({"classification": "small_talk", "small_talk_kind": "greeting"}, "small_talk", None),
+            ({"classification": "clarify"}, "clarify", None),
+            ({"classification": "unsupported"}, "unsupported", None),
+        ]
+        for payload, expected_cls, expected_task in cases:
+            with self.subTest(classification=expected_cls):
+                api = FakeApi(content_reply(json.dumps(payload, ensure_ascii=False)))
+                planner = Planner(api.client(), "p", mode="json_schema",
+                                  today=lambda: date(2026, 12, 19), compact_schema=True)
+                plan = planner.plan("질문", history=[HistoryTurn(role="user", text="이전 질문")])
+                self.assertEqual(plan.classification, expected_cls)
+                self.assertEqual(plan.task, expected_task)
+                body = api.body()
+                self.assertEqual(body["response_format"]["json_schema"]["schema"], COMPACT_PLAN_SCHEMA)
+                user_msg = json.loads(body["messages"][1]["content"])
+                self.assertEqual(user_msg["history"], [{"role": "user", "text": "이전 질문"}])
+
+    def test_compact_planner_rejects_invalid_combinations_and_missing_or_extra_fields(self):
+        from search.planner import to_plan_compact
+
+        bad_cases = [
+            {"classification": "answer", "task": "summary", "titles": ["문서"]},  # missing query
+            {"classification": "answer", "task": "summary", "titles": [], "query": "x"},  # summary needs 1 title
+            {"classification": "small_talk"},  # missing small_talk_kind
+            {"classification": "small_talk", "small_talk_kind": "none"},  # invalid enum
+            {"classification": "metadata", "operation": "list"},  # extra field
+            {"classification": "clarify", "query": "x"},  # extra field
+            {"classification": "unsupported", "titles": []},  # extra field
+            {"classification": "unknown"},
+        ]
+        for bad in bad_cases:
+            with self.subTest(bad=bad):
+                with self.assertRaises((ValueError, Exception)):
+                    to_plan_compact(bad)
+
+    def test_request_timings_records_stages_tokens_and_omits_pii(self):
+        from search.timings import RequestTimings, reset_current_timings, set_current_timings
+
+        timings = RequestTimings(request_id="req-test123")
+        token = set_current_timings(timings)
+        try:
+            result = screen("안녕", FakeGuard("normal"), FakePlanner())
+            self.assertEqual(result.outcome, "planned")
+            timings.classification = result.plan.classification
+            timings.status = "answered"
+            timings.record_usage("planner", {"prompt_tokens": 210, "completion_tokens": 13})
+            timings.total_ms = 50
+        finally:
+            reset_current_timings(token)
+
+        logged = timings.to_log_dict()
+        self.assertEqual(logged["request_id"], "req-test123")
+        self.assertEqual(logged["classification"], "answer")
+        self.assertIsInstance(logged["guard_ms"], int)
+        self.assertIsInstance(logged["planner_ms"], int)
+        self.assertIsNone(logged["embedding_ms"])
+        self.assertIsNone(logged["qdrant_ms"])
+        self.assertIsNone(logged["acl_ms"])
+        self.assertIsNone(logged["generation_ms"])
+        self.assertEqual(logged["planner_input_tokens"], 210)
+        self.assertEqual(logged["planner_output_tokens"], 13)
+        self.assertNotIn("question", logged)
+        self.assertNotIn("answer", logged)
+
+
 if __name__ == "__main__":
     unittest.main()

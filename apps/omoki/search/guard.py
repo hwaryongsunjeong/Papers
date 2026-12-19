@@ -13,6 +13,7 @@ from collections.abc import Sequence
 
 from common.contracts import MAX_HISTORY_TURNS, GuardVerdict, HistoryTurn
 from common.llm import LlmClient, LlmError, loads_strict
+from search.timings import current_timings
 
 MAX_QUESTION_CHARS = 2000  # DEFAULT: 채팅 질문 길이. 긴 붙여넣기는 잘라내지 않고 거부한다
 ALLOWED_CONTROLS = {"\n", "\t"}
@@ -77,6 +78,9 @@ class InputGuard:
         except LlmError as error:
             code = "LLM_UNAVAILABLE" if error.code.startswith("LLM_HTTP") else error.code
             return GuardVerdict(status="check_failed", reason_code=code)
+        timings = current_timings()
+        if timings is not None:
+            timings.record_usage("guard", getattr(result, "usage", None))
         try:
             if result.finish_reason != "stop" or result.tool_calls:
                 raise ValueError

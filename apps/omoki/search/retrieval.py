@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 import re
+import time
 import unicodedata
 from dataclasses import dataclass, field
 from typing import Annotated, Literal
@@ -23,6 +24,7 @@ from common.chunking import chunk_text
 from common.contracts import AuthContext, Contract, Evidence, Id, Sha256, Title, UserFacts
 from common.embedding import Embedder, EmbeddingUnavailable
 from search.services import ServiceUnavailable
+from search.timings import current_timings, elapsed_ms
 
 SEARCH_LIMIT = 20
 # DEFAULT: 관련도 = (벡터 점수 + 질문 단어 일치 비율) / 2. 로컬 MiniLM과 eval/retrieval_cases.json으로 정한 값이다.
@@ -81,14 +83,23 @@ class QdrantSearch:
         return self._search(query, None, limit)
 
     def _search(self, query: str, candidate_filter: dict | None, limit: int) -> list[IndexedChunk]:
+        timings = current_timings()
+        t_emb = time.perf_counter()
         vector = self.embedder.embed([query])[0]
+        if timings is not None:
+            timings.add_ms("embedding_ms", elapsed_ms(t_emb))
         body = {"vector": vector, "limit": limit, "with_payload": True}
         if candidate_filter is not None:
             body["filter"] = candidate_filter
+        t_qdrant = time.perf_counter()
         try:
             response = self.client.post(self.url, json=body)
         except httpx.HTTPError:
+            if timings is not None:
+                timings.add_ms("qdrant_ms", elapsed_ms(t_qdrant))
             raise ServiceUnavailable("INDEX_UNAVAILABLE") from None
+        if timings is not None:
+            timings.add_ms("qdrant_ms", elapsed_ms(t_qdrant))
         if response.status_code != 200:
             raise ServiceUnavailable("INDEX_UNAVAILABLE")
         try:
@@ -114,20 +125,26 @@ def b0(auth: AuthContext, chunks: list[IndexedChunk], documents,
     ids = list(dict.fromkeys(c.document_id for c in chunks))
     if not ids:
         return [], []
-    if getattr(documents, "mode", "standin") == "v2" and user is not None:
-        readable = documents.check_readable(user, ids)
-        allowed, excluded = [], []
-        for document_id in ids:
-            doc = readable.get(document_id)
-            if doc is None:
-                excluded.append(document_id)
-                continue
-            for chunk in (c for c in chunks if c.document_id == document_id):
-                if chunk.version != doc.version:
-                    raise StaleIndex
-                allowed.append(chunk)
-        return allowed, excluded
-    decisions = documents.check_many(auth, ids)
+    timings = current_timings()
+    t_acl = time.perf_counter()
+    try:
+        if getattr(documents, "mode", "standin") == "v2" and user is not None:
+            readable = documents.check_readable(user, ids)
+            allowed, excluded = [], []
+            for document_id in ids:
+                doc = readable.get(document_id)
+                if doc is None:
+                    excluded.append(document_id)
+                    continue
+                for chunk in (c for c in chunks if c.document_id == document_id):
+                    if chunk.version != doc.version:
+                        raise StaleIndex
+                    allowed.append(chunk)
+            return allowed, excluded
+        decisions = documents.check_many(auth, ids)
+    finally:
+        if timings is not None:
+            timings.add_ms("acl_ms", elapsed_ms(t_acl))
     allowed, excluded = [], []
     for document_id in ids:
         decision = decisions[document_id]
