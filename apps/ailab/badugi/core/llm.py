@@ -115,6 +115,7 @@ class LlmClient:
         finish_reason: str | None = None
         usage: dict[str, int] = {}
         ttft_ms: int | None = None
+        saw_done = False
         try:
             with self.client.stream(
                 "POST",
@@ -136,6 +137,7 @@ class LlmClient:
                         continue
                     data_str = line[5:].strip()
                     if data_str == "[DONE]":
+                        saw_done = True
                         break
                     try:
                         event = json.loads(data_str)
@@ -170,8 +172,7 @@ class LlmClient:
         except httpx.HTTPError:
             raise LlmUnavailable("LLM_UNAVAILABLE") from None
 
-        if finish_reason is None:
-            finish_reason = "stop" if chunks else None
-        if not isinstance(finish_reason, str):
-            raise LlmInvalid("LLM_RESPONSE_INVALID")
+        # SSE 스트림이 [DONE]과 finish_reason 없이 중간에 끊기면 불완전 응답으로 차단한다.
+        if not saw_done or not isinstance(finish_reason, str):
+            raise LlmUnavailable("LLM_STREAM_INCOMPLETE")
         return ChatResult("".join(chunks), finish_reason, usage, ttft_ms=ttft_ms)

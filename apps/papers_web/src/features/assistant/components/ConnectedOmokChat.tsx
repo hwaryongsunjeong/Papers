@@ -120,6 +120,16 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
         setError('요청이 잠시 몰렸어요. 1분 뒤에 다시 물어봐 주세요.');
         return;
       }
+      if (
+        response.status === 503 ||
+        body?.error?.code === 'MODEL_UNAVAILABLE'
+      ) {
+        markUserExcluded();
+        setError(
+          'AI 모델이 준비 중이거나 일시적으로 응답할 수 없어요. 잠시 뒤에 다시 시도해 주세요.',
+        );
+        return;
+      }
       if (!response.ok || !body) {
         markUserExcluded();
         setError(
