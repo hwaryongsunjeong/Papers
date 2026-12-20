@@ -254,9 +254,10 @@ jobs:
 
               if [[ "$health_status" == "Degraded" ]]; then
                 degraded_streak=$((degraded_streak + 1))
-                echo "Transient Degraded (${degraded_streak}/6): ${health_msg}"
-                if (( degraded_streak >= 6 )); then
-                  echo "Root Application remained Degraded for 60s: ${health_msg}" >&2
+                echo "Transient Degraded (${degraded_streak}/12): ${health_msg}"
+                if (( degraded_streak >= 12 )); then
+                  echo "Root Application remained Degraded for 120s: ${health_msg}" >&2
+                  kubectl -n argocd get applications >&2 || true
                   exit 1
                 fi
               else
