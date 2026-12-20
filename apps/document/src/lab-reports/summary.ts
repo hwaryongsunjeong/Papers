@@ -63,7 +63,9 @@ function buildPromptInput(payload: LabReportEvent['payload']) {
               v.name.includes('TPOT') ||
               v.name.includes('TPS') ||
               v.name.includes('실패') ||
-              v.name.includes('오거절')),
+              v.name.includes('오거절') ||
+              v.name.includes('복합 하락폭') ||
+              v.name.includes('가드레일 처리 시간')),
         )
         .map((v) => ({
           name: v.name,

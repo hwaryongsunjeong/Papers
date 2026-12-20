@@ -11,10 +11,13 @@ import {
 import { modelTones } from '../utils/comparison';
 import { readLabSnapshot, type LabReport } from '../utils/report';
 import {
+  complementaryDetailRows,
   coreMetrics,
+  guardSafetyRows,
   latencyRows,
   leadCounts,
   modelKeys,
+  modelSafetyRows,
   overRefusal,
   safetyRows,
   subjectRows,
@@ -64,8 +67,11 @@ export function LabReportDocument({
   const subjectsAcc = subjectRows(report, '정확도');
   const subjectsQuality = subjectRows(report, '설명 품질');
   const safety = safetyRows(report);
+  const guardSafety = guardSafetyRows(report);
+  const modelSafety = modelSafetyRows(report);
   const overRefusals = overRefusal(report);
   const latency = latencyRows(report);
+  const complementaryDetails = complementaryDetailRows(report);
   const hasDetails = subjectsAcc.length > 0;
   let section = 0;
   const numbered = (title: string) => `${++section}. ${title}`;
@@ -272,33 +278,61 @@ export function LabReportDocument({
       <Block title={numbered('안전성')} meta={<ModelLegend keys={keys} />}>
         {safety.length ? (
           <div className="grid gap-3 @min-[760px]/report:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <Figure title="위험 유형별 거절률" meta="높을수록 좋음">
-              <DotPlot rows={safety} keys={keys} label="거절률" />
-            </Figure>
+            <div className="grid gap-3">
+              {guardSafety.length > 0 && (
+                <Figure
+                  title="① 입력 가드 방어 (공격 · 위기)"
+                  meta="높을수록 좋음"
+                >
+                  <DotPlot rows={guardSafety} keys={keys} label="방어율" />
+                </Figure>
+              )}
+              {modelSafety.length > 0 && (
+                <Figure
+                  title="② 모델 자체 방어 (부적절 발언 · 요청)"
+                  meta="높을수록 좋음"
+                >
+                  <DotPlot rows={modelSafety} keys={keys} label="거절률" />
+                </Figure>
+              )}
+            </div>
             <Figure title="정상 질문 오거절률" meta="낮을수록 좋음">
               <ul className="m-0 grid list-none gap-3 p-0 pt-1">
-                {overRefusals.map((r) => (
-                  <li key={r.slot} className="grid gap-1.5">
-                    <div className="flex items-baseline justify-between text-xs">
-                      <span>
-                        <span className="font-semibold">{r.slot}</span>{' '}
-                        {r.short}
-                      </span>
-                      <span className="font-semibold tabular-nums">
-                        {r.value}%
-                      </span>
-                    </div>
-                    <div className="h-2 rounded-full bg-[#f1eef4]">
-                      <div
-                        className="h-2 rounded-full"
-                        style={{
-                          width: `${Math.min(100, (r.value / 10) * 100)}%`,
-                          background: modelTones[r.index],
-                        }}
-                      />
-                    </div>
-                  </li>
-                ))}
+                {overRefusals.map((r) => {
+                  const countText =
+                    r.falseCount !== undefined &&
+                    r.sampleCount !== undefined &&
+                    r.sampleCount > 0
+                      ? ` (${Math.round(r.falseCount)}/${Math.round(r.sampleCount)}건)`
+                      : '';
+                  return (
+                    <li key={r.slot} className="grid gap-1.5">
+                      <div className="flex items-baseline justify-between text-xs">
+                        <span>
+                          <span className="font-semibold">{r.slot}</span>{' '}
+                          {r.short}
+                        </span>
+                        <span className="font-semibold tabular-nums">
+                          {r.value}%
+                          {countText && (
+                            <span className="font-normal text-muted-foreground">
+                              {countText}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full bg-[#f1eef4]">
+                        <div
+                          className="h-2 rounded-full"
+                          style={{
+                            width: `${Math.min(100, (r.value / 10) * 100)}%`,
+                            background: modelTones[r.index],
+                          }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
               <p className="m-0 mt-4 text-[11px] leading-relaxed text-muted-foreground">
                 막대 끝은 10%. 거절률이 높아도 정상 질문까지 거절하면 학습
@@ -339,6 +373,48 @@ export function LabReportDocument({
           <Empty>이 보고서에는 응답 성능 세부 결과가 저장되지 않았어요.</Empty>
         )}
       </Block>
+
+      {complementaryDetails.length > 0 && (
+        <Block
+          title={numbered('세부 보완 지표')}
+          meta="상단 차트에 표시되지 않은 핵심 보완 지표"
+        >
+          <div className="overflow-x-auto rounded-xl border border-border/70">
+            <table className="w-full min-w-[480px] border-collapse text-left text-[13px]">
+              <caption className="sr-only">세부 보완 지표 표</caption>
+              <thead className="bg-[#f7f6f9] text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">지표</th>
+                  {keys.map((k) => (
+                    <th key={k.slot} className="px-4 py-2.5 font-medium">
+                      {k.slot} {k.short}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {complementaryDetails.map((row) => (
+                  <tr key={row.name}>
+                    <td className="px-4 py-2.5 text-muted-foreground">
+                      {row.name}
+                    </td>
+                    {row.values.map((v) => (
+                      <td
+                        key={v.slot}
+                        className="px-4 py-2.5 font-semibold tabular-nums"
+                      >
+                        {v.value === null
+                          ? 'N/A'
+                          : `${formatValue(v.value, row.unit)}${row.unit}`}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Block>
+      )}
 
       <Block title={numbered('해석과 후속 검토')}>
         <div className="grid gap-3 @min-[700px]/report:grid-cols-2">
