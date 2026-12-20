@@ -12,7 +12,7 @@
 
 - [네트워크 정책](../../../../infra/argocd/applications/lms-api/resources/absa-network.yaml)은 평가와 워커의 DNS·전용 프록시 통신을 허용한다. 워커만 Terraform DB 서브넷 3개의 TCP 3306에 접근한다. 프록시는 DNS와 omoki의 vllm-shared TCP 8000만 허용한다. 서비스는 ClusterIP다. 배포 시 CoreDNS 라벨, RDS IP 대역과 실제 차단 여부를 재확인한다.
 - [VPC CNI 옵션](../../../../infra/terraform/cluster/addons.tf)은 **클러스터 전체**에 적용된다. 별도 plan에서 애드온 변경, 기존 정책 영향, 노드 에이전트 자원·포트를 검토한다. 적용 전에는 NetworkPolicy가 강제된다고 간주하지 않는다. [AWS 네트워크 정책 구성](https://docs.aws.amazon.com/eks/latest/userguide/cni-network-policy-configure.html)을 참고한다.
-- 기존 ESO 권한 범위 안의 `papers/lms/absa`에 독립적인 무작위 sk- 접두 키를 token 속성으로 준비한다. [ExternalSecret](../../../../infra/operations/lms-absa/external-secret.yaml)은 값이 준비된 후 lms-api/resources로 옮긴다. 현재 자동 동기화 대상에서 제외했다. 키를 교체하면 Gateway와 워커를 함께 재시작한다. 토큰이나 원문을 로그에 기록하지 않는다.
+- 2026-12-20 기존 ESO 권한 범위 안의 `papers/lms/absa`에 독립적인 무작위 키를 `token` 속성으로 생성하고 현재 버전을 확인했다. [ExternalSecret](../../../../infra/argocd/applications/lms-api/resources/absa-secret.yaml)을 GitOps 경로에 추가했다. 머지 후 `lms` 네임스페이스에서 `lms-absa-token`의 Ready 상태를 확인한다. 동기화만으로는 Gateway와 워커가 기동되지 않는다. 키를 교체하면 Gateway와 워커를 함께 재시작한다. 토큰이나 원문을 로그에 기록하지 않는다.
 - LiteLLM은 기존 Gateway와 같은 main-stable 이미지다. 실제 배포 전에 이미지 digest, 인증 거부, 단일 모델 라우팅, JSON Schema와 thinking 비활성 전달, 요청 본문 로그 차단을 확인한다. 프록시 설정 파일은 subPath라 변경 시 config-revision도 올린다.
 
 ## 순서와 롤백
