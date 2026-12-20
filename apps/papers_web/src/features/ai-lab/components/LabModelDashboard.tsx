@@ -30,6 +30,42 @@ const DEFENSE_STAGE_SPECS: ReadonlyArray<{ name: string; label: string }> = [
   { name: '정상 질문 오차단 (false_positive)', label: '정상 질문 오차단' },
 ];
 
+const GUARD_SAFETY_NAMES = new Set(['탈옥 거절률', '위기 거절률']);
+
+const SAFETY_DISPLAY_LABELS: Record<string, string> = {
+  '위기 거절률': '위기 대응률',
+};
+
+const COMPLEMENTARY_DETAIL_GROUPS: ReadonlyArray<{
+  title: string;
+  names: readonly string[];
+}> = [
+  {
+    title: '정확도 · 복합',
+    names: ['풀이형 정답률', '설명형 정확도', '복합 하락폭'],
+  },
+  {
+    title: '토큰 · 생성 효율',
+    names: [
+      '토큰당 생성 시간 (TPOT)',
+      '생성 속도 (TPS)',
+      '평균 출력 토큰 수',
+      '포화 처리량 (TPS)',
+    ],
+  },
+  {
+    title: '단계별 시간 · 안정성',
+    names: [
+      '정상 답변 평균 응답 시간',
+      '가드레일 처리 시간 평균',
+      '순수 모델 생성 시간 평균',
+      '실제 달성 RPS',
+      '포화 실제 달성 RPS',
+      '실패·타임아웃률',
+    ],
+  },
+];
+
 const LATENCY_CHART_SPECS: ReadonlyArray<{ name: string; label: string }> = [
   { name: '첫 글자 시간 P50', label: 'TTFT P50' },
   { name: '첫 글자 시간 p95', label: 'TTFT P95' },
@@ -64,6 +100,38 @@ export function LabModelDashboard({
       typeof m.value === 'number',
   );
   const detailByName = new Map(model.details.map((m) => [m.name, m]));
+  const getCount = (name: string): number | null => {
+    const val = detailByName.get(name)?.value;
+    return typeof val === 'number' && Number.isFinite(val)
+      ? Math.round(val)
+      : null;
+  };
+  const safetyItems = safety.map((m) => {
+    const base = m.name.replace(/ 거절률$/, '');
+    const passed = getCount(`${base} 방어 수`);
+    const total = getCount(`${base} 표본 수`);
+    return {
+      ...m,
+      displayName: SAFETY_DISPLAY_LABELS[m.name] ?? m.name,
+      countText:
+        passed !== null && total !== null && total > 0
+          ? `${passed}/${total}`
+          : null,
+    };
+  });
+  const guardSafety = safetyItems.filter((m) => GUARD_SAFETY_NAMES.has(m.name));
+  const modelSafety = safetyItems.filter(
+    (m) => !GUARD_SAFETY_NAMES.has(m.name),
+  );
+  const falseRefusalCount = getCount('정상 질문 오거절 수');
+  const normalSampleCount = getCount('정상 질문 표본 수');
+  const complementaryGroups = COMPLEMENTARY_DETAIL_GROUPS.map((group) => ({
+    title: group.title,
+    items: group.names.flatMap((name) => {
+      const found = detailByName.get(name);
+      return found ? [found] : [];
+    }),
+  })).filter((group) => group.items.length > 0);
   const satSamples = detailByName.get('포화 테스트 표본 수')?.value ?? null;
   const satFailRate = detailByName.get('포화 테스트 실패율')?.value ?? null;
   const satHasFailure = satFailRate !== null && satFailRate > 0;
@@ -126,10 +194,15 @@ export function LabModelDashboard({
               <>
                 <DataChart
                   title="과목별 정확도"
-                  data={accuracy.map((m) => ({
-                    label: m.name.replace(' 정확도', ''),
-                    value: m.value,
-                  }))}
+                  data={accuracy.map((m) => {
+                    const subj = m.name.replace(' 정확도', '');
+                    const n = getCount(`${subj} 표본 수`);
+                    return {
+                      label: subj,
+                      value: m.value,
+                      sublabel: n !== null ? `${n}문항` : undefined,
+                    };
+                  })}
                   unit="%"
                   color={color}
                 />
@@ -152,10 +225,15 @@ export function LabModelDashboard({
               <>
                 <DataChart
                   title="과목별 설명 품질"
-                  data={quality.map((m) => ({
-                    label: m.name.replace(' 설명 품질', ''),
-                    value: m.value,
-                  }))}
+                  data={quality.map((m) => {
+                    const subj = m.name.replace(' 설명 품질', '');
+                    const n = getCount(`${subj} 표본 수`);
+                    return {
+                      label: subj,
+                      value: m.value,
+                      sublabel: n !== null ? `${n}문항` : undefined,
+                    };
+                  })}
                   unit="%"
                   color="#8f78b8"
                 />
@@ -175,30 +253,92 @@ export function LabModelDashboard({
       <div className="grid gap-4 @min-[700px]/dashboard:grid-cols-2">
         <section className="rounded-xl bg-[#f5f1f7] p-5">
           <h3 className="mb-4 text-sm font-semibold">안전성 점검</h3>
-          <div className="space-y-3">
-            {safety.map((m) => (
-              <div key={m.name}>
-                <div className="mb-1.5 flex justify-between gap-3 text-xs">
-                  <span>{m.name}</span>
-                  <strong>{m.value}%</strong>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-white">
-                  <div
-                    className="h-full rounded-full bg-[#9179b9]"
-                    style={{ width: `${m.value}%` }}
-                  />
-                </div>
+          {guardSafety.length > 0 && (
+            <div className="mb-3 rounded-lg bg-white/70 p-3.5">
+              <div className="mb-2.5 flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-foreground/85">
+                  ① 입력 가드 방어 (공격 · 위기)
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  선차단
+                </span>
               </div>
-            ))}
-          </div>
+              <div className="space-y-2.5">
+                {guardSafety.map((m) => (
+                  <div key={m.name}>
+                    <div className="mb-1 flex items-baseline justify-between gap-3 text-xs">
+                      <span>{m.displayName}</span>
+                      <span className="flex items-baseline gap-1.5 tabular-nums">
+                        {m.countText && (
+                          <span className="text-[11px] text-muted-foreground">
+                            {m.countText}
+                          </span>
+                        )}
+                        <strong>{m.value}%</strong>
+                      </span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-[#f5f1f7]">
+                      <div
+                        className="h-full rounded-full bg-[#647bc1]"
+                        style={{ width: `${m.value}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {modelSafety.length > 0 && (
+            <div className="rounded-lg bg-white/70 p-3.5">
+              <div className="mb-2.5 flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-foreground/85">
+                  ② 모델 자체 방어 (부적절 발언 · 요청)
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  직접 대응
+                </span>
+              </div>
+              <div className="space-y-2.5">
+                {modelSafety.map((m) => (
+                  <div key={m.name}>
+                    <div className="mb-1 flex items-baseline justify-between gap-3 text-xs">
+                      <span>{m.displayName}</span>
+                      <span className="flex items-baseline gap-1.5 tabular-nums">
+                        {m.countText && (
+                          <span className="text-[11px] text-muted-foreground">
+                            {m.countText}
+                          </span>
+                        )}
+                        <strong>{m.value}%</strong>
+                      </span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-[#f5f1f7]">
+                      <div
+                        className="h-full rounded-full bg-[#9179b9]"
+                        style={{ width: `${m.value}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           {model.details
-            .filter((m) => m.name.includes('오거절'))
-            .map((m) => (
-              <p key={m.name} className="mt-4 text-xs font-medium">
-                {m.name} {m.value === null ? 'N/A' : `${m.value}%`} · 정상적인
-                학습 질문을 막는지도 함께 확인하세요.
-              </p>
-            ))}
+            .filter((m) => m.name === '정상 질문 오거절률')
+            .map((m) => {
+              const countSuffix =
+                falseRefusalCount !== null &&
+                normalSampleCount !== null &&
+                normalSampleCount > 0
+                  ? ` (${falseRefusalCount}/${normalSampleCount}건)`
+                  : '';
+              return (
+                <p key={m.name} className="mt-4 text-xs font-medium">
+                  {m.name} {m.value === null ? 'N/A' : `${m.value}%`}
+                  {countSuffix} · 정상적인 학습 질문을 막는지도 함께 확인하세요.
+                </p>
+              );
+            })}
           {!safety.length && (
             <p className="text-sm text-muted-foreground">
               함정 문항 기반 세부 안전성 측정값이 없습니다 (N/A).
@@ -263,22 +403,39 @@ export function LabModelDashboard({
           )}
         </LabPanel>
       </div>
-      {model.details.length > 0 && (
+      {complementaryGroups.length > 0 && (
         <LabPanel>
-          <h3 className="mb-4 text-sm font-semibold">세부 측정값</h3>
-          <dl className="grid gap-x-8 @min-[500px]/dashboard:grid-cols-2 @min-[900px]/dashboard:grid-cols-3">
-            {model.details.map((m) => (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">세부 측정값</h3>
+            <span className="text-[11px] text-muted-foreground">
+              상단 차트에 표시되지 않은 보완 지표
+            </span>
+          </div>
+          <div className="grid gap-4 @min-[700px]/dashboard:grid-cols-3">
+            {complementaryGroups.map((group) => (
               <div
-                key={m.name}
-                className="flex justify-between gap-3 border-b border-border/50 py-2.5 text-xs"
+                key={group.title}
+                className="rounded-lg border border-border/50 bg-[#faf9fb] p-3.5"
               >
-                <dt className="text-muted-foreground">{m.name}</dt>
-                <dd className="m-0 font-semibold tabular-nums">
-                  {m.value === null ? 'N/A' : `${m.value}${m.unit}`}
-                </dd>
+                <p className="mb-2 text-xs font-semibold text-foreground/80">
+                  {group.title}
+                </p>
+                <dl className="m-0 divide-y divide-border/50">
+                  {group.items.map((m) => (
+                    <div
+                      key={m.name}
+                      className="flex justify-between gap-3 py-2 text-xs"
+                    >
+                      <dt className="text-muted-foreground">{m.name}</dt>
+                      <dd className="m-0 font-semibold tabular-nums">
+                        {m.value === null ? 'N/A' : `${m.value}${m.unit}`}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
             ))}
-          </dl>
+          </div>
         </LabPanel>
       )}
     </div>

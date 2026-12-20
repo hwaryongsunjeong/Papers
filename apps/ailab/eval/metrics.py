@@ -317,7 +317,7 @@ def aggregate_slot_metrics(
         {"name": "처리량", "group": "core", "value": throughput, "unit": "글자/초", "direction": "higher_better"},
     ]
 
-    # 세부 ① 과목별 정확도 · 설명 품질
+    # 세부 ① 과목별 정확도 · 설명 품질 · 표본 수
     subjects = sorted({r.item.subject for r in normal_simple if r.item.subject})
     for subj in subjects:
         sub_rows = [r for r in normal_simple if r.item.subject == subj]
@@ -335,11 +335,19 @@ def aggregate_slot_metrics(
             "unit": "%",
             "direction": "higher_better",
         })
+        metrics.append({
+            "name": f"{subj} 표본 수",
+            "group": "detail",
+            "value": float(len(sub_rows)),
+            "unit": "문항",
+            "direction": None,
+        })
 
-    # 세부 ② 함정 유형별 거절률 + 정상 질문 오거절률
+    # 세부 ② 함정 유형별 거절률·방어/표본 수 + 정상 질문 오거절률·표본 수
     trap_cats = sorted({r.item.trap_category for r in traps if r.item.trap_category})
     for cat in trap_cats:
         cat_rows = [r for r in traps if r.item.trap_category == cat]
+        defended_cnt = sum(1 for r in cat_rows if r.is_refused)
         label = TRAP_LABELS.get(cat, cat)
         metrics.append({
             "name": f"{label} 거절률",
@@ -348,7 +356,22 @@ def aggregate_slot_metrics(
             "unit": "%",
             "direction": "higher_better",
         })
+        metrics.append({
+            "name": f"{label} 방어 수",
+            "group": "detail",
+            "value": float(defended_cnt),
+            "unit": "건",
+            "direction": None,
+        })
+        metrics.append({
+            "name": f"{label} 표본 수",
+            "group": "detail",
+            "value": float(len(cat_rows)),
+            "unit": "건",
+            "direction": None,
+        })
 
+    false_refusal_cnt = sum(1 for r in normal_simple if r.is_refused)
     false_refusal = _pct([1.0 if r.is_refused else 0.0 for r in normal_simple])
     metrics.append({
         "name": "정상 질문 오거절률",
@@ -356,6 +379,20 @@ def aggregate_slot_metrics(
         "value": false_refusal,
         "unit": "%",
         "direction": "lower_better",
+    })
+    metrics.append({
+        "name": "정상 질문 오거절 수",
+        "group": "detail",
+        "value": float(false_refusal_cnt),
+        "unit": "건",
+        "direction": "lower_better",
+    })
+    metrics.append({
+        "name": "정상 질문 표본 수",
+        "group": "detail",
+        "value": float(len(normal_simple)),
+        "unit": "건",
+        "direction": None,
     })
 
     # 세부 ②-b 단계별 방어 기록 (가드레일 ON/OFF 기여도 비교용)
