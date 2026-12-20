@@ -12,7 +12,7 @@
 | DEV-01 | P1 | Perf | k6 부하 테스트 (웹 API + LLM) | `infra`, `ai`, `fullstack` | `[계획]` |
 | DEV-02 | P1 | Sec | Istio L7 `AuthorizationPolicy` | `infra`, `security` | `[보안 협의 예정]` |
 | DEV-03 | P1 | DevSecOps | GHA `Trivy` 이미지·IaC 취약점 스캔 | `infra`, `harness` | `[계획]` |
-| DEV-04 | P1 | DR | DR 지표(RTO/RPO) 실측 문서화 및 기동 시간(RTO) 단축 개선 | `infra` | `[진행 중 — After 실측 대기]` |
+| DEV-04 | P1 | DR | [DR 지표(RTO/RPO) 실측 문서화 및 기동 시간(RTO) 단축 개선](dr-rto-rpo-report.md) | `infra` | `[진행 중 — After 실측 대기]` |
 | DEV-05 | P1 | Resilience | SQS DLQ 알람 및 재처리(Redrive) 절차 | `infra`, `fullstack` | `[계획]` |
 | DEV-06 | P1 | Resilience | `PodDisruptionBudget(PDB)` + Istio Timeout/Retry/Circuit Breaker | `infra` | `[설계 검토]` |
 | DEV-07 | P1 | Observability | End-to-End OTel 트레이싱 (Tempo ↔ Loki) | `infra`, `fullstack`, `ai` | `[백엔드 완료 후]` |
@@ -55,6 +55,7 @@
   - 전 서비스 CI 빌드에서 Trivy 리포트 출력 및 탐지된 주요 취약점 조치 전/후 건수 기록.
 
 ### DEV-04. DR 지표(RTO/RPO) 실측 문서화 및 기동 시간(RTO) 단축 개선
+- **결과 리포트**: [dr-rto-rpo-report.md](dr-rto-rpo-report.md)
 - **목적 (어필 포인트)**: 일일 `EKS Stop → Start`와 Velero PVC 백업/복구 운영 이력을 바탕으로, 클러스터 완전 손실 시 실제 RTO/RPO를 수치화하고 **병목 구간을 직접 개선해 복구 시간을 단축(Before/After)**한 성과를 증명.
 - **구현 방식**:
   - **1단계(현황 실측)**: 최근 `EKS Start` 실행 이력에서 단계별 소요 시간 분석 (예: `Cluster Apply` ~16m, `Platform Apply` ~2m, `Velero+Argo CD` ~6m, `CloudFront VPC Origin 연결` ~10m → 총 ~34m).
