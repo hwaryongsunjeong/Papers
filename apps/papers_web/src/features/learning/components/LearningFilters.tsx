@@ -85,10 +85,12 @@ export function LearningFilters({
         // 강좌 로그 탭 줄처럼 테두리·그림자 없이(12/17 사용자 요청),
         // 칸은 본문 왼쪽 끝에 맞춘다. 위아래 간격은 카드 사이(24px)보다
         // 좁게 -my-3으로 당긴다(12/17 사용자 요청).
-        // 본문 위 여백(24px, 좁은 화면 20px)만큼 위로 붙여 스크롤할 때
-        // 그 틈으로 카드가 비치지 않게 한다. 위쪽은 안쪽 여백을 6px 늘린
-        // 만큼 더 당겨 스크롤 전 칸 위치는 그대로 둔다(12/18 사용자 요청)
-        'sticky top-[-24px] z-20 -mt-[18px] -mb-3 flex flex-wrap items-center gap-2 rounded-none border-0 px-0 pt-3 pb-1.5 max-[681px]:top-[-20px]',
+        // 본문 위 여백(24px)만큼 위로 붙여 스크롤할 때 그 틈으로 카드가
+        // 비치지 않게 한다. 위쪽은 안쪽 여백을 6px 늘린 만큼 더 당겨 스크롤
+        // 전 칸 위치는 그대로 둔다(12/18 사용자 요청).
+        // 좁은 화면(681px 미만)은 필터가 4줄로 접혀 화면의 약 1/4을 가려서
+        // 위에 붙이지 않고 페이지와 함께 올라가게 한다(12/21 사용자 결정)
+        'sticky top-[-24px] z-20 -mt-[18px] -mb-3 flex flex-wrap items-center gap-2 rounded-none border-0 px-0 pt-3 pb-1.5 max-[681px]:static',
       )}
     >
       <div className="w-full narrow:w-auto">
