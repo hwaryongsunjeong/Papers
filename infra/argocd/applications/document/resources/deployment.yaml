@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: document
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:e38cbca8b385e65e487534605a76fd8e95641e75
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:adcf1a5478154b0087cf0e2b6f4a4957c992d8df
         imagePullPolicy: IfNotPresent
         ports:
         - name: http
@@ -120,7 +120,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: document-internal
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:e38cbca8b385e65e487534605a76fd8e95641e75
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:adcf1a5478154b0087cf0e2b6f4a4957c992d8df
         imagePullPolicy: IfNotPresent
         command:
         - node
@@ -218,7 +218,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: aggregator
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:e38cbca8b385e65e487534605a76fd8e95641e75
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:adcf1a5478154b0087cf0e2b6f4a4957c992d8df
         imagePullPolicy: IfNotPresent
         command:
         - node
@@ -278,7 +278,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: worker
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:e38cbca8b385e65e487534605a76fd8e95641e75
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:adcf1a5478154b0087cf0e2b6f4a4957c992d8df
         imagePullPolicy: IfNotPresent
         env:
         - name: DOCUMENT_DB_CA
@@ -343,7 +343,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: worker
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:e38cbca8b385e65e487534605a76fd8e95641e75
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:adcf1a5478154b0087cf0e2b6f4a4957c992d8df
         imagePullPolicy: IfNotPresent
         env:
         - name: DOCUMENT_DB_CA
@@ -408,7 +408,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: worker
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:e38cbca8b385e65e487534605a76fd8e95641e75
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:adcf1a5478154b0087cf0e2b6f4a4957c992d8df
         imagePullPolicy: IfNotPresent
         env:
         - name: DOCUMENT_DB_CA
@@ -476,7 +476,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: worker
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:e38cbca8b385e65e487534605a76fd8e95641e75
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:adcf1a5478154b0087cf0e2b6f4a4957c992d8df
         imagePullPolicy: IfNotPresent
         env:
         - name: DOCUMENT_DB_CA
@@ -544,7 +544,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: worker
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:e38cbca8b385e65e487534605a76fd8e95641e75
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:adcf1a5478154b0087cf0e2b6f4a4957c992d8df
         imagePullPolicy: IfNotPresent
         env:
         - name: DOCUMENT_DB_CA
@@ -613,7 +613,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: worker
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:e38cbca8b385e65e487534605a76fd8e95641e75
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:adcf1a5478154b0087cf0e2b6f4a4957c992d8df
         imagePullPolicy: IfNotPresent
         env:
         - name: DOCUMENT_DB_CA
@@ -684,7 +684,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: worker
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:e38cbca8b385e65e487534605a76fd8e95641e75
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:adcf1a5478154b0087cf0e2b6f4a4957c992d8df
         imagePullPolicy: IfNotPresent
         env:
         - name: DOCUMENT_DB_CA
@@ -755,7 +755,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: worker
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:e38cbca8b385e65e487534605a76fd8e95641e75
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:adcf1a5478154b0087cf0e2b6f4a4957c992d8df
         imagePullPolicy: IfNotPresent
         env:
         - name: DOCUMENT_DB_CA
@@ -845,7 +845,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: worker
-        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:e38cbca8b385e65e487534605a76fd8e95641e75
+        image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/document:adcf1a5478154b0087cf0e2b6f4a4957c992d8df
         imagePullPolicy: IfNotPresent
         env:
         - name: DOCUMENT_DB_CA
