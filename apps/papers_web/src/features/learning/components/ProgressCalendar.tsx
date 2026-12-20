@@ -153,7 +153,10 @@ export function ProgressCalendarCard({
             const off = d0 + cur.from + j,
               gap = activeDays[off] === 0,
               h = rank(v),
-              canPick = pickable && v > 0 && !gap;
+              canPick = pickable && v > 0 && !gap,
+              // 칸 색 단계별로 흰 글자 대비가 검은 글자보다 커지는 곳이
+              // 순위 65% 근처라 그 위만 흰 글자로 쓴다(12/21 사용자 결정)
+              onDark = h > 0.65 && v > 0 && !gap;
             return (
               <HoverTip
                 key={off}
@@ -177,7 +180,7 @@ export function ProgressCalendarCard({
                   className={cn(
                     'relative grid aspect-square place-items-center rounded-[6px]',
                     gap ? hatch : !v && 'bg-muted',
-                    h > 0.45 && v > 0 && !gap && 'text-white',
+                    onDark && 'text-white',
                     canPick && 'cursor-pointer',
                     shownPick === off &&
                       'outline-2 outline-offset-1 outline-foreground',
@@ -188,12 +191,17 @@ export function ProgressCalendarCard({
                       : undefined
                   }
                 >
+                  {/* 본문 레이아웃이 <small>을 회색으로 덮어써서(진한 칸에서
+                      안 보임) 색 칸의 날짜는 값 글자와 같은 색으로 우선
+                      지정한다(12/21 사용자 결정) */}
                   <small
                     className={cn(
                       'absolute top-[3px] left-[5px] text-[10px] leading-none',
-                      h > 0.45 && v > 0 && !gap
-                        ? 'opacity-80'
-                        : 'text-muted-foreground',
+                      onDark
+                        ? 'text-white/80!'
+                        : v > 0 && !gap
+                          ? 'text-foreground/80!'
+                          : 'text-muted-foreground',
                     )}
                   >
                     {cal.dateOf(off).getUTCDate()}
