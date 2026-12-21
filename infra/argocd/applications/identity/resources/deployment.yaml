@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: identity
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/identity:ee0f9e8650801dab6e2adb02e381f2b931965e30
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/identity:c95a6864d039d75fe1f5cc9d7865a2f10f1770ed
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
