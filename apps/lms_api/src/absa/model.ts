@@ -55,15 +55,35 @@ const implicitPrompt = `한국어 수강평 한 건을 분석한다. 사용자 J
 ${JSON.stringify(aspects)}`;
 // Detect a contrast cue, never a sentiment or an aspect.
 const contrastClause = /지만|[은는한인던]데(?=[,\s])|반면|그러나|다만/u;
+// Cues select additional guidance. The model must still infer the target and
+// polarity from context and supply verbatim evidence for every mention.
+const levelCue =
+  /난이도|난도|수준|입문|초보|기초|중급|고급|심화|선수|선행|전공|눈높이|단계|장벽|벽에|도전|만만|쉽|쉬[워운웠]|어렵|어려|부담|버티|따라[가갈]/u;
+const presentationCue =
+  /필기|받아쓰|메모|틈|여유|도입|결론|서론|마무리|생각할 시간|적을 시간/u;
+const levelGuidance = `대상 판단: 필요한 선행 지식, 학습 부담, 쉽고 어려운 정도와 수강생 수준의 적합성은 difficulty다. 도전할 만한 수준도 긍정 평가다. 초반부터 감당하기 힘들다는 비유나 대상 수준을 반문하는 불만도 난이도를 검토한다.
+단원이나 단계가 언급돼도 배열 자체를 평가해야 structure다. 수강 뒤 실력이나 성취의 실제 변화가 있어야 outcome이다. 난이도 때문에 생긴 느낌이나 공부하기 힘든 상황을 별도 성과나 속도로 중복 추론하지 않는다.`;
+const presentationGuidance = `평가의 대상과 행위자를 구별한다. 강사가 주어여도 수강자가 적거나 생각할 시간, 수업 진행 간격과 분량은 pace, 단원의 배치와 도입·마무리의 연결은 structure다. 강사 본인의 발성, 어조, 화법, 표현이나 청중과의 호흡을 평가할 때 delivery다. 녹음 상태는 media다. 서로 다른 대상에 대한 근거가 명확할 때만 여러 항목을 기록한다.
+예시: "노트에 옮길 때까지 기다려 줘서 편했다" → pace positive. "말에 강약이 없어 졸렸다" → delivery negative. "서론과 본론이 따로 논다" → structure negative. 필기 자료 자체를 평가하면 materials다.`;
+
 function promptFor(review: string, retry: boolean) {
   // A validation failure may repeat at temperature zero. Change the prompt
   // only on the worker's scheduled second attempt.
   const mixed = contrastClause.test(review);
   const useContrastPrompt = retry ? !mixed : mixed;
-  return useContrastPrompt ? contrastPrompt : implicitPrompt;
+  const instructions = [useContrastPrompt ? contrastPrompt : implicitPrompt];
+  if (levelCue.test(review)) {
+    instructions.push(levelGuidance);
+    if (retry)
+      instructions.push(
+        '같은 평가가 여러 문장에 걸쳐 있어도 같은 aspect_key와 polarity의 조합은 반드시 하나로 합친다. 가장 직접적인 연속 원문 한 곳만 keyword로 복사한다. 반문과 뒤따르는 근거를 별개의 평가로 세지 않는다.',
+      );
+  }
+  if (presentationCue.test(review)) instructions.push(presentationGuidance);
+  return instructions.join('\n');
 }
 export const modelName = 'qwen3-14b-fp8';
-export const promptVersion = 'absa-v2';
+export const promptVersion = 'absa-v3';
 export class GatewayUnavailable extends Error {}
 export function maskReview(text: string) {
   return text.replace(
