@@ -1,4 +1,5 @@
 'use client';
+import { Paper } from './ReportParts';
 // 정형 문서 만들기 대화상자(기획서 v8): 통합본(대표 보고용)·학부모용 리포트.
 // 서버 계약(`POST /v2/reports/learning`)처럼 종류·기간·학습자만 고른다. 숫자는 서버 집계(프리뷰는 가짜 집계)로 만든다.
 // 만들 문서를 그대로 미리 보여 주고, 만들면 칸반 확정 열에 들어가며 수정할 수 없다(과목 분석 리포트와 같은 흐름).
@@ -28,17 +29,6 @@ const CONSENT_WARNING =
   '보호자 전달 동의가 없어요. 리포트는 만들 수 있지만 학부모에게 보낼 수는 없어요.';
 const PERIOD_NOTE =
   '문서는 서버 집계 기간(오늘 0시 전까지, 한국 시간)으로 만들어요. 대시보드의 주차·강의·난이도·기기 필터는 적용하지 않아요.';
-
-/** 미리보기 종이: 담당자 과목 분석 리포트 미리보기와 같은 모양 */
-export function Paper({ children }: { children: ReactNode }) {
-  return (
-    <div className="rounded-xl bg-[#f4f4f6] p-2 sm:p-5">
-      <div className="mx-auto max-w-[820px] rounded-lg bg-white px-5 py-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)] sm:px-8 sm:py-8">
-        {children}
-      </div>
-    </div>
-  );
-}
 
 export function Waiting({
   children,
