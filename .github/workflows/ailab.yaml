@@ -64,6 +64,15 @@ jobs:
           tags: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/ailab:${{ github.sha }}
           cache-from: type=gha,scope=ailab-publish
           cache-to: type=gha,mode=max,scope=ailab-publish
+      - name: Scan published image with Trivy
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          scan-type: image
+          image-ref: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/ailab:${{ github.sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
       - name: Record digest
         env:
           DIGEST: ${{ steps.image.outputs.digest }}

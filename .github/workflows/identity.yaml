@@ -74,6 +74,16 @@ jobs:
           tags: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/identity:${{ github.sha }}
           cache-from: type=gha,scope=identity-publish
           cache-to: type=gha,mode=max,scope=identity-publish
+      - name: Scan published image with Trivy
+        if: steps.dockerfile.outputs.exists == 'true'
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          scan-type: image
+          image-ref: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/identity:${{ github.sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
       - name: Record digest
         if: steps.dockerfile.outputs.exists == 'true'
         env:
