@@ -9,7 +9,7 @@ export function SiteFooter() {
           <p className="m-0">배움이 쌓이는 곳, 에듀페이퍼스</p>
         </div>
         <div className="space-y-1 sm:text-right">
-          <p className="m-0">모든 강좌·수강평·수치는 시연용 가상 데이터예요.</p>
+          <p className="m-0">학습자 프로필은 시연용 가상 데이터예요.</p>
           <p className="m-0">© 2026 EduPapers. Papers 데모 LMS</p>
         </div>
       </div>
