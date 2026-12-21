@@ -50,7 +50,7 @@ const FOOT_NOTE =
 
 /**
  * 학습 로그 통합본 문서(수정 불가). 저장된 report_data(서버 공유 스키마)만으로 그린다.
- * 구성: 요약 → 핵심 발견 → 강좌별 진도·완강률 → 강좌별 수강자 비중 → 학습자 분포 → 학습자별 상세.
+ * 구성: 표지(요약 숫자 띠 포함) → 핵심 발견 → 강좌별 진도·완강률 → 강좌별 수강자 비중 → 학습자 분포 → 학습자별 상세.
  * 차트는 학습 로그 대시보드와 같은 부품(Recharts)을 쓴다.
  * 만들기 대화상자의 미리보기와 문서 화면이 같은 컴포넌트를 쓴다.
  */
@@ -68,7 +68,7 @@ export function SummaryReportDocument({
   const anyCompleted = tracks.some((t) => t.completed > 0);
   const shareRows = tracks.map((t) => ({ label: t.title, value: t.learners }));
   const shares = trackShareLines(tracks);
-  const madeLine = `집계 갱신 ${reportDateTime(report.data.refreshed_at)} · 생성 ${reportDate(report.data.generated_at)}`;
+  const madeLine = `집계 갱신 ${reportDateTime(report.data.refreshed_at)}`;
   return (
     <div
       className="@container/report grid gap-8 break-keep"
@@ -77,15 +77,14 @@ export function SummaryReportDocument({
       <ReportCover
         label="서비스팀 · 학습 로그 통합본"
         title="학습 로그 통합본"
+        issued={reportDate(report.data.generated_at)}
         meta={
           <>
             <p className="m-0">{periodLine}</p>
             <p className="m-0">{madeLine}</p>
           </>
         }
-      />
-
-      <ReportBlock title="1. 요약">
+      >
         <ReportCells>
           <ReportCell label="학습 로그" first>
             {num(totals.logs)}
@@ -106,13 +105,13 @@ export function SummaryReportDocument({
             <Sub>재응시 포함</Sub>
           </ReportCell>
         </ReportCells>
-      </ReportBlock>
+      </ReportCover>
 
-      <ReportBlock title="2. 핵심 발견">
+      <ReportBlock title="1. 핵심 발견">
         <InsightCards items={insights} empty={NO_INSIGHT} />
       </ReportBlock>
 
-      <ReportBlock title="3. 강좌별 진도·완강률">
+      <ReportBlock title="2. 강좌별 진도·완강률">
         {tracks.length ? (
           <div className="grid gap-4 @min-[640px]/report:grid-cols-2">
             <ReportFigure title="평균 진도" meta="강좌별">
@@ -151,7 +150,7 @@ export function SummaryReportDocument({
       </ReportBlock>
 
       {tracks.length > 0 && (
-        <ReportBlock title="4. 강좌별 수강자 비중">
+        <ReportBlock title="3. 강좌별 수강자 비중">
           <ReportFigure title="수강자 비중" meta="면적 = 강좌별 수강자 수 비중">
             <ShareTreemap
               rows={shareRows}
@@ -185,7 +184,7 @@ export function SummaryReportDocument({
         </ReportBlock>
       )}
 
-      <ReportBlock title="5. 학습자 분포">
+      <ReportBlock title="4. 학습자 분포">
         <div className="grid gap-4 @min-[640px]/report:grid-cols-2">
           <ReportFigure
             title="학습량"
@@ -214,7 +213,7 @@ export function SummaryReportDocument({
         </div>
       </ReportBlock>
 
-      <ReportBlock title="6. 학습자별 상세">
+      <ReportBlock title="5. 학습자별 상세">
         <ReportTable
           caption="학습자별 상세"
           head={[
