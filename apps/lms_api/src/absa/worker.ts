@@ -41,7 +41,7 @@ export async function processReview(pool: Pool, analyze: Analyze) {
     let unavailable = false;
     if (attempt <= maxAttempts) {
       try {
-        result = await analyze(job.text);
+        result = await analyze(job.text, attempt === 2);
       } catch (error) {
         unavailable = error instanceof GatewayUnavailable;
       }

@@ -249,14 +249,14 @@ try {
   assert.equal((await queueHealth(db)).delayed, true);
   reply = answer;
   assert.equal(await work(), 'completed');
-  await assert.rejects(requeue(db, 'absa-v1', []));
+  await assert.rejects(requeue(db, 'absa-v2', []));
   await assert.rejects(requeue(db, 'absa-v999', []));
   await write(
     db,
-    `UPDATE course_review SET analysis=JSON_SET(analysis,'$.model_version','absa-v0')`,
+    `UPDATE course_review SET analysis=JSON_SET(analysis,'$.model_version','absa-v1')`,
   );
-  const [old] = await requeue(db, 'absa-v0', []);
-  await requeue(db, 'absa-v0', [old.review_id + ':' + old.version]);
+  const [old] = await requeue(db, 'absa-v1', []);
+  await requeue(db, 'absa-v1', [old.review_id + ':' + old.version]);
   assert.deepEqual((await current()).mentions, []);
   assert.equal((await reviews.own(user, track)).review.version, 5);
   console.log(
