@@ -1,9 +1,14 @@
+import { existsSync } from 'node:fs';
 import { database, migrate } from '@papers/server';
 import { resolve } from 'node:path';
-migrate(
-  database('identity'),
-  resolve(import.meta.dirname, '../migrations'),
-).catch((error: unknown) => {
+
+const directory = resolve(import.meta.dirname, '../migrations-legacy');
+if (process.env.NODE_ENV === 'production' || !existsSync(directory)) {
+  throw new Error(
+    'Legacy migrations require a local checkout. For v8 use migrate:v2.',
+  );
+}
+migrate(database('identity'), directory).catch((error: unknown) => {
   console.error(
     (error as { code?: string }).code ??
       (error instanceof Error ? error.name : 'UnknownError'),

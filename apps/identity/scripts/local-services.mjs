@@ -148,6 +148,8 @@ ALTER USER 'papers_document'@'%' IDENTIFIED BY '${documentPassword}';
 GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,ALTER,INDEX,REFERENCES ON document.* TO 'papers_document'@'%';`);
   const env = {
     NODE_ENV: 'development',
+    IDENTITY_API_MODE: 'legacy',
+    DOCUMENT_API_MODE: 'legacy',
     PB_LOCAL_MAILBOX: '1',
     EMAIL_VERIFICATION_HMAC_KEY: secret(),
     WEB_ORIGIN: 'http://localhost:3960',

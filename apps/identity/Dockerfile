@@ -20,7 +20,6 @@ WORKDIR /app/apps/identity
 COPY --from=build --chown=node:node /app/node_modules /app/node_modules
 COPY --from=build --chown=node:node /app/apps/identity/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/apps/identity/dist ./dist
-COPY --from=build --chown=node:node /app/apps/identity/migrations ./migrations
 COPY --from=build --chown=node:node /app/apps/identity/migrations-v2 ./migrations-v2
 COPY --from=build --chown=node:node /app/apps/identity/package.json ./package.json
 COPY --from=build --chown=node:node /app/packages /app/packages

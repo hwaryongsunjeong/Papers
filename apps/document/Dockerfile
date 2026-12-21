@@ -21,7 +21,6 @@ WORKDIR /app/apps/document
 COPY --from=build --chown=node:node /app/node_modules /app/node_modules
 COPY --from=build --chown=node:node /app/apps/document/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/apps/document/dist ./dist
-COPY --from=build --chown=node:node /app/apps/document/migrations ./migrations
 COPY --from=build --chown=node:node /app/apps/document/migrations-v2 ./migrations-v2
 COPY --from=build --chown=node:node /app/apps/document/catalog.json ./catalog.json
 COPY --from=build --chown=node:node /app/apps/document/package.json ./package.json
