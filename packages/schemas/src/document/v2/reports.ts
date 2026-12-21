@@ -69,3 +69,31 @@ export type GenerateLearningReportRequest = z.infer<
   typeof generateLearningReportRequestSchema
 >;
 export type LearningReportData = z.infer<typeof learningReportDataSchema>;
+
+const automaticReportKind = z.enum(['lms_course', 'lms_summary', 'lms_parent']);
+export const automaticReportRequestSchema = z.discriminatedUnion('kind', [
+  ...generateLearningReportRequestSchema.options,
+  z.strictObject({
+    ...filters,
+    kind: z.literal('lms_course'),
+    track_id: lmsIdSchema,
+  }),
+]);
+const job = { request_id: z.uuid(), kind: automaticReportKind };
+export const automaticReportStatusSchema = z.discriminatedUnion('status', [
+  z.strictObject({ ...job, status: z.enum(['queued', 'running']) }),
+  z.strictObject({
+    ...job,
+    status: z.literal('confirmed'),
+    document_id: z.uuid(),
+  }),
+  z.strictObject({
+    ...job,
+    status: z.literal('failed'),
+    error_code: z.enum(['GENERATION_FAILED', 'REPORT_TOO_LARGE', 'FORBIDDEN']),
+  }),
+]);
+export type AutomaticReportRequest = z.infer<
+  typeof automaticReportRequestSchema
+>;
+export type AutomaticReportStatus = z.infer<typeof automaticReportStatusSchema>;

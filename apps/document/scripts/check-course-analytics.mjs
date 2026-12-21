@@ -85,6 +85,7 @@ try {
     '014_course_improvements.sql',
     '020_course_report_drafts.sql',
     '024_course_report_queue.sql',
+    '025_automatic_reports.sql',
     '015_document_exports.sql',
     '016_document_export_worker.sql',
   ]) {

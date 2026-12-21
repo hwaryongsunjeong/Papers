@@ -1,3 +1,5 @@
+import { AutomaticReportsController } from '../reports/automatic.js';
+import { AutomaticReportWorker } from '../reports/worker.js';
 import { LabReportController } from '../lab-reports/controller.js';
 import { LabReports } from '../lab-reports/service.js';
 import { CourseReportWorker } from '../course-reports/queue.js';
@@ -355,6 +357,7 @@ export class LearningReportsController {
     WorkNotesController,
     CalendarController,
     LearningReportsController,
+    AutomaticReportsController,
     LearningDashboardController,
     LibraryController,
     LibraryRecentController,
@@ -367,6 +370,7 @@ export class LearningReportsController {
     CourseReports,
     CourseSentenceGenerator,
     CourseReportWorker,
+    AutomaticReportWorker,
     CourseQueries,
     ParentMail,
     DocumentExports,

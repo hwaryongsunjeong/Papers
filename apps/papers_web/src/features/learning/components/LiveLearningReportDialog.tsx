@@ -17,7 +17,10 @@ import {
   readDocumentV2,
 } from '@/features/documents/api/documents-v2';
 import { homeKey } from '@/features/home/api/home-v2';
-import { generateLearningReport } from '../api/reports-v2';
+import {
+  createAutomaticReport,
+  ReportJobFailed,
+} from '@/features/documents/api/automatic-reports';
 import { learningDashboardV2Options } from '../api/dashboard-v2';
 import { Paper, PeriodField, Footer, Waiting } from './LearningDialogs';
 import { ParentReportDocument } from './ParentReportDocument';
@@ -63,7 +66,7 @@ export function LiveLearningReportDialog({
     parsed.success && parsed.data.kind === kind ? parsed.data : null;
   const create = useApiMutation<
     void,
-    Awaited<ReturnType<typeof generateLearningReport>>
+    Awaited<ReturnType<typeof createAutomaticReport>>
   >({
     csrfToken: session.csrf_token,
     errorToast: false,
@@ -72,12 +75,15 @@ export function LiveLearningReportDialog({
       if (!requestIds.current.has(key))
         requestIds.current.set(key, crypto.randomUUID());
       const request_id = requestIds.current.get(key)!;
-      return generateLearningReport(
+      return createAutomaticReport(
         kind === 'lms_parent'
           ? { kind, period, user_id: userId, request_id }
           : { kind, period, user_id: userId || undefined, request_id },
         session,
-      );
+      ).catch((error: unknown) => {
+        if (error instanceof ReportJobFailed) requestIds.current.delete(key);
+        throw error;
+      });
     },
     onSuccess: (result) => {
       setCreatedId(result.document_id);
@@ -107,7 +113,7 @@ export function LiveLearningReportDialog({
             createdId
               ? '칸반에 등록했어요.'
               : create.isPending
-                ? '보고서를 생성하고 있어요.'
+                ? '보고서를 생성하고 있어요. 이 창을 닫아도 작업은 계속됩니다.'
                 : '칸반 확정 열에 등록합니다. 메일은 발송하지 않습니다.'
           }
           onClose={() => onOpenChange(false)}

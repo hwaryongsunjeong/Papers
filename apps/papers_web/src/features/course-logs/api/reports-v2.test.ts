@@ -1,3 +1,7 @@
+import {
+  createAutomaticReport,
+  ReportJobFailed,
+} from '@/features/documents/api/automatic-reports';
 import { afterEach, expect, it, vi } from 'vitest';
 import { authSessionSchema } from '@papers/schemas';
 import {
@@ -94,4 +98,67 @@ it('rejects a response for another job and propagates queue pressure', async () 
     status: 429,
     code: 'REPORT_QUEUE_FULL',
   });
+});
+
+it('submits once and observes server confirmation without a second write', async () => {
+  vi.useFakeTimers();
+  const input = {
+    kind: 'lms_course' as const,
+    period: 'd30' as const,
+    track_id: 'track1',
+    request_id: session.user.id,
+  };
+  const receipt = { kind: input.kind, request_id: input.request_id };
+  const confirmed = {
+    ...receipt,
+    status: 'confirmed',
+    document_id: '11111111-1111-4111-8111-111111111111',
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ ...receipt, status: 'queued' }, { status: 202 }),
+    )
+    .mockResolvedValueOnce(Response.json({ ...receipt, status: 'running' }))
+    .mockResolvedValueOnce(Response.json(confirmed));
+  vi.stubGlobal('fetch', fetch);
+  const result = createAutomaticReport(input, session);
+  await vi.advanceTimersByTimeAsync(4100);
+  await expect(result).resolves.toEqual(confirmed);
+  expect(fetch.mock.calls.map(([, options]) => options.method)).toEqual([
+    'POST',
+    'GET',
+    'GET',
+  ]);
+  expect(fetch.mock.calls[1][0]).toContain(
+    '/v2/reports/jobs/' + input.request_id,
+  );
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(input);
+});
+
+it('rejects another receipt and distinguishes terminal failure from network errors', async () => {
+  const input = {
+    kind: 'lms_summary' as const,
+    period: 'd30' as const,
+    request_id: session.user.id,
+  };
+  const failed = {
+    kind: input.kind,
+    request_id: input.request_id,
+    status: 'failed',
+    error_code: 'FORBIDDEN',
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ ...failed, kind: 'lms_parent' }))
+      .mockResolvedValueOnce(Response.json(failed)),
+  );
+  await expect(createAutomaticReport(input, session)).rejects.toThrow(
+    '요청한 보고서와 응답이 다릅니다.',
+  );
+  await expect(createAutomaticReport(input, session)).rejects.toBeInstanceOf(
+    ReportJobFailed,
+  );
 });
