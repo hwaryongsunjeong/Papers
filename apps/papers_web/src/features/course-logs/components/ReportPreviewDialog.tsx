@@ -1,4 +1,5 @@
 'use client';
+import { Paper } from '@/features/learning/components/ReportParts';
 import { CourseFreshness } from './CourseFreshness';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -69,16 +70,16 @@ export function ReportPreviewDialog({
       }
       open={open}
       onOpenChange={onOpenChange}
-      title="분석 리포트 미리보기"
+      title="강좌 분석 보고서 미리보기"
       className="sm:max-w-[920px]"
     >
-      <div className="mt-4 rounded-xl bg-[#f4f4f6] p-2 sm:p-5">
-        <div className="mx-auto max-w-[820px] rounded-lg bg-white px-5 py-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)] sm:px-8 sm:py-8">
+      <div className="mt-4">
+        <Paper>
           {course.refreshed_at && (
             <CourseFreshness refreshedAt={course.refreshed_at} />
           )}
           {report && <CourseReportDocument report={report} />}
-        </div>
+        </Paper>
       </div>
     </WorkspaceDialog>
   );

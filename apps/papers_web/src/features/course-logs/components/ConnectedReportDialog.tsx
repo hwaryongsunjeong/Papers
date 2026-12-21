@@ -1,4 +1,5 @@
 'use client';
+import { Paper } from '@/features/learning/components/ReportParts';
 import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -12,6 +13,7 @@ import {
   createAutomaticReport,
   ReportJobFailed,
 } from '@/features/documents/api/automatic-reports';
+import { LiveCourseCover } from './LiveCourseCover';
 import { CourseMetrics } from './CourseMetrics';
 import { CourseFreshness } from './CourseFreshness';
 
@@ -102,19 +104,20 @@ export function ConnectedReportDialog({
         </div>
       }
     >
-      <article className="@container/analysis mt-4 grid gap-5 rounded-xl bg-background p-5">
-        <div>
-          <h3 className="m-0 text-lg font-semibold">{data.course.title}</h3>
-          <CourseFreshness refreshedAt={data.refreshed_at} />
-        </div>
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          <span>최근 30일</span>
-          <span>수강 {data.course.cohort_learners}명</span>
-          <span>완강 {data.course.completed_learners}명</span>
-          <span>퀴즈 제출 {data.course.quiz_attempts}회</span>
-        </div>
-        <CourseMetrics data={data} preview />
-      </article>
+      <div className="mt-4">
+        <Paper>
+          <article
+            className="@container/report grid min-w-0 grid-cols-1 gap-8 break-keep [overflow-wrap:anywhere]"
+            data-course-report
+          >
+            <LiveCourseCover data={data} />
+            <div className="@container/analysis grid min-w-0 grid-cols-1 gap-8">
+              <CourseFreshness refreshedAt={data.refreshed_at} />
+              <CourseMetrics data={data} preview />
+            </div>
+          </article>
+        </Paper>
+      </div>
     </WorkspaceDialog>
   );
 }

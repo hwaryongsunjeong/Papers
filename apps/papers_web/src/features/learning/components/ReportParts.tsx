@@ -1,10 +1,17 @@
 import type { ReactNode } from 'react';
 import { Lock } from 'lucide-react';
 
-// 학습 로그 정형 문서의 부품. 표지와 요약 칸은 학부모용 리포트(ParentReportDocument)
-// 머리와 같은 모양이다: 위 줄·버건디 선·큰 제목·옅은 분홍 숫자 띠(12/21 사용자 요청).
-// 사내 문서라 브랜드 대신 부서 라벨과 수정 불가 표시를 둔다.
+export function Paper({ children }: { children: ReactNode }) {
+  return (
+    <div className="rounded-xl bg-[#f4f4f6] p-2 sm:p-5">
+      <div className="mx-auto max-w-[820px] rounded-lg bg-white px-5 py-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)] sm:px-8 sm:py-8">
+        {children}
+      </div>
+    </div>
+  );
+}
 
+// 학습 로그와 강좌 로그에서 같은 표지와 요약 칸을 사용한다.
 /** 표지: 출처 라벨 · 수정 불가 표시 · 생성일 · 제목 · 기간, 아래에 요약 칸(children) */
 export function ReportCover({
   label,
@@ -16,7 +23,7 @@ export function ReportCover({
   label: string;
   title: string;
   /** 위 줄 오른쪽 날짜(YYYY.MM.DD) */
-  issued: string;
+  issued?: string;
   meta: ReactNode;
   children?: ReactNode;
 }) {
@@ -28,10 +35,10 @@ export function ReportCover({
           <span className="inline-flex items-center gap-1 rounded-full bg-[#fcf2f3] px-2.5 py-1 text-[11px]">
             <Lock size={11} aria-hidden /> 정형 문서 · 수정 불가
           </span>
-          <span>생성일　{issued}</span>
+          {issued && <span>생성일　{issued}</span>}
         </span>
       </div>
-      <h2 className="mt-6.5 mb-1.25 text-[clamp(23px,4.7cqi,34px)] leading-[1.35] font-bold tracking-[-0.05em] text-[#282127]">
+      <h2 className="mt-6.5 mb-1.25 text-[clamp(23px,4.7cqi,34px)] leading-[1.35] font-bold tracking-[-0.05em] text-[#282127] [overflow-wrap:anywhere]">
         {title}
       </h2>
       <div className="m-0 grid gap-0.5 text-[13px] text-[#6e6267]">{meta}</div>

@@ -22,7 +22,8 @@ import {
   ReportJobFailed,
 } from '@/features/documents/api/automatic-reports';
 import { learningDashboardV2Options } from '../api/dashboard-v2';
-import { Paper, PeriodField, Footer, Waiting } from './LearningDialogs';
+import { Paper } from './ReportParts';
+import { PeriodField, Footer, Waiting } from './LearningDialogs';
 import {
   ParentReportDocument,
   ParentReportPaper,

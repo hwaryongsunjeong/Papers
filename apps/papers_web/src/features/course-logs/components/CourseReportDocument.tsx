@@ -1,9 +1,18 @@
 'use client';
 import { ReviewBreakdown } from './ReviewBreakdown';
-import { kstDate } from '@/features/learning/utils/live-format';
+import {
+  ReportBlock as Block,
+  ReportCell as Cell,
+  ReportCells,
+  ReportCover,
+  Sub,
+  Unit,
+} from '@/features/learning/components/ReportParts';
+import { reportDate } from '@/features/learning/utils/reports';
+import { LiveCourseCover } from './LiveCourseCover';
 import type { CourseReportData } from '@papers/schemas';
 import type { ReactNode } from 'react';
-import { ArrowRight, CircleHelp, Lightbulb, Lock } from 'lucide-react';
+import { ArrowRight, CircleHelp, Lightbulb } from 'lucide-react';
 import { aspectLabels, timeLabel } from '../utils/analysis';
 import type { CourseReport } from '../utils/report';
 import {
@@ -29,34 +38,31 @@ export function CourseReportDocument({ report }: { report: CourseReport }) {
   const { course, summary } = report;
   const gap = summary.completion - summary.base.value;
   return (
-    <div className="@container/report grid gap-8" data-course-report>
-      <header className="rounded-2xl bg-[#f6f2ee] p-6 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-primary">
-            서비스팀 · 과목 분석 리포트
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] text-muted-foreground">
-            <Lock size={11} /> 정형 문서 · 수정 불가
-          </span>
-        </div>
-        <h2 className="mt-5 mb-2 text-2xl font-bold tracking-tight">
-          {course.title}
-        </h2>
-        <p className="m-0 text-xs text-muted-foreground">
-          {course.instructor} · {course.category} · {course.level}
-          {course.outline &&
-            ` · 섹션 ${course.outline.sections}개 · 영상 ${course.outline.videos}개 · 퀴즈 ${course.outline.quizzes}개`}
-        </p>
-        <p className="m-0 mt-1 text-xs text-muted-foreground">
-          집계 {formatDate(report.period.from)} ~ {formatDate(report.period.to)}{' '}
-          · 생성 {formatDate(report.generatedAt)}
-        </p>
-      </header>
-
-      <Block title="1. 요약">
-        <dl className="m-0 grid grid-cols-2 overflow-hidden rounded-xl border border-border/70 @min-[640px]/report:grid-cols-4">
+    <div
+      className="@container/report grid min-w-0 grid-cols-1 gap-8 break-keep [overflow-wrap:anywhere]"
+      data-course-report
+    >
+      <ReportCover
+        label="서비스팀 · 강좌 분석 보고서"
+        title={course.title}
+        issued={reportDate(report.generatedAt)}
+        meta={
+          <>
+            <p className="m-0">
+              {course.instructor} · {course.category} · {course.level}
+              {course.outline &&
+                ` · 섹션 ${course.outline.sections}개 · 영상 ${course.outline.videos}개 · 퀴즈 ${course.outline.quizzes}개`}
+            </p>
+            <p className="m-0">
+              집계 {formatDate(report.period.from)} ~{' '}
+              {formatDate(report.period.to)}
+            </p>
+          </>
+        }
+      >
+        <ReportCells>
           <Cell label="별점 평균" first>
-            <span className="flex items-center gap-2">
+            <span className="flex flex-wrap items-center justify-center gap-2">
               {summary.rating.toFixed(1)}
               <Stars value={summary.rating} size={13} />
             </span>
@@ -82,10 +88,10 @@ export function CourseReportDocument({ report }: { report: CourseReport }) {
             <Unit>%</Unit>
             <Sub>부정 {100 - summary.positiveShare}%</Sub>
           </Cell>
-        </dl>
-      </Block>
+        </ReportCells>
+      </ReportCover>
 
-      <Block title="2. 개선 포인트">
+      <Block title="1. 개선 포인트">
         {report.insights.length ? (
           <ol className="m-0 grid list-none gap-3 p-0">
             {report.insights.map((insight, i) => (
@@ -152,7 +158,7 @@ export function CourseReportDocument({ report }: { report: CourseReport }) {
         )}
       </Block>
 
-      <Block title="3. 학습 흐름">
+      <Block title="2. 학습 흐름">
         <div className="grid gap-4 @min-[720px]/report:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
           <Figure title="단계별 남은 학생">
             <FunnelChart stages={report.stages} />
@@ -174,7 +180,7 @@ export function CourseReportDocument({ report }: { report: CourseReport }) {
         </div>
       </Block>
 
-      <Block title="4. 퀴즈">
+      <Block title="3. 퀴즈">
         {report.quizItems.length ? (
           <table className="w-full border-collapse text-[13px]">
             <thead>
@@ -210,7 +216,7 @@ export function CourseReportDocument({ report }: { report: CourseReport }) {
         )}
       </Block>
 
-      <Block title="5. 후기">
+      <Block title="4. 후기">
         <div className="grid gap-4 @min-[720px]/report:grid-cols-2">
           <Figure title="항목별 반응">
             <AspectBars stats={report.aspects} />
@@ -249,7 +255,7 @@ export function CourseReportDocument({ report }: { report: CourseReport }) {
         </div>
       </Block>
 
-      <Block title="6. 개선 기록">
+      <Block title="5. 개선 기록">
         {report.improvements.length ? (
           <ul className="m-0 grid list-none gap-2 p-0 text-[13px]">
             {report.improvements.map((item) => (
@@ -298,15 +304,6 @@ export function CourseReportDocument({ report }: { report: CourseReport }) {
   );
 }
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section>
-      <h3 className="m-0 mb-3 text-base font-bold tracking-tight">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
 function Figure({
   title,
   meta,
@@ -331,42 +328,6 @@ function Figure({
   );
 }
 
-function Cell({
-  label,
-  first = false,
-  children,
-}: {
-  label: string;
-  first?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={
-        first
-          ? 'min-w-0 px-4 py-3.5'
-          : 'min-w-0 border-l border-border/70 px-4 py-3.5 [&:nth-child(3)]:border-l-0 [&:nth-child(n+3)]:border-t @min-[640px]/report:[&:nth-child(3)]:border-l @min-[640px]/report:[&:nth-child(n+3)]:border-t-0'
-      }
-    >
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="m-0 mt-1 text-[22px] leading-tight font-bold tabular-nums">
-        {children}
-      </dd>
-    </div>
-  );
-}
-
-const Unit = ({ children }: { children: ReactNode }) => (
-  <span className="ml-0.5 text-sm font-semibold text-muted-foreground">
-    {children}
-  </span>
-);
-const Sub = ({ children }: { children: ReactNode }) => (
-  <span className="mt-1 block text-xs font-normal text-muted-foreground">
-    {children}
-  </span>
-);
-
 /** Production snapshots reuse the existing report blocks, spacing and colors. */
 export function LiveCourseReportDocument({
   report,
@@ -381,7 +342,6 @@ export function LiveCourseReportDocument({
     generated_at,
     text_source,
   } = report.data;
-  const c = a.course;
   const percent = (v: number | null) => (v === null ? '—' : `${v}%`);
   const labels: Record<string, string> = {
     completion: '수강·완강',
@@ -390,55 +350,12 @@ export function LiveCourseReportDocument({
     coverage: '데이터 범위',
   };
   return (
-    <div className="@container/report grid gap-8" data-course-report>
-      <header className="rounded-2xl bg-[#f6f2ee] p-6 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-primary">
-            서비스팀 · 과목 분석 리포트
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] text-muted-foreground">
-            <Lock size={11} /> 정형 문서 · 수정 불가
-          </span>
-        </div>
-        <h2 className="mt-5 mb-2 text-2xl font-bold tracking-tight">
-          {c.title}
-        </h2>
-        <p className="m-0 text-xs text-muted-foreground">
-          {c.category_name} ·{' '}
-          {
-            { basic: '입문', intermediate: '중급', advanced: '고급' }[
-              c.difficulty
-            ]
-          }
-        </p>
-        <p className="m-0 mt-1 text-xs text-muted-foreground">
-          집계 {kstDate(a.period.from)} ~{' '}
-          {kstDate(new Date(Date.parse(a.period.to) - 1).toISOString())} · 생성{' '}
-          {kstDate(generated_at)}
-        </p>
-      </header>
-      <Block title="1. 요약">
-        <dl className="m-0 grid grid-cols-2 overflow-hidden rounded-xl border border-border/70 @min-[640px]/report:grid-cols-4">
-          <Cell label="별점 평균" first>
-            {c.average_rating?.toFixed(1) ?? '—'}
-            <Sub>후기 {c.reviews}건</Sub>
-          </Cell>
-          <Cell label="수강 시작">
-            {formatNumber(c.cohort_learners)}
-            <Unit>명</Unit>
-            <Sub>완강 {formatNumber(c.completed_learners)}명</Sub>
-          </Cell>
-          <Cell label="완강률">
-            {percent(c.completion_rate)}
-            <Sub>동일 분류 {percent(a.category_benchmark.completion_rate)}</Sub>
-          </Cell>
-          <Cell label="평균 퀴즈 점수">
-            {c.average_quiz_score ?? '—'}
-            <Sub>응시 {c.quiz_attempts}회 · 재응시 포함</Sub>
-          </Cell>
-        </dl>
-      </Block>
-      <Block title="2. 개선 포인트">
+    <div
+      className="@container/report grid min-w-0 grid-cols-1 gap-8 break-keep [overflow-wrap:anywhere]"
+      data-course-report
+    >
+      <LiveCourseCover data={a} generatedAt={generated_at} />
+      <Block title="1. 개선 포인트">
         <ol className="m-0 grid list-none gap-3 p-0">
           {insights.map((i, index) => (
             <li
@@ -478,15 +395,17 @@ export function LiveCourseReportDocument({
           ))}
         </ol>
       </Block>
-      <Block title="3. 학습 흐름">
+      <Block title="2. 학습 흐름">
         <Figure title="수업별 도달·완료 학생">
           <ul className="m-0 grid list-none gap-3 p-0 text-[13px]">
             {a.stages.map((s) => (
               <li key={s.content_id}>
-                <span>{s.title}</span>
-                <span className="float-right tabular-nums">
-                  도달 {s.reached_learners}명 · 완료 {s.completed_learners}명
-                </span>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <span>{s.title}</span>
+                  <span className="tabular-nums text-muted-foreground">
+                    도달 {s.reached_learners}명 · 완료 {s.completed_learners}명
+                  </span>
+                </div>
                 <div className="mt-1 h-2 rounded-full bg-[#f3f3f6]">
                   <div
                     className="h-2 rounded-full bg-primary"
@@ -505,7 +424,7 @@ export function LiveCourseReportDocument({
           )}
         </Figure>
       </Block>
-      <Block title="4. 퀴즈">
+      <Block title="3. 퀴즈">
         {a.questions.length ? (
           <table className="w-full border-collapse text-[13px]">
             <thead>
@@ -534,7 +453,7 @@ export function LiveCourseReportDocument({
           </p>
         )}
       </Block>
-      <Block title="5. 후기">
+      <Block title="4. 후기">
         <div className="grid gap-4 @min-[720px]/report:grid-cols-2">
           <div className="grid gap-4">
             <Figure title="별점 분포">
@@ -556,7 +475,7 @@ export function LiveCourseReportDocument({
           </Figure>
         </div>
       </Block>
-      <Block title="6. 개선 기록">
+      <Block title="5. 개선 기록">
         {improvements.length ? (
           <ul className="m-0 grid list-none gap-2 p-0 text-[13px]">
             {improvements.map((i) => (
