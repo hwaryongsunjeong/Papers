@@ -33,7 +33,12 @@ spec:
         - name: http
           containerPort: 4020
           protocol: TCP
+        - name: report-metrics
+          containerPort: 9464
+          protocol: TCP
         env:
+        - name: DOCUMENT_REPORT_METRICS_ENABLED
+          value: "true"
         - name: DOCUMENT_DB_CA
           valueFrom:
             configMapKeyRef:

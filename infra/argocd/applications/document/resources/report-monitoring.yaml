@@ -1,0 +1,76 @@
+# Direct Pod scrape in the ambient mesh. No Service or public HTTPRoute.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: document-report-metrics
+  namespace: papers
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document
+  action: DENY
+  rules:
+    - from:
+        - source:
+            notNamespaces: ["observability"]
+      to:
+        - operation:
+            ports: ["9464"]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: document-report
+  namespace: papers
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document
+  podMetricsEndpoints:
+    - port: report-metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 5s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: document-report
+  namespace: papers
+spec:
+  groups:
+    - name: document-report
+      rules:
+        - alert: DocumentReportMonitorSilent
+          expr: |
+            (kube_deployment_spec_replicas{namespace="papers",deployment="document"} > 0)
+            unless on(namespace)
+            (time() - document_report_last_snapshot_timestamp_seconds{namespace="papers"} < 180)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "자동 보고서 큐 상태 갱신 중단"
+            description: "Document API Pod와 DB 연결, PodMonitor 수집 상태를 확인하세요."
+        - alert: DocumentReportQueueBlocked
+          expr: |
+            max by (namespace, lane) (
+              (document_report_full{namespace="papers"} == 1)
+              or (document_report_delayed{namespace="papers"} == 1)
+            )
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "자동 보고서 {{ $labels.lane }} 큐 지연 또는 포화"
+            description: "automatic_report_queue 로그에서 대기 시간과 선점 만료를 확인하세요."
+        - alert: DocumentReportJobFailed
+          expr: |
+            max by (namespace, lane) (
+              document_report_last_failure_timestamp_seconds{namespace="papers"}
+            ) > time() - 300
+          labels:
+            severity: warning
+          annotations:
+            summary: "자동 보고서 {{ $labels.lane }} 작업 최종 실패"
+            description: "automatic_report_job의 오류 코드와 최근 1시간 집계를 확인하세요. 자동 재접수하지 마세요."
