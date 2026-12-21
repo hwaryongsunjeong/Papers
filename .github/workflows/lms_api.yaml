@@ -76,7 +76,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=lms-api-publish
       - name: Scan published image with Trivy
         if: steps.dockerfile.outputs.exists == 'true'
-        uses: aquasecurity/trivy-action@0.30.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-api:${{ github.sha }}
