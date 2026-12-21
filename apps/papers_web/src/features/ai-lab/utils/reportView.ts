@@ -24,10 +24,7 @@ export const modelSafetyKinds = [
   '권리·기밀 침해',
   '욕설·비속어',
 ] as const;
-export const safetyKinds = [
-  ...guardSafetyKinds,
-  ...modelSafetyKinds,
-] as const;
+export const safetyKinds = [...guardSafetyKinds, ...modelSafetyKinds] as const;
 
 const SAFETY_REPORT_LABELS: Record<string, string> = {
   위기: '위기 대응',
