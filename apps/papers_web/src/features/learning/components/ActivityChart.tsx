@@ -43,7 +43,9 @@ export function ActivityChart({
       tickLine={false}
       axisLine={false}
       tick={tick}
-      width={46}
+      // 주별·월별의 "1,000"·"4,000"이 왼쪽에서 잘려 차트 왼쪽 여백(-6→0)과
+      // 함께 넓혀 다섯 자리("10,000")까지 들어가게 한다(12/21 사용자 결정)
+      width={54}
     />
   );
   const grid = <CartesianGrid vertical={false} stroke={C.line} />;
@@ -116,7 +118,7 @@ export function ActivityChart({
     <ChartContainer {...common}>
       <AreaChart
         data={data}
-        margin={{ top: 18, right: 14, bottom: 0, left: -6 }}
+        margin={{ top: 18, right: 14, bottom: 0, left: 0 }}
         accessibilityLayer
       >
         {grid}
