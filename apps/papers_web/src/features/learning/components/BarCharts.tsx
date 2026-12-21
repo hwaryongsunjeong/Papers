@@ -42,10 +42,13 @@ export function TypeBarsCard({
         <EmptyNote>이 범위에는 학습 기록이 없어요.</EmptyNote>
       ) : (
         <>
+          {/* 옆 카드가 더 길면 남는 높이를 막대 간격으로 채운다
+              (12/21 사용자 결정, 전에는 바닥이 약 53px 비었음).
+              좁은 화면은 최소 높이 그대로 */}
           <ChartContainer
             config={countConfig}
-            className={barRowsBox}
-            style={{ height: barRowsHeight(data.length) }}
+            className={`${barRowsBox} flex-1`}
+            style={{ minHeight: barRowsHeight(data.length) }}
             aria-label={`학습 행동 유형별 건수: ${data.map((d) => `${d.label} ${d.text}`).join(', ')}`}
           >
             <BarChart
