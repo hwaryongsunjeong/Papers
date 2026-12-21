@@ -213,13 +213,15 @@ export function ParentReportDialog({
   );
   // 과목 분석 리포트 미리보기와 같은 한 칸 배치(위: 학습자·기간, 아래: 종이).
   // 학습자를 고르기 전후로 창 크기가 같게 처음부터 최대 높이(90dvh)로 열고,
-  // 버튼 줄은 창 아래에 둔다
+  // 버튼 줄은 창 아래에 둔다. 둘째 줄을 내용 높이까지 늘어나게(1fr) 둬
+  // 끝까지 내렸을 때 버튼 아래에 통합본 창처럼 창 여백 24px가 남는다
+  // (12/21 사용자 요청, 전에는 minmax(0,1fr)이라 0px로 붙었음)
   return (
     <WorkspaceDialog
       open={open}
       onOpenChange={onOpenChange}
       title="학부모용 문서 미리보기"
-      className="h-[90dvh] grid-rows-[auto_minmax(0,1fr)] break-keep sm:max-w-[920px]"
+      className="h-[90dvh] grid-rows-[auto_1fr] break-keep sm:max-w-[920px]"
     >
       <div className="flex min-h-full flex-col">
         <p className="m-0 mt-1 text-[13px] text-muted-foreground">
