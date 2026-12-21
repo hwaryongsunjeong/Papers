@@ -101,17 +101,64 @@ export function LiveLearningReportDialog({
     overview.data && (userId ? !selected?.events : !overview.data.totals.logs);
   return (
     <WorkspaceDialog
-      open={open}
-      onOpenChange={(value) => {
-        if (!create.isPending) onOpenChange(value);
-      }}
-      title={
-        kind === 'lms_parent' ? '학부모용 문서 만들기' : '통합본 문서 만들기'
+      reportFooter={
+        <Footer
+          note={
+            createdId
+              ? '칸반에 등록했어요.'
+              : create.isPending
+                ? '보고서를 생성하고 있어요.'
+                : '칸반 확정 열에 등록합니다. 메일은 발송하지 않습니다.'
+          }
+          onClose={() => onOpenChange(false)}
+        >
+          {createdId && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                requestIds.current.delete(
+                  JSON.stringify([kind, period, userId]),
+                );
+                setCreatedId(null);
+                create.reset();
+              }}
+            >
+              새 문서 만들기
+            </Button>
+          )}
+          {createdId ? (
+            <Button onClick={() => router.push(`/documents/${createdId}`)}>
+              <FileCheck2 size={15} aria-hidden />
+              만든 문서 열기
+            </Button>
+          ) : (
+            <Button
+              disabled={
+                create.isPending ||
+                overview.isPending ||
+                overview.isError ||
+                (!!userId && !selected) ||
+                !!noLogs ||
+                (kind === 'lms_parent' && !selected)
+              }
+              onClick={() => void start()}
+            >
+              <FileCheck2 size={15} aria-hidden />
+              {create.isPending
+                ? '생성 중…'
+                : create.isError
+                  ? '다시 시도'
+                  : '생성하기'}
+            </Button>
+          )}
+        </Footer>
       }
-      className={
+      open={open}
+      onOpenChange={onOpenChange}
+      title={
         kind === 'lms_parent'
-          ? 'h-[90dvh] grid-rows-[auto_minmax(0,1fr)] break-keep sm:max-w-[920px]'
-          : 'break-keep sm:max-w-[920px]'
+          ? '학부모용 보고서 미리보기'
+          : '학습 통합 보고서 미리보기'
       }
     >
       <div className="flex min-h-full flex-col">
@@ -178,8 +225,76 @@ export function LiveLearningReportDialog({
                   ? '저장한 문서를 불러오고 있어요.'
                   : '문서는 저장됐어요. 문서를 열어 내용을 확인해 주세요.'
                 : noLogs
-                  ? '선택한 기간에 학습 로그가 없어요. 기간이나 학습자를 바꿔 주세요.'
-                  : '선택한 기간의 집계로 문서를 만들어요. 생성 후 이곳에서 저장된 보고서를 확인할 수 있어요.'}
+                  ? '선택한 기간에 학습 로그가 없어요.'
+                  : overview.isPending
+                    ? '집계를 불러오고 있어요.'
+                    : kind === 'lms_parent' && !selected
+                      ? '학습자를 선택하면 보고서를 미리 볼 수 있어요.'
+                      : overview.data && (
+                          <div className="w-full rounded-xl bg-background p-6 text-left text-foreground">
+                            <h3 className="m-0 text-lg font-semibold">
+                              {selected?.name ?? '전체 학습자'} 학습 현황
+                            </h3>
+                            <p className="mt-2 text-sm text-muted-foreground">
+                              {new Date(
+                                overview.data.period.from,
+                              ).toLocaleDateString('ko-KR', {
+                                timeZone: 'Asia/Seoul',
+                              })}{' '}
+                              –{' '}
+                              {new Date(
+                                Date.parse(overview.data.period.to) - 1,
+                              ).toLocaleDateString('ko-KR', {
+                                timeZone: 'Asia/Seoul',
+                              })}{' '}
+                              ·{' '}
+                              {selected
+                                ? '개인별 학습 기록'
+                                : '학습자 ' +
+                                  overview.data.totals.learners +
+                                  '명'}
+                            </p>
+                            <dl className="mt-5 grid grid-cols-2 gap-4">
+                              {[
+                                [
+                                  '학습 로그',
+                                  (selected?.events ??
+                                    overview.data.totals.logs) + '건',
+                                ],
+                                [
+                                  '영상 조회',
+                                  (selected?.video_views ??
+                                    overview.data.totals.video_views) + '건',
+                                ],
+                                [
+                                  '퀴즈 제출',
+                                  (selected?.quiz_attempts ??
+                                    overview.data.totals.quiz_attempts) + '건',
+                                ],
+                                selected
+                                  ? [
+                                      '평균 점수',
+                                      selected.average_score == null
+                                        ? '응시 기록 없음'
+                                        : selected.average_score + '점',
+                                    ]
+                                  : [
+                                      '참여 학습자',
+                                      overview.data.totals.learners + '명',
+                                    ],
+                              ].map(([label, value]) => (
+                                <div key={label}>
+                                  <dt className="text-xs text-muted-foreground">
+                                    {label}
+                                  </dt>
+                                  <dd className="m-0 mt-1 text-xl font-semibold">
+                                    {value}
+                                  </dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </div>
+                        )}
             </Waiting>
           )}
         </div>
@@ -188,53 +303,7 @@ export function LiveLearningReportDialog({
             {error.message}
           </p>
         )}
-        <Footer
-          note="만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 메일은 자동으로 발송하지 않아요."
-          onClose={() => {
-            if (!create.isPending) onOpenChange(false);
-          }}
-        >
-          {createdId && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                requestIds.current.delete(
-                  JSON.stringify([kind, period, userId]),
-                );
-                setCreatedId(null);
-                create.reset();
-              }}
-            >
-              새 문서 만들기
-            </Button>
-          )}
-          {createdId ? (
-            <Button onClick={() => router.push(`/documents/${createdId}`)}>
-              <FileCheck2 size={15} aria-hidden />
-              만든 문서 열기
-            </Button>
-          ) : (
-            <Button
-              disabled={
-                create.isPending ||
-                overview.isPending ||
-                overview.isError ||
-                !!noLogs ||
-                (kind === 'lms_parent' && !selected)
-              }
-              onClick={() => void start()}
-            >
-              <FileCheck2 size={15} aria-hidden />
-              {create.isPending
-                ? '생성 중…'
-                : create.isError
-                  ? '다시 시도'
-                  : kind === 'lms_parent'
-                    ? '문서로 만들기'
-                    : '통합본 만들기'}
-            </Button>
-          )}
-        </Footer>
+
         {overview.isError && !createdId && (
           <Button
             variant="outline"

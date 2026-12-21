@@ -86,5 +86,5 @@ it('취소 완료는 비교 완료로 표시하지 않고 보고서 작성을 �
   );
   expect(html).toContain('평가가 취소됐어요');
   expect(html).not.toContain('비교가 완료됐어요');
-  expect(html).toMatch(/<button[^>]*disabled[^>]*>보고서 작성하기/);
+  expect(html).toMatch(/<button[^>]*disabled[^>]*>보고서 생성/);
 });
