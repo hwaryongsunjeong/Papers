@@ -209,10 +209,14 @@ function ScatterPlot({
     y: Math.max(50, p.y),
     tip: hover ? splitTip(p.tip) : null,
   }));
+  // 좁은 화면(681px 미만)은 점이 많이 겹쳐(390px 120명 중 106명) 점을
+  // 3px·흰 테두리 1px로 줄여 하나씩 보이게 한다(12/21 사용자 결정)
+  const narrowDots =
+    'max-[681px]:[&_.recharts-scatter_circle]:[r:3px] max-[681px]:[&_.recharts-scatter_circle]:[stroke-width:1px]';
   return (
     <ChartContainer
       config={scatterConfig}
-      className={chartBox}
+      className={`${chartBox} ${narrowDots}`}
       style={{ minHeight: 280 }}
       aria-label={label}
     >

@@ -7,7 +7,7 @@ import {
   type ChartConfig,
 } from '@/components/ui';
 import { donutRows, treemapRows, type Tip } from '../utils/chartData';
-import { brandTint, heatColor } from '../utils/charts';
+import { brandTint, heatColor, softBrand } from '../utils/charts';
 import { num, pct } from '../utils/format';
 import { ChartCard, EmptyNote, Note } from './ChartCard';
 import { C, chartBox, tipContent } from './ChartFigure';
@@ -176,7 +176,7 @@ export function TreemapCard({
 }
 
 const donutConfig = {
-  done: { label: '완료', color: 'var(--chart-1)' },
+  done: { label: '완료', color: softBrand },
   rest: { label: '완료 기록 없음', color: 'var(--pb-border)' },
 } satisfies ChartConfig;
 

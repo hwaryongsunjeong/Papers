@@ -17,8 +17,15 @@ type Tab = 'done' | 'near';
 const th =
   'h-9 border-b border-border px-2.5 text-left text-xs font-medium text-muted-foreground';
 const td = 'px-2.5 py-2 text-[13px] whitespace-nowrap';
+// 5줄이 다 보이고(머리줄 포함 268px, 줄 사이 2px 포함 한 줄 46px)
+// 다음 줄은 12px만 보여 스크롤할 수 있음을 알린다(12/18 사용자 결정,
+// 전에는 400px로 약 8줄)
 const scroller =
-  'max-h-[400px] overflow-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-[1] [&_thead_th]:bg-card';
+  'max-h-[282px] overflow-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-[1] [&_thead_th]:bg-card';
+// 좁은 화면(681px 미만)에서는 칸 여백을 10px→6px로 줄이고, 리포트 칸을
+// 표 오른쪽 끝에 붙여 옆으로 밀지 않아도 보이게 한다(12/21 사용자 결정)
+const narrowTable =
+  'max-[681px]:[&_:is(th,td)]:px-1.5 max-[681px]:[&_tr>:last-child]:sticky max-[681px]:[&_tr>:last-child]:right-0 max-[681px]:[&_tr>:last-child]:bg-card max-[681px]:[&_tr>:last-child]:shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.18)]';
 
 export function ProgressBar({ value }: { value: number }) {
   return (
@@ -65,11 +72,14 @@ export function CompletionListsCard({
       리포트
     </Button>
   );
+  // 표 아래는 다른 카드의 차트→설명 간격(14px)과 맞추고, 아래 설명 줄은
+  // 4px만 띄워 한 묶음으로 보이게 한다(12/18 사용자 결정)
   const count = (n: number, unit: string, order: string) => (
-    <p className="mt-2 text-[13px] text-muted-foreground">
+    <p className="pt-3.5 text-[13px] text-muted-foreground">
       {num(n)}
       {unit} · {order}
-      {n > 8 ? ' · 목록 안에서 스크롤해 모두 볼 수 있어요' : ''}
+      {/* 한 번에 5줄이 보여서 5개 넘을 때만 스크롤 안내 */}
+      {n > 5 ? ' · 목록 안에서 스크롤해 모두 볼 수 있어요' : ''}
     </p>
   );
   return (
@@ -93,7 +103,7 @@ export function CompletionListsCard({
       {tab === 'near' ? (
         near.length ? (
           <div>
-            <div className={cn(scroller, 'overflow-x-auto')}>
+            <div className={cn(scroller, 'overflow-x-auto', narrowTable)}>
               <table className="w-full tabular-nums">
                 <thead>
                   <tr>
@@ -137,7 +147,7 @@ export function CompletionListsCard({
               </table>
             </div>
             {count(near.length, '건', '진도 높은 순')}
-            <p className="text-[13px] text-muted-foreground">
+            <p className="pt-1 text-[13px] text-muted-foreground">
               진도 80% 이상에서 멈춘 학습이에요. 기간·강의·난이도 필터가
               적용돼요.
             </p>
@@ -149,7 +159,7 @@ export function CompletionListsCard({
         <EmptyNote>학습자 기록을 불러오고 있어요…</EmptyNote>
       ) : completed.length ? (
         <div>
-          <div className={cn(scroller, 'overflow-x-auto')}>
+          <div className={cn(scroller, 'overflow-x-auto', narrowTable)}>
             <table className="w-full tabular-nums">
               <thead>
                 <tr>
@@ -182,7 +192,7 @@ export function CompletionListsCard({
             </table>
           </div>
           {count(completed.length, '명', '완료 많은 순')}
-          <p className="mt-1.5 text-[13px] text-muted-foreground">
+          <p className="pt-1 text-[13px] text-muted-foreground">
             선택한 기간에 콘텐츠를 1개 이상 완료한 학습자예요.
             기간·강의·난이도·기기 필터가 적용되고, 기간에 걸친 콘텐츠를 세서
             강의 완료 현황(처음 기록된 주 기준)과 숫자가 조금 다를 수 있어요.

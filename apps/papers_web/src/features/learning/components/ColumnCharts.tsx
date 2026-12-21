@@ -3,6 +3,7 @@
 import { Bar, BarChart, Cell, LabelList, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip } from '@/components/ui';
 import { columnRows, type Tip } from '../utils/chartData';
+import { softBrand } from '../utils/charts';
 import { num } from '../utils/format';
 import { scoreBinText } from '../utils/learner';
 import { countConfig } from './BarCharts';
@@ -59,10 +60,7 @@ export function Columns({
           isAnimationActive={false}
         >
           {data.map((d) => (
-            <Cell
-              key={d.key}
-              fill={d.highlight ? 'var(--color-value)' : C.quiet}
-            />
+            <Cell key={d.key} fill={d.highlight ? softBrand : C.quiet} />
           ))}
           <LabelList
             dataKey="value"
@@ -138,7 +136,7 @@ export function StalledCard({
           />
           <Legend>
             <span>
-              <Swatch />
+              <Swatch style={{ background: softBrand }} />
               {near == null
                 ? '완료 직전(80% 이상)'
                 : `완료 직전(80~99%) ${num(near)}건`}

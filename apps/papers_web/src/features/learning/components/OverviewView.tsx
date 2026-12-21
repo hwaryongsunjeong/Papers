@@ -132,8 +132,10 @@ export function OverviewView({
           unit="학습자"
           counter="명"
           label="학습자별 이벤트 건수와 평균 퀴즈 점수"
-          dot={2.5}
-          opacity={0.35}
+          // 점이 작고 옅어 모두 같아 보여 키우고, 겹친 곳이 더 진해지게
+          // 45%로 둔다(12/21 사용자 결정, 전에는 2.5px·35%)
+          dot={5.5}
+          opacity={0.45}
           hover={false}
         />
         <DonutCard
