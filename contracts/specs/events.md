@@ -130,13 +130,33 @@ payload: {
     analyzed_at: string | null;
   };
   mentions: {                     // 분석 완료 때만, 그 수강평의 멘션 전체
-    aspect_key: string;            // pace·length·example·quiz·delivery·quality·etc
+    aspect_key: string;            // 아래 absa-v3 분석 항목 키
     polarity: 'positive' | 'negative';
     keyword: string;              // 원문에 그대로 있는 표현
     content_id: string | null;     // 특정 영상·퀴즈를 가리킬 때
   }[];
 }
 ```
+
+[LMS ABSA 워커](../../apps/lms_api/src/absa/model.ts)가 `analysis.model_version`에 `absa-v3`를 기록할 때 사용하는 `mentions[].aspect_key`는 다음 13종이다.
+
+| 키 | 분석 항목 |
+|---|---|
+| `explanation` | 설명·이해도 |
+| `difficulty` | 난이도·수준 |
+| `structure` | 강의 구성 |
+| `pace` | 진행 속도·분량 |
+| `quality` | 콘텐츠 품질 |
+| `delivery` | 강사 전달력 |
+| `materials` | 자료·교재 |
+| `quiz` | 퀴즈·평가 |
+| `practice` | 실습·활용성 |
+| `media` | 영상·음향 |
+| `platform` | 학습 시스템 |
+| `feedback` | 질문·피드백 |
+| `outcome` | 학습 성과 |
+
+예를 들어 강의 길이는 `pace`, 개념을 설명하는 예시는 `explanation`, 퀴즈 정답 해설은 `quiz`에 해당한다. 한 수강평에 여러 항목이 들어갈 수 있다. [공유 이벤트 스키마](../../packages/schemas/src/lms/v1/reviews.ts)는 모델 버전과 별개로 1~50자 문자열을 허용한다. 위 목록은 v3 생산 기준이며 기존 이벤트의 키를 변환하지 않는다.
 
 - 언제: 수강평을 쓰거나 고칠 때(`status: 'pending'`), 감정 분석이 끝나거나 실패할 때 한 번 더. `확정`
 - 소비: `review_id`로 수강평 사본을 찾고 `source_version`이 더 클 때만 덮어쓴다. 멘션은 그 수강평 것을 통째로 바꾼다. `확정`
