@@ -52,7 +52,7 @@ export function DashboardHeader({
           onClick={onSummary}
         >
           <FileStack aria-hidden />
-          통합본 문서
+          통합 보고서 생성
         </Button>
         <Button
           disabled={acts.parentOff}
@@ -60,7 +60,7 @@ export function DashboardHeader({
           onClick={onParent}
         >
           <Mail aria-hidden />
-          학부모용 문서 만들기
+          학부모 보고서 생성
         </Button>
       </div>
     </header>

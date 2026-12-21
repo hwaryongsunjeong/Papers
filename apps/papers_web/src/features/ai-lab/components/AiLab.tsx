@@ -3,7 +3,7 @@ import { pageLayouts } from '@/components/common/pageLayouts';
 import { PageTitle } from '@/components/common/PageTitle';
 
 import { useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { LabReportPreview } from './LabReportPreview';
 import { Dialog } from '@/components/ui';
 import { EvaluationDetails } from './EvaluationDetails';
 import { SkeletonState } from '@/components/common/LoadingState';
@@ -40,31 +40,16 @@ function AiLabWorkspace({
   const product = useProduct();
   const authIdentity = useAuthenticatedIdentity();
   const connected = Boolean(product || authIdentity);
-  const lab = useLabExperiment({ connected }),
-    router = useRouter();
+  const lab = useLabExperiment({ connected });
   const [detail, setDetail] = useState(0);
   const [detailOpen, setDetailOpen] = useState(false);
-  const [reportIds, setReportIds] = useState<Record<string, string>>({});
+  const [preview, setPreview] = useState<number | 'all' | null>(null);
+  const [runKey, setRunKey] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   useEnter(root, { y: 10, duration: 0.4 });
   const running = lab.phase === 'running',
     done = lab.phase === 'done';
-  const report = async (selectedModel?: number) => {
-    if (lab.wasCancelled || lab.cancelling) return;
-    const scope = selectedModel === undefined ? 'all' : String(selectedModel);
-    const reportId = reportIds[scope];
-    if (reportId) {
-      router.push(`/documents/${reportId}`);
-      return;
-    }
-    if (connected && lab.runId) {
-      const docId = await lab.requestReport(selectedModel);
-      if (docId) {
-        setReportIds((ids) => ({ ...ids, [scope]: docId }));
-        router.push(`/documents/${docId}`);
-      }
-      return;
-    }
+  const createDemo = (selectedModel?: number) => {
     const snapshot = createLabSnapshot(
       lab.models,
       lab.fileName || lab.file?.name || '',
@@ -76,10 +61,7 @@ function AiLabWorkspace({
       labReportSummary(snapshot),
       snapshot,
     );
-    if (id) {
-      setReportIds((ids) => ({ ...ids, [scope]: id }));
-      router.push(`/documents/${id}`);
-    }
+    return id;
   };
   return (
     <div
@@ -130,8 +112,11 @@ function AiLabWorkspace({
         </section>
         <LabRunControls
           lab={lab}
-          onReport={() => report()}
-          onReset={() => setReportIds({})}
+          onReport={() => setPreview('all')}
+          onReset={() => {
+            setPreview(null);
+            setRunKey((n) => n + 1);
+          }}
         />
       </div>
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
@@ -140,17 +125,32 @@ function AiLabWorkspace({
           metricsOverride={lab.slotMetrics[detail]}
           detailsOverride={lab.slotDetails[detail]}
           isConnected={lab.isConnected}
-          reportDisabled={lab.wasCancelled || lab.cancelling}
+          reportDisabled={!done || lab.wasCancelled || lab.cancelling}
           index={detail}
           fileName={lab.fileName || lab.file?.name}
           guardrail={lab.guardrail}
           onClose={() => setDetailOpen(false)}
           onReport={() => {
             setDetailOpen(false);
-            void report(detail);
+            setPreview(detail);
           }}
         />
       </Dialog>
+      {done &&
+        (['all', 0, 1, 2] as const).map((scope) => {
+          const slot = scope === 'all' ? undefined : scope;
+          return (
+            <LabReportPreview
+              key={String(lab.runId ?? runKey) + '-' + scope}
+              lab={lab}
+              slot={slot}
+              connected={connected}
+              open={preview === scope}
+              onClose={() => setPreview(null)}
+              createDemo={() => createDemo(slot)}
+            />
+          );
+        })}
     </div>
   );
 }

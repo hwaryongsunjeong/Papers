@@ -20,7 +20,7 @@ pnpm --filter @papers/lms-web dev
 | 강좌 목록 | `/courses`                  | API 연결. 검색(q: 제목·강사·태그), 과목(category_id), 난이도(difficulty), URL 유지, 로딩·빈 결과·재연결 |
 | 강좌 상세 | `/courses/:id`              | API 연결. 소개·목표·대상·강사·섹션/영상/퀴즈 정보, 없는 강좌·오류 복구                                  |
 | 내 학습   | `/courses?mine=1`           | API 연결. 선택한 학습자의 수강·진도·완강 현황                                                           |
-| 영상      | `/courses/:id/videos/:vid`  | 시연 플레이어. 90% 이상 보면 로컬 완료 처리                                                             |
+| 영상      | `/courses/:id/videos/:vid`  | JS 강좌는 MP4, 나머지는 시연 플레이어. 재생 위치 90%에서 완료 처리                                      |
 | 퀴즈      | `/courses/:id/quizzes/:qid` | 서버 제출·채점·해설, 실패 재시도                                                                        |
 | 메인      | `/`                         | `/courses`로 이동                                                                                       |
 
@@ -36,3 +36,9 @@ pnpm --filter @papers/lms-web dev
 내 학습(`/courses?mine=1`)의 보호자 동의 설정은 선택 학습자에만 적용한다. 저장 실패 시 선택/요청 ID를 유지하고, 버전 충돌 시 최신 정보를 다시 불러온다. 보호자 이메일은 마스킹한다. 실제 메일 발송 기능은 Document 후속 범위다.
 
 강좌 상세 수강평은 선택한 학습자의 수강 기록이 있어야 작성할 수 있다. 정수 별점 1~5와 본문 1~2000자, 강좌당 한 후기를 저장한다. 실패 시 입력/요청 ID 유지, 버전 충돌 재조회, 목록 정렬·커서 페이지를 제공한다. 평균·개수는 서버 집계다.
+
+## JavaScript Basic 영상
+
+`js-basic` 수업은 `/videos/js-basic/<content_id>.mp4`를 사용한다. 운영에서는 CloudFront가 비공개 S3에서 영상을 가져온다. 로컬에서는 `public/videos/js-basic/`에 같은 이름으로 파일을 둔다. 영상은 Git과 런타임 이미지에 넣지 않는다.
+
+웹 배포 전에 `/videos/js-basic/js-basic-v01.mp4`에 대한 Range 요청이 HTTP 206과 `video/mp4`를 반환하는지 확인한다. 로컬 학습 기록을 저장하려면 `http://localhost:3001`로 접속한다.

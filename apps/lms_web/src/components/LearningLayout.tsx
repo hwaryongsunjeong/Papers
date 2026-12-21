@@ -1,4 +1,8 @@
 'use client';
+import { usePathname } from 'next/navigation';
+import { Reviews } from './Reviews';
+import { LessonNav } from './LessonNav';
+import { Puppy } from './Artwork';
 import Link from 'next/link';
 import { useCallback, useEffect, type ReactNode } from 'react';
 import { getTrack } from '@/lib/catalog/api';
@@ -16,16 +20,17 @@ export function LearningLayout({
   id: string;
   children: ReactNode;
 }) {
+  const lessonId = usePathname().split('/').at(-1) ?? '';
   const load = useCallback((signal: AbortSignal) => getTrack(id, signal), [id]);
-  const state = useCatalog(id, load);
+  const state = useCatalog(id, load, true);
   const { selected, enrollments, enrollmentError, retryEnrollments } =
     useLearner();
   const track = state.data;
   useEffect(() => {
-    if (selected && track && !track.retired_at)
+    if (selected?.user_id && track?.track_content_id && !track.retired_at)
       courseStart(selected.user_id, track.track_content_id);
-  }, [selected, track]);
-  if (state.error)
+  }, [selected?.user_id, track?.track_content_id, track?.retired_at]);
+  if (state.error && !track)
     return (
       <div role="alert">
         강좌를 불러오지 못했습니다.
@@ -102,20 +107,46 @@ export function LearningLayout({
   };
   return (
     <LearningSession>
-      <div className="flex min-h-dvh flex-col bg-surface">
+      <div className="flex min-h-dvh flex-col bg-white">
         <header className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center gap-3 border-b border-line bg-white px-4">
           <Link
             href={'/courses/' + id}
             className="min-w-0 flex-1 truncate text-sm font-semibold"
           >
-            ← {track.title}
+            <span className="mr-3 text-lg text-brand">←</span>
+            {track.title}
           </Link>
           <LearnProgress course={course} />
           <LearnerPicker />
         </header>
-        <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <main className="min-w-0 px-4 py-6 sm:px-8">{children}</main>
-          <LearnSidebar course={course} />
+        <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_376px]">
+          <main className="min-w-0 px-4 py-5 sm:px-8 lg:py-8">
+            <div className="mx-auto max-w-[1060px]">
+              <div className="mb-4 flex items-center justify-between lg:hidden">
+                <a
+                  href="#tools"
+                  className="flex items-center gap-2 text-sm font-bold"
+                >
+                  <Puppy size={28} />
+                  커리큘럼 · 바둑이
+                </a>
+                <a className="text-sm text-sub" href="#reviews">
+                  수강평 {track.review_count}
+                </a>
+              </div>
+              {children}
+              <LessonNav course={course} lessonId={lessonId} />
+              <div className="mt-10 border-t border-line pt-8">
+                <Reviews
+                  trackId={id}
+                  count={track.review_count}
+                  rating={track.rating_average}
+                  onSaved={state.retry}
+                />
+              </div>
+            </div>
+          </main>
+          <LearnSidebar key={selected?.user_id} course={course} />
         </div>
       </div>
     </LearningSession>

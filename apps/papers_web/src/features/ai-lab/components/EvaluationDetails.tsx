@@ -83,7 +83,7 @@ export function EvaluationDetails({
           지표의 방향과 단위를 함께 확인하세요.
         </p>
         <Button onClick={onReport} disabled={reportDisabled}>
-          보고서 작성하기
+          보고서 생성
         </Button>
       </footer>
     </DialogContent>

@@ -51,7 +51,7 @@ export function Waiting({
   // 안내가 바뀌면(예: 고른 학습자에 로그 없음 → 만들기 버튼 꺼짐)
   // 스크린리더가 읽게 한다
   return (
-    <p
+    <div
       role="status"
       className={cn(
         'm-0 rounded-xl bg-[#f7f7f9] p-4 text-sm text-muted-foreground',
@@ -59,7 +59,7 @@ export function Waiting({
       )}
     >
       {children}
-    </p>
+    </div>
   );
 }
 
@@ -144,6 +144,20 @@ export function SummaryDialog({
   );
   return (
     <WorkspaceDialog
+      reportFooter={
+        <Footer
+          note="만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 학부모 이메일은 담지 않아요."
+          onClose={() => onOpenChange(false)}
+        >
+          <Button
+            disabled={!report}
+            onClick={() => report && create(report, null)}
+          >
+            <FileCheck2 size={15} aria-hidden />
+            생성하기
+          </Button>
+        </Footer>
+      }
       open={open}
       onOpenChange={onOpenChange}
       title="통합본 문서 미리보기"
@@ -163,18 +177,6 @@ export function SummaryDialog({
           <Waiting>{NO_SUMMARY_LOGS}</Waiting>
         )}
       </div>
-      <Footer
-        note="만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 학부모 이메일은 담지 않아요."
-        onClose={() => onOpenChange(false)}
-      >
-        <Button
-          disabled={!report}
-          onClick={() => report && create(report, null)}
-        >
-          <FileCheck2 size={15} aria-hidden />
-          통합본 만들기
-        </Button>
-      </Footer>
     </WorkspaceDialog>
   );
 }
@@ -220,6 +222,29 @@ export function ParentReportDialog({
   // (12/21 사용자 요청, 전에는 minmax(0,1fr)이라 0px로 붙었음)
   return (
     <WorkspaceDialog
+      reportFooter={
+        <Footer
+          note="만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 학부모 전송 직전에 LMS에서 동의를 다시 확인해요."
+          onClose={() => onOpenChange(false)}
+        >
+          {createdId ? (
+            <Button onClick={() => router.push(`/documents/${createdId}`)}>
+              <FileCheck2 size={15} aria-hidden />
+              만든 문서 열기
+            </Button>
+          ) : (
+            <Button
+              disabled={!report}
+              onClick={() =>
+                report && setCreatedId(create(report, picked?.consent ?? null))
+              }
+            >
+              <FileCheck2 size={15} aria-hidden />
+              생성하기
+            </Button>
+          )}
+        </Footer>
+      }
       open={open}
       onOpenChange={onOpenChange}
       title="학부모용 문서 미리보기"
@@ -270,27 +295,6 @@ export function ParentReportDialog({
             <Waiting fill>학습자를 고르면 리포트를 미리 보여 드려요.</Waiting>
           )}
         </div>
-        <Footer
-          note="만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 학부모 전송 직전에 LMS에서 동의를 다시 확인해요."
-          onClose={() => onOpenChange(false)}
-        >
-          {createdId ? (
-            <Button onClick={() => router.push(`/documents/${createdId}`)}>
-              <FileCheck2 size={15} aria-hidden />
-              만든 문서 열기
-            </Button>
-          ) : (
-            <Button
-              disabled={!report}
-              onClick={() =>
-                report && setCreatedId(create(report, picked?.consent ?? null))
-              }
-            >
-              <FileCheck2 size={15} aria-hidden />
-              문서로 만들기
-            </Button>
-          )}
-        </Footer>
       </div>
     </WorkspaceDialog>
   );

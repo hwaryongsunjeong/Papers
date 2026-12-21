@@ -42,9 +42,6 @@ export function LabRunControls({
             {lab.guardrail ? 'ON' : 'OFF'} ·{' '}
             {lab.isConnected ? '실제 평가' : '모의 평가'}
           </p>
-          {lab.reportNotice && (
-            <p className="mt-1 text-primary">{lab.reportNotice}</p>
-          )}
           {lab.error && (
             <p role="alert" className="mt-1 text-destructive">
               {lab.error}
@@ -68,7 +65,7 @@ export function LabRunControls({
               다른 조건으로 비교
             </Button>
             <Button onClick={onReport} disabled={lab.wasCancelled}>
-              보고서 작성하기
+              보고서 생성
               <ArrowRight size={14} />
             </Button>
           </div>

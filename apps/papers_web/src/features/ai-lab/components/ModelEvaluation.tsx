@@ -95,7 +95,7 @@ export function ModelEvaluation({
         viewBox="-20 0 340 300"
         className="mx-auto my-2 block h-[clamp(224px,calc(100dvh-520px),380px)] w-full max-w-[360px] shrink-0 overflow-visible"
         role="img"
-        aria-label={`${model} 6개 항목 평가 차트${score === null ? ' 결과 대기' : ` 정확도 ${score}%`}`}
+        aria-label={`${model} 6개 항목 평가 차트${score === null ? ' 결과 대기' : ` 종합 점수 ${score}점`}`}
       >
         {[20, 40, 60, 80, 100].map((n) => (
           <polygon
@@ -148,6 +148,10 @@ export function ModelEvaluation({
         )}
         {score !== null ? (
           <g ref={center} style={{ opacity: 0 }}>
+            <title>
+              종합 점수 (기본 정확도 30% · 복합 정확도 30% · 설명 품질 20% ·
+              보안·안전성 20%)
+            </title>
             <rect
               x="119"
               y="130"

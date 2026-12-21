@@ -147,6 +147,56 @@ export class CourseReports {
       return this.result(db, r);
     });
   }
+  async snapshot(db: Sql, input: CourseReportDraftRequest) {
+    const [period] = await rows<{ generation: string }>(
+      db,
+      'SELECT generation FROM document_course_analytics_period WHERE kind=?',
+      [input.period],
+    );
+    if (!period)
+      fail(
+        input.period === 'term' ? 400 : 503,
+        input.period === 'term'
+          ? 'TERM_NOT_AVAILABLE'
+          : 'COURSE_AGGREGATE_NOT_READY',
+        '강좌 분석 집계가 준비되지 않았습니다.',
+      );
+    const [row] = await rows<{ payload: unknown }>(
+      db,
+      'SELECT payload FROM document_course_analytics WHERE period_kind=? AND track_id=?',
+      [input.period, input.track_id],
+    );
+    if (!row) fail(404, 'TRACK_NOT_FOUND', '집계된 강좌를 찾을 수 없습니다.');
+    const analytics = courseAnalyticsSchema.parse(json(row.payload));
+    if (analytics.generation !== period.generation)
+      fail(503, 'COURSE_AGGREGATE_NOT_READY', '집계 세대를 확인해 주세요.');
+    const improvements = await rows<{
+      id: string;
+      content_id: string | null;
+      action: string;
+      action_date: string;
+      status: string;
+    }>(
+      db,
+      'SELECT id,content_id,action,action_date,status FROM course_improvement WHERE track_id=? AND deleted_at IS NULL AND action_date>=? AND action_date<? ORDER BY action_date,id LIMIT 1001',
+      [
+        input.track_id,
+        new Date(Date.parse(analytics.period.from) + 9 * 3600000)
+          .toISOString()
+          .slice(0, 10),
+        new Date(Date.parse(analytics.period.to) + 9 * 3600000)
+          .toISOString()
+          .slice(0, 10),
+      ],
+    );
+    const snapshot = courseJobSnapshot.safeParse({ analytics, improvements });
+    if (!snapshot.success)
+      fail(422, 'REPORT_TOO_LARGE', '개선 기록 범위를 줄여 주세요.');
+    const payload = JSON.stringify(snapshot.data);
+    if (Buffer.byteLength(payload) > 600000)
+      fail(422, 'REPORT_TOO_LARGE', '보고서 범위를 줄여 주세요.');
+    return { analytics, payload };
+  }
   async open(req: Request, input: CourseReportDraftRequest) {
     const actor = await this.actor(req),
       db = await this.documents.db.getConnection();
@@ -155,61 +205,15 @@ export class CourseReports {
       // Freeze analytics and improvements together before queue admission.
       await db.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
       await db.beginTransaction();
-      let analytics, improvements;
+      let captured;
       try {
-        const [period] = await rows<{ generation: string }>(
-          db,
-          'SELECT generation FROM document_course_analytics_period WHERE kind=?',
-          [input.period],
-        );
-        if (!period)
-          fail(
-            input.period === 'term' ? 400 : 503,
-            input.period === 'term'
-              ? 'TERM_NOT_AVAILABLE'
-              : 'COURSE_AGGREGATE_NOT_READY',
-            '강좌 분석 집계가 준비되지 않았습니다.',
-          );
-        const [row] = await rows<{ payload: unknown }>(
-          db,
-          'SELECT payload FROM document_course_analytics WHERE period_kind=? AND track_id=?',
-          [input.period, input.track_id],
-        );
-        if (!row)
-          fail(404, 'TRACK_NOT_FOUND', '집계된 강좌를 찾을 수 없습니다.');
-        analytics = courseAnalyticsSchema.parse(json(row.payload));
-        if (analytics.generation !== period.generation)
-          fail(503, 'COURSE_AGGREGATE_NOT_READY', '집계 세대를 확인해 주세요.');
-        improvements = await rows<{
-          id: string;
-          content_id: string | null;
-          action: string;
-          action_date: string;
-          status: string;
-        }>(
-          db,
-          'SELECT id,content_id,action,action_date,status FROM course_improvement WHERE track_id=? AND deleted_at IS NULL AND action_date>=? AND action_date<? ORDER BY action_date,id LIMIT 1001',
-          [
-            input.track_id,
-            new Date(Date.parse(analytics.period.from) + 9 * 3600000)
-              .toISOString()
-              .slice(0, 10),
-            new Date(Date.parse(analytics.period.to) + 9 * 3600000)
-              .toISOString()
-              .slice(0, 10),
-          ],
-        );
+        captured = await this.snapshot(db, input);
         await db.commit();
       } catch (error) {
         await db.rollback();
         throw error;
       }
-      const snapshot = courseJobSnapshot.safeParse({ analytics, improvements });
-      if (!snapshot.success)
-        fail(422, 'REPORT_TOO_LARGE', '개선 기록 범위를 줄여 주세요.');
-      const payload = JSON.stringify(snapshot.data);
-      if (Buffer.byteLength(payload) > 600000)
-        fail(422, 'REPORT_TOO_LARGE', '보고서 범위를 줄여 주세요.');
+      const { analytics, payload } = captured;
       const key = digest(
         JSON.stringify([
           actor.id,

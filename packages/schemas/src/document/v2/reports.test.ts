@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { generateLearningReportRequestSchema } from './reports';
+import {
+  automaticReportRequestSchema,
+  automaticReportStatusSchema,
+  generateLearningReportRequestSchema,
+} from './reports';
 const request_id = '8f21f3b6-1683-46d0-9dfd-3953a501eeed';
 describe('learning report generation contract', () => {
   it('requires a learner for parent reports and defaults summary period', () => {
@@ -43,4 +47,38 @@ describe('learning report generation contract', () => {
       ).toBe(false);
     }
   });
+});
+
+it('limits automatic jobs to server-generated reports and terminal receipts', () => {
+  for (const fields of [
+    { kind: 'lms_course', track_id: 't1' },
+    { kind: 'lms_summary' },
+    { kind: 'lms_parent', user_id: 'u1' },
+  ]) {
+    const request = { request_id, ...fields };
+    expect(automaticReportRequestSchema.parse(request).period).toBe('d30');
+    expect(
+      automaticReportRequestSchema.safeParse({ ...request, report_data: {} })
+        .success,
+    ).toBe(false);
+  }
+  for (const kind of ['general', 'lab_report', 'lms_parent', 'lms_course'])
+    expect(
+      automaticReportRequestSchema.safeParse({ request_id, kind }).success,
+    ).toBe(false);
+  const job = { request_id, kind: 'lms_summary' };
+  expect(
+    automaticReportStatusSchema.safeParse({ ...job, status: 'confirmed' })
+      .success,
+  ).toBe(false);
+  expect(
+    automaticReportStatusSchema.safeParse({
+      ...job,
+      status: 'running',
+      document_id: request_id,
+    }).success,
+  ).toBe(false);
+  expect(
+    automaticReportStatusSchema.safeParse({ ...job, status: 'failed' }).success,
+  ).toBe(false);
 });

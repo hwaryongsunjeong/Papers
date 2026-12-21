@@ -6,13 +6,13 @@
   --font-sans:
     'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
     sans-serif;
-  --color-brand: #4b4ee8;
-  --color-brand-strong: #3a3cc9;
-  --color-brand-soft: #eef0ff;
-  --color-ink: #1b1d29;
-  --color-sub: #6b7084;
-  --color-line: #e8e9ef;
-  --color-surface: #f6f7fb;
+  --color-brand: #a22346;
+  --color-brand-strong: #811738;
+  --color-brand-soft: #fff0f2;
+  --color-ink: #232335;
+  --color-sub: #636373;
+  --color-line: #e6e4e5;
+  --color-surface: #f8f7f5;
   --color-star: #f5a524;
   --color-good: #12a26b;
   --color-bad: #e5484d;

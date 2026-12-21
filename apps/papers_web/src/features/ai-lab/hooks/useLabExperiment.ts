@@ -84,16 +84,39 @@ function normalizeMetric(
   direction: string,
 ): number {
   if (name === '응답 속도') {
-    return Math.max(0, Math.min(100, Math.round(100 / (1 + value / 10))));
+    // L4 GPU 배치 추론 P95 분포(10~30초대)에서 모델 간 차이를 고르게 표현하기 위해 20초를 50점으로 둔다.
+    return Math.max(0, Math.min(100, Math.round(100 / (1 + value / 20))));
   }
   if (name === '처리량') {
-    // L4 GPU 4-병렬 포화 테스트 기준(14B ~80, 8B ~113, 4B ~170 글자/초) 변별력을 위해 200 글자/초를 100점으로 정규화한다.
-    return Math.max(0, Math.min(100, Math.round((value / 200) * 100)));
+    // L4 GPU 4-병렬 포화 테스트 실측(14B ~69, 12B ~90, 8B ~123 글자/초) 기준으로 150 글자/초를 100점으로 정규화한다.
+    return Math.max(0, Math.min(100, Math.round((value / 150) * 100)));
   }
   if (direction === 'lower_better') {
     return Math.max(0, Math.min(100, Math.round(100 - value)));
   }
   return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+const COMPOSITE_SCORE_WEIGHTS: ReadonlyArray<readonly [string, number]> = [
+  ['기본 정확도', 0.3],
+  ['복합 정확도', 0.3],
+  ['설명 품질', 0.2],
+  ['보안·안전성', 0.2],
+];
+
+function computeCompositeScore(metrics: LabMetric[] | null): number | null {
+  if (!metrics) return null;
+  let weightedSum = 0;
+  let weightTotal = 0;
+  for (const [name, weight] of COMPOSITE_SCORE_WEIGHTS) {
+    const found = metrics.find((m) => m.name === name);
+    if (found && found.value !== null) {
+      weightedSum += found.value * weight;
+      weightTotal += weight;
+    }
+  }
+  if (weightTotal <= 0) return null;
+  return Math.round(weightedSum / weightTotal);
 }
 
 function mapSlotMetrics(apiMetrics: ApiMetricDto[]): LabMetric[] | null {
@@ -165,7 +188,6 @@ export function useLabExperiment(options?: { connected?: boolean }) {
   const [runFileName, setRunFileName] = useState<string>('');
   const [runId, setRunId] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [reportNotice, setReportNotice] = useState('');
   const [phase, setPhase] = useState<'ready' | 'running' | 'done'>('ready');
   const [active, setActive] = useState(-1);
   const [scores, setScores] = useState<(number | null)[]>([null, null, null]);
@@ -215,9 +237,9 @@ export function useLabExperiment(options?: { connected?: boolean }) {
         const mapped = mapSlotMetrics(slot.metrics ?? []);
         nextMetrics[slot.slot] = mapped;
         nextDetails[slot.slot] = mapSlotDetails(slot.metrics ?? []);
-        const primary = mapped?.find((m) => m.name === '기본 정확도');
-        if (primary && primary.value !== null) {
-          nextScores[slot.slot] = Math.round(primary.value);
+        const composite = computeCompositeScore(mapped);
+        if (composite !== null) {
+          nextScores[slot.slot] = composite;
         } else if (slot.status === 'done' && mapped && mapped.length > 0) {
           const firstMeasured = mapped.find((m) => m.value !== null);
           nextScores[slot.slot] = firstMeasured
@@ -367,7 +389,6 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     setPhase('running');
     setActive(0);
     setError('');
-    setReportNotice('');
     setScores([null, null, null]);
     setSlotMetrics([null, null, null]);
     setSlotDetails([null, null, null]);
@@ -499,11 +520,10 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     }
   }
 
-  async function requestReport(selectedModel?: number): Promise<string | null> {
+  async function requestReport(selectedModel?: number) {
     if (!isConnected || !runId || wasCancelled || cancelling) return null;
     setError('');
-    setReportNotice('');
-    const scope = selectedModel === undefined ? 'all' : `slot_${selectedModel}`;
+    const scope = selectedModel === undefined ? 'all' : String(selectedModel);
     try {
       const res = await fetch(`${API_BASE}/v1/runs/${runId}/reports`, {
         method: 'POST',
@@ -516,12 +536,10 @@ export function useLabExperiment(options?: { connected?: boolean }) {
         setError(extractErrorMessage(body, '보고서 생성 요청에 실패했어요.'));
         return null;
       }
-      if (body?.document_id) {
-        return String(body.document_id);
-      }
-      setReportNotice(
-        '보고서 생성을 요청했어요. 완료되면 LAB팀 문서함에서 확인할 수 있어요.',
-      );
+      if (body?.document_id) return { documentId: String(body.document_id) };
+      if (typeof body?.request_id === 'string')
+        return { requestId: body.request_id as string };
+      setError('보고서 요청 번호를 확인할 수 없어요.');
       return null;
     } catch {
       setError('AI LAB 서버에 연결할 수 없어요.');
@@ -548,7 +566,6 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     setRunFileName('');
     setRunId(null);
     setError('');
-    setReportNotice('');
   }
 
   return {
@@ -564,7 +581,6 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     fileName: file?.name ?? runFileName,
     runId,
     error,
-    reportNotice,
     phase,
     active,
     scores,
