@@ -33,7 +33,7 @@ type Result =
 // DEFAULT: one retry for a transient gateway error or an interrupted worker.
 const maxAttempts = 2;
 
-async function generate(
+export async function generateCourse(
   job: Job,
   generator: CourseSentenceGenerator,
 ): Promise<Result> {
@@ -173,7 +173,7 @@ export async function processCourseReport(
     job.attempts++;
     let result: Result;
     try {
-      result = await generate(job, generator);
+      result = await generateCourse(job, generator);
     } catch {
       result =
         job.attempts < maxAttempts

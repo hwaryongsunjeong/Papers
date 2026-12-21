@@ -1,3 +1,6 @@
+import { AutomaticReportsController } from '../dist/reports/automatic.js';
+import { CourseReports } from '../dist/course-reports/service.js';
+import { automaticReportCases } from './automatic-report-cases.mjs';
 // Isolated tables in the configured Document database; no application tables are mutated.
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
@@ -34,7 +37,7 @@ const source = database('document'),
 const rewrite = (sql) =>
   sql
     .replace(
-      /\b(?:document(?:_(?:learning_[a-z_]+|lms_reference|inbox|outbox|status_history|report_request|cc|star))?|library_item|library_recent_use|comment|notification)\b/g,
+      /\b(?:document(?:_(?:learning_[a-z_]+|lms_reference|inbox|outbox|status_history|report_request|automatic_report|cc|star))?|library_item|library_recent_use|comment|notification)\b/g,
       (name) => prefix + name,
     )
     .replaceAll(':learning-rollup', ':' + prefix + 'learning-rollup');
@@ -136,6 +139,7 @@ try {
     '023_lms_reference_lifecycle.sql',
     '010_learning_dashboard.sql',
     '011_learning_reports.sql',
+    '025_automatic_reports.sql',
   ]) {
     const statements = (
       await readFile(
@@ -169,7 +173,7 @@ try {
     res.end(
       JSON.stringify({
         user: {
-          id: actorId,
+          id: role === 'other' ? randomUUID() : actorId,
           login_id: 'dashboard-check@example.invalid',
           name: '검증',
           is_active: role !== 'inactive',
@@ -195,11 +199,14 @@ try {
   class TestModule {}
   Module({
     controllers: [
+      AutomaticReportsController,
       LearningDashboardController,
       LearningReportsController,
       DocumentsController,
     ],
     providers: [
+      { provide: IdentityV2, useValue: new IdentityV2() },
+      { provide: CourseReports, useValue: {} },
       { provide: LearningQueries, useValue: queries },
       { provide: LearningReports, useValue: reports },
       { provide: DocumentsV2, useValue: documents },
@@ -321,6 +328,13 @@ try {
   console.log(
     'PASS duplicates, KST bounds, distinct video views, retakes, progress and enrollment cohort',
   );
+  for (const selection of [
+    { kind: 'lms_summary' },
+    { kind: 'lms_parent', user_id: 'u1' },
+  ])
+    await automaticReportCases(base, db, selection, (value) => {
+      failOutbox = value;
+    });
   const savedReport = await checkReports({
     base,
     db,

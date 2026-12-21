@@ -1,3 +1,6 @@
+import { AutomaticReportsController } from '../dist/reports/automatic.js';
+import { LearningReports } from '../dist/reports/service.js';
+import { automaticReportCases } from './automatic-report-cases.mjs';
 import { checkCourseReportExports } from './check-course-report-exports.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -36,8 +39,13 @@ export async function checkCourseReports(db, failOutbox) {
   const service = new CourseReports(identity, documents);
   class TestModule {}
   Module({
-    controllers: [CourseReportController],
-    providers: [{ provide: CourseReports, useValue: service }],
+    controllers: [CourseReportController, AutomaticReportsController],
+    providers: [
+      { provide: IdentityV2, useValue: identity },
+      { provide: DocumentsV2, useValue: documents },
+      { provide: LearningReports, useValue: {} },
+      { provide: CourseReports, useValue: service },
+    ],
   })(TestModule);
   const app = await NestFactory.create(TestModule, { logger: false });
   app.useGlobalFilters(new DocumentErrors());
@@ -79,6 +87,12 @@ export async function checkCourseReports(db, failOutbox) {
   }
   try {
     delete process.env.DOCUMENT_REPORT_GENERATOR_URL;
+    await automaticReportCases(
+      base,
+      db,
+      { kind: 'lms_course', track_id: body.track_id },
+      failOutbox,
+    );
     for (const role of ['admin', 'lab', 'inactive'])
       assert.equal((await call('', body, role)).status, 403);
     assert.equal(

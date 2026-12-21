@@ -5,17 +5,13 @@ import { useRouter } from 'next/navigation';
 import type { CourseAnalytics } from '@papers/schemas';
 import { Button } from '@/components/ui';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
-import {
-  documentDetailKey,
-  documentListKey,
-} from '@/features/documents/api/documents-v2';
+import { documentListKey } from '@/features/documents/api/documents-v2';
 import { homeKey } from '@/features/home/api/home-v2';
 import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
 import {
-  openCourseReport,
-  readCourseReportJob,
-  confirmCourseReport,
-} from '../api/reports-v2';
+  createAutomaticReport,
+  ReportJobFailed,
+} from '@/features/documents/api/automatic-reports';
 import { CourseMetrics } from './CourseMetrics';
 import { CourseFreshness } from './CourseFreshness';
 
@@ -32,29 +28,24 @@ export function ConnectedReportDialog({
   const client = useQueryClient(),
     router = useRouter();
   const lock = useRef(false);
+  const requests = useRef(new Map<string, string>());
   const save = useMutation({
     retry: false,
     mutationFn: async () => {
-      let job = await openCourseReport(data.course.track_id, session);
-      const deadline = Date.now() + 600000;
-      while (job.status === 'queued' || job.status === 'running') {
-        if (Date.now() > deadline)
-          throw new Error(
-            '생성 상태 확인이 지연되고 있어요. 다시 시도하면 기존 요청을 확인합니다.',
-          );
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-        job = await readCourseReportJob(job.job_id);
-      }
-      if (job.status === 'confirmed') return job.document_id;
-      if (job.status !== 'ready')
-        throw new Error(
-          job.status === 'failed' && job.error_code === 'REPORT_TOO_LARGE'
-            ? '개선 기록의 범위를 줄여 주세요.'
-            : '보고서를 생성하지 못했어요. 다시 시도해 주세요.',
+      const track_id = data.course.track_id;
+      const request_id = requests.current.get(track_id) ?? crypto.randomUUID();
+      requests.current.set(track_id, request_id);
+      try {
+        const result = await createAutomaticReport(
+          { kind: 'lms_course', period: 'd30', track_id, request_id },
+          session,
         );
-      const doc = await confirmCourseReport(job.draft.draft_id, session);
-      client.setQueryData(documentDetailKey(doc.id), doc);
-      return doc.id;
+        requests.current.delete(track_id);
+        return result.document_id;
+      } catch (error) {
+        if (error instanceof ReportJobFailed) requests.current.delete(track_id);
+        throw error;
+      }
     },
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: documentListKey });
