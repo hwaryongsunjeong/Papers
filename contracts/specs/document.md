@@ -41,6 +41,8 @@
 | 학부모 메일 | `GET /v2/documents/{id}/parent-mails/preview`, `GET` · `POST /v2/documents/{id}/parent-mails` | 미리보기·목록·요청 | 학부모 문서 |
 | | `GET /v2/parent-mails/{id}`, `GET /v2/parent-mails/{id}/history`, `POST /v2/parent-mails/{id}/cancel` | 상태·이력·취소 | 학부모 문서 |
 | 내부 | `GET /internal/v2/documents/{id}/index-content`, `GET /internal/v2/documents`, `POST /internal/v2/documents/readable` | 오목이 색인·권한 확인 | — |
+| | `POST /document/access/check-many` | 오목이 검색 후보별 접근 권한과 버전 확인 | — |
+| | `POST /document/content/by-titles` | 오목이 질문에 포함된 제목으로 문서 본문 조회 | — |
 | | `POST /internal/v2/lab-reports/status` | AI Lab이 새 실행 전에 보고서 생성 상태 확인 | — |
 
 모든 사용자 API는 쿠키로 Identity `/v2/auth/me`를 확인한 뒤 동작한다(공통 규칙 4장).
@@ -522,6 +524,26 @@ type CalendarEvent = {
 - 성공 `200`: `{ readable: { id: string; title: string; version: number }[] }`
 
 > **이유:** 오목이 답변 근거는 질문자의 문서 조회 권한과 같다(기획서 `확정`). 권한 규칙을 Document 한 곳에 두고, 오목이는 후보를 이 API로 거른다. 제목을 함께 주는 이유: 오목이가 답변 근거에 문서 제목을 보여 줄 때 권한 확인과 제목을 한 번에 받는다.
+
+### 오목이 RAG 내부 호출 공통 규칙
+
+아래 두 POST는 [오목이 클라이언트](../../apps/omoki/search/services.py)가 [Document 내부 리스너](../../apps/document/src/internal-main.ts)에 직접 호출한다. 경로에 `/internal/v2`를 붙이지 않는다.
+
+- `Authorization: Bearer <RAG 서비스 토큰>`으로 호출자를 인증한다. 토큰 누락·불일치는 `401 INTERNAL_UNAUTHORIZED`, 서버 인증 설정 오류는 `503 INTERNAL_AUTH_UNAVAILABLE`이다.
+- JSON 본문의 `auth`에는 `request_id`와 질문자의 `user_id`(UUID)를 넣는다. 본문과 `auth`의 추가 필드는 허용하지 않는다. [권한 판정](../../apps/document/src/internal/documents.ts)은 Identity에서 현재 역할과 부서를 다시 조회한다. 사용자가 없거나 비활성이면 `403 SUBJECT_UNAVAILABLE`이다.
+
+### POST /document/access/check-many — 검색 후보 일괄 확인
+
+- 요청은 `{ auth, document_ids: string[] }`이다. `auth.request_id`는 `^[A-Za-z0-9._:-]{1,80}$`을 만족하고 `document_ids`는 UUID 1~128개다.
+- 성공 시 `200`과 함께 `results` 객체를 돌려준다. 키는 중복을 제거한 문서 ID다. 허용된 문서의 값은 `{ allowed: true, version: number, content_hash: string }`이다. 해시는 색인용 평문의 소문자 16진수 64자리다.
+- 삭제·미존재·권한 없음은 모두 `{ allowed: false }`로 처리한다. [공유 요청·응답 스키마](../../packages/schemas/src/document/v2/internal.ts)를 따른다.
+
+### POST /document/content/by-titles — 제목으로 본문 조회
+
+- 요청은 `{ auth, titles: string[] }`이다. `auth.request_id`는 길이 1 이상의 문자열이다. 제목은 1~2개이며 각각 1~200자다.
+- 읽을 수 있는 미삭제 문서 안에서 제목의 앞뒤 공백과 대소문자 차이를 무시해 일치하는 문서를 찾는다. 일치하는 문서가 없을 때만 부분 일치로 검색한다.
+- 모든 제목이 각각 한 문서에 대응하면 `200`과 `{ status: "ready", documents: [...] }`를 반환한다. 각 항목은 요청 순서대로 `document_id`, `version`, `title`, `content`(색인용 평문), `content_hash`, `department_key`를 담는다.
+- 첫 번째로 판정이 불가능한 제목에서 중단한다. 후보가 없으면 `no_match`, 여러 개면 `ambiguous`다. 두 경우 모두 HTTP `200`이며 `documents`는 빈 배열이다.
 
 ## 내보내기·메일 워커
 
