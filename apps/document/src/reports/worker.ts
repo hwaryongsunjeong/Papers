@@ -1,3 +1,4 @@
+import { reportMetrics } from './metrics.js';
 import { reportQueueHealth } from './monitor.js';
 import {
   Injectable,
@@ -202,6 +203,7 @@ export async function processAutomaticReport(
 export class AutomaticReportWorker
   implements OnApplicationBootstrap, OnModuleDestroy
 {
+  private readonly metrics = reportMetrics();
   private readonly stop = new AbortController();
   private loops: Promise<void>[] = [];
   private readonly pool = database('document');
@@ -210,10 +212,17 @@ export class AutomaticReportWorker
     private readonly generator: CourseSentenceGenerator,
   ) {}
   onApplicationBootstrap() {
+    if (process.env.DOCUMENT_REPORT_METRICS_ENABLED === 'true') {
+      this.metrics.server.on('error', () => {
+        console.error(JSON.stringify({ event: 'report_metrics_unavailable' }));
+      });
+      this.metrics.server.listen(9464, '0.0.0.0');
+    }
     this.loops = [this.run(true), this.run(false), this.monitor()];
   }
   async onModuleDestroy() {
     this.stop.abort();
+    if (this.metrics.server.listening) this.metrics.server.close();
     await Promise.all(this.loops);
     await this.pool.end();
   }
@@ -221,7 +230,7 @@ export class AutomaticReportWorker
     const { signal } = this.stop;
     while (!signal.aborted) {
       try {
-        await reportQueueHealth(this.pool);
+        this.metrics.publish(await reportQueueHealth(this.pool));
       } catch {
         console.error(
           JSON.stringify({ event: 'automatic_report_monitor_unavailable' }),
@@ -240,6 +249,9 @@ export class AutomaticReportWorker
           this.identity,
           this.generator,
         );
+        if (status === 'failed') {
+          this.metrics.failed(course ? 'course' : 'learning');
+        }
         if (status !== 'idle') continue;
       } catch {
         console.error(

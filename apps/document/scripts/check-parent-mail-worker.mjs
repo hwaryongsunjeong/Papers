@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { SESv2Client } from '@aws-sdk/client-sesv2';
 import { IdentityV2 } from '../dist/v2/identity.js';
@@ -375,6 +375,21 @@ export async function checkParentMailWorker({
     mode = 'accept';
     assert.equal(await receive(worker, ambiguousEvent.body), 'failed');
     assert.equal(mailbox.length, beforeUnknown + 1);
+    const evidenceSql = await readFile(
+      new URL(
+        '../../../tracks/fullstack/docs/operations/checks/document-mail-delivery.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    async function evidence() {
+      const [[result]] = await db.query(
+        evidenceSql.replace('WHERE m.id = @mail_id', 'WHERE m.id = ?'),
+        [ambiguous.id],
+      );
+      return result.server_evidence;
+    }
+    assert.equal(await evidence(), 'not_sent_or_unknown');
     const timestamp = '2026-12-18T02:00:00.000Z';
     const delivery = {
       eventType: 'Delivery',
@@ -393,6 +408,7 @@ export async function checkParentMailWorker({
     const resolved = await call(`parent-mails/${ambiguous.id}`);
     assert.equal(resolved.status, 'sent');
     assert.equal(resolved.delivery.status, 'delivered');
+    assert.equal(await evidence(), 'server_delivered');
     assert.equal((await row(ambiguous)).last_error_code, 'DELIVERY_UNKNOWN');
     const [[total]] = await db.query(
       'SELECT COUNT(*) AS n FROM document_parent_mail_delivery_event WHERE mail_id=?',
@@ -409,6 +425,8 @@ export async function checkParentMailWorker({
       }),
     );
     assert.equal((await row(ambiguous)).delivery_status, 'delivered');
+    // The audit flags the extra event even though it cannot change the delivery state.
+    assert.equal(await evidence(), 'check_correlation');
     await receive(
       worker,
       JSON.stringify({
@@ -418,6 +436,7 @@ export async function checkParentMailWorker({
       }),
     );
     assert.equal((await row(ambiguous)).delivery_status, 'complained');
+    assert.equal(await evidence(), 'adverse');
     const beforeAck = ack;
     await assert.rejects(
       receive(worker, JSON.stringify({ ...delivery, mail: {} })),

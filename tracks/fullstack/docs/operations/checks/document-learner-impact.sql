@@ -13,6 +13,12 @@ SELECT /*+ MAX_EXECUTION_TIME(5000) */
   (SELECT COUNT(*) FROM document_learning_track_completion WHERE user_id = BINARY t.uid) AS completions,
   (SELECT COUNT(*) FROM document WHERE kind = 'lms_parent' AND report_data->>'$.data.learner.user_id' = BINARY t.uid) AS parent_reports,
   (SELECT COUNT(*) FROM document WHERE kind = 'lms_summary' AND JSON_CONTAINS(report_data, JSON_OBJECT('user_id',t.uid), '$.data.learners')) AS summary_reports,
+  (SELECT COUNT(*) FROM document_automatic_report
+   WHERE state IN ('queued','running') AND kind = 'lms_parent'
+     AND snapshot->>'$.data.learner.user_id' = BINARY t.uid) AS pending_parent_snapshots,
+  (SELECT COUNT(*) FROM document_automatic_report
+   WHERE state IN ('queued','running') AND kind = 'lms_summary'
+     AND JSON_CONTAINS(snapshot, JSON_OBJECT('user_id',t.uid), '$.data.learners')) AS pending_summary_snapshots,
   (SELECT COUNT(*) FROM document_parent_mail WHERE learner_user_id = BINARY t.uid) AS mail_requests,
   (SELECT COUNT(*) FROM document_parent_mail WHERE learner_user_id = BINARY t.uid AND status IN ('queued','scheduled','processing')) AS active_mail_requests
 FROM target t;

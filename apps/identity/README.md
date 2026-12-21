@@ -2,6 +2,8 @@
 
 > **현재 기준:** [기획서 v8](../../docs/product/Papers_기획서_v8.md)과 [SPEC](../../docs/SPEC.md). 아래 확정 사항은 목표이며 v8 구현 완료를 뜻하지 않는다. 기존 구현 안내는 `OUTDATED`로 표시한다.
 
+> v8 DB는 `migrations-v2/`와 `pnpm --filter @papers/identity migrate:v2`를 사용한다. `migrations/`와 `migrate`는 레거시 전용이다. 두 이력을 섞지 않는다.
+
 ## 현재 결정 사항
 
 ### 구현된 v2 인증 (2026-12-18)
