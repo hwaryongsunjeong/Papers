@@ -2,6 +2,8 @@
 
 > **현재 기준:** [기획서 v8](../../docs/product/Papers_기획서_v8.md)과 [SPEC](../../docs/SPEC.md). 아래 확정 사항은 목표이며 v8 구현 완료를 뜻하지 않는다. 기존 구현 안내는 `OUTDATED`로 표시한다.
 
+> v8 DB는 `migrations-v2/`와 `pnpm --filter @papers/document migrate:v2`를 사용한다. `migrations/`와 `migrate`는 레거시 전용이다. 두 이력을 섞지 않는다.
+
 ## LMS 학습 로그 수신
 
 `start:lms-consumer`가 LMS 메시지를 받아 [학습 로그 사본](LMS_DELIVERY.md)을 저장한다. [학습 대시보드](LEARNING_DASHBOARD.md)와 [강좌 분석](COURSE_ANALYTICS.md)은 사전 집계한 데이터를 조회한다.

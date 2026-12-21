@@ -50,9 +50,11 @@ export async function reportQueueHealth(db: Sql) {
      FROM document_automatic_report
      WHERE state IN ('queued','running') GROUP BY kind`,
   );
-  for (const sample of queueHealth(pending)) {
+  const samples = queueHealth(pending);
+  for (const sample of samples) {
     const line = JSON.stringify(sample);
     if (sample.full || sample.delayed) console.warn(line);
     else console.log(line);
   }
+  return samples;
 }
