@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { useCatalog } from '@/lib/catalog/use-catalog';
 import { getContent, getProgress } from '@/lib/learning';
 import { useLearner } from './LearnerProvider';
+import { Mp4Player } from './Mp4Player';
 import { VideoPlayer } from './VideoPlayer';
 import { QuizRunner } from './QuizRunner';
 import { LearningSaveStatus } from './LearningSaveStatus';
@@ -47,7 +48,14 @@ export function LearningContent({
     <div className="mx-auto max-w-[960px]" key={user + ':' + contentId}>
       <h1 className="mb-4 text-2xl font-bold">{content.title}</h1>
       <LearningSaveStatus />
-      {kind === 'video' ? (
+      {kind === 'video' && trackId === 'js-basic' ? (
+        <Mp4Player
+          id={contentId}
+          title={content.title}
+          seconds={content.duration_sec!}
+          initial={progress}
+        />
+      ) : kind === 'video' ? (
         <VideoPlayer
           courseId={trackId}
           lesson={{
