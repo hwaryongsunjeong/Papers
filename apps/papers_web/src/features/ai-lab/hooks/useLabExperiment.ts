@@ -97,6 +97,28 @@ function normalizeMetric(
   return Math.max(0, Math.min(100, Math.round(value)));
 }
 
+const COMPOSITE_SCORE_WEIGHTS: ReadonlyArray<readonly [string, number]> = [
+  ['기본 정확도', 0.3],
+  ['복합 정확도', 0.3],
+  ['설명 품질', 0.2],
+  ['보안·안전성', 0.2],
+];
+
+function computeCompositeScore(metrics: LabMetric[] | null): number | null {
+  if (!metrics) return null;
+  let weightedSum = 0;
+  let weightTotal = 0;
+  for (const [name, weight] of COMPOSITE_SCORE_WEIGHTS) {
+    const found = metrics.find((m) => m.name === name);
+    if (found && found.value !== null) {
+      weightedSum += found.value * weight;
+      weightTotal += weight;
+    }
+  }
+  if (weightTotal <= 0) return null;
+  return Math.round(weightedSum / weightTotal);
+}
+
 function mapSlotMetrics(apiMetrics: ApiMetricDto[]): LabMetric[] | null {
   const core = apiMetrics.filter((m) => m.group === 'core');
   if (core.length === 0) return null;
@@ -216,9 +238,9 @@ export function useLabExperiment(options?: { connected?: boolean }) {
         const mapped = mapSlotMetrics(slot.metrics ?? []);
         nextMetrics[slot.slot] = mapped;
         nextDetails[slot.slot] = mapSlotDetails(slot.metrics ?? []);
-        const primary = mapped?.find((m) => m.name === '기본 정확도');
-        if (primary && primary.value !== null) {
-          nextScores[slot.slot] = Math.round(primary.value);
+        const composite = computeCompositeScore(mapped);
+        if (composite !== null) {
+          nextScores[slot.slot] = composite;
         } else if (slot.status === 'done' && mapped && mapped.length > 0) {
           const firstMeasured = mapped.find((m) => m.value !== null);
           nextScores[slot.slot] = firstMeasured
