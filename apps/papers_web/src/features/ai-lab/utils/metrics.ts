@@ -58,7 +58,7 @@ export function demoMetrics(model: string) {
       unit: '글자/초',
       normalized: Math.max(
         0,
-        Math.min(100, Math.round((throughput / 120) * 100)),
+        Math.min(100, Math.round((throughput / 200) * 100)),
       ),
       direction: '높을수록',
       description: '초당 생성 글자 수 (글자/초)',

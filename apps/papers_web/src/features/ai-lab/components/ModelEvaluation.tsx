@@ -22,12 +22,17 @@ export function ModelEvaluation({
     center = useRef<SVGGElement>(null),
     counter = useRef<SVGTextElement>(null);
   const metrics = metricsOverride ?? demoMetrics(model);
+  const metricsKey = metrics
+    .map((m) => `${m.name}:${m.value ?? 'null'}:${m.normalized}`)
+    .join('|');
   useLayoutEffect(() => {
     if (score === null) return;
     const bars = Array.from(
         root.current?.querySelectorAll('[data-metric-bar]') ?? [],
       ),
-      values = (metricsOverride ?? demoMetrics(model)).map((m) => m.normalized);
+      values = metricsKey
+        .split('|')
+        .map((entry) => Number(entry.split(':')[2]) || 0);
     const finish = () => {
       polygon.current?.setAttribute('points', radarVertices(values));
       bars.forEach((e) => ((e as HTMLElement).style.transform = 'scaleX(1)'));
@@ -79,7 +84,7 @@ export function ModelEvaluation({
       },
     );
     return () => media.revert();
-  }, [model, score, metricsOverride]);
+  }, [model, score, metricsKey]);
   return (
     <div
       ref={root}

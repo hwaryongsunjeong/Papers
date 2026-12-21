@@ -87,7 +87,8 @@ function normalizeMetric(
     return Math.max(0, Math.min(100, Math.round(100 / (1 + value / 10))));
   }
   if (name === '처리량') {
-    return Math.max(0, Math.min(100, Math.round((value / 120) * 100)));
+    // L4 GPU 4-병렬 포화 테스트 기준(14B ~80, 8B ~113, 4B ~170 글자/초) 변별력을 위해 200 글자/초를 100점으로 정규화한다.
+    return Math.max(0, Math.min(100, Math.round((value / 200) * 100)));
   }
   if (direction === 'lower_better') {
     return Math.max(0, Math.min(100, Math.round(100 - value)));
@@ -156,6 +157,7 @@ export function useLabExperiment(options?: { connected?: boolean }) {
   const cancelPending = useRef(false);
   const acceptedCancel = useRef<string | null>(null);
   const terminalRun = useRef<string | null>(null);
+  const fetchedResultSig = useRef<string>('');
   const [availableModels, setAvailableModels] = useState<string[]>(demoModels);
   const [modelIdMap, setModelIdMap] = useState<Record<string, string>>({});
   const [models, setModels] = useState<string[]>(demoModels.slice(0, 3));
@@ -197,7 +199,7 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     };
   }, []);
 
-  async function fetchRunResults(targetRunId: string) {
+  async function fetchRunResults(targetRunId: string, resultSig?: string) {
     try {
       const res = await fetch(`${API_BASE}/v1/runs/${targetRunId}/results`, {
         credentials: 'include',
@@ -223,6 +225,7 @@ export function useLabExperiment(options?: { connected?: boolean }) {
             : 0;
         }
       }
+      if (resultSig) fetchedResultSig.current = resultSig;
       setScores(nextScores);
       setSlotMetrics(nextMetrics);
       setSlotDetails(nextDetails);
@@ -247,6 +250,7 @@ export function useLabExperiment(options?: { connected?: boolean }) {
       setModels(run.slots.map((s) => s.model.display_name));
     }
     const runningIdx = run.slots.findIndex((s) => s.status === 'running');
+    const doneSig = `${run.run_id}:${run.slots.map((s) => `${s.slot}:${s.status}`).join(',')}`;
     if (
       run.status === 'running' ||
       run.status === 'pending' ||
@@ -254,20 +258,23 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     ) {
       setPhase('running');
       setActive(runningIdx >= 0 ? runningIdx : 0);
-      if (run.slots.some((s) => s.status === 'done')) {
-        void fetchRunResults(run.run_id);
+      if (
+        run.slots.some((s) => s.status === 'done') &&
+        fetchedResultSig.current !== doneSig
+      ) {
+        void fetchRunResults(run.run_id, doneSig);
       }
     } else if (run.status === 'done' || run.status === 'cancelled') {
       setPhase('done');
       setActive(-1);
       stopPolling();
-      void fetchRunResults(run.run_id);
+      void fetchRunResults(run.run_id, doneSig);
     } else if (run.status === 'failed') {
       setPhase('done');
       setActive(-1);
       stopPolling();
       setError('일부 모델 평가가 실패했어요. 상세 결과를 확인해 주세요.');
-      void fetchRunResults(run.run_id);
+      void fetchRunResults(run.run_id, doneSig);
     }
   }
 
@@ -528,6 +535,7 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     setWasCancelled(false);
     acceptedCancel.current = null;
     terminalRun.current = null;
+    fetchedResultSig.current = '';
     timers.current.forEach(clearTimeout);
     timers.current = [];
     stopPolling();
