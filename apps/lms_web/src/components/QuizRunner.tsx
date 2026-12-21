@@ -1,4 +1,5 @@
 'use client';
+import { Motion } from './Motion';
 import { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
@@ -84,8 +85,11 @@ export function QuizRunner({
 
   if (submitted && result)
     return (
-      <div className="space-y-6">
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-line bg-white p-8 text-center sm:flex-row sm:text-left">
+      <Motion scene="result" className="space-y-6">
+        <div
+          data-motion=""
+          className="flex flex-col items-center gap-3 rounded-2xl border border-line bg-white p-8 text-center sm:flex-row sm:text-left"
+        >
           <div
             className="grid size-28 shrink-0 place-items-center rounded-full"
             style={{
@@ -179,7 +183,7 @@ export function QuizRunner({
             );
           })}
         </ol>
-      </div>
+      </Motion>
     );
 
   return (
@@ -205,51 +209,54 @@ export function QuizRunner({
           ))}
         </div>
       </div>
-      <h2 className="mt-5 mb-0 text-xl leading-8 font-bold">
-        {question.prompt}
-      </h2>
-      <div
-        role="radiogroup"
-        aria-label={`문제 ${index + 1} 보기`}
-        className="mt-6 grid gap-2.5"
-      >
-        {question.choices.map((choice) => {
-          const c = choice.choice_index;
-          const selected = answers[index] === c;
-          return (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              disabled={saving || error}
-              onClick={() =>
-                setAnswers((current) =>
-                  current.map((a, i) => (i === index ? c : a)),
-                )
-              }
-              className={cn(
-                'flex items-center gap-3 rounded-xl border px-4 py-3.5 text-left text-[15px] transition-colors',
-                selected
-                  ? 'border-brand bg-brand-soft font-semibold text-brand'
-                  : 'border-line hover:border-brand/40 hover:bg-surface',
-              )}
-            >
-              <span
+      <Motion scene={String(index)}>
+        <h2 data-motion="" className="mt-5 mb-0 text-xl leading-8 font-bold">
+          {question.prompt}
+        </h2>
+        <div
+          role="radiogroup"
+          aria-label={`문제 ${index + 1} 보기`}
+          className="mt-6 grid gap-2.5"
+        >
+          {question.choices.map((choice) => {
+            const c = choice.choice_index;
+            const selected = answers[index] === c;
+            return (
+              <button
+                key={c}
+                data-motion=""
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                disabled={saving || error}
+                onClick={() =>
+                  setAnswers((current) =>
+                    current.map((a, i) => (i === index ? c : a)),
+                  )
+                }
                 className={cn(
-                  'grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold',
+                  'flex items-center gap-3 rounded-xl border px-4 py-3.5 text-left text-[15px] transition-colors',
                   selected
-                    ? 'border-brand bg-brand text-white'
-                    : 'border-line text-sub',
+                    ? 'border-brand bg-brand-soft font-semibold text-brand'
+                    : 'border-line hover:border-brand/40 hover:bg-surface',
                 )}
               >
-                {c + 1}
-              </span>
-              {choice.text}
-            </button>
-          );
-        })}
-      </div>
+                <span
+                  className={cn(
+                    'grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold',
+                    selected
+                      ? 'border-brand bg-brand text-white'
+                      : 'border-line text-sub',
+                  )}
+                >
+                  {c + 1}
+                </span>
+                {choice.text}
+              </button>
+            );
+          })}
+        </div>
+      </Motion>
       {error && (
         <p role="alert" className="mt-4 text-sm text-bad">
           제출 결과를 확인하지 못했습니다. 선택한 답은 유지됩니다. 제출 버튼으로

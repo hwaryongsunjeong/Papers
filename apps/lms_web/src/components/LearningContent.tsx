@@ -45,8 +45,17 @@ export function LearningContent({
   if (content.track_id !== trackId || content.content_type !== kind)
     return <p role="alert">수업을 찾을 수 없습니다.</p>;
   return (
-    <div className="mx-auto max-w-[960px]" key={user + ':' + contentId}>
-      <h1 className="mb-4 text-2xl font-bold">{content.title}</h1>
+    <div className="mx-auto" key={user + ':' + contentId}>
+      <div className="mb-2 text-xs font-bold tracking-wide text-brand">
+        {kind === 'quiz'
+          ? '섹션 퀴즈'
+          : trackId === 'js-basic'
+            ? '영상 수업'
+            : '시연 수업'}
+      </div>
+      <h1 className="mb-5 text-xl font-extrabold tracking-tight sm:text-2xl">
+        {content.title}
+      </h1>
       <LearningSaveStatus />
       {kind === 'video' && trackId === 'js-basic' ? (
         <Mp4Player
@@ -65,7 +74,7 @@ export function LearningContent({
             seconds: content.duration_sec!,
             summary: content.summary ?? '',
           }}
-          tone="from-indigo-500 to-blue-800"
+          tone="from-[#282337] to-[#492e42]"
           initial={progress}
         />
       ) : (

@@ -1,4 +1,5 @@
 'use client';
+import { Motion } from './Motion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type KeyboardEvent } from 'react';
@@ -61,127 +62,140 @@ export function LearnSidebar({ course }: { course: Course }) {
   }
 
   return (
-    <aside className="flex flex-col border-t border-line bg-white lg:sticky lg:top-14 lg:h-[calc(100dvh-56px)] lg:border-t-0 lg:border-l">
-      <div
-        role="tablist"
-        aria-label="학습 도구"
-        onKeyDown={onKeyDown}
-        className="flex shrink-0 gap-1 border-b border-line p-2"
+    <Motion
+      scene={tab}
+      className="flex min-w-0 flex-col lg:sticky lg:top-14 lg:h-[calc(100dvh-56px)]"
+    >
+      <aside
+        id="tools"
+        className="flex h-full min-h-0 scroll-mt-16 flex-col border-t border-line bg-white lg:sticky lg:top-14 lg:h-[calc(100dvh-56px)] lg:border-t-0 lg:border-l"
       >
-        {tabs.map(({ key, label }) => {
-          const selected = tab === key;
-          return (
-            <button
-              key={key}
-              id={`learn-tab-${key}`}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              aria-controls={`learn-panel-${key}`}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => setTab(key)}
-              className={cn(
-                'flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
-                selected
-                  ? 'bg-brand-soft text-brand'
-                  : 'text-sub hover:bg-surface hover:text-ink',
-              )}
-            >
-              {key === 'curriculum' ? (
-                <ListOrdered size={16} aria-hidden />
-              ) : (
-                <AssistantAvatar size={20} />
-              )}
-              {label}
-            </button>
-          );
-        })}
-      </div>
-
-      <div
-        id="learn-panel-curriculum"
-        role="tabpanel"
-        aria-labelledby="learn-tab-curriculum"
-        hidden={tab !== 'curriculum'}
-        className="relative min-h-0 flex-1 lg:overflow-y-auto"
-      >
-        <div className="border-b border-line px-5 py-4">
-          <p className="m-0 text-xs font-semibold text-sub">커리큘럼</p>
-          <p className="m-0 mt-1 line-clamp-2 text-sm font-bold">
-            {course.title}
-          </p>
+        <div
+          role="tablist"
+          aria-label="학습 도구"
+          onKeyDown={onKeyDown}
+          className="flex shrink-0 border-b border-line"
+        >
+          {tabs.map(({ key, label }) => {
+            const selected = tab === key;
+            return (
+              <button
+                key={key}
+                id={`learn-tab-${key}`}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls={`learn-panel-${key}`}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => setTab(key)}
+                className={cn(
+                  'flex flex-1 items-center justify-center gap-2 border-b-2 px-3 py-4 text-sm font-semibold transition-colors',
+                  selected
+                    ? 'border-brand text-brand'
+                    : 'border-transparent text-sub hover:bg-surface hover:text-ink',
+                )}
+              >
+                {key === 'curriculum' ? (
+                  <ListOrdered size={16} aria-hidden />
+                ) : (
+                  <AssistantAvatar size={26} />
+                )}
+                {label}
+              </button>
+            );
+          })}
         </div>
-        {course.sections.map((section) => (
-          <section key={section.id}>
-            <h2 className="m-0 bg-surface px-5 py-2.5 text-xs font-bold text-sub">
-              {section.title}
-            </h2>
-            <ol className="m-0 list-none p-0">
-              {section.lessons.map((lesson) => {
-                const href = lessonHref(course.id, lesson);
-                const current = pathname === href;
-                const complete = done.includes(lesson.id);
-                const Icon =
-                  lesson.kind === 'video' ? PlayCircle : FileQuestion;
-                return (
-                  <li key={lesson.id}>
-                    <Link
-                      href={href}
-                      aria-current={current ? 'page' : undefined}
-                      className={cn(
-                        'flex items-start gap-3 border-l-[3px] px-5 py-3.5 text-ink no-underline transition-colors',
-                        current
-                          ? 'border-brand bg-brand-soft'
-                          : 'border-transparent hover:bg-surface',
-                      )}
-                    >
-                      <Icon
-                        size={17}
-                        className={cn(
-                          'mt-0.5 shrink-0',
-                          current ? 'text-brand' : 'text-sub',
-                        )}
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className={cn(
-                            'block text-sm leading-5',
-                            current ? 'font-bold text-brand' : 'font-medium',
-                          )}
-                        >
-                          {lesson.title}
-                        </span>
-                        <span className="mt-1 block text-xs text-sub tabular-nums">
-                          {lesson.kind === 'video'
-                            ? clock(lesson.seconds)
-                            : `객관식 ${lesson.questionCount ?? lesson.questions.length}문항`}
-                        </span>
-                      </span>
-                      {complete && (
-                        <CheckCircle2
-                          size={17}
-                          className="mt-0.5 shrink-0 text-good"
-                          aria-label="완료"
-                        />
-                      )}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        ))}
-      </div>
 
-      <div
-        id="learn-panel-assistant"
-        role="tabpanel"
-        aria-labelledby="learn-tab-assistant"
-        hidden={tab !== 'assistant'}
-        className="h-[560px] min-h-0 lg:h-auto lg:flex-1"
-      >
-        <AssistantChat course={course} lessonId={lessonId} />
-      </div>
-    </aside>
+        <div
+          id="learn-panel-curriculum"
+          role="tabpanel"
+          aria-labelledby="learn-tab-curriculum"
+          hidden={tab !== 'curriculum'}
+          className="relative min-h-0 flex-1 lg:overflow-y-auto"
+        >
+          <div data-motion="" className="border-b border-line px-5 py-4">
+            <p className="m-0 text-xs font-semibold text-sub">
+              전체 수업 {lessonsOf(course).length}개 · 완료 {done.length}개
+            </p>
+            <p className="m-0 mt-1 line-clamp-2 text-sm font-bold">
+              {course.title}
+            </p>
+          </div>
+          {course.sections.map((section) => (
+            <details
+              key={section.id + String(lessonId)}
+              open={section.lessons.some((l) => l.id === lessonId)}
+            >
+              <summary className="cursor-pointer border-b border-line bg-surface px-5 py-4 text-sm font-bold">
+                {section.title}
+              </summary>
+              <ol className="m-0 list-none p-0">
+                {section.lessons.map((lesson) => {
+                  const href = lessonHref(course.id, lesson);
+                  const current = pathname === href;
+                  const complete = done.includes(lesson.id);
+                  const Icon =
+                    lesson.kind === 'video' ? PlayCircle : FileQuestion;
+                  return (
+                    <li key={lesson.id}>
+                      <Link
+                        href={href}
+                        aria-current={current ? 'page' : undefined}
+                        className={cn(
+                          'flex items-start gap-3 border-l-[3px] px-5 py-3.5 text-ink no-underline transition-colors',
+                          current
+                            ? 'border-brand bg-brand-soft'
+                            : 'border-transparent hover:bg-surface',
+                        )}
+                      >
+                        <Icon
+                          size={17}
+                          className={cn(
+                            'mt-0.5 shrink-0',
+                            current ? 'text-brand' : 'text-sub',
+                          )}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span
+                            className={cn(
+                              'block text-sm leading-5',
+                              current ? 'font-bold text-brand' : 'font-medium',
+                            )}
+                          >
+                            {lesson.title}
+                          </span>
+                          <span className="mt-1 block text-xs text-sub tabular-nums">
+                            {lesson.kind === 'video'
+                              ? clock(lesson.seconds)
+                              : `객관식 ${lesson.questionCount ?? lesson.questions.length}문항`}
+                          </span>
+                        </span>
+                        {complete && (
+                          <CheckCircle2
+                            size={17}
+                            className="mt-0.5 shrink-0 text-good"
+                            aria-label="완료"
+                          />
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            </details>
+          ))}
+        </div>
+
+        <div
+          id="learn-panel-assistant"
+          role="tabpanel"
+          aria-labelledby="learn-tab-assistant"
+          hidden={tab !== 'assistant'}
+          className="h-[560px] min-h-0 lg:h-auto lg:flex-1"
+        >
+          <AssistantChat course={course} lessonId={lessonId} />
+        </div>
+      </aside>
+    </Motion>
   );
 }

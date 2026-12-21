@@ -1,17 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { useEffect } from 'react';
-import { courseStart } from '@/lib/learning';
 import { LearningSaveStatus } from './LearningSaveStatus';
 import type { LmsTrackDetail } from '@papers/schemas';
 import { useLearner } from './LearnerProvider';
 export function TrackLearning({ track }: { track: LmsTrackDetail }) {
   const learner = useLearner();
-  const userId = learner.selected?.user_id;
-  useEffect(() => {
-    if (userId && !track.retired_at)
-      courseStart(userId, track.track_content_id);
-  }, [userId, track.track_content_id, track.retired_at]);
   if (learner.error || learner.enrollmentError)
     return (
       <div role="alert" className="mt-4 text-sm text-sub">

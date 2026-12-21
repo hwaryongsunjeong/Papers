@@ -20,7 +20,7 @@ export function LearnerPicker() {
         value={selected?.user_id ?? ''}
         disabled={!learners?.length}
         onChange={(e) => select(e.target.value)}
-        className="min-h-11 rounded-lg border border-line bg-white px-2 text-sm text-ink"
+        className="min-h-10 max-w-[24vw] rounded-full bg-surface px-2 text-xs text-ink sm:max-w-48 sm:px-4 sm:text-sm"
       >
         {!learners?.length && (
           <option value="">{learners ? '학습자 없음' : '불러오는 중'}</option>

@@ -7,6 +7,10 @@ import { useCatalog } from '@/lib/catalog/use-catalog';
 import { CatalogFeedback } from './CatalogFeedback';
 import { TrackCard, difficultyLabel } from './TrackCard';
 import { cn } from '@/lib/cn';
+import { Studio } from './Artwork';
+import { Motion } from './Motion';
+import Link from 'next/link';
+import { ArrowRight, Search } from 'lucide-react';
 import { MyLearning } from './MyLearning';
 export function CourseBrowser() {
   const params = useSearchParams();
@@ -61,90 +65,116 @@ function CatalogBrowser() {
       });
     });
   };
+  const featured = data?.tracks.find((t) => t.track_id === 'js-basic');
   return (
-    <div className="mx-auto max-w-[1200px] px-5 pt-8">
-      <section className="rounded-3xl bg-gradient-to-r from-[#2f2fa8] via-brand to-[#7c6cf6] px-8 py-10 text-white sm:px-12">
-        <p className="m-0 text-sm text-white/80">
-          영상과 퀴즈로 배우는 미니 LMS
-        </p>
-        <h1 className="mb-0 mt-3 text-3xl font-extrabold">
-          매일 조금씩, 배우는 즐거움
-        </h1>
-        <p className="mb-0 mt-3 text-sm text-white/80">
-          과목과 난이도에 맞는 강좌를 찾아보세요.
-        </p>
-      </section>
-      {!query && !category && !difficulty && <MyLearning compact />}
-      <section className="mt-10" aria-labelledby="catalog-title">
-        <h2 id="catalog-title" className="text-xl font-bold">
-          {query ? `“${query}” 검색 결과` : '전체 강좌'}
-        </h2>
-        <form action="/courses" className="my-5 flex gap-2">
-          {category && (
-            <input type="hidden" name="category_id" value={category} />
-          )}
-          {difficulty && (
-            <input type="hidden" name="difficulty" value={difficulty} />
-          )}
-          <label className="flex min-w-0 flex-1 flex-col gap-2 text-sm font-semibold">
-            강좌 검색
+    <div className="mx-auto max-w-[1200px] px-4 pt-6 sm:px-5">
+      {!query && !category && !difficulty && !legacyCategory && featured && (
+        <Motion
+          scene={featured.track_id}
+          className="grid items-center overflow-hidden rounded-2xl bg-[#ffe39a] px-6 py-6 sm:grid-cols-[1fr_46%] sm:px-10 lg:px-16"
+        >
+          <div data-motion="">
+            <p className="mb-3 text-sm font-bold text-[#84301d]">
+              코딩 입문　/　{featured.instructor_name}
+            </p>
+            <h1 className="text-[30px] font-extrabold leading-[1.14] tracking-[-.045em] lg:text-[46px]">
+              첫 코드부터 함수까지,
+              <br />
+              자바스크립트 기초
+            </h1>
+            <p className="mt-4 text-sm font-medium">
+              영상 {featured.counts.videos}편 · 섹션 퀴즈{' '}
+              {featured.counts.quizzes}회
+            </p>
+            <Link
+              className="mt-6 inline-flex items-center gap-4 rounded-lg bg-ink px-5 py-3 text-sm font-bold text-white hover:bg-brand"
+              href="/courses/js-basic"
+            >
+              강좌 살펴보기 <ArrowRight size={17} />
+            </Link>
+          </div>
+          <div className="mx-auto w-full max-w-[245px] sm:max-w-none">
+            <Studio />
+          </div>
+        </Motion>
+      )}
+      <section className="mt-8" aria-labelledby="catalog-title">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+          <h2
+            id="catalog-title"
+            className="break-all text-2xl font-extrabold tracking-tight"
+          >
+            {query ? '“' + query + '” 검색 결과' : '강좌 둘러보기'}{' '}
+            {data && (
+              <span className="ml-1 text-brand">{data.tracks.length}</span>
+            )}
+          </h2>
+          <form
+            action="/courses"
+            className="flex w-full items-center rounded-lg border border-line px-3 focus-within:border-brand sm:max-w-xs"
+          >
+            {category && (
+              <input type="hidden" name="category_id" value={category} />
+            )}
+            {difficulty && (
+              <input type="hidden" name="difficulty" value={difficulty} />
+            )}
             <input
+              aria-label="강좌 검색"
               key={query}
               name="q"
               maxLength={200}
               defaultValue={query}
               placeholder="강좌명, 강사, 태그 검색"
-              className="min-h-11 rounded-xl border border-line bg-white px-4 font-normal"
+              className="min-h-11 min-w-0 flex-1 text-sm outline-none"
             />
-          </label>
-          <button
-            className="min-h-11 self-end rounded-xl bg-brand px-5 font-semibold text-white"
-            type="submit"
-          >
-            검색
-          </button>
-        </form>
-        <div className="flex flex-wrap gap-2" aria-label="과목 필터">
-          {[{ id: '', name: '전체' }, ...(data?.categories ?? [])].map((c) => (
             <button
-              key={c.id}
-              type="button"
-              disabled={navigating}
-              aria-pressed={(data?.selected ?? category) === c.id}
-              onClick={() => setParam('category_id', c.id)}
-              className={cn(
-                'min-h-11 rounded-full border px-4 text-sm font-semibold',
-                (data?.selected ?? category) === c.id
-                  ? 'border-ink bg-ink text-white'
-                  : 'border-line text-sub',
-              )}
+              aria-label="검색"
+              className="grid size-10 place-items-center"
             >
-              {c.name}
+              <Search size={18} />
             </button>
-          ))}
+          </form>
         </div>
-        <label className="my-5 flex items-center gap-3 border-b border-line pb-4 text-sm font-semibold">
-          난이도
-          <select
-            aria-label="난이도"
-            disabled={navigating}
-            value={difficulty}
-            onChange={(e) => setParam('difficulty', e.target.value)}
-            className="min-h-11 rounded-lg border border-line bg-white px-3"
-          >
-            <option value="">전체 난이도</option>
-            {Object.entries(difficultyLabel).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          {data && (
-            <span className="ml-auto text-sub" role="status">
-              강좌 {data.tracks.length}개
-            </span>
-          )}
-        </label>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2" aria-label="과목 필터">
+            {[{ id: '', name: '전체' }, ...(data?.categories ?? [])].map(
+              (c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  disabled={navigating}
+                  aria-pressed={(data?.selected ?? category) === c.id}
+                  onClick={() => setParam('category_id', c.id)}
+                  className={cn(
+                    'min-h-10 rounded-full border px-4 text-sm font-semibold',
+                    (data?.selected ?? category) === c.id
+                      ? 'border-ink bg-ink text-white'
+                      : 'border-line text-sub',
+                  )}
+                >
+                  {c.name}
+                </button>
+              ),
+            )}
+          </div>
+          <label className="flex items-center gap-2 text-sm text-sub">
+            <select
+              aria-label="난이도"
+              disabled={navigating}
+              value={difficulty}
+              onChange={(e) => setParam('difficulty', e.target.value)}
+              className="min-h-11 rounded-lg border border-line bg-white px-3"
+            >
+              <option value="">전체 난이도</option>
+              {Object.entries(difficultyLabel).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>{' '}
         {!data ? (
           <CatalogFeedback error={error} retry={retry} />
         ) : data.tracks.length ? (
