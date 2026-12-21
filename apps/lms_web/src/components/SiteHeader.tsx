@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Search } from 'lucide-react';
+
 import { LearnerPicker } from './LearnerPicker';
 import { Brand } from './Brand';
 
@@ -7,35 +7,20 @@ import { Brand } from './Brand';
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-5">
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-3 px-4 sm:gap-8">
         <Brand />
-        <nav className="hidden items-center gap-5 text-[15px] font-semibold md:flex">
+        <nav className="flex items-center gap-3 whitespace-nowrap text-sm font-semibold sm:gap-6">
           <Link href="/courses" className="text-ink no-underline">
             강좌
           </Link>
           <Link
             href="/courses?mine=1"
-            className="text-sub no-underline hover:text-ink"
+            className="text-sub no-underline hover:text-brand"
           >
             내 학습
           </Link>
-          <span className="text-sub/70" title="준비 중">
-            로드맵
-          </span>
         </nav>
-        <form
-          action="/courses"
-          className="ml-auto hidden h-10 w-full max-w-sm items-center gap-2 rounded-full bg-surface px-4 sm:flex"
-        >
-          <Search size={17} className="shrink-0 text-sub" />
-          <input
-            name="q"
-            aria-label="강좌 검색"
-            placeholder="배우고 싶은 강좌를 검색해 보세요"
-            className="h-full w-full bg-transparent text-sm outline-none placeholder:text-sub"
-          />
-        </form>
-        <div className="ml-auto sm:ml-0">
+        <div className="ml-auto">
           <LearnerPicker />
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { Cover } from './Artwork';
 import {
   BookOpenText,
   CodeXml,
@@ -26,65 +27,24 @@ export const categoryIcon = {
   사회: Landmark,
 } as const;
 
-/** 더미 썸네일: 과목별 그라데이션 + 아이콘 + 짧은 제목 */
 export function CourseThumb({
   course,
   className,
-  large = false,
-  compact = false,
 }: {
-  course: { title: string; category: string; grade: string; theme: string };
+  course: {
+    id?: string;
+    title: string;
+    category: string;
+    grade: string;
+    theme: string;
+  };
   className?: string;
   large?: boolean;
-  /** 작은 썸네일: 글자 없이 그라데이션과 아이콘만 */
   compact?: boolean;
 }) {
-  const Icon =
-    categoryIcon[course.category as keyof typeof categoryIcon] ?? BookOpenText;
   return (
-    <div
-      className={cn(
-        'relative isolate aspect-[16/10] overflow-hidden bg-gradient-to-br text-white',
-        themes[course.theme as keyof typeof themes] ?? themes.indigo,
-        className,
-      )}
-      aria-hidden
-    >
-      <span className="absolute -top-8 -right-8 -z-10 size-32 rounded-full bg-white/15" />
-      <span className="absolute -bottom-10 left-6 -z-10 size-24 rounded-full bg-black/10" />
-      <Icon
-        className={cn(
-          'absolute opacity-90',
-          compact
-            ? 'top-1/2 left-1/2 size-9 -translate-x-1/2 -translate-y-1/2'
-            : large
-              ? 'right-6 bottom-6 size-20'
-              : 'right-4 bottom-4 size-12',
-        )}
-        strokeWidth={1.5}
-      />
-      {!compact && (
-        <div
-          className={cn(
-            'absolute top-4 right-20 left-4',
-            large && 'top-6 right-28 left-6',
-          )}
-        >
-          <span className="inline-flex flex-wrap gap-1">
-            <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-ink">
-              {course.grade}
-            </span>
-          </span>
-          <p
-            className={cn(
-              'm-0 mt-2 line-clamp-2 leading-snug font-extrabold [text-shadow:0_1px_8px_#0003]',
-              large ? 'text-2xl' : 'text-base',
-            )}
-          >
-            {course.title.split(':')[0]}
-          </p>
-        </div>
-      )}
+    <div className={cn('overflow-hidden rounded-xl', className)} aria-hidden>
+      <Cover id={course.id ?? course.category} />
     </div>
   );
 }

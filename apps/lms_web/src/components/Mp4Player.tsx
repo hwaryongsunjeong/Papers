@@ -16,6 +16,8 @@ export function Mp4Player({ id, title, seconds, initial }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const { selected } = useLearner();
   const user = selected?.user_id;
+  const [startedPlayback, setStartedPlayback] = useState(false);
+  const [speed, setSpeed] = useState(1);
   const [failed, setFailed] = useState(false);
   const [complete, setComplete] = useState(initial.completed);
   const start = useRef(initial);
@@ -121,6 +123,7 @@ export function Mp4Player({ id, title, seconds, initial }: Props) {
         }
         if (next === rate) return;
         rate = next;
+        setSpeed(next);
         emit('video_rate_change');
       },
       timeupdate: update,
@@ -137,23 +140,81 @@ export function Mp4Player({ id, title, seconds, initial }: Props) {
 
   return (
     <div>
-      <video
-        ref={video}
-        aria-label={title}
-        controls
-        playsInline
-        preload="metadata"
-        className="aspect-video w-full rounded-2xl bg-black"
-        src={`/videos/js-basic/${encodeURIComponent(id)}.mp4`}
-        onError={() => setFailed(true)}
-        onLoadedMetadata={() => setFailed(false)}
-      />
+      <div className="relative overflow-hidden rounded-xl bg-[#1c1b26]">
+        <video
+          onPlaying={() => setStartedPlayback(true)}
+          ref={video}
+          aria-label={title}
+          controls
+          playsInline
+          preload="metadata"
+          className="block aspect-video max-h-[70dvh] w-full bg-black"
+          src={`/videos/js-basic/${encodeURIComponent(id)}.mp4`}
+          onError={() => setFailed(true)}
+          onLoadedMetadata={() => setFailed(false)}
+        />
+        {!startedPlayback && !failed && (
+          <button
+            type="button"
+            aria-label="영상 재생"
+            className="absolute inset-0 grid w-full place-content-center justify-items-center gap-3 bg-[#21212e] text-white"
+            onClick={() => {
+              void video.current?.play().catch(() => setStartedPlayback(true));
+            }}
+          >
+            <span className="absolute top-[10%] left-[6%] flex items-center gap-2 text-sm font-bold">
+              <span className="rounded bg-[#ffda26] p-1.5 text-ink">JS</span>{' '}
+              JavaScript Basic
+            </span>
+            <svg
+              width="66"
+              height="66"
+              viewBox="0 0 64 64"
+              aria-hidden
+              className="transition-transform hover:scale-110"
+            >
+              <circle cx="32" cy="32" r="31" fill="white" />
+              <path d="M26 20L45 32L26 44Z" fill="#a22346" />
+            </svg>
+            <span className="text-sm font-bold">
+              {initial.position_sec > 0 && !initial.completed
+                ? '이어서 재생'
+                : '재생하기'}
+            </span>
+            <span
+              className="absolute right-[6%] bottom-[6%] font-mono text-6xl text-white/15 sm:text-9xl"
+              aria-hidden
+            >
+              {'{ }'}
+            </span>
+          </button>
+        )}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-sub">
+        <span>재생 속도</span>
+        {[1, 1.5, 2].map((n) => (
+          <button
+            key={n}
+            aria-pressed={speed === n}
+            className="min-h-9 rounded-lg px-3 font-bold aria-pressed:bg-ink aria-pressed:text-white"
+            onClick={() => {
+              if (video.current) video.current.playbackRate = n;
+            }}
+          >
+            {n}×
+          </button>
+        ))}
+        {complete && (
+          <span className="ml-auto font-bold text-good" role="status">
+            학습 완료
+          </span>
+        )}
+      </div>
       {failed && (
         <p role="alert">
           영상을 불러오지 못했어요. 강좌 담당자에게 문의해 주세요.
         </p>
       )}
-      {complete && <p role="status">학습 완료</p>}
     </div>
   );
 }

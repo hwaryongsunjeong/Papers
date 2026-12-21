@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Star } from 'lucide-react';
+import { Motion } from './Motion';
+import { Star, PencilLine } from 'lucide-react';
 import {
   lmsReviewWriteSchema,
   type LmsReview,
@@ -16,9 +17,13 @@ const button =
   'min-h-11 rounded-xl border border-line px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50';
 export function Reviews({
   trackId,
+  count,
+  rating,
   onSaved,
 }: {
   trackId: string;
+  count: number;
+  rating: number | null;
   onSaved: () => void;
 }) {
   const learner = useLearner();
@@ -36,10 +41,15 @@ export function Reviews({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="reviews-heading" className="m-0 text-xl font-bold">
-          수강평
+          수강평 <span className="text-brand">{count}</span>
+          {rating !== null && (
+            <span className="ml-3 inline-flex items-center gap-1 text-sm">
+              <Star size={16} className="fill-star text-star" />
+              {rating.toFixed(1)}
+            </span>
+          )}{' '}
         </h2>
         <label className="text-sm text-sub">
-          정렬{' '}
           <select
             aria-label="수강평 정렬"
             className="min-h-11 rounded-lg border border-line bg-white px-2"
@@ -97,6 +107,7 @@ function ReviewComposer({
   );
   const state = useCatalog(user + ':' + track, load, true);
   const retry = state.retry;
+  const [editing, setEditing] = useState(false);
   const [success, setSuccess] = useState(false);
   useEffect(() => {
     const refresh = () => retry();
@@ -104,8 +115,7 @@ function ReviewComposer({
     return () => window.removeEventListener('lms-learning-saved', refresh);
   }, [retry]);
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5">
-      <h3 className="m-0 text-base font-bold">{name}님의 수강평</h3>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-5">
       {success && (
         <p role="status" className="text-sm text-brand">
           수강평을 저장했습니다.
@@ -126,28 +136,48 @@ function ReviewComposer({
         <p className="text-sm leading-6 text-sub">
           강좌 학습을 시작한 뒤 수강평을 작성할 수 있어요.
         </p>
-      ) : (
-        <ReviewForm
-          key={state.data.review?.version ?? 0}
-          review={state.data.review}
-          user={user}
-          track={track}
-          reload={() => {
+      ) : !editing ? (
+        <button
+          className="ml-auto inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-soft px-4 text-sm font-bold text-brand hover:bg-brand hover:text-white"
+          type="button"
+          onClick={() => {
+            setEditing(true);
             setSuccess(false);
-            retry();
           }}
-          changed={() => setSuccess(false)}
-          onSaved={() => {
-            setSuccess(true);
-            retry();
-            onSaved();
-          }}
-        />
+        >
+          <PencilLine size={16} />
+          {state.data.review ? '내 수강평 수정' : '수강평 쓰기'}
+        </button>
+      ) : (
+        <Motion scene="edit" className="w-full">
+          <div data-motion="" className="rounded-xl border border-line p-5">
+            <strong>{name}님의 수강평</strong>
+            <ReviewForm
+              cancel={() => setEditing(false)}
+              key={state.data.review?.version ?? 0}
+              review={state.data.review}
+              user={user}
+              track={track}
+              reload={() => {
+                setSuccess(false);
+                retry();
+              }}
+              changed={() => setSuccess(false)}
+              onSaved={() => {
+                setEditing(false);
+                setSuccess(true);
+                retry();
+                onSaved();
+              }}
+            />
+          </div>
+        </Motion>
       )}
     </div>
   );
 }
 function ReviewForm({
+  cancel,
   review,
   user,
   track,
@@ -155,6 +185,7 @@ function ReviewForm({
   changed,
   onSaved,
 }: {
+  cancel: () => void;
   review: LmsReview | null;
   user: string;
   track: string;
@@ -162,6 +193,7 @@ function ReviewForm({
   changed: () => void;
   onSaved: () => void;
 }) {
+  const [hover, setHover] = useState(0);
   const [rating, setRating] = useState(review?.rating ?? 0),
     [text, setText] = useState(review?.text ?? '');
   const [saving, setSaving] = useState(false),
@@ -223,10 +255,14 @@ function ReviewForm({
         disabled={saving || conflict}
         className="m-0 min-w-0 border-0 p-0"
       >
-        <legend className="mb-2 text-sm font-semibold">별점</legend>
-        <div className="flex flex-wrap gap-2">
+        <legend className="sr-only">별점</legend>
+        <div className="flex items-center" onMouseLeave={() => setHover(0)}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <label key={n} className="cursor-pointer">
+            <label
+              onMouseEnter={() => setHover(n)}
+              key={n}
+              className="cursor-pointer"
+            >
               <input
                 className="peer sr-only"
                 type="radio"
@@ -239,13 +275,16 @@ function ReviewForm({
                   edited();
                 }}
               />
-              <span className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-white px-2 text-sm peer-checked:border-brand peer-checked:text-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand">
+              <span className="flex min-h-11 min-w-11 items-center justify-center peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand">
                 <Star
-                  size={16}
+                  size={29}
                   aria-hidden
-                  className={rating >= n ? 'fill-star text-star' : 'text-sub'}
+                  className={
+                    (hover || rating) >= n
+                      ? 'fill-star text-star'
+                      : 'fill-line text-line'
+                  }
                 />
-                {n}
               </span>
             </label>
           ))}
@@ -262,7 +301,8 @@ function ReviewForm({
             setText(e.target.value);
             edited();
           }}
-          rows={4}
+          placeholder="어떤 부분이 도움이 됐나요? 아쉬웠던 점도 들려주세요."
+          rows={3}
           className="mt-2 block w-full resize-y rounded-xl border border-line bg-white p-3 text-sm font-normal leading-6"
           aria-describedby="review-help review-error"
         />
@@ -275,28 +315,38 @@ function ReviewForm({
           {error}
         </p>
       )}
-      {conflict ? (
-        <button className={button} type="button" onClick={reload}>
-          최신 수강평 불러오기
-        </button>
-      ) : (
+      <div className="flex justify-end gap-2">
         <button
-          type="submit"
-          disabled={
-            saving ||
-            (!error && rating === review?.rating && text === review?.text)
-          }
-          className="min-h-11 rounded-xl bg-brand px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          type="button"
+          disabled={saving}
+          className={button}
+          onClick={cancel}
         >
-          {saving
-            ? '저장 중…'
-            : error
-              ? '수강평 저장 다시 시도'
-              : review
-                ? '수강평 수정 저장'
-                : '수강평 등록'}
+          취소
         </button>
-      )}
+        {conflict ? (
+          <button className={button} type="button" onClick={reload}>
+            최신 수강평 불러오기
+          </button>
+        ) : (
+          <button
+            type="submit"
+            disabled={
+              saving ||
+              (!error && rating === review?.rating && text === review?.text)
+            }
+            className="min-h-11 rounded-xl bg-brand px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {saving
+              ? '저장 중…'
+              : error
+                ? '수강평 저장 다시 시도'
+                : review
+                  ? '수강평 수정 저장'
+                  : '수강평 등록'}
+          </button>
+        )}
+      </div>
     </form>
   );
 }
@@ -311,7 +361,7 @@ function ReviewPages({
   const cursor = cursors.at(-1);
   const load = useCallback(
     (signal: AbortSignal) =>
-      getReviews(track, { sort, limit: 20, cursor }, signal),
+      getReviews(track, { sort, limit: 8, cursor }, signal),
     [track, sort, cursor],
   );
   const state = useCatalog(track + ':' + sort + ':' + (cursor ?? ''), load);
@@ -342,21 +392,36 @@ function ReviewPages({
           className="m-0 list-none divide-y divide-line p-0"
         >
           {state.data.items.map((r) => (
-            <li key={r.review_id} className="py-5">
-              <div className="flex flex-wrap items-center gap-3 text-sm">
-                <strong>{r.learner_name}</strong>
-                <Stars rating={r.rating} />
-                <span className="text-xs text-sub">
-                  {r.completed_at_review ? '완강 후 작성' : '학습 중 작성'}
-                </span>
+            <li key={r.review_id} className="flex gap-4 py-6">
+              <span
+                aria-hidden
+                className="grid size-10 shrink-0 place-items-center rounded-full font-bold"
+                style={{
+                  background: ['#fce4d9', '#e0edfa', '#f8ebc3', '#ddf0e5'][
+                    r.learner_name.charCodeAt(r.learner_name.length - 1) % 4
+                  ],
+                }}
+              >
+                {r.learner_name.replace(/^시연 · /, '').slice(0, 1)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                  <strong>{r.learner_name}</strong>
+                  <Stars rating={r.rating} size={13} />
+                  <span className="text-xs text-sub">
+                    {r.completed_at_review ? '완강 후 작성' : '학습 중 작성'}
+                  </span>
+                </div>
+                <p className="my-2 whitespace-pre-wrap break-words text-[15px] leading-7">
+                  {r.text}
+                </p>
+                <p className="text-xs text-sub">
+                  {new Date(r.created_at).toLocaleDateString('ko-KR', {
+                    timeZone: 'Asia/Seoul',
+                  })}
+                  {r.updated_at !== r.created_at ? ' · 수정됨' : ''}
+                </p>
               </div>
-              <p className="whitespace-pre-wrap break-words text-sm leading-7">
-                {r.text}
-              </p>
-              <p className="text-xs text-sub">
-                작성 {r.created_at.slice(0, 10)}
-                {r.updated_at !== r.created_at ? ' · 수정됨' : ''}
-              </p>
             </li>
           ))}
         </ul>

@@ -23,12 +23,12 @@ export function TrackDetail({ id }: { id: string }) {
   if (!track) return <CatalogFeedback error={error} retry={retry} />;
   return (
     <>
-      <section className="bg-ink text-white">
+      <section className="bg-[#faf6ef] text-ink">
         <div className="mx-auto grid max-w-[1200px] items-center gap-8 px-5 py-10 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0">
             <nav
               aria-label="위치"
-              className="flex items-center gap-1 text-xs text-white/70"
+              className="flex items-center gap-1 text-xs text-sub"
             >
               <Link href="/courses" className="text-inherit no-underline">
                 강좌
@@ -53,7 +53,7 @@ export function TrackDetail({ id }: { id: string }) {
                 </span>
               )}
               {track.badge && (
-                <span className="rounded-md bg-brand px-2 py-1">
+                <span className="rounded-md bg-brand text-white px-2 py-1">
                   {track.badge}
                 </span>
               )}
@@ -62,16 +62,16 @@ export function TrackDetail({ id }: { id: string }) {
               {track.title}
             </h1>
             {track.subtitle && (
-              <p className="mb-0 mt-2 text-white/75">{track.subtitle}</p>
+              <p className="mb-0 mt-2 text-sub">{track.subtitle}</p>
             )}
-            <p className="mt-5 text-sm text-white/75">
+            <p className="mt-5 text-sm text-sub">
               {track.instructor_name ?? '강사 미등록'}
             </p>
             <div className="flex flex-wrap gap-2">
               {track.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full border border-white/20 px-3 py-1 text-xs"
+                  className="rounded-full border border-black/15 px-3 py-1 text-xs"
                 >
                   #{tag}
                 </span>
@@ -104,7 +104,7 @@ export function TrackDetail({ id }: { id: string }) {
             href="#reviews"
             className="py-4 text-sm font-semibold text-sub no-underline"
           >
-            수강평
+            수강평 {track.review_count}
           </a>
         </div>
       </nav>
@@ -161,18 +161,19 @@ export function TrackDetail({ id }: { id: string }) {
             </p>
             <div className="space-y-4">
               {track.sections.map((section) => (
-                <section
+                <details
+                  open={section === track.sections[0]}
                   key={section.section_id}
                   className="overflow-hidden rounded-2xl border border-line"
                 >
-                  <h3 className="m-0 bg-surface px-5 py-4 text-[15px] font-bold">
+                  <summary className="cursor-pointer bg-surface px-5 py-4 text-[15px] font-bold">
                     {section.title}
-                  </h3>
+                  </summary>
                   <ol className="m-0 list-none p-0">
                     {section.contents.map((content) => (
                       <li
                         key={content.content_id}
-                        className="flex items-center gap-3 border-t border-line px-5 py-4"
+                        className="relative flex items-center gap-3 border-t hover:bg-surface border-line px-5 py-4"
                       >
                         {content.content_type === 'video' ? (
                           <PlayCircle
@@ -189,11 +190,21 @@ export function TrackDetail({ id }: { id: string }) {
                         )}
                         <div className="min-w-0 flex-1">
                           <p className="m-0 text-sm font-semibold">
-                            {content.title}
+                            {track.retired_at ? (
+                              content.title
+                            ) : (
+                              <Link
+                                className="after:absolute after:inset-0 hover:text-brand"
+                                href={`/courses/${id}/${content.content_type === 'video' ? 'videos' : 'quizzes'}/${content.content_id}`}
+                              >
+                                {content.title}
+                              </Link>
+                            )}
                           </p>
                           {content.content_type === 'video' &&
-                            content.summary && (
-                              <p className="mb-0 mt-1 text-xs leading-5 text-sub">
+                            content.summary &&
+                            !content.summary.includes('https://') && (
+                              <p className="mt-1 text-xs text-sub">
                                 {content.summary}
                               </p>
                             )}
@@ -206,17 +217,22 @@ export function TrackDetail({ id }: { id: string }) {
                       </li>
                     ))}
                   </ol>
-                </section>
+                </details>
               ))}
             </div>
           </section>
-          <Reviews trackId={id} onSaved={retry} />
+          <Reviews
+            count={track.review_count}
+            rating={track.rating_average}
+            trackId={id}
+            onSaved={retry}
+          />
         </div>
-        <aside className="space-y-4 lg:sticky lg:top-36 lg:self-start">
+        <aside className="order-first space-y-4 lg:order-last lg:sticky lg:top-36 lg:self-start">
           <div className="rounded-2xl border border-line bg-white p-6 shadow-[0_12px_32px_#1b1d290f]">
             <h2 className="m-0 text-lg font-bold">강좌 정보</h2>
             <TrackLearning track={track} />
-            <dl className="mt-5 space-y-4 text-sm">
+            <dl className="mt-5 hidden space-y-4 text-sm lg:block">
               {[
                 ['난이도', difficultyLabel[track.difficulty]],
                 [

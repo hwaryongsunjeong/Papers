@@ -6,7 +6,8 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { Dog, SendHorizontal } from 'lucide-react';
+import { Puppy } from './Artwork';
+import { SendHorizontal, ArrowUpRight } from 'lucide-react';
 import type { Course } from '@/data/types';
 import { cn } from '@/lib/cn';
 import {
@@ -22,22 +23,9 @@ const MAX_LENGTH = 500;
 // DEFAULT: 연습용 답변이 바로 나오면 대화처럼 느껴지지 않아 잠깐 기다렸다가 보여 준다.
 const REPLY_DELAY_MS = 600;
 
-/**
- * 바둑이 얼굴. DEFAULT: 기획서 v8의 바둑이 일러스트(public/mascots/badugi.png)가 아직
- * 저장소에 없어 크림색 원 안의 강아지 아이콘으로 대신한다.
- */
 export function AssistantAvatar({ size = 32 }: { size?: number }) {
-  return (
-    <span
-      className="grid shrink-0 place-items-center rounded-full bg-[#f1ece3] text-[#7a4b2a] ring-1 ring-[#e3d8c6]"
-      style={{ width: size, height: size }}
-      aria-hidden
-    >
-      <Dog size={Math.round(size * 0.58)} strokeWidth={1.8} />
-    </span>
-  );
+  return <Puppy size={size} />;
 }
-
 /** 바둑이와 대화하는 패널. 지금 보는 수업에 맞춰 인사·추천 질문·답변을 바꾼다. */
 export function AssistantChat({
   course,
@@ -98,11 +86,14 @@ export function AssistantChat({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center gap-3 border-b border-line px-5 py-3.5">
-        <AssistantAvatar size={36} />
+      <div
+        data-motion=""
+        className="flex shrink-0 items-center gap-3 bg-[#fff2ce] px-5 py-4"
+      >
+        <AssistantAvatar size={52} />
         <div className="min-w-0">
           <p className="m-0 text-sm font-bold">{ASSISTANT_NAME}</p>
-          <p className="m-0 text-xs text-sub">학습 도우미 · 연습용 답변</p>
+          <p className="m-0 text-xs text-sub">수업 요약과 복습 힌트 · 연습용</p>
         </div>
       </div>
 
@@ -110,7 +101,7 @@ export function AssistantChat({
         ref={listRef}
         aria-label={`${ASSISTANT_NAME}와 나눈 대화`}
         aria-live="polite"
-        className="relative m-0 min-h-0 flex-1 list-none space-y-3 overflow-y-auto bg-surface/60 p-4"
+        className="relative m-0 min-h-0 flex-1 list-none space-y-3 overflow-y-auto bg-white p-5"
       >
         {messages.map((message) => (
           <Bubble key={message.id} role={message.role}>
@@ -135,19 +126,22 @@ export function AssistantChat({
       </ol>
 
       <div className="shrink-0 border-t border-line bg-white p-3">
-        <div className="mb-2 flex flex-wrap gap-1.5">
-          {suggestions(course, lessonId).map((text) => (
-            <button
-              key={text}
-              type="button"
-              disabled={thinking}
-              onClick={() => ask(text)}
-              className="rounded-full border border-line bg-white px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
-            >
-              {text}
-            </button>
-          ))}
-        </div>
+        {messages.length === 1 && (
+          <div data-motion="" className="mb-4 grid gap-2">
+            {suggestions(course, lessonId).map((text) => (
+              <button
+                key={text}
+                type="button"
+                disabled={thinking}
+                onClick={() => ask(text)}
+                className="flex items-center justify-between rounded-xl border border-line bg-white px-4 py-3 text-sm font-medium text-ink transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
+              >
+                {text}
+                <ArrowUpRight size={15} />
+              </button>
+            ))}
+          </div>
+        )}
         <form onSubmit={submit} className="flex items-end gap-2">
           <label htmlFor="assistant-input" className="sr-only">
             {ASSISTANT_NAME}에게 질문
@@ -169,7 +163,7 @@ export function AssistantChat({
               }
             }}
             placeholder={`${ASSISTANT_NAME}에게 물어보기`}
-            className="max-h-28 min-h-10 flex-1 resize-none rounded-xl border border-line bg-white px-3 py-2.5 text-sm leading-5 outline-none focus:border-brand"
+            className="max-h-28 min-h-10 min-w-0 flex-1 resize-none rounded-xl border border-line bg-white px-3 py-2.5 text-sm leading-5 outline-none focus:border-brand"
           />
           <button
             type="submit"
@@ -201,10 +195,10 @@ function Bubble({
       {!mine && <AssistantAvatar size={28} />}
       <p
         className={cn(
-          'm-0 max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-6 whitespace-pre-wrap',
+          'm-0 max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-6 whitespace-pre-wrap break-words',
           mine
             ? 'rounded-br-md bg-brand text-white'
-            : 'rounded-tl-md border border-line bg-white text-ink',
+            : 'rounded-tl-md bg-surface text-ink',
         )}
       >
         {mine && <span className="sr-only">나: </span>}

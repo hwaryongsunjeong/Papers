@@ -10,6 +10,7 @@ export const difficultyLabel = {
 };
 export function trackThumb(track: LmsTrackSummary) {
   return {
+    id: track.track_id,
     title: track.title,
     category: track.category_name,
     grade: track.grade_label ?? '',
@@ -25,7 +26,7 @@ export function TrackCard({ track }: { track: LmsTrackSummary }) {
       <div className="overflow-hidden rounded-xl">
         <CourseThumb course={trackThumb(track)} />
       </div>
-      <h3 className="mb-1 mt-3 text-[15px] font-bold group-hover:text-brand">
+      <h3 className="mb-1 mt-3 text-[17px] tracking-tight font-bold group-hover:text-brand">
         {track.title}
       </h3>
       <p className="my-1 text-xs text-sub">
