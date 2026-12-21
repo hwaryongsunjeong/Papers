@@ -10,6 +10,10 @@
 
 [내부 조회와 실시간 권한 검사](INTERNAL_API.md)는 별도 프로세스에서 실행한다. 문서 변경의 [Outbox 발행과 재처리](OUTBOX_DELIVERY.md)는 조회와 분리된다.
 
+## 자동 보고서 운영
+
+서비스팀 보고서 3종은 [비동기 접수와 서버 확정](LEARNING_REPORTS.md)을 사용한다. Document 025가 필요하다. 대기·실패와 재시도는 [큐 점검 절차](../../tracks/fullstack/docs/operations/checks/README.md)를 따른다.
+
 ## 현재 결정 사항
 
 [강좌 보고서](COURSE_REPORTS.md)는 비동기 큐에서 Gateway의 `document-report`를 호출한다. [통합본·학부모 보고서](LEARNING_REPORTS.md)는 집계로 고정 본문을 만들며 [AI Lab 보고서](LAB_REPORTS.md)는 평가 결과를 수신한다.
