@@ -1,5 +1,9 @@
 # 인프라 STATUS 및 인수인계
 
+## 2026-12-21 LMS JavaScript Basic 영상 경로
+
+- [CloudFront와 비공개 S3 경로 분리](adr/ADR-20261221-lms-js-media.md). foundation 변경은 팀장 검토와 main 반영 후 적용한다. 영상 경로에서 HTTP 206을 확인한 후 웹 플레이어를 배포한다.
+
 ## 2026-12-18 LMS ABSA 배포 준비
 
 - [전용 Gateway·워커·수동 평가 Job](adr/ADR-20261218-lms-absa-gateway.md)과 VPC CNI 네트워크 정책 설정 초안. 워커와 Gateway는 0개, 실행 플래그는 비활성이다. Secret 생성, 운영 반영 및 EKS 기동은 하지 않았다.

@@ -138,6 +138,17 @@ resource "aws_cloudfront_distribution" "edge" {
     cache_policy_id        = local.cf_caching_optimized_policy_id
   }
 
+  # 기존 OAC로 JS 강좌 MP4만 제공한다. EKS 기본 경로와 점검 페이지는 그대로 유지한다.
+  ordered_cache_behavior {
+    path_pattern           = "/videos/js-basic/*.mp4"
+    target_origin_id       = "maintenance-s3"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    compress               = false
+    cache_policy_id        = local.cf_caching_optimized_policy_id
+  }
+
   dynamic "custom_error_response" {
     for_each = [502, 503, 504]
     content {
@@ -161,7 +172,7 @@ resource "aws_cloudfront_distribution" "edge" {
   }
 
   # eks-start/eks-stop 워크플로가 기본 동작의 오리진(vpc-nlb <-> eks-stopped)만 동적 전환한다.
-  # default_root_object(""), ordered_cache_behavior(/maintenance/*), custom_error_response(502/503/504)는 Terraform이 영구 관리한다.
+  # default_root_object(""), ordered_cache_behavior(점검 페이지와 강의 MP4), custom_error_response(502/503/504)는 Terraform이 영구 관리한다.
   lifecycle {
     ignore_changes = [
       origin,
