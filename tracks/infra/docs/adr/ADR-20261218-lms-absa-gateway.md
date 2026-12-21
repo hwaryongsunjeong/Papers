@@ -6,7 +6,7 @@
 
 기존 Gateway는 공용 마스터 키를 사용한다. LMS에 이 키를 배포하지 않기 위해 CPU에서 독립 LiteLLM 프로세스를 사용한다. `lms-absa` 하나만 등록하고 기존 `omoki/vllm-shared`의 Qwen3-14B-FP8으로 연결한다. 전용 키는 이 프록시의 마스터 권한이므로 일반 사용자에게 배포하지 않는다. 공용 Gateway 설정·GPU 복제 수·노드 수는 그대로 둔다. 전용 서비스 자격을 공용 Gateway에서 지원하면 통합을 재검토한다.
 
-2026-12-21 배포는 두 단계로 나눈다. 먼저 전용 Gateway를 1개로 기동하고 워커는 0개, LMS_ABSA_ENABLED는 false로 유지한다. 새 LMS 이미지가 발행되고 인증·추론 검증이 통과한 뒤 워커를 1개로 올리고 플래그를 true로 변경한다. 두 프로세스를 한 개씩 실행할 때 CPU 요청 합계는 150m, 메모리는 512Mi다. 평가 Job만 실행할 때 워커를 중단한다. 실서비스 워커는 Document와 같은 DB named lock을 사용한다. DB가 없는 평가 Job은 이 잠금을 사용하지 않으므로 다른 공유 GPU 작업이 적을 때 한 번만 실행한다.
+2026-12-21 배포는 두 단계로 나눈다. 먼저 전용 Gateway를 1개로 기동하고 워커는 0개, LMS_ABSA_ENABLED는 false로 유지한다. 두 번째 단계는 [#259](https://github.com/hwaryongsunjeong/Papers/pull/259) 이미지 발행과 전용 Gateway 검증 이후 워커를 1개로 올리고 플래그를 true로 변경하는 것이다. [합성 평가 및 운영 검증 결과](../../../fullstack/docs/operations/2026-12-21-absa-document-runtime.md)를 함께 확인한다. 두 프로세스를 한 개씩 실행할 때 CPU 요청 합계는 150m, 메모리는 512Mi다. 평가 Job만 실행할 때 워커를 중단한다. 실서비스 워커는 Document와 같은 DB named lock을 사용한다. DB가 없는 평가 Job은 이 잠금을 사용하지 않으므로 다른 공유 GPU 작업이 적을 때 한 번만 실행한다.
 
 ## 네트워크와 비밀정보
 

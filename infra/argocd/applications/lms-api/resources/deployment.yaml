@@ -233,14 +233,14 @@ spec:
     port: 4031
     targetPort: http
 ---
-# CI updates the LMS image for all entrypoints in this file. Enable after LMS 008 and evaluation.
+# CI updates the LMS image for all entrypoints in this file. The worker and Document share the model lock.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: lms-absa
   namespace: lms
 spec:
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -281,7 +281,7 @@ spec:
               name: rds-ca-bundle
               key: us-east-1-bundle.pem
         - name: LMS_ABSA_ENABLED
-          value: "false"
+          value: "true"
         - name: LMS_ABSA_URL
           value: http://lms-absa-gateway.lms.svc.cluster.local:4000/v1/chat/completions
         - name: LMS_ABSA_TOKEN
