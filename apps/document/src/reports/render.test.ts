@@ -1,3 +1,4 @@
+import { exportHtml } from '../exports/render.js';
 import { expect, it } from 'vitest';
 import type { LearningDashboardResponse } from '@papers/schemas';
 import { reportData, renderReport } from './render.js';
@@ -57,4 +58,44 @@ it('keeps long learner names in the report while fitting the document title', ()
   const report = reportData(copy, 'lms_parent', [], copy.refreshed_at);
   expect(renderReport(report).title.length).toBeLessThanOrEqual(120);
   expect(JSON.stringify(report)).toContain('가'.repeat(100));
+});
+
+it('prints the parent snapshot without exposing raw HTML or missing grades as zero', () => {
+  const source = structuredClone(snapshot);
+  source.learners[0].name = '<script>학생</script>';
+  source.learners[0].average_score = null;
+  const report = reportData(
+    source,
+    'lms_parent',
+    [
+      {
+        title: '복습',
+        track_title: '수학',
+        submitted_at: snapshot.refreshed_at,
+        score: 0,
+      },
+      {
+        title: '<img src=x>',
+        track_title: '수학',
+        submitted_at: snapshot.refreshed_at,
+        score: null,
+      },
+    ],
+    snapshot.refreshed_at,
+  );
+  const html = exportHtml({
+    document_id: '10000000-0000-4000-8000-000000000001',
+    version: 1,
+    source_version: 1,
+    kind: 'lms_parent',
+    title: 'internal title',
+    body: { version: 1, sections: [] },
+    report_data: report,
+  });
+  expect(html).toContain('에듀페이퍼스');
+  expect(html).toContain('2026.12.09 – 2026.12.15');
+  expect(html).toContain('>0점<');
+  expect(html).toContain('점수 없음');
+  expect(html).toContain('&lt;script&gt;학생');
+  expect(html).not.toMatch(/<script|<img|internal title|consent_granted/);
 });

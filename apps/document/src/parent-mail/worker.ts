@@ -89,7 +89,7 @@ export async function renderParentAttachment(
   }
   if (pdf.length > MAX_MAIL_PDF_BYTES)
     throw new MailFailure('RENDER_FAILED', 'failed');
-  return { title: value.title, pdf };
+  return { title: value.title, period: value.report_data.data.period, pdf };
 }
 export class ParentMailWorker {
   constructor(

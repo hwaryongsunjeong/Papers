@@ -1,4 +1,4 @@
-import type { ParentMailFailure } from '@papers/schemas';
+import type { LearningReportData, ParentMailFailure } from '@papers/schemas';
 export class MailFailure extends Error {
   constructor(
     readonly code: ParentMailFailure,
@@ -32,6 +32,7 @@ export type MailInput = {
   document_id: string;
   recipient: string;
   title: string;
+  period?: LearningReportData['data']['period'];
   pdf: Buffer;
 };
 export interface MailSender {

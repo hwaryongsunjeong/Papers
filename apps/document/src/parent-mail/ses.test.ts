@@ -66,3 +66,30 @@ it('distinguishes explicit rejection, throttle and ambiguous response loss', asy
     code: 'DELIVERY_UNKNOWN',
   });
 });
+
+it('delivers a private branded alternative with a readable dated filename', () => {
+  const raw = parentMailMime('reports@paperbird.cloud', {
+    ...input,
+    period: {
+      kind: 'd7',
+      from: '2026-12-08T15:00:00.000Z',
+      to: '2026-12-15T15:00:00.000Z',
+    },
+  }).toString();
+  expect(raw).toContain('multipart/alternative');
+  expect(raw).not.toContain(input.document_id);
+  expect(raw).not.toMatch(/filename=/i);
+  expect(raw).toContain(
+    encodeURIComponent('에듀페이퍼스_학습리포트_2026-12-15.pdf'),
+  );
+  for (const type of ['plain', 'html']) {
+    const part = raw.split('Content-Type: text/' + type + ';')[1];
+    const body = Buffer.from(
+      part.split('\r\n\r\n')[1].split('\r\n--')[0],
+      'base64',
+    ).toString();
+    expect(body).toContain('2026.12.09 – 2026.12.15');
+    expect(body).toContain('에듀페이퍼스');
+    expect(body).not.toMatch(/Bcc:|injected|<script|https?:/i);
+  }
+});
