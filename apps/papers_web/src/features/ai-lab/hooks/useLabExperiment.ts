@@ -84,11 +84,12 @@ function normalizeMetric(
   direction: string,
 ): number {
   if (name === '응답 속도') {
-    return Math.max(0, Math.min(100, Math.round(100 / (1 + value / 10))));
+    // L4 GPU 배치 추론 P95 분포(10~30초대)에서 모델 간 차이를 고르게 표현하기 위해 20초를 50점으로 둔다.
+    return Math.max(0, Math.min(100, Math.round(100 / (1 + value / 20))));
   }
   if (name === '처리량') {
-    // L4 GPU 4-병렬 포화 테스트 기준(14B ~80, 8B ~113, 4B ~170 글자/초) 변별력을 위해 200 글자/초를 100점으로 정규화한다.
-    return Math.max(0, Math.min(100, Math.round((value / 200) * 100)));
+    // L4 GPU 4-병렬 포화 테스트 실측(14B ~69, 12B ~90, 8B ~123 글자/초) 기준으로 150 글자/초를 100점으로 정규화한다.
+    return Math.max(0, Math.min(100, Math.round((value / 150) * 100)));
   }
   if (direction === 'lower_better') {
     return Math.max(0, Math.min(100, Math.round(100 - value)));
@@ -503,7 +504,7 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     if (!isConnected || !runId || wasCancelled || cancelling) return null;
     setError('');
     setReportNotice('');
-    const scope = selectedModel === undefined ? 'all' : `slot_${selectedModel}`;
+    const scope = selectedModel === undefined ? 'all' : String(selectedModel);
     try {
       const res = await fetch(`${API_BASE}/v1/runs/${runId}/reports`, {
         method: 'POST',
