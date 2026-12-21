@@ -22,6 +22,10 @@ const td = 'px-2.5 py-2 text-[13px] whitespace-nowrap';
 // 전에는 400px로 약 8줄)
 const scroller =
   'max-h-[282px] overflow-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-[1] [&_thead_th]:bg-card';
+// 좁은 화면(681px 미만)에서는 칸 여백을 10px→6px로 줄이고, 리포트 칸을
+// 표 오른쪽 끝에 붙여 옆으로 밀지 않아도 보이게 한다(12/21 사용자 결정)
+const narrowTable =
+  'max-[681px]:[&_:is(th,td)]:px-1.5 max-[681px]:[&_tr>:last-child]:sticky max-[681px]:[&_tr>:last-child]:right-0 max-[681px]:[&_tr>:last-child]:bg-card max-[681px]:[&_tr>:last-child]:shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.18)]';
 
 export function ProgressBar({ value }: { value: number }) {
   return (
@@ -100,7 +104,7 @@ export function CompletionListsCard({
       {tab === 'near' ? (
         near.length ? (
           <div>
-            <div className={cn(scroller, 'overflow-x-auto')}>
+            <div className={cn(scroller, 'overflow-x-auto', narrowTable)}>
               <table className="w-full tabular-nums">
                 <thead>
                   <tr>
@@ -156,7 +160,7 @@ export function CompletionListsCard({
         <EmptyNote>학습자 기록을 불러오고 있어요…</EmptyNote>
       ) : completed.length ? (
         <div>
-          <div className={cn(scroller, 'overflow-x-auto')}>
+          <div className={cn(scroller, 'overflow-x-auto', narrowTable)}>
             <table className="w-full tabular-nums">
               <thead>
                 <tr>
