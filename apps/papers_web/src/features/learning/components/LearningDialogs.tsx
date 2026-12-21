@@ -158,7 +158,7 @@ export function SummaryDialog({
       }
       open={open}
       onOpenChange={onOpenChange}
-      title="통합본 문서 미리보기"
+      title="통합 보고서 미리보기"
       className="break-keep sm:max-w-[920px]"
     >
       <div className="mt-4 grid gap-4">
@@ -243,7 +243,7 @@ export function ParentReportDialog({
       }
       open={open}
       onOpenChange={onOpenChange}
-      title="학부모용 문서 미리보기"
+      title="학부모 보고서 미리보기"
       className="h-[90dvh] grid-rows-[auto_minmax(0,1fr)] break-keep sm:max-w-[920px]"
     >
       <div className="flex min-h-full flex-col">
