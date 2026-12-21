@@ -81,3 +81,9 @@ export const heatColor = (h: number, scale = 88, base = 0) =>
 /** 브랜드색과 카드색을 섞은 연한 버건디 */
 export const brandTint = (percent: number) =>
   `color-mix(in oklab, var(--pb-brand) ${percent}%, var(--pb-surface))`;
+
+/**
+ * 강의 완료 도넛·멈춘 진도 막대의 강조색. 진한 브랜드색이 무거워 70%로
+ * 옅게 쓴다(12/21 사용자 결정, 흰 바탕 대비 4.6·회색 막대 대비 3.1)
+ */
+export const softBrand = brandTint(70);
