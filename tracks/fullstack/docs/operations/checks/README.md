@@ -1,8 +1,17 @@
 # 운영 확인용 읽기 전용 조회
 
-각 서비스의 읽기 전용 계정과 독립된 세션을 사용한다. LMS 008, Document 024 기준이며 각 파일은 단일 SELECT다. 타임아웃이나 빈 결과를 성공으로 판정하지 않는다. 운영 식별자와 쿼리 결과는 공개 로그나 PR에 올리지 않는다.
+각 서비스의 읽기 전용 계정과 독립된 세션을 사용한다. LMS 008, Document 025 기준이며 각 파일은 단일 SELECT다. 타임아웃이나 빈 결과를 성공으로 판정하지 않는다. 운영 식별자와 쿼리 결과는 공개 로그나 PR에 올리지 않는다.
 
-## 강좌 보고서
+## 서비스팀 자동 보고서
+
+[025 작업 조회](document-automatic-report.sql)는 종류별로 현재 대기·실행·재시도와 최근 한 시간의 종료 결과를 반환한다. 세 행이 모두 나와야 한다. `retrying`은 대기 건에 포함된다. 처리 가능한 대기가 없을 때 SQL의 `oldest_due_seconds`는 NULL이고 주기 로그에서는 0이다. 종료 이력 집계는 테이블을 스캔할 수 있으므로 수동 진단에만 사용한다.
+
+- Document API의 `automatic_report_queue` 로그는 60초마다 강좌(course)와 통합본·학부모용 합산(learning)을 구분한다. 동일 DB를 조회하는 복제본의 숫자를 더하지 않는다. `full`은 대기·실행 합계가 12건에 도달한 상태다. `delayed`는 대기 가능 시각을 120초 넘겼거나 선점이 만료됐을 때 기록한다. 120초는 초기 관찰 기준이다.
+- `automatic_report_monitor_unavailable` 또는 주기 로그 누락 시 API Pod와 DB 연결부터 확인한다. `automatic_report_worker_unavailable`은 처리 루프 오류다. 60초 선점 회수 후에도 적체가 지속되면 Identity 내부 조회와 DB 상태, 강좌의 경우 공용 모델 잠금과 Gateway 응답을 확인한다.
+- `automatic_report_job`의 status, attempts, error_code로 최종 결과를 확인한다. FORBIDDEN은 현재 계정·소속·권한, REPORT_TOO_LARGE는 집계 범위, GENERATION_FAILED는 워커 중단과 입력·의존 서비스 장애를 확인한다. 자동 확정 성공만으로 모델 응답 여부는 알 수 없다. 강좌는 권한 있는 문서 상세의 `report_data.data.text_source`를 확인한다.
+- 응답 유실 시 본인 요청 ID로 상태를 먼저 확인한다. 실패가 확정되고 원인을 해소한 뒤에만 새 ID로 생성한다. 작업 행을 수동으로 변경하거나 수동 초안 API로 다시 확정하지 않는다.
+
+## 수동 강좌 초안
 
 [Document 작업 큐](document-report-queue.sql)는 만료되지 않은 미확정 요청의 상태를 집계한다. ready는 지금 처리할 수 있는 대기 건, expired_leases는 선점 시간이 지난 실행 건이다. 가장 오래 지연된 시간은 초 단위이며 대상이 없으면 NULL이다. 완료 시 작업이 삭제되므로 큐가 비어 있어도 모델 생성 성공으로 판단할 수 없다. 초안 생성 출처와 장애 시 대체 문구를 별도로 대조한다.
 

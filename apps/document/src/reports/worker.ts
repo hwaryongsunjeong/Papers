@@ -1,3 +1,4 @@
+import { reportQueueHealth } from './monitor.js';
 import {
   Injectable,
   type OnApplicationBootstrap,
@@ -171,7 +172,18 @@ export async function processAutomaticReport(
           ? { action: 'retry' }
           : { action: 'failed', code: 'GENERATION_FAILED' };
     }
-    return await finish(pool, job, result);
+    const status = await finish(pool, job, result);
+    const line = JSON.stringify({
+      event: 'automatic_report_job',
+      kind: job.kind,
+      status,
+      attempts: job.attempts,
+      error_code:
+        status === 'failed' && result.action === 'failed' ? result.code : null,
+    });
+    if (status === 'failed') console.error(line);
+    else console.log(line);
+    return status;
   } finally {
     try {
       if (locked)
@@ -198,12 +210,25 @@ export class AutomaticReportWorker
     private readonly generator: CourseSentenceGenerator,
   ) {}
   onApplicationBootstrap() {
-    this.loops = [this.run(true), this.run(false)];
+    this.loops = [this.run(true), this.run(false), this.monitor()];
   }
   async onModuleDestroy() {
     this.stop.abort();
     await Promise.all(this.loops);
     await this.pool.end();
+  }
+  private async monitor() {
+    const { signal } = this.stop;
+    while (!signal.aborted) {
+      try {
+        await reportQueueHealth(this.pool);
+      } catch {
+        console.error(
+          JSON.stringify({ event: 'automatic_report_monitor_unavailable' }),
+        );
+      }
+      await sleep(60_000, undefined, { signal }).catch(() => undefined);
+    }
   }
   private async run(course: boolean) {
     const { signal } = this.stop;
@@ -215,16 +240,14 @@ export class AutomaticReportWorker
           this.identity,
           this.generator,
         );
-        if (status !== 'idle') {
-          console.log(
-            'Automatic report job:',
-            course ? 'course' : 'learning',
-            status,
-          );
-          continue;
-        }
+        if (status !== 'idle') continue;
       } catch {
-        console.error('Automatic report queue unavailable, retrying');
+        console.error(
+          JSON.stringify({
+            event: 'automatic_report_worker_unavailable',
+            lane: course ? 'course' : 'learning',
+          }),
+        );
       }
       await sleep(2000, undefined, { signal }).catch(() => undefined);
     }

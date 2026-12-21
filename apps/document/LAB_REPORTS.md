@@ -6,7 +6,7 @@ AI Lab은 평가와 보고서 요청 원본을 소유한다. Document는 `ailab.
 
 - 공유 Zod: `labReportEventSchema`, `labReportDataSchema`, 상태/묶음 조회 계약. 실제 Python producer의 nullable `traceparent`, `author_name`, 예시 응답의 `error_code`/`score`를 수용한다. 지표 이름과 계산법을 재정의하지 않는다.
 - 021 마이그레이션: `document_lab_report` 요청 상태/소유자/문서 ID/lease 및 `document_lab_report_inbox` 이벤트 해시/시도 횟수. 요청 ID와 실행·scope를 고유하게 보관한다.
-- `pnpm --filter @papers/document start:lab-consumer`: 별도 실행 진입점. 기존 이미지로 실행할 수 있으나 배포 리소스를 추가하거나 기존 워커를 켜지는 않았다.
+- `pnpm --filter @papers/document start:lab-consumer`: 별도 실행 진입점. 운영에서는 `document-lab-receiver` 배포로 실행한다.
 - Identity의 현재 활성 LAB 직원·팀장 여부를 다시 확인하고, 측정 지표와 예시 응답을 문서 블록·검색용 본문으로 만든다. 모의 평가는 본문에 표시한다. 새 점수나 AI 요약은 계산하지 않는다.
 - 문서, 확정 상태 이력, `document.document.changed` Outbox, 요청 완료를 한 트랜잭션으로 저장한다. Outbox 실패 시 문서 생성도 롤백된다.
 

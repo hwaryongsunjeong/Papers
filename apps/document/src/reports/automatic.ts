@@ -1,3 +1,4 @@
+import { automaticReportCapacity } from './monitor.js';
 import { Body, Controller, Get, Param, Post, Req, Res } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
@@ -119,7 +120,7 @@ export class AutomaticReportsController {
           WHERE state IN ('queued','running') AND (kind='lms_course')=?`,
           [input.kind === 'lms_course'],
         );
-        if (count.n >= 12)
+        if (count.n >= automaticReportCapacity)
           fail(
             429,
             'REPORT_QUEUE_FULL',
