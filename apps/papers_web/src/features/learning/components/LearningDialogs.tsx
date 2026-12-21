@@ -112,7 +112,9 @@ export function Footer({
         <Info size={13} aria-hidden />
         {note}
       </p>
-      <div className="flex flex-wrap gap-2">
+      {/* 좁아서 버튼이 안내 아래 줄로 내려가도 넓은 화면처럼 오른쪽에
+          붙인다(12/21 사용자 요청, 세 문서 창 같이) */}
+      <div className="ml-auto flex flex-wrap gap-2">
         <Button variant="outline" onClick={onClose}>
           닫기
         </Button>
