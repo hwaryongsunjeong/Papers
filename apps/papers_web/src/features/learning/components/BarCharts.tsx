@@ -7,6 +7,7 @@ import {
   type ChartConfig,
 } from '@/components/ui';
 import { funnelRows, typeBarRows } from '../utils/chartData';
+import { softBrand } from '../utils/charts';
 import { ChartCard, EmptyNote, Note } from './ChartCard';
 import {
   barRowsBox,
@@ -17,9 +18,12 @@ import {
   tipContent,
 } from './ChartFigure';
 
-/** 진도 막대 바탕·채움(강의별 진도율 카드와 함께 쓴다. 차트가 아닌 진행률 표시) */
+/**
+ * 진도 막대 바탕·채움(강의별 진도율 카드와 함께 쓴다. 차트가 아닌 진행률
+ * 표시). 채움 색은 쓰는 쪽에서 softBrand를 style로 준다(12/21 사용자 요청)
+ */
 export const track = 'h-2 overflow-hidden rounded-[4px] bg-muted';
-export const fill = 'block h-full rounded-[4px] bg-primary';
+export const fill = 'block h-full rounded-[4px]';
 
 /** 건수 막대 색(세로 막대 칸 차트와 함께 쓴다) */
 export const countConfig = {
@@ -69,7 +73,7 @@ export function TypeBarsCard({
               <ChartTooltip cursor={false} content={tipContent} />
               <Bar
                 dataKey="value"
-                fill="var(--color-value)"
+                fill={softBrand}
                 barSize={8}
                 radius={4}
                 background={{ fill: C.soft, radius: 4 }}
@@ -90,7 +94,7 @@ export function TypeBarsCard({
 }
 
 const shareConfig = {
-  share: { label: '시작 대비', color: 'var(--chart-1)' },
+  share: { label: '시작 대비', color: softBrand },
 } satisfies ChartConfig;
 
 export function FunnelCard({ funnel }: { funnel: readonly number[] }) {
@@ -106,10 +110,12 @@ export function FunnelCard({ funnel }: { funnel: readonly number[] }) {
         <EmptyNote>이 학습자가 시작한 콘텐츠가 없어요.</EmptyNote>
       ) : (
         <>
+          {/* 행동 유형 카드와 같이 남는 높이를 막대 간격으로 채운다
+              (12/21 사용자 요청, 전에는 바닥이 약 65px 비었음) */}
           <ChartContainer
             config={shareConfig}
-            className={barRowsBox}
-            style={{ height: barRowsHeight(data.length) }}
+            className={`${barRowsBox} flex-1`}
+            style={{ minHeight: barRowsHeight(data.length) }}
             aria-label={`학습 단계별 콘텐츠 수: ${data.map((d) => `${d.name} ${d.text}`).join(', ')}`}
           >
             <BarChart
@@ -131,9 +137,9 @@ export function FunnelCard({ funnel }: { funnel: readonly number[] }) {
               <Bar
                 dataKey="share"
                 fill="var(--color-share)"
-                barSize={14}
-                radius={7}
-                background={{ fill: C.soft, radius: 7 }}
+                barSize={8}
+                radius={4}
+                background={{ fill: C.soft, radius: 4 }}
                 isAnimationActive={false}
               >
                 <LabelList

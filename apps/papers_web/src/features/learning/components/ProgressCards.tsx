@@ -2,7 +2,7 @@
 // 강의·난이도 칸 카드: 강의별 진도율, 난이도별 점수 열지도. 칸을 누르면 그 강의·난이도로 거른다.
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
-import { heatColor } from '../utils/charts';
+import { heatColor, softBrand } from '../utils/charts';
 import { LEVEL_KEYS, LEVEL_NAMES, num } from '../utils/format';
 import { ChartCard, EmptyNote, HoverTip, Note } from './ChartCard';
 import { fill, track } from './BarCharts';
@@ -43,8 +43,12 @@ export function TrackProgressCard({
         <EmptyNote>이 범위에 학습한 콘텐츠가 없어요.</EmptyNote>
       ) : (
         <>
-          <div className="overflow-x-auto">
-            <table className="w-auto border-separate border-spacing-x-3 border-spacing-y-1.5 tabular-nums">
+          {/* 옆 성취도 카드가 더 길면 남는 높이를 줄 사이로 나누고, 남는
+              폭은 막대 칸이 가져간다(12/21 사용자 요청, 전에는 바닥이 약
+              101px 비었음). 숫자 칸을 최소 68px로 둬 "100% · 9/9"까지는
+              줄마다 막대 끝이 맞는다 */}
+          <div className="flex-1 overflow-x-auto">
+            <table className="h-full w-full border-separate border-spacing-x-3 border-spacing-y-1.5 tabular-nums">
               <thead>
                 <tr className="text-xs text-muted-foreground">
                   <th className="font-medium">강의</th>
@@ -64,15 +68,18 @@ export function TrackProgressCard({
                     <th className="text-right text-[13px] font-medium whitespace-nowrap">
                       {r.label}
                     </th>
-                    <td>
+                    <td className="w-full">
                       <HoverTip
                         tip={`${r.label}: 시작 ${r.started}개 · 완료 ${r.done}개 · 평균 최고 진도 ${r.progress.toFixed(0)}%`}
                       >
-                        <div className="grid grid-cols-[minmax(120px,320px)_auto] items-center gap-3">
+                        <div className="grid grid-cols-[minmax(120px,1fr)_minmax(68px,max-content)] items-center gap-3">
                           <span className={track}>
                             <i
                               className={fill}
-                              style={{ width: `${r.progress}%` }}
+                              style={{
+                                width: `${r.progress}%`,
+                                background: softBrand,
+                              }}
                             />
                           </span>
                           <b className="text-[13px] font-semibold whitespace-nowrap">
