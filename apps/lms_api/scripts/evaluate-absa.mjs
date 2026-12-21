@@ -95,6 +95,57 @@ challenge.push(
     'platform:negative',
   ],
 );
+// Separate from the original 238 cases to keep historical scores comparable.
+const boundaries = [
+  [
+    '배경지식이 전혀 없는 제게도 무리 없는 입문 과정이었어요.',
+    'positive',
+    'difficulty:positive',
+  ],
+  [
+    '좀 어렵긴 해도 도전할 만한 수준이라 즐거웠어요.',
+    'positive',
+    'difficulty:positive',
+  ],
+  [
+    '초보자 대상이라면서 미적분을 이미 알아야 한다고요?',
+    'negative',
+    'difficulty:negative',
+  ],
+  [
+    '심화를 기대했는데 아는 얘기뿐이라 너무 쉬웠어요.',
+    'negative',
+    'difficulty:negative',
+  ],
+  [
+    '중요한 대목에 강약을 주셔서 귀에 쏙 들어옵니다.',
+    'positive',
+    'delivery:positive',
+  ],
+  [
+    '발음이 또렷해서 긴 시간에도 집중이 잘 됐어요.',
+    'positive',
+    'delivery:positive',
+  ],
+  ['목소리에 높낮이가 없어 듣다 졸았네요.', 'negative', 'delivery:negative'],
+  ['문장 끝을 자꾸 흐리셔서 말이 안 들려요.', 'negative', 'delivery:negative'],
+  [
+    '받아쓸 시간을 안 주고 다음 장으로 넘어가세요.',
+    'negative',
+    'pace:negative',
+  ],
+  [
+    '기초와 응용을 번갈아 배치한 순서가 맘에 들어요.',
+    'positive',
+    'structure:positive',
+  ],
+  ['녹음에 잡음이 심해서 목소리가 묻혀요.', 'negative', 'media:negative'],
+  [
+    '드디어 혼자 힘으로 기출문제를 풀 수 있게 됐습니다.',
+    'positive',
+    'outcome:positive',
+  ],
+];
 const labels = Object.keys(aspects).flatMap((k) =>
   ['positive', 'negative'].map((p) => k + ':' + p),
 );
@@ -121,7 +172,7 @@ for (const label of labels) assert.equal(groups.get(label)?.length, 8, label);
 const balanced = Array.from({ length: 8 }, (_, i) =>
   labels.map((label) => groups.get(label)[i]),
 ).flat();
-const cases = [...balanced, ...challenge];
+const cases = [...balanced, ...challenge, ...boundaries];
 assert.equal(
   new Set(cases.map(([t]) => t.normalize('NFKC').replace(/\s/g, ''))).size,
   cases.length,
@@ -133,6 +184,18 @@ for (const [text, sentiment, ...pairs] of cases) {
   assert.ok(pairs.every((pair) => labels.includes(pair)));
 }
 
+function score(label, tp, fp, fn) {
+  return {
+    label,
+    tp,
+    fp,
+    fn,
+    support: tp + fn,
+    precision: tp + fp ? tp / (tp + fp) : null,
+    recall: tp + fn ? tp / (tp + fn) : null,
+    f1: 2 * tp + fp + fn ? (2 * tp) / (2 * tp + fp + fn) : null,
+  };
+}
 function metrics(records) {
   const rows = labels.map((label) => {
     let tp = 0,
@@ -145,18 +208,13 @@ function metrics(records) {
         else fp++;
       } else if (wanted) fn++;
     }
-    return {
-      label,
-      tp,
-      fp,
-      fn,
-      support: tp + fn,
-      precision: tp + fp ? tp / (tp + fp) : null,
-      recall: tp + fn ? tp / (tp + fn) : null,
-      f1: 2 * tp + fp + fn ? (2 * tp) / (2 * tp + fp + fn) : null,
-    };
+    return score(label, tp, fp, fn);
   });
-  const sum = (k) => rows.reduce((s, r) => s + r[k], 0);
+  const sum = (k, group = rows) => group.reduce((s, r) => s + r[k], 0);
+  const byAspect = Object.keys(aspects).map((key) => {
+    const group = rows.filter(({ label }) => label.startsWith(key + ':'));
+    return score(key, sum('tp', group), sum('fp', group), sum('fn', group));
+  });
   const hits = sum('tp'),
     den = 2 * hits + sum('fp') + sum('fn');
   const supported = rows.filter((r) => r.support);
@@ -178,6 +236,7 @@ function metrics(records) {
       : null,
     p95Ms: ms[Math.ceil(ms.length * 0.95) - 1],
     rows,
+    byAspect,
   };
 }
 if (process.argv[2] === '--validate') {
@@ -197,30 +256,46 @@ if (process.argv[2] === '--validate') {
   assert.equal(wrong.aspectPolarityMicroF1, 0.4);
   assert.equal(wrong.rows[0].fn, 2);
   assert.equal(wrong.rows[1].fp, 1);
+  assert.deepEqual(wrong.byAspect[0], score('explanation', 1, 1, 2));
+  assert.equal(wrong.byAspect[1].f1, null);
   assert.equal(wrong.invalid, 1);
   assert.equal(wrong.exactMatch, 1 / 3);
   console.log('PASS labels and scoring, no model calls', {
     balanced: balanced.length,
     challenge: challenge.length,
+    boundaries: boundaries.length,
     labels: labels.length,
   });
 } else {
   assert.equal(process.argv[2], '--run', 'Choose --validate or --run');
+  const flags = process.argv.slice(3);
+  assert.ok(
+    flags.every((flag) => ['--with-retries', '--boundaries'].includes(flag)),
+  );
+  const attempts = flags.includes('--with-retries') ? 3 : 1;
+  const suites = flags.includes('--boundaries')
+    ? { boundaries }
+    : { challenge, balanced };
   const analyze = gateway(
     process.env.LMS_ABSA_URL,
     process.env.LMS_ABSA_TOKEN ?? '',
   );
   const report = {};
-  for (const [name, suite] of Object.entries({ challenge, balanced })) {
+  for (const [name, suite] of Object.entries(suites)) {
     const records = [];
+    let retries = 0;
     for (const [i, [text, sentiment, ...expected]] of suite.entries()) {
       const start = performance.now();
       let value;
-      try {
-        value = await analyze(text);
-      } catch (error) {
-        if (error instanceof GatewayUnavailable)
-          throw new Error('Gateway unavailable. Evaluation stopped.');
+      for (let attempt = 1; attempt <= attempts; attempt++) {
+        if (attempt > 1) retries++;
+        try {
+          value = await analyze(text, attempt === 2);
+          break;
+        } catch (error) {
+          if (error instanceof GatewayUnavailable)
+            throw new Error('Gateway unavailable. Evaluation stopped.');
+        }
       }
       const actual =
         value?.mentions.map((m) => m.aspect_key + ':' + m.polarity) ?? [];
@@ -249,6 +324,7 @@ if (process.argv[2] === '--validate') {
         );
     }
     report[name] = metrics(records);
+    if (attempts > 1) report[name].retries = retries;
     if (report[name].invalid) process.exitCode = 1;
   }
   console.log(JSON.stringify(report, null, 2));
