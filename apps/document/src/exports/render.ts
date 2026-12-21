@@ -1,3 +1,4 @@
+import { parentHtml } from '../reports/parent-layout.js';
 import { courseCsvRows } from '../course-reports/csv.js';
 import { mkdtemp, writeFile, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -165,6 +166,7 @@ export function exportHtml(snapshot: ExportSnapshot) {
     const report = learningReportDataSchema.parse(snapshot.report_data);
     if (report.kind !== snapshot.kind)
       throw new ExportFailure('RENDER_FAILED', true);
+    if (report.kind === 'lms_parent') return parentHtml(report.data, escape);
     sections = [{ heading: '', blocks: renderReport(report).body }];
   }
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><style>

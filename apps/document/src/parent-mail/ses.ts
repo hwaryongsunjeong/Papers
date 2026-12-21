@@ -1,3 +1,4 @@
+import { parentLetter } from './letter.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
@@ -43,24 +44,34 @@ export function parentMailMime(from: string, input: MailInput) {
   )
     throw new MailFailure('RENDER_FAILED', 'failed');
   const boundary = 'papers_' + randomUUID().replaceAll('-', '');
-  const body =
-    '학부모님 안녕하세요.\r\n\r\n첨부된 학습 리포트를 확인해 주세요.\r\n\r\nPapers';
+  const alt = 'alternative_' + randomUUID();
+  const letter = parentLetter(input.period);
   return Buffer.from(
     [
-      `From: ${from}`,
+      `From: ${encodedSubject('에듀페이퍼스')} <${from}>`,
       `To: ${input.recipient}`,
-      `Subject: ${encodedSubject('[Papers] ' + input.title)}`,
+      `Subject: ${encodedSubject(letter.subject)}`,
       'MIME-Version: 1.0',
       `Content-Type: multipart/mixed; boundary="${boundary}"`,
       '',
       `--${boundary}`,
+      `Content-Type: multipart/alternative; boundary="${alt}"`,
+      '',
+      `--${alt}`,
       'Content-Type: text/plain; charset=UTF-8',
       'Content-Transfer-Encoding: base64',
       '',
-      wrap(Buffer.from(body)),
+      wrap(Buffer.from(letter.text)),
+      `--${alt}`,
+      'Content-Type: text/html; charset=UTF-8',
+      'Content-Transfer-Encoding: base64',
+      '',
+      wrap(Buffer.from(letter.html)),
+      `--${alt}--`,
       `--${boundary}`,
       'Content-Type: application/pdf',
-      `Content-Disposition: attachment; filename="learning-report-${input.document_id}.pdf"`,
+      'Content-Disposition: attachment;',
+      ` filename*=UTF-8''${encodeURIComponent(letter.filename)}`,
       'Content-Transfer-Encoding: base64',
       '',
       wrap(input.pdf),

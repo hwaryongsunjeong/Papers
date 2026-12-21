@@ -23,7 +23,10 @@ import {
 } from '@/features/documents/api/automatic-reports';
 import { learningDashboardV2Options } from '../api/dashboard-v2';
 import { Paper, PeriodField, Footer, Waiting } from './LearningDialogs';
-import { ParentReportDocument } from './ParentReportDocument';
+import {
+  ParentReportDocument,
+  ParentReportPaper,
+} from './ParentReportDocument';
 import { SummaryReportDocument } from './SummaryReportDocument';
 import type { LearningReportPeriod } from '../utils/reports';
 
@@ -223,6 +226,17 @@ export function LiveLearningReportDialog({
               ) : (
                 <SummaryReportDocument report={report} />
               )}
+            </Paper>
+          ) : kind === 'lms_parent' &&
+            !createdId &&
+            selected &&
+            overview.data &&
+            !noLogs ? (
+            <Paper>
+              <ParentReportPaper
+                period={overview.data.period}
+                learner={selected}
+              />
             </Paper>
           ) : (
             <Waiting fill>

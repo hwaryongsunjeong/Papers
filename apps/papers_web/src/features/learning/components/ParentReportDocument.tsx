@@ -1,193 +1,166 @@
 'use client';
-import { num } from '../utils/format';
 import {
-  periodName,
   reportDate,
   reportPeriodText,
   scoreText,
   type ParentReportData,
 } from '../utils/reports';
-import {
-  ReportBlock,
-  ReportCell,
-  ReportCells,
-  ReportCover,
-  ReportTable,
-  Sub,
-  Unit,
-} from './ReportParts';
-import { parentPoints } from '../utils/reportInsights';
-import { PercentBars, ReportFigure, ScoreTrend } from './ReportCharts';
+import { ScoreTrend } from './ReportCharts';
+import styles from './ParentReportDocument.module.css';
 
-const FOOT_NOTE =
-  '숫자는 문서를 만든 시점의 학습 로그 집계값이에요. 보호자 연락처와 동의 여부는 담지 않고, 보내기 직전에 LMS에서 동의를 다시 확인해요. 프리뷰의 학습 로그는 가짜 데이터예요.';
+type Data = ParentReportData['data'];
+type Preview = Pick<Data, 'period' | 'learner'>;
 
-/**
- * 학부모용 학습 리포트 문서(수정 불가). 저장된 report_data(서버 공유 스키마)만으로 그린다.
- * 구성은 서버 문서 본문(설명 → 수강 강좌와 진도 → 퀴즈 점수)에 요약 칸을 더한 것이다.
- * 원본 로그 필드(로그 ID·기기·배치)와 보호자 정보는 담지 않는다.
- */
 export function ParentReportDocument({ report }: { report: ParentReportData }) {
-  const { period, learner, quizzes, narrative } = report.data;
-  const periodLine = `${periodName(period.kind)} · 학습 기간 ${reportPeriodText(period)} (한국 시간) · 생성 ${reportDate(report.data.generated_at)}`;
-  const points = parentPoints(report);
-  const scored = quizzes.filter((q) => q.score !== null);
-  const finished = learner.progress.filter((t) => t.completed).length;
+  return <ParentReportPaper {...report.data} />;
+}
+
+export function ParentReportPaper({
+  learner,
+  period,
+  quizzes,
+  generated_at,
+  narrative,
+}: Preview & Partial<Pick<Data, 'quizzes' | 'generated_at' | 'narrative'>>) {
+  const courses = learner.progress;
+  const done = courses.filter((t) => t.completed).length;
+  const next =
+    courses.find((t) => !t.completed && t.progress > 0) ??
+    courses.find((t) => !t.completed);
+  const review = quizzes?.find((q) => q.score !== null && q.score < 70);
+  const scored = quizzes?.filter((q) => q.score !== null) ?? [];
+  const metrics = [
+    ['수강 강좌', courses.length, '개'],
+    ['영상 시청', learner.video_views, '개'],
+    ['퀴즈 응시', learner.quiz_attempts, '회'],
+    ['퀴즈 평균', learner.average_score, '점'],
+  ] as const;
   return (
-    <div
-      className="@container/report grid gap-8 break-keep"
-      data-learning-report="parent"
-    >
-      <ReportCover
-        label="서비스팀 · 학부모용 학습 리포트"
-        title={`${learner.name} 학습 리포트`}
-        meta={<p className="m-0">{periodLine}</p>}
-      />
-
-      <p className="m-0 rounded-xl bg-[#f7f7f9] p-4 text-sm leading-relaxed">
-        {narrative}
-      </p>
-
-      <ReportBlock title="1. 요약">
-        <ReportCells>
-          <ReportCell label="영상 시청" first>
-            {num(learner.video_views)}
-            <Unit>개</Unit>
-          </ReportCell>
-          <ReportCell label="퀴즈 응시">
-            {num(learner.quiz_attempts)}
-            <Unit>회</Unit>
-            <Sub>재응시 포함</Sub>
-          </ReportCell>
-          <ReportCell label="평균 점수">
-            {learner.average_score === null ? '–' : learner.average_score}
-            {learner.average_score !== null && <Unit>점</Unit>}
-          </ReportCell>
-          <ReportCell label="수강 강좌">
-            {num(learner.progress.length)}
-            <Unit>개</Unit>
-            <Sub>완강 {num(finished)}개</Sub>
-          </ReportCell>
-        </ReportCells>
-      </ReportBlock>
-
-      <ReportBlock title="2. 잘한 점과 보강할 점">
-        <div className="grid gap-3 @min-[640px]/report:grid-cols-2">
-          <PointList
-            title="잘한 점"
-            items={points.strengths}
-            className="bg-[#e6f2ee]"
-            empty="이 기간 기록이 적어요."
-          />
-          <PointList
-            title="보강할 점"
-            items={points.needs}
-            className="bg-[#fbeee3]"
-            empty="눈에 띄게 보강할 점이 없어요."
-          />
-        </div>
-      </ReportBlock>
-
-      <ReportBlock title="3. 강좌별 진도">
-        {learner.progress.length ? (
-          <ReportFigure title="진도" meta="완강 = 90% 이상">
-            <PercentBars
-              name="강좌별 진도"
-              rows={learner.progress.map((t) => ({
-                label: t.title,
-                value: t.progress,
-              }))}
-            />
-          </ReportFigure>
-        ) : (
-          <Empty text="이 기간에 학습한 강좌가 없어요." />
-        )}
-      </ReportBlock>
-
-      <ReportBlock title="4. 퀴즈 점수">
-        {quizzes.length ? (
-          <div className="grid gap-4">
-            {scored.length > 1 && (
-              <ReportFigure
-                title="점수 추이"
-                meta={`응시 순서 · 점선 = 평균 ${learner.average_score ?? '–'}점`}
-              >
-                <ScoreTrend
-                  avg={learner.average_score}
-                  rows={scored.map((q, i) => ({
-                    label: `${i + 1}회`,
-                    value: q.score ?? 0,
-                  }))}
-                />
-              </ReportFigure>
-            )}
-            <ReportTable
-              caption="퀴즈 점수"
-              head={['강좌', '퀴즈', '응시일', '점수']}
-              numeric={[3]}
-              rows={quizzes.map((q) => [
-                q.track_title,
-                q.title,
-                reportDate(q.submitted_at),
-                scoreText(q.score),
-              ])}
-            />
+    <article className={styles.paper} data-learning-report="parent">
+      <div className={styles.brand}>
+        <strong>
+          <svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M2 6L17 11V33L2 27Z" fill="#a22346" />
+            <path d="M19 11L34 6V27L19 33Z" fill="#cc4260" />
+            <path d="M18 9L7 4L21 1L30 4Z" fill="#f18b70" />
+          </svg>
+          에듀페이퍼스
+        </strong>
+        <small>
+          {generated_at
+            ? '발행일　' + reportDate(generated_at)
+            : '생성 전 미리보기'}
+        </small>
+      </div>
+      <h2>
+        <span>{learner.name}</span>의 학습 리포트
+      </h2>
+      <small>학습 기간　{reportPeriodText(period)}</small>
+      <dl>
+        {metrics.map(([label, value, unit]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>
+              <b>{value === null ? '—' : value.toLocaleString('ko-KR')}</b>
+              {value !== null && unit}
+            </dd>
           </div>
-        ) : (
-          <Empty text="이 기간에 응시한 퀴즈가 없어요." />
-        )}
-      </ReportBlock>
-
-      <ReportBlock title="5. 다음 단계 · 가정에서 도울 일">
-        <PointList
-          title=""
-          items={points.next}
-          className="bg-[#f7f7f9]"
-          empty=""
-        />
-      </ReportBlock>
-
-      <p
-        className="m-0 pt-3 text-[11px] text-muted-foreground"
-        style={{ border: 0, borderTop: '1px dashed #d9cfc2' }}
-      >
-        {FOOT_NOTE}
-      </p>
-    </div>
-  );
-}
-
-function Empty({ text }: { text: string }) {
-  return (
-    <p className="m-0 rounded-xl bg-[#f7f7f9] p-4 text-sm text-muted-foreground">
-      {text}
-    </p>
-  );
-}
-
-function PointList({
-  title,
-  items,
-  className,
-  empty,
-}: {
-  title: string;
-  items: string[];
-  className: string;
-  empty: string;
-}) {
-  return (
-    <div className={`rounded-xl p-4 ${className}`}>
-      {title && <p className="m-0 mb-2 text-sm font-semibold">{title}</p>}
-      {items.length ? (
-        <ul className="m-0 grid gap-1 pl-4 text-sm">
-          {items.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ul>
+        ))}
+      </dl>
+      {narrative && <p>{narrative}</p>}
+      <h3>
+        <span>
+          <em>01</em>강좌별 진도
+        </span>
+        <small>
+          완강 {done} / {courses.length}개
+        </small>
+      </h3>
+      {courses.length ? (
+        courses.map((t) => (
+          <div key={t.track_id} className={styles.course}>
+            <strong>{t.title}</strong>
+            <div aria-hidden="true">
+              <i
+                style={{ width: Math.min(100, Math.max(0, t.progress)) + '%' }}
+              />
+            </div>
+            <b>{t.progress}%</b>
+            <small>
+              {t.completed ? '완강' : t.progress ? '학습 중' : '시작 전'}
+            </small>
+          </div>
+        ))
       ) : (
-        <p className="m-0 text-sm text-muted-foreground">{empty}</p>
+        <p className={styles.empty}>이 기간에 기록된 강좌가 없습니다.</p>
       )}
-    </div>
+      <h3>
+        <span>
+          <em>02</em>퀴즈 기록
+        </span>
+        <small>재응시 포함</small>
+      </h3>
+      {quizzes?.length ? (
+        <>
+          {scored.length > 1 && (
+            <div className={styles.trend}>
+              <small>
+                응시 순서별 점수
+                {learner.average_score !== null &&
+                  ` · 점선은 평균 ${learner.average_score}점입니다.`}
+              </small>
+              <ScoreTrend
+                avg={learner.average_score}
+                rows={scored.map((q, i) => ({
+                  label: `${i + 1}회`,
+                  value: q.score ?? 0,
+                }))}
+              />
+            </div>
+          )}
+          <table aria-label="퀴즈 점수">
+            <thead>
+              <tr>
+                <th>퀴즈 · 강좌</th>
+                <th>응시일</th>
+                <th>점수</th>
+              </tr>
+            </thead>
+            <tbody>
+              {quizzes.map((q, i) => (
+                <tr key={i}>
+                  <td>
+                    <strong>{q.title}</strong>
+                    <small>{q.track_title}</small>
+                  </td>
+                  <td>{reportDate(q.submitted_at)}</td>
+                  <td>{scoreText(q.score)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ) : (
+        <p className={styles.empty}>
+          {!quizzes && learner.quiz_attempts
+            ? '리포트를 생성하면 개별 퀴즈의 응시일과 점수가 표시됩니다.'
+            : '이 기간에 응시한 퀴즈가 없습니다.'}
+        </p>
+      )}
+      <div className={styles.tip}>
+        <strong>가정에서 함께해 주세요</strong>
+        {done > 0 &&
+          `강좌 ${done}개를 완강했습니다. 끝까지 공부한 노력을 칭찬해 주세요. `}
+        {review
+          ? `‘${review.title}’ 퀴즈에서 어려웠던 문제를 함께 다시 풀어 보세요.`
+          : next
+            ? `‘${next.title}’ 강좌를 ${next.progress ? '이어서 볼' : '시작할'} 시간을 자녀와 함께 정해 보세요.`
+            : '가장 기억에 남은 내용을 자녀가 직접 설명해 볼 수 있도록 질문해 주세요.'}
+      </div>
+      <div className={styles.foot}>
+        <small>에듀페이퍼스　·　모든 날짜는 한국 시간 기준입니다.</small>
+        <small>개인정보가 포함된 자료입니다.</small>
+      </div>
+    </article>
   );
 }
