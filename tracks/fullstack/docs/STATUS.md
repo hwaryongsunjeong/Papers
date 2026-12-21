@@ -4,7 +4,8 @@
 
 ## 2026-12-21 백엔드 운영 후속 작업
 
-- #275 머지 후 Document 자동 보고서의 지표 수집 코드를 추가했다. 경보 설정은 별도 infra PR로 분리했다. 운영 배포와 Discord 도착 확인은 아직 하지 않았다.
+- #274 → #276 → #277 → #278 순서로 [운영 배포와 새 양식 발송 검증](operations/2026-12-21-parent-report-redesign-production.md)을 마쳤다. 수신자가 메일과 PDF를 확인했다. 시연 학습자 정보는 원복했고 SES 샌드박스와 일반 접수 비활성 설정을 유지했다.
+- 자동 보고서 Prometheus 수집 대상은 up, 경보 3개는 inactive / ok였다. Discord 실제 발생·해제 알림은 미검증이다.
 - [읽기 전용 점검](operations/checks/README.md)에 Document 025의 생성 중 학습자 사본과 메일 전달 근거 판정을 추가했다. SES 샌드박스 유지, 업무 큐 0건과 DLQ 7건을 재확인했다. DLQ를 삭제하거나 재전송하지 않았다. 이후 [기존 양식 샌드박스 실발송](operations/2026-12-21-parent-mail-check.md) 한 건의 전달과 화면 표시, 수신자 확인 및 동의 원복을 마쳤다.
 - #112의 삭제 대상 경로를 두 서비스 Dockerfile과 레거시 실행기가 참조한다. 원본을 유지하고 Identity 이미지에 v2 SQL 복사 단계를 추가했다. 운영 DB 변경은 없다.
 
