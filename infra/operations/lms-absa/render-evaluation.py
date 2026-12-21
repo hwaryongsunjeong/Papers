@@ -8,13 +8,16 @@ import yaml
 resources = Path(__file__).resolve().parents[2] / "argocd/applications/lms-api/resources"
 with (resources / "deployment.yaml").open() as stream:
     deployments = {
-        item["metadata"]["name"]: item["spec"]["template"]["spec"]["containers"][0]
+        item["metadata"]["name"]: item["spec"]["template"]["spec"]
         for item in yaml.safe_load_all(stream)
         if item["kind"] == "Deployment"
     }
-worker = deployments["lms-absa"]
+pod = deployments["lms-absa"]
+if pod["serviceAccountName"] != "lms-absa-client":
+    raise SystemExit("Expected the dedicated ABSA client identity")
+worker = pod["containers"][0]
 image = worker["image"]
-if image != deployments["lms-api"]["image"] or not re.fullmatch(
+if image != deployments["lms-api"]["containers"][0]["image"] or not re.fullmatch(
     r"[0-9]+\.dkr\.ecr\.us-east-1\.amazonaws\.com/papers/lms-api:[a-f0-9]{40}", image
 ):
     raise SystemExit("Expected the same commit-pinned LMS API and worker images")
@@ -40,6 +43,7 @@ job = {
         "template": {
             "metadata": {"labels": {"app.kubernetes.io/name": name}},
             "spec": {
+                "serviceAccountName": pod["serviceAccountName"],
                 "restartPolicy": "Never",
                 "automountServiceAccountToken": False,
                 "securityContext": {

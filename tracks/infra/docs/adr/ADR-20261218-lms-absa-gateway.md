@@ -1,19 +1,20 @@
 # LMS 수강평 분석 전용 Gateway와 네트워크
 
-2026-12-18 로컬 변경안. 운영 반영 전 인프라·보안 담당과 팀장이 검토한다. [LMS 워커와 DB 008](../../../fullstack/docs/adr/ADR-20261218-lms-absa.md)이 선행 조건이다.
+2026-12-18 설계, 2026-12-21 운영 검증에 따라 통신 경로 수정. [LMS 워커와 DB 008](../../../fullstack/docs/adr/ADR-20261218-lms-absa.md)이 선행 조건이다.
 
 ## 배치 결정
 
 기존 Gateway는 공용 마스터 키를 사용한다. LMS에 이 키를 배포하지 않기 위해 CPU에서 독립 LiteLLM 프로세스를 사용한다. `lms-absa` 하나만 등록하고 기존 `omoki/vllm-shared`의 Qwen3-14B-FP8으로 연결한다. 전용 키는 이 프록시의 마스터 권한이므로 일반 사용자에게 배포하지 않는다. 공용 Gateway 설정·GPU 복제 수·노드 수는 그대로 둔다. 전용 서비스 자격을 공용 Gateway에서 지원하면 통합을 재검토한다.
 
-운영 워커와 전용 Gateway는 각각 replicas 0이다. 워커는 LMS_ABSA_ENABLED도 false다. 두 프로세스를 한 개씩 실행할 때 CPU 요청 합계는 150m, 메모리는 512Mi다. 평가 Job만 실행할 때 워커를 중단한다. 실서비스 워커는 Document와 같은 DB named lock을 사용한다. DB가 없는 평가 Job은 이 잠금을 사용하지 않으므로 다른 공유 GPU 작업이 적을 때 한 번만 실행한다.
+2026-12-21 배포는 두 단계로 나눈다. 먼저 전용 Gateway를 1개로 기동하고 워커는 0개, LMS_ABSA_ENABLED는 false로 유지한다. 새 LMS 이미지가 발행되고 인증·추론 검증이 통과한 뒤 워커를 1개로 올리고 플래그를 true로 변경한다. 두 프로세스를 한 개씩 실행할 때 CPU 요청 합계는 150m, 메모리는 512Mi다. 평가 Job만 실행할 때 워커를 중단한다. 실서비스 워커는 Document와 같은 DB named lock을 사용한다. DB가 없는 평가 Job은 이 잠금을 사용하지 않으므로 다른 공유 GPU 작업이 적을 때 한 번만 실행한다.
 
 ## 네트워크와 비밀정보
 
-- [네트워크 정책](../../../../infra/argocd/applications/lms-api/resources/absa-network.yaml)은 평가와 워커의 DNS·전용 프록시 통신을 허용한다. 워커만 Terraform DB 서브넷 3개의 TCP 3306에 접근한다. 프록시는 DNS와 omoki의 vllm-shared TCP 8000만 허용한다. 서비스는 ClusterIP다. 배포 시 CoreDNS 라벨, RDS IP 대역과 실제 차단 여부를 재확인한다.
+- [네트워크 정책](../../../../infra/argocd/applications/lms-api/resources/absa-network.yaml)은 DNS와 Istio ambient의 HBONE(TCP 15008)을 허용한다. 평가와 워커는 LMS waypoint, Gateway는 omoki waypoint로 연결한다. 워커만 DB 서브넷 세 곳에 TCP 3306으로 접근한다. HBONE 포트만으로는 목적지 서비스나 경로를 구별할 수 없으므로 [Istio 정책](../../../../infra/argocd/applications/lms-api/resources/absa-identity.yaml)을 함께 유지한다.
+- LMS waypoint의 Service 대상 정책으로 전용 계정 `lms-absa-client`만 Gateway의 모델 조회, 채팅과 상태 조회를 허용한다. 이 계정에 AWS 권한을 부여하지 않으며 Kubernetes API 토큰을 마운트하지 않는다. Gateway의 모델 설정은 하나이고 호출에는 전용 토큰이 필요하다. 네임스페이스의 waypoint 지정과 STRICT mTLS가 선행 조건이다.
 - [VPC CNI 옵션](../../../../infra/terraform/cluster/addons.tf)은 **클러스터 전체**에 적용된다. 별도 plan에서 애드온 변경, 기존 정책 영향, 노드 에이전트 자원·포트를 검토한다. 적용 전에는 NetworkPolicy가 강제된다고 간주하지 않는다. [AWS 네트워크 정책 구성](https://docs.aws.amazon.com/eks/latest/userguide/cni-network-policy-configure.html)을 참고한다.
-- 2026-12-20 기존 ESO 권한 범위 안의 `papers/lms/absa`에 독립적인 무작위 키를 `token` 속성으로 생성하고 현재 버전을 확인했다. [ExternalSecret](../../../../infra/argocd/applications/lms-api/resources/absa-secret.yaml)을 GitOps 경로에 추가했다. 머지 후 `lms` 네임스페이스에서 `lms-absa-token`의 Ready 상태를 확인한다. 동기화만으로는 Gateway와 워커가 기동되지 않는다. 키를 교체하면 Gateway와 워커를 함께 재시작한다. 토큰이나 원문을 로그에 기록하지 않는다.
-- LiteLLM은 기존 Gateway와 같은 main-stable 이미지다. 실제 배포 전에 이미지 digest, 인증 거부, 단일 모델 라우팅, JSON Schema와 thinking 비활성 전달, 요청 본문 로그 차단을 확인한다. 프록시 설정 파일은 subPath라 변경 시 config-revision도 올린다.
+- 2026-12-20 기존 ESO 권한 범위의 `papers/lms/absa`에 독립적인 무작위 키를 `token` 속성으로 생성했다. 12월 21일 [ExternalSecret](../../../../infra/argocd/applications/lms-api/resources/absa-secret.yaml) 동기화 상태가 SecretSynced, Ready=True였다. 키 교체 시 Gateway와 워커를 함께 재시작한다. 토큰과 원문은 기록하지 않는다.
+- 2026-12-21 운영 공용 Gateway에서 확인한 LiteLLM 이미지 digest로 고정했다. kubelet HTTP 프로브는 Pod 외부에서 시간 초과됐지만 같은 Pod의 루프백은 200이었다. 준비 상태는 컨테이너 안에서 루프백 HTTP로 확인한다. 프록시 설정은 subPath라 변경 시 config-revision도 올린다.
 
 ## 순서와 롤백
 
@@ -27,8 +28,8 @@
 
 워커 프로세스가 9464의 GET /metrics에서 직전 60초 단위 집계와 큐 상태를 노출한다. 수집 요청은 SQL이나 모델을 실행하지 않으며 원문, 식별자, 토큰을 포함하지 않는다. 첫 집계 전에는 빈 응답, 시도가 없으면 평균 소요 시간 생략, 최종 처리 건이 없으면 성공률 생략이다.
 
-[PodMonitor와 경보](../../../../infra/argocd/applications/lms-api/resources/absa-monitoring.yaml)는 observability의 Prometheus Pod만 허용하는 ingress 규칙과 함께 배포한다. CNI 강제 적용과 실제 Pod 라벨 확인이 선행 조건이다. 워커는 replicas 0과 실행 플래그 false를 유지한다. 경보는 희망 복제본이 양수일 때만 기존 Alertmanager의 warning 경로로 전달된다.
+[PodMonitor와 경보](../../../../infra/argocd/applications/lms-api/resources/absa-monitoring.yaml)는 observability의 Prometheus Pod에서 오는 HBONE만 허용한다. 워커의 Istio 정책은 Prometheus 서비스 계정만 원래 목적지 포트 9464에 접근할 수 있게 제한한다. 워커 희망 복제본이 양수일 때만 경보를 전달한다.
 
 - 기본 경보 기준은 최근 집계 3분 이상 누락 또는 수집 불가가 5분 지속, 15분 이상 대기 지연이 2분 지속, 게이트웨이 장애 구간 5분, 최종 실패 건 5분 지속이다.
 - 저장소 루트에서 PyYAML과 promtool로 `python3 infra/operations/lms-absa/check-monitoring.py`를 실행한다. 선택자, 포트, 경보 구문, 중지·정상·수집 누락·장애 조건을 확인한다.
-- 기동 후 Prometheus 대상과 규칙 로딩을 확인하고 다른 네임스페이스 접근 거부, 30초 수집, 첫 스냅샷, 기존 경보 수신처 연결을 검증한다. 실제 외부 알림은 아직 발송하지 않았다.
+- 2026-12-21 임시 배포에서 ztunnel 로그로 차단 위치를 확인했다. 네트워크 정책 적용 뒤 Prometheus의 수집 상태가 DOWN에서 UP으로 바뀌었다. 다른 네임스페이스에서 지표에 직접 접근하면 시간 초과, Gateway 모델 목록은 403, 전용 계정의 토큰 없는 호출은 401이었다. 실제 외부 경보는 발송하지 않았다.

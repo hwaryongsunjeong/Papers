@@ -1,0 +1,54 @@
+kind: ServiceAccount
+metadata:
+  namespace: lms
+  name: lms-absa-client
+apiVersion: v1
+automountServiceAccountToken: false
+---
+kind: AuthorizationPolicy
+metadata:
+  namespace: lms
+  name: lms-absa-clients-only
+apiVersion: security.istio.io/v1
+spec:
+  targetRefs:
+  - group: ''
+    kind: Service
+    name: lms-absa-gateway
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals:
+        - cluster.local/ns/lms/sa/lms-absa-client
+    to:
+    - operation:
+        ports:
+        - '4000'
+        methods:
+        - GET
+        - POST
+        paths:
+        - /v1/models
+        - /v1/chat/completions
+        - /health/liveliness
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  namespace: lms
+  name: lms-absa-prometheus-only
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lms-absa
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals:
+        - cluster.local/ns/observability/sa/kube-prometheus-stack-prometheus
+    to:
+    - operation:
+        ports:
+        - '9464'
