@@ -15,13 +15,22 @@ def manifests(name):
 
 
 policy, monitor, rules = manifests('absa-monitoring.yaml')
+account, gateway_auth, metrics_auth = manifests('absa-identity.yaml')
 worker = next(d['spec'] for d in manifests('deployment.yaml')
               if d and d['kind'] == 'Deployment' and d['metadata']['name'] == 'lms-absa')
 port = worker['template']['spec']['containers'][0]['ports'][0]
 if not worker['selector'] == policy['spec']['podSelector'] == monitor['spec']['selector']:
     raise ValueError('ABSA selectors differ')
+if metrics_auth['spec']['selector'] != worker['selector']:
+    raise ValueError('ABSA metric authorization selector mismatch')
+client = worker['template']['spec']['serviceAccountName']
+principal = 'cluster.local/ns/lms/sa/' + client
+if (client != account['metadata']['name']
+        or gateway_auth['spec']['rules'][0]['from'] != [{'source': {'principals': [principal]}}]):
+    raise ValueError('ABSA worker principal mismatch')
 if (port['name'] != monitor['spec']['podMetricsEndpoints'][0]['port']
-        or port['containerPort'] != policy['spec']['ingress'][0]['ports'][0]['port']):
+        or policy['spec']['ingress'][0]['ports'] != [{'protocol': 'TCP', 'port': 15008}]
+        or metrics_auth['spec']['rules'][0]['to'][0]['operation']['ports'] != [str(port['containerPort'])]):
     raise ValueError('ABSA scrape port mismatch')
 
 
