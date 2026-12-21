@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: lms-web
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-web:dfd653d14f9880bab955155e83d362c7439dd46f
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/lms-web:08066236888a17ffb4d0649aca2e8a4f9042420a
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
