@@ -1,3 +1,4 @@
+# Istio ambient uses HBONE between workloads and waypoints. Service authorization is in absa-identity.yaml.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -11,12 +12,10 @@ spec:
   ingress:
     - from:
         - podSelector:
-            matchExpressions:
-              - key: app.kubernetes.io/name
-                operator: In
-                values: [lms-absa, lms-absa-evaluation]
+            matchLabels:
+              gateway.networking.k8s.io/gateway-name: waypoint
       ports:
-        - { protocol: TCP, port: 4000 }
+        - { protocol: TCP, port: 15008 }
   egress:
     - to:
         - namespaceSelector:
@@ -34,9 +33,9 @@ spec:
               kubernetes.io/metadata.name: omoki
           podSelector:
             matchLabels:
-              app.kubernetes.io/name: vllm-shared
+              gateway.networking.k8s.io/gateway-name: waypoint
       ports:
-        - { protocol: TCP, port: 8000 }
+        - { protocol: TCP, port: 15008 }
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -65,9 +64,9 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: lms-absa-gateway
+              gateway.networking.k8s.io/gateway-name: waypoint
       ports:
-        - { protocol: TCP, port: 4000 }
+        - { protocol: TCP, port: 15008 }
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
