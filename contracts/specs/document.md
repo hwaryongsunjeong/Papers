@@ -32,7 +32,9 @@
 | | `GET /v2/dashboards/courses`, `GET /v2/dashboards/courses/{track_id}` | 강좌 로그 목록·과목 분석 | 강좌 로그 |
 | 개선 기록 | `GET /v2/learning/courses`, `GET /v2/learning/courses/{track_id}` | 강좌·콘텐츠 선택 | 강좌 로그 |
 | | `GET` · `POST /v2/learning/courses/{track_id}/improvements`, `PATCH` · `DELETE /v2/learning/courses/{track_id}/improvements/{id}` | 개선 기록 | 강좌 로그 |
-| 정형 보고서 | `POST /v2/reports/learning` | 통합본·학부모용 만들기 | 학생 로그 |
+| 정형 보고서 | `POST /v2/reports/jobs` | 서비스팀 자동 보고서 접수 | 학생·강좌 로그 |
+| | `GET /v2/reports/jobs/{request_id}` | 본인 작업 상태와 확정 문서 ID 조회 | 학생·강좌 로그 |
+| | `POST /v2/reports/learning` | 통합본·학부모용 동기 생성 | 기존 클라이언트 |
 | | `PUT /v2/course-report-drafts`, `GET /v2/course-report-drafts/{draft_id}`, `POST /v2/course-report-drafts/{draft_id}/document` | 초안·진행 상태·문서 확정 | 강좌 로그 |
 | | `GET /v2/lab-reports/{request_id}`, `POST /v2/lab-reports/{request_id}/cancel` | AI Lab 보고서 생성 상태·취소 | AI LAB 보고서 작성하기 |
 | 내보내기 | `POST /v2/documents/{id}/exports`, `GET /v2/exports/{id}`, `GET /v2/exports/{id}/download` | PDF·CSV | 뷰어 |
@@ -386,23 +388,55 @@ type CalendarEvent = {
 
 ## 정형 보고서
 
-네 종류 모두 생성 즉시 `confirmed`로 저장되고 수정할 수 없다. 우측 하단 "칸반에 등록했어요" 토스트는 응답의 문서 ID로 띄운다. `확정`
+네 종류 모두 생성 즉시 `confirmed`로 저장되고 수정할 수 없다. 웹은 생성 요청 접수와 확정을 구분한다. 서비스팀은 작업의 `confirmed`, AI Lab은 `completed`를 확인한 뒤 문서를 연다. `확정`
 
 | 종류 | 만드는 방법 | 제목 |
 |---|---|---|
-| `lms_summary` | `POST /v2/reports/learning` 한 번에 | `학습 로그 통합본 — YYYY.MM.DD` |
-| `lms_parent` | `POST /v2/reports/learning` 한 번에 | `○○ 학습 리포트 — YYYY.MM.DD` |
-| `lms_course` | 초안(`PUT /v2/course-report-drafts`) → 문서로 만들기 | `과목 분석 리포트 — ○○ (YYYY.MM.DD)` |
+| `lms_summary` | `POST /v2/reports/jobs` | `학습 로그 통합본 — YYYY.MM.DD` |
+| `lms_parent` | `POST /v2/reports/jobs` | `○○ 학습 리포트 — YYYY.MM.DD` |
+| `lms_course` | `POST /v2/reports/jobs` | `과목 분석 리포트 — ○○ (YYYY.MM.DD)` |
 | `lab_report` | AI Lab 보고서 요청 → 이벤트로 Document가 만듦 | `AI LAB 모델 비교 — YYYY.MM.DD`, `AI LAB ○○ 평가 — YYYY.MM.DD` (`기존` 화면) |
 
-### POST /v2/reports/learning — 통합본·학부모용
+### POST /v2/reports/jobs — 서비스팀 자동 보고서 접수
+
+2026-12-21 운영 반영. [공유 Zod](../../packages/schemas/src/document/v2/reports.ts)의 `automaticReportRequestSchema`와 `automaticReportStatusSchema`를 따른다. 활성 서비스팀 직원·팀장만 사용할 수 있다. 쓰기에는 세션 외에 Origin과 CSRF 토큰이 필요하다. 미리보기에서 생성 버튼을 누른 시점에 요청한다.
+
+| kind | 필수 선택값 | 선택값 |
+| --- | --- | --- |
+| `lms_course` | `track_id` | 없음 |
+| `lms_summary` | 없음 | `user_id` 생략 시 전체 |
+| `lms_parent` | `user_id` | 없음 |
+
+공통으로 `request_id`(UUID)가 필수다. `period`는 `d7`, `d30`(기본), `term` 중 하나다. 추가 필드와 본문·집계 수치는 받지 않는다. 학부모 보고서 생성은 메일을 발송하지 않는다.
+
+```json
+{"request_id":"cf669f34-cb2a-4a69-874a-c5bb8c7ceb29","kind":"lms_course","period":"d30","track_id":"t1"}
+```
+
+- 집계 스냅샷을 저장한 뒤 202를 반환한다. 이후 브라우저가 종료돼도 서버가 권한을 재확인하고 문서와 이력, 변경 이벤트를 한 트랜잭션에서 확정한다. 강좌 모델 응답을 사용할 수 없으면 템플릿으로 확정할 수 있다.
+- 동일 사용자·요청 ID·조건으로 다시 보내면 진행 중에는 202, 종료 후에는 200과 기존 상태를 반환한다. 연결이 끊기면 같은 ID를 사용한다. 종료된 실패 작업을 새로 생성할 때만 새 ID를 발급한다.
+- 조건이 달라지면 409 `IDEMPOTENCY_CONFLICT`, 확정 문서가 삭제됐으면 409 `REPORT_DELETED`다. 강좌와 학습(통합본·학부모용 합산)은 각각 12건까지 실행·대기할 수 있다. 한도 초과는 429 `REPORT_QUEUE_FULL`, 접수 잠금 대기는 503 `REPORT_BUSY`다. 집계 준비·학습 기록 유무·크기 검사에 실패하면 작업을 접수하지 않는다.
+
+### GET /v2/reports/jobs/{request_id} — 본인 작업 상태
+
+세션과 서비스팀 권한을 확인한다. 다른 사람의 요청과 없는 요청은 모두 404 `REPORT_NOT_FOUND`다. 잘못된 UUID는 400, 삭제된 문서는 409 `REPORT_DELETED`다. 조회 성공은 200이며 POST와 같은 응답 형식을 쓴다.
+
+| 공통 필드 | status | 추가 필드 |
+| --- | --- | --- |
+| `request_id`, `kind` | `queued`, `running` | 없음. 재시도 시 running에서 queued로 돌아갈 수 있다. |
+| `request_id`, `kind` | `confirmed` | `document_id`(UUID). 별도 확정 호출이 필요 없다. |
+| `request_id`, `kind` | `failed` | `error_code`는 `FORBIDDEN`, `REPORT_TOO_LARGE`, `GENERATION_FAILED` 중 하나다. |
+
+기존 동기 생성과 수동 초안 API는 별도 요청으로 처리한다. 자동 작업의 응답이 늦어져도 기존 API로 중복 생성하지 않는다.
+
+### POST /v2/reports/learning — 통합본·학부모용 동기 생성
 
 본문은 `{ request_id, kind, period, user_id? }`다. kind는 lms_summary 또는 lms_parent다. 학부모용은 user_id가 필수다. 발송 동의가 없어도 문서는 생성할 수 있다. [공유 스키마](../../packages/schemas/src/document/v2/reports.ts).
 
 성공 시 `{ document_id, kind, status: 'confirmed', version: 1 }`을 반환한다. 저장 데이터에는 기간과 집계·생성 시각이 들어간다. 통합본은 totals, learners, tracks를, 학부모용은 learner, quizzes, narrative를 포함한다.
 
 > **이유**
-> - 통합본·학부모용은 기획서가 미리보기 단계 없이 "문서 만들기"로 바로 만든다. 미리보기 초안은 `lms_course`만 쓴다. 두 번 눌러도 하나만 생기게 멱등 키를 받는다.
+> - 기존 동기 호출도 요청 ID로 중복 생성을 막는다. 현재 웹의 세 가지 미리보기는 자동 작업 접수 전까지 문서를 저장하지 않는다.
 > - 통합본에 보호자 이메일을, 학부모용에 로그 원본 필드(`log_id`, `device_os` 등)를 넣지 않는 것은 기획서 규칙이다. 자리를 두지 않아 실수로 들어갈 수 없게 한다.
 > - 평균 점수를 "마지막 점수의 평균"으로 두면 처음 틀린 점수가 계속 끌어내리지 않는다. 최고 점수와 응시 횟수는 따로 보여 준다.
 
