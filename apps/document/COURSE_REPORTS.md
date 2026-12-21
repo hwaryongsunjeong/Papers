@@ -1,6 +1,8 @@
 # 강좌 분석 보고서 초안·확정 API
 
-## 흐름과 계약
+현재 웹은 [서비스팀 자동 생성 경로](LEARNING_REPORTS.md)를 사용한다. 생성 버튼으로 `POST /v2/reports/jobs`에 접수하면 Document가 자동으로 확정한다. 아래 수동 초안 API는 별도 경로다. 두 경로는 같은 모델 잠금을 사용한다.
+
+## 수동 초안 흐름과 계약
 
 기획서 v8와 `contracts/specs/document.md`의 PUT 초안·POST 확정 경로를 구현한다. 공유 Zod는 `packages/schemas/src/document/v2/course-reports.ts`다. 현재 일반 문서 API의 `{kind,version,data}` report_data 봉투를 유지하며 상세 payload에는 서버 강좌 분석 스냅샷·근거·제안·개선 기록을 저장한다. 기존 프리뷰 전용 camelCase 스키마를 운영 계약으로 사용하지 않는다.
 

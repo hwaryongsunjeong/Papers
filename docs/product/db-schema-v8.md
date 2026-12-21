@@ -983,7 +983,37 @@ Document가 소유하는 요청 처리 원장이다. AI Lab의 요청 ID로 조�
 
 상태는 행 잠금·조건부 변경으로 전이하며 `completed`와 `cancelled`는 종결 상태다. 완료 시 문서 생성·`source_request_id` 유일성·원장 갱신은 한 트랜잭션이다. Document가 요청 이벤트를 받기 전에 취소가 확정되면 `cancelled` 행을 먼저 만들어 늦게 도착한 이벤트도 거부한다. 실패는 같은 request ID로 재시도한다. 상태 조회 `GET /v2/lab-reports/{request_id}`, 취소 `POST /v2/lab-reports/{request_id}/cancel`, AI Lab용 묶음 조회 `POST /internal/v2/lab-reports/status`, 재시도(AI Lab이 같은 request ID로 이벤트 재발행)는 Document·AI Lab 계약에 정의했다(2026-12-15 계약 반영). 처리 실패의 DLQ 반영은 공통 이벤트 규칙을 따른다. 이 표에는 보고서의 원문을 중복 보관하지 않는다.
 
-### report_draft (R21)
+### document_automatic_report — 서비스팀 자동 보고서 작업
+
+[Document 025](../../apps/document/migrations-v2/025_automatic_reports.sql) 기준. 강좌 분석·학습 통합본·학부모용 보고서를 생성 버튼으로 접수할 때 한 행을 저장한다. 작업이 끝나도 본인 상태 조회와 중복 요청 판정을 위해 행을 유지한다. AI Lab 요청 원장과 수동 강좌 초안은 별도다.
+
+| 컬럼 | 타입 | NULL | 키 | 설명 |
+| --- | --- | --- | --- | --- |
+| `id` | CHAR(36) | N | PK | 서버 발급 작업 UUID. 확정 시 문서 ID로도 사용 |
+| `actor_user_id` | CHAR(36) | N | UK 쌍 | 요청자 Identity ID |
+| `request_id` | CHAR(36) | N | UK 쌍 | 호출자가 보낸 요청 UUID |
+| `request_hash` | CHAR(64) | N | | 종류·기간·강좌 또는 학습자 선택 조건의 해시 |
+| `kind` | VARCHAR(20) | N | | `lms_course`, `lms_summary`, `lms_parent` |
+| `state` | VARCHAR(10) | N | IDX 1 | 기본 `queued`. 상태별 제약은 아래 표 참조 |
+| `snapshot` | JSON | Y | | 접수 시 고정한 강좌 집계와 개선 기록 또는 학습 보고서 데이터 |
+| `attempts` | INT UNSIGNED | N | | 기본 0. 선점할 때마다 증가 |
+| `available_at` | DATETIME(3) | N | IDX 2 | 대기 작업의 처리 가능 시각 또는 실행 작업의 선점 만료 시각 |
+| `created_at` | DATETIME(3) | N | IDX 3 | 접수 시각 |
+| `updated_at` | DATETIME(3) | N | | 행 변경 시 자동 갱신 |
+| `error_code` | VARCHAR(32) | Y | | 최종 실패 코드 |
+| `document_id` | CHAR(36) | Y | UK | 확정 문서 ID. 물리 외래 키는 없다. |
+
+세 시각의 기본값은 `CURRENT_TIMESTAMP(3)`이다. 복합 UNIQUE는 `(actor_user_id, request_id)`, 인덱스 `automatic_pending`은 `(state, available_at, created_at)` 순서다. 같은 사용자의 동일 요청 ID에 다른 조건을 보내면 거부한다.
+
+| CHECK로 제한하는 상태 | snapshot | document_id | error_code |
+| --- | --- | --- | --- |
+| queued, running | 필수 | NULL | NULL |
+| confirmed | NULL | 필수 | NULL |
+| failed | NULL | NULL | 필수 |
+
+워커가 행을 선점한 뒤 외부 호출은 트랜잭션 밖에서 수행한다. 선점은 60초 후 만료되며, 일시 오류는 5초 후 한 번 재시도한다. 저장 전 행 잠금과 시도 번호로 현재 실행인지 확인한다. 문서·확정 이력·변경 Outbox 삽입과 작업 확정은 함께 커밋한다. 종료 시 작업 스냅샷을 지우며 확정 문서는 `document.report_data`에 생성 당시 값을 보존한다.
+
+### report_draft (R21, 수동 초안 경로)
 
 | 컬럼 | 타입 | NULL | 키 | 설명 |
 |---|---|---|---|---|
@@ -1281,11 +1311,11 @@ document_inbox와 동일 구조, `consumer_name`은 `Omoki_Service` 고정. PK `
 
 ## 화면 대조: 보고서 스냅샷 (개정 중)
 
-현재 메뉴의 보고서 동선은 서비스팀 강좌 로그 → 분석·미리보기 → 확정 문서, LAB의 AI Lab → 모델 비교·단일 모델 보고서 → 확정 문서, 관리자의 `/reports` → 확정 문서 조회다. 학생별 학습 로그 화면은 준비 중이다. 현재 프런트의 로컬 저장은 백엔드의 권한·영속성·생성 정책을 보장하지 않는다. 각 보고서의 확정 스냅샷은 `document.report_data`에 저장하고 `report_data_version`으로 해석한다. 기존 문서를 읽을 때 당시 버전과 선택 필드의 호환성을 보존한다.
+현재 메뉴의 보고서 동선은 서비스팀 강좌 로그 → 분석·미리보기 → 확정 문서, LAB의 AI Lab → 모델 비교·단일 모델 보고서 → 확정 문서, 관리자의 `/reports` → 확정 문서 조회다. 학생 로그 화면은 통합본·학부모용 미리보기를 제공한다. 서비스팀 세 종류는 생성 요청을 서버에 저장하고 브라우저 연결과 무관하게 확정한다. 각 보고서의 확정 스냅샷은 `document.report_data`에 저장하고 `report_data_version`으로 해석한다. 기존 문서를 읽을 때 당시 버전과 선택 필드의 호환성을 보존한다.
 
 - **강의별 분석 `lms_course`:** [`courseReportSchema`](../../apps/papers_web/src/features/course-logs/utils/report.ts)는 생성 시각·기간, 강좌 식별자·제목·과목·난이도와 선택적인 섹션/영상/퀴즈 개수, 시작·완강·비교 기준·평점·후기 수, 단계별 흐름, 영상 구간, 후기 측면·키워드와 근거, 퀴즈 문항, 인사이트·개선 기록을 포함한다. 화면의 강사 이름은 LMS에서 Document 사본으로 전달한다(사용자 결정). 2026-12-14 이전 스냅샷에는 `course.outline`이 없을 수 있다.
 - **모델 평가 `lab_report`:** [`labReportSchema`](../../apps/papers_web/src/features/ai-lab/utils/report.ts)는 실행 시각·입력 파일명·가드레일 설정과 모델별 이름·슬롯·핵심 및 상세 지표를 표시한다. 현 화면의 `simulation=true`와 핵심 지표 6개는 모의 화면의 제약이므로 실제 평가 결과 전체의 DB 제약으로 확정하지 않는다. 실험 옵션과 대표 응답은 기존 기획의 보고서 데이터에도 포함한다.
-- **`lms_summary`·`lms_parent`:** 학생별 생성 화면은 아직 준비 중이나 최신 Document 계약의 payload를 기준으로 저장한다. 10개 원본 필드는 집계 입력이며 학부모 화면 노출은 아래 요약 구조를 따른다.
+- **`lms_summary`·`lms_parent`:** 서버가 선택한 기간과 학습자 범위의 집계를 고정해 저장한다. 10개 원본 필드는 집계 입력이며 학부모 화면 노출은 아래 요약 구조를 따른다.
 
 서버·API의 `report_data`는 `{kind, version, data}` 봉투와 snake_case 필드를 사용한다. 아래 학생 보고서 구조는 서버 계약이고, 이어지는 강좌·AI Lab 구조는 현재 화면의 camelCase 대조 자료다. 화면과 서버 사이의 변환을 구현한다. `?`는 과거 스냅샷에도 없는 선택 필드이고 `null`은 값이 없음을 나타낸다.
 

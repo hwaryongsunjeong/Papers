@@ -1,14 +1,20 @@
 # 학습 정형 보고서 생성
 
+## 웹 자동 생성 경로
+
+웹은 미리보기에서 생성 버튼을 누를 때 `POST /v2/reports/jobs`로 접수한다. `request_id`와 `kind`, 집계 기간과 대상만 보낸다. 강좌는 `track_id`, 학부모용은 `user_id`가 필수다. 통합본은 `user_id`를 생략하면 전체를 집계한다.
+
+202를 받은 뒤 `GET /v2/reports/jobs/:request_id`로 상태를 확인한다. Document API의 워커가 집계 스냅샷으로 문서·이력·변경 이벤트를 저장하고 칸반에 확정한다. 브라우저에서 추가 확정을 호출하지 않는다. [공유 스키마](../../packages/schemas/src/document/v2/reports.ts)와 [025 큐 점검 절차](../../tracks/fullstack/docs/operations/checks/README.md)를 참고한다.
+
 ## 구현 범위
 
 `lms_summary`와 `lms_parent`는 서버 집계에서 생성 즉시 확정한다. [내보내기](EXPORTS_API.md)와 [학부모 메일](PARENT_MAIL_API.md)은 별도 요청이다. 학부모용은 같은 스냅샷에서 퀴즈 응시 횟수·채점 건수·점수 합계를 상세 목록과 대조한다. 불일치 시 503으로 중단하고 요청 ID도 롤백한다.
 
-- `lms_course`는 [강좌 분석](COURSE_ANALYTICS.md)과 [비동기 초안·확정 API](COURSE_REPORTS.md)를 사용한다.
+- `lms_course`는 [강좌 분석](COURSE_ANALYTICS.md)을 사용한다. [수동 초안·확정 API](COURSE_REPORTS.md)도 유지한다.
 - `lab_report`는 [AI Lab 결과 수신](LAB_REPORTS.md)을 통해 생성한다.
 - 오목이 metadata/by-titles는 사용자 지시에 따라 오목이 담당자 작업이며 이번 범위에 포함하지 않는다.
 
-## API
+## 기존 동기 API
 
 `POST /v2/reports/learning` (웹 프록시 `/api/document/v2/reports/learning`)
 
