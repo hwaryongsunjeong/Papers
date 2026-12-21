@@ -187,6 +187,14 @@
   * {
     box-sizing: border-box;
   }
+  /* Keep resets below utilities so local title and description spacing wins. */
+  :where([data-app-main]) p,
+  :where([data-app-main]:not(:has(> [data-workspace]))) :is(h1, h2, h3) {
+    margin: 0;
+  }
+  :where([data-app-main]) header p {
+    margin-bottom: 4px;
+  }
   body {
     margin: 0;
     font: var(--pb-font-14)/1.6 var(--pb-font);
@@ -857,9 +865,9 @@ label:has(> svg) > input:focus-visible {
   scrollbar-width: thin;
 }
 
-/* Page headings share one Tailwind type scale, including legacy recipe surfaces. */
+/* PageTitle supplies its own default margin so individual headings can override it. */
 [data-page-title] {
-  @apply m-0 text-2xl font-bold leading-tight tracking-tight;
+  @apply text-2xl font-bold leading-tight tracking-tight;
 }
 @media (min-width: 640px) {
   [data-page-title] {

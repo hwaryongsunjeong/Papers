@@ -2,9 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { rows, write, transaction, type database } from '@papers/server';
 import { parentMailDispatchEventSchema } from '@papers/schemas';
 import { isoTime } from '../dashboard/period.js';
+import { reconcileDelivery } from './delivery.js';
 export class ParentMailScheduler {
   constructor(private readonly db: ReturnType<typeof database>) {}
   async runOnce() {
+    await reconcileDelivery(this.db);
     const candidates = await rows<{ id: string; document_id: string }>(
       this.db,
       `SELECT id,document_id FROM document_parent_mail WHERE status IN ('queued','scheduled','processing') AND available_at<=UTC_TIMESTAMP(3) AND (scheduled_at IS NULL OR scheduled_at<=UTC_TIMESTAMP(3)) AND dispatch_after<=UTC_TIMESTAMP(3) AND (leased_until IS NULL OR leased_until<=UTC_TIMESTAMP(3)) ORDER BY dispatch_after,id LIMIT 20`,

@@ -1,6 +1,9 @@
 'use client';
 import { ConnectedReportDialog } from './ConnectedReportDialog';
-import { learningDashboardV2Options } from '@/features/learning/api/dashboard-v2';
+import { courseOptions } from '../api/analytics';
+import { CourseMetrics } from './CourseMetrics';
+import { CourseFreshness } from './CourseFreshness';
+import { kstTime } from '@/features/learning/utils/live-format';
 import { pageLayouts } from '@/components/common/pageLayouts';
 import { Panel, SectionTitle, StatStrip } from './parts';
 import Link from 'next/link';
@@ -63,10 +66,10 @@ function Records({ courseId }: { courseId: string }) {
   const session = useAuthenticatedIdentity();
   const client = useQueryClient();
   const dashboard = useQuery({
-    ...learningDashboardV2Options(session?.user.id ?? '', { period: 'd30' }),
+    ...courseOptions(session?.user.id ?? '', courseId),
     enabled: !!session,
   });
-  const track = dashboard.data?.tracks.find((t) => t.track_id === courseId);
+  const track = dashboard.data?.course;
   const key = [...improvementKey, session?.user.id, courseId];
   const course = useQuery({
     queryKey: [...key, 'course'],
@@ -201,9 +204,13 @@ function Records({ courseId }: { courseId: string }) {
           >
             {[
               ['summary', '요약'],
-              ['flow', '학습 흐름'],
-              ['quiz', '퀴즈'],
-              ['reviews', '후기'],
+              ...(dashboard.data
+                ? [
+                    ['flow', '학습 흐름'],
+                    ['quiz', '퀴즈'],
+                    ['reviews', '후기'],
+                  ]
+                : []),
               ['improvements', '개선 기록'],
             ].map(([id, label]) => (
               <a
@@ -220,50 +227,49 @@ function Records({ courseId }: { courseId: string }) {
               items={[
                 {
                   label: '수강 시작',
-                  value: track ? String(track.learners) : '—',
+                  value: track ? String(track.cohort_learners) : '—',
                   sub: '최근 30일 처음 수강 시작 기준',
                 },
                 {
                   label: '완강률',
-                  value: track?.learners
-                    ? `${((track.completed / track.learners) * 100).toFixed(1)}%`
+                  value: track?.cohort_learners
+                    ? `${((track.completed_learners / track.cohort_learners) * 100).toFixed(1)}%`
                     : '—',
                   sub: '같은 수강 시작 집단 기준',
                 },
-                { label: '평균 점수', value: '—', sub: '집계 준비 중' },
-                { label: '평균 별점', value: '—', sub: '집계 준비 중' },
+                {
+                  label: '평균 점수',
+                  value: track?.average_quiz_score ?? '—',
+                  sub: track ? '퀴즈 제출 ' + track.quiz_attempts + '건' : '',
+                },
+                {
+                  label: '평균 별점',
+                  value: track?.average_rating?.toFixed(1) ?? '—',
+                  sub: track ? '후기 ' + track.reviews + '건' : '',
+                },
               ]}
             />
-            <div>
-              <SectionTitle title="개선 포인트" />
-              <Panel>
-                <p className="text-sm text-muted-foreground">
-                  분석 데이터가 준비되면 개선 포인트를 표시해요.
-                </p>
-              </Panel>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              {dashboard.isError ? (
+                <span role="alert">강좌 집계를 불러오지 못했어요.</span>
+              ) : dashboard.data ? (
+                '최근 30일 · ' + kstTime(dashboard.data.refreshed_at) + ' 갱신'
+              ) : (
+                '집계를 불러오는 중…'
+              )}
+              <Button
+                variant="outline"
+                disabled={dashboard.isFetching}
+                onClick={() => void dashboard.refetch()}
+              >
+                새로고침
+              </Button>
             </div>
+            {dashboard.data && (
+              <CourseFreshness refreshedAt={dashboard.data.refreshed_at} />
+            )}
           </section>
-          {[
-            ['flow', '학습 흐름'],
-            ['quiz', '퀴즈 분석'],
-            ['reviews', '수강 후기'],
-          ].map(([id, title]) => (
-            <section key={id} id={id} className="scroll-mt-24">
-              <SectionTitle title={title} />
-              <div className="grid gap-4 @min-[860px]/analysis:grid-cols-2">
-                <Panel>
-                  <div className="grid min-h-[260px] place-items-center text-sm text-muted-foreground">
-                    집계 준비 중이에요.
-                  </div>
-                </Panel>
-                <Panel>
-                  <div className="grid min-h-[260px] place-items-center text-sm text-muted-foreground">
-                    분석 데이터가 준비되면 표시돼요.
-                  </div>
-                </Panel>
-              </div>
-            </section>
-          ))}
+          {dashboard.data && <CourseMetrics data={dashboard.data} />}
           <section id="improvements" className="scroll-mt-24">
             <SectionTitle
               title="개선 기록"

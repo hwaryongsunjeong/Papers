@@ -95,7 +95,11 @@ export class UsersService {
     req: Request,
     operation: string,
     input: unknown,
-    action: (db: Sql, priorId?: string) => Promise<{ response: T; id: string }>,
+    action: (
+      db: Sql,
+      priorId: string | undefined,
+      actorId: string,
+    ) => Promise<{ response: T; id: string }>,
   ) {
     const principal = await this.admin(req);
     this.auth.checkCsrf(req, principal.raw);
@@ -134,7 +138,7 @@ export class UsersService {
           'IDEMPOTENCY_CONFLICT',
           '같은 요청 키로 다른 내용을 보낼 수 없습니다.',
         );
-      const result = await action(db, prior?.response_reference);
+      const result = await action(db, prior?.response_reference, actor.id);
       if (!prior) {
         // DEFAULT: record the proposed 24h horizon, but do not purge/re-execute until retention is agreed.
         await write(
@@ -253,7 +257,7 @@ export class UsersService {
       req,
       'users.password-reset',
       { user_id: id },
-      async (db, priorId) => {
+      async (db, priorId, actorId) => {
         if (priorId)
           return {
             id: priorId,
@@ -273,6 +277,11 @@ export class UsersService {
           db,
           'UPDATE login_session SET revoked_at=UTC_TIMESTAMP(3) WHERE user_id=? AND revoked_at IS NULL',
           [id],
+        );
+        await write(
+          db,
+          'INSERT INTO password_reset_events (target_user_id,reset_by) VALUES (?,?)',
+          [id, actorId],
         );
         return {
           id,

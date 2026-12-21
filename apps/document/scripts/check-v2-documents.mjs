@@ -152,6 +152,7 @@ try {
       'utf8',
     );
     for (const statement of sql
+      .replace(/^[ \t]*-- .*$/gm, '')
       .split(';')
       .map((s) => s.trim())
       .filter(Boolean))
@@ -169,6 +170,7 @@ try {
       'utf8',
     );
     for (const statement of migration
+      .replace(/^[ \t]*-- .*$/gm, '')
       .split(';')
       .map((s) => s.trim())
       .filter(Boolean))

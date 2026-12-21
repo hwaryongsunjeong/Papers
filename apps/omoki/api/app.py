@@ -33,6 +33,7 @@ from common.contracts import (
     UserFacts,
 )
 from search.services import user_facts_from_v2
+from search.timings import RequestTimings, elapsed_ms, reset_current_timings, set_current_timings
 
 log = logging.getLogger(__name__)
 
@@ -247,13 +248,25 @@ def create_app(*, pipeline, user_resolver: Callable[[Request], str | UserFacts],
 
     @app.post("/v1/chat/messages", response_model=ChatMessageResponse)
     def chat_messages(body: ChatMessageRequest, request: Request):
+        request_id = f"req-{uuid.uuid4().hex[:16]}"
+        timings = RequestTimings(request_id=request_id)
+        t_total = time.perf_counter()
+        t_auth = time.perf_counter()
         try:
             resolved = user_resolver(request)
         except AuthError as err:
+            timings.add_ms("auth_ms", elapsed_ms(t_auth))
+            timings.status = err.code.lower()
+            timings.total_ms = elapsed_ms(t_total)
+            timings.emit()
             return _error_response(err.status_code, err.code, err.message)
+        timings.add_ms("auth_ms", elapsed_ms(t_auth))
 
         if isinstance(resolved, UserFacts):
             if not resolved.active:
+                timings.status = "unauthorized"
+                timings.total_ms = elapsed_ms(t_total)
+                timings.emit()
                 return _error_response(401, "UNAUTHORIZED", "로그인이 필요해요.")
             user_id = resolved.user_id
             resolved_user: UserFacts | None = resolved
@@ -264,6 +277,9 @@ def create_app(*, pipeline, user_resolver: Callable[[Request], str | UserFacts],
         if rate_limiter is not None:
             retry_after = rate_limiter.check(user_id)
             if retry_after is not None:
+                timings.status = "rate_limited"
+                timings.total_ms = elapsed_ms(t_total)
+                timings.emit()
                 return _error_response(
                     429,
                     "RATE_LIMITED",
@@ -271,17 +287,20 @@ def create_app(*, pipeline, user_resolver: Callable[[Request], str | UserFacts],
                     headers={"Retry-After": str(retry_after)},
                 )
 
-        request_id = f"req-{uuid.uuid4().hex[:16]}"
         auth = AuthContext(request_id=request_id, user_id=user_id)
         captured: list[AuditEvent] = []
         token = current_events.set(captured)
+        timing_token = set_current_timings(timings)
         try:
             if resolved_user is not None:
                 checked = pipeline.handle(auth, body.question, history=body.history, user=resolved_user)
             else:
                 checked = pipeline.handle(auth, body.question, history=body.history)
         finally:
+            reset_current_timings(timing_token)
             current_events.reset(token)
+            timings.total_ms = elapsed_ms(t_total)
+            timings.emit()
 
         return _to_response(checked, captured)
 

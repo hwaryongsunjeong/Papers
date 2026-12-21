@@ -18,6 +18,7 @@
     "migrate:v2": "node dist/migrate-v2.js",
     "test:v2": "node scripts/check-v2-documents.mjs",
     "start:lms-consumer": "node dist/learning/main.js",
+    "recover:lms": "node dist/learning/recover-main.js",
     "start:publisher": "node dist/events/main.js",
     "outbox:retry": "node dist/events/retry.js",
     "aggregate:learning": "node dist/dashboard/main.js",

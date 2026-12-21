@@ -77,9 +77,9 @@ export function NotificationToolPanel(props: {
       <Link
         href="/notifications"
         onClick={props.onClose}
-        className="mx-5 mb-5 text-sm text-primary"
+        className="mx-5 mb-5 flex items-center justify-center gap-1 rounded-lg bg-background px-3 py-3 text-sm font-medium text-primary no-underline visited:text-primary hover:underline"
       >
-        모든 알림 보기
+        모든 알림 보기 <ArrowUpRight size={15} aria-hidden />
       </Link>
     </>
   );
@@ -126,7 +126,7 @@ function PreviewNotificationToolPanel({
                 <span className={icon}>
                   <Bell size={17} />
                 </span>
-                <span className="grid min-w-0 flex-1 gap-0.5">
+                <span className="grid min-w-0 flex-1 gap-1">
                   <small>{notificationLabels[n.kind]}</small>
                   <b>{n.title || '제목 없음'}</b>
                 </span>
@@ -148,7 +148,7 @@ function PreviewNotificationToolPanel({
                 <span className={cn(icon, toneClass[tone])}>
                   <Icon size={17} />
                 </span>
-                <span className="grid min-w-0 flex-1 gap-0.5">
+                <span className="grid min-w-0 flex-1 gap-1">
                   <span className="flex items-center justify-between gap-3">
                     <small>{kind}</small>
                     <time className="ml-auto whitespace-nowrap">{time}</time>
@@ -169,7 +169,7 @@ function PreviewNotificationToolPanel({
         onClick={onClose}
         className="mx-5 mb-5 flex shrink-0 items-center justify-between border-t border-black/[0.07] pt-4 text-xs font-medium text-primary no-underline"
       >
-        모든 알림 보기
+        모든 알림 보기 <ArrowUpRight size={15} aria-hidden />
         <ArrowUpRight size={15} />
       </Link>
     </>

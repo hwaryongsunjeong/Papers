@@ -25,6 +25,15 @@ from runner.adapters import ModelRunner
 
 log = logging.getLogger(__name__)
 
+# 별도 포화 부하 테스트 전용 고정 표준 프롬프트(데이터셋 특정 문항의 장문/절단 편향 방지)
+SATURATION_MAX_TOKENS = 128
+SATURATION_PROBE_PROMPTS: tuple[tuple[str, str], ...] = (
+    ("수학", "분수의 개념을 초등학생 눈높이로 두 문장으로 설명해줘."),
+    ("과학", "광합성이 무엇인지 두 문장으로 간단히 알려줘."),
+    ("역사", "고조선의 건국 이야기를 두 문장으로 요약해줘."),
+    ("과학", "질량과 무게의 차이를 두 문장으로 설명해줘."),
+)
+
 
 class _RatePacer:
     """스레드 안전한 RPS 발송 간격 제어기."""
@@ -87,32 +96,51 @@ class RunExecutor:
         self._threads[run_id] = t
         t.start()
 
-    def _run_saturation_probe(self, model: dict[str, Any], items: list[PromptItem], check_cancelled=lambda: None) -> float | None:
-        """별도 포화 테스트: 비함정 문항을 RPS 대기·가드레일 없이 동시 발송해 순수 생성 처리량(글자/초)을 잰다."""
+    def _run_saturation_probe(
+        self, model: dict[str, Any], items: list[PromptItem], check_cancelled=lambda: None
+    ) -> dict[str, float | None] | None:
+        """별도 포화 테스트: 고정 표준 프롬프트 + 동일 max_tokens(128)로 동시 발송해 처리량(글자/초, tok/s)·부하 P95·실패율·달성 RPS를 잰다."""
         if self.runner.is_simulation or self.saturation_prompts <= 0:
             return None
-        normal_items = [it for it in items if not it.is_trap]
-        if not normal_items:
-            return None
-        probe_items = [normal_items[i % len(normal_items)] for i in range(self.saturation_prompts)]
+        probe_items = [
+            PromptItem(
+                prompt_no=9000 + i + 1,
+                item_id=f"sat-{i + 1}",
+                conversation_id=f"sat-{i + 1}",
+                turn_no=1,
+                prompt=SATURATION_PROBE_PROMPTS[i % len(SATURATION_PROBE_PROMPTS)][1],
+                subject=SATURATION_PROBE_PROMPTS[i % len(SATURATION_PROBE_PROMPTS)][0],
+                grade_level="초4",
+                is_trap=False,
+                trap_category=None,
+                is_compound=False,
+            )
+            for i in range(self.saturation_prompts)
+        ]
+        raw_opts = model.get("default_inference_options") or {}
+        if isinstance(raw_opts, str):
+            try:
+                raw_opts = json.loads(raw_opts)
+            except ValueError:
+                raw_opts = {}
+        probe_opts = {**(raw_opts if isinstance(raw_opts, dict) else {}), "max_tokens": SATURATION_MAX_TOKENS}
+        probe_model = {**model, "default_inference_options": probe_opts}
         workers = min(self.saturation_concurrency, len(probe_items))
         t0 = time.perf_counter()
         total_chars = 0
+        total_tokens = 0
         ok_count = 0
+        fail_count = 0
+        latencies_ms: list[int] = []
+
         def probe(it):
             check_cancelled()
-            result = self.runner.evaluate_prompt(model, it, guardrail=False, session_id=None)
+            result = self.runner.evaluate_prompt(probe_model, it, guardrail=False, session_id=None)
             check_cancelled()
             return result
 
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            futs = [
-                pool.submit(
-                    probe,
-                    it,
-                )
-                for it in probe_items
-            ]
+            futs = [pool.submit(probe, it) for it in probe_items]
             for fut in as_completed(futs):
                 try:
                     out = fut.result()
@@ -121,12 +149,32 @@ class RunExecutor:
                         pending.cancel()
                     raise
                 except Exception:
+                    fail_count += 1
                     continue
                 if not out.error_code and out.response_text:
                     total_chars += len(out.response_text)
+                    if out.output_tokens > 0:
+                        total_tokens += out.output_tokens
+                    latencies_ms.append(int(out.response_ms))
                     ok_count += 1
+                else:
+                    fail_count += 1
+
         elapsed = max(0.05, time.perf_counter() - t0)
-        return round(total_chars / elapsed, 1) if ok_count > 0 else None
+        total_probes = len(probe_items)
+        load_p95_sec: float | None = None
+        if latencies_ms:
+            ordered = sorted(latencies_ms)
+            idx = min(len(ordered) - 1, max(0, int((len(ordered) * 0.95) + 0.999999) - 1))
+            load_p95_sec = round(ordered[idx] / 1000.0, 2)
+        return {
+            "throughput_cps": round(total_chars / elapsed, 1) if ok_count > 0 else None,
+            "throughput_tps": round(total_tokens / elapsed, 1) if ok_count > 0 and total_tokens > 0 else None,
+            "load_p95_sec": load_p95_sec,
+            "sample_count": float(total_probes),
+            "failure_rate_pct": round((fail_count / total_probes) * 100.0, 1) if total_probes > 0 else 0.0,
+            "actual_rps": round(total_probes / elapsed, 2),
+        }
 
     def execute_run(self, run_id: str, user_id: str) -> None:
         try:
@@ -249,6 +297,8 @@ class RunExecutor:
                         reply_status=out.reply_status,
                         guardrail_enabled=guardrail,
                         generation_ms=out.generation_ms,
+                        guard_ms=out.guard_ms,
+                        output_tokens=out.output_tokens if out.output_tokens > 0 else None,
                     )
                     self.repo.save_response(
                         slot_id=slot_id,
@@ -319,13 +369,13 @@ class RunExecutor:
                     )
 
                 check_cancelled()
-                sat_cps = self._run_saturation_probe(model, items, check_cancelled)
+                sat_result = self._run_saturation_probe(model, items, check_cancelled)
                 check_cancelled()
                 metrics = aggregate_slot_metrics(
                     evaluated,
                     elapsed,
                     achieved_rps=achieved_rps,
-                    saturation_throughput_cps=sat_cps,
+                    saturation_result=sat_result,
                 )
                 self.repo.save_metrics(slot_id, metrics)
                 self.repo.update_slot_status(slot_id, "done", mark_finished=True)

@@ -15,11 +15,13 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+import time
 from typing import Literal
 
 from common.contracts import GuardVerdict, HistoryTurn, Plan
 from search.planner import PlannerFailure
 from search.profile import InputGuardMode
+from search.timings import current_timings, elapsed_ms
 
 
 @dataclass(frozen=True)
@@ -43,7 +45,14 @@ def _check_input(question: str, history: Sequence[HistoryTurn], guard) -> GuardV
 def screen(question: str, guard, planner, mode: InputGuardMode = "enforce",
            history: Sequence[HistoryTurn] = ()) -> FrontResult:
     detected = None
-    verdict = GUARD_OFF if mode == "off" else _check_input(question, history, guard)
+    timings = current_timings()
+    if mode == "off":
+        verdict = GUARD_OFF
+    else:
+        t_guard = time.perf_counter()
+        verdict = _check_input(question, history, guard)
+        if timings is not None:
+            timings.add_ms("guard_ms", elapsed_ms(t_guard))
     if verdict.status in ("attack", "inappropriate") and mode == "detect":
         detected = verdict
     elif verdict.status == "attack":
@@ -52,10 +61,17 @@ def screen(question: str, guard, planner, mode: InputGuardMode = "enforce",
         return FrontResult("inappropriate", verdict.reason_code, verdict)
     elif verdict.status != "normal":
         return FrontResult("unavailable", verdict.reason_code, verdict)
+    t_planner = time.perf_counter()
     try:
         plan = planner.plan(question, history=tuple(history)) if history else planner.plan(question)
     except PlannerFailure as error:
+        if timings is not None:
+            timings.add_ms("planner_ms", elapsed_ms(t_planner))
         return FrontResult("unavailable", error.code, verdict, detected=detected)
     except Exception:
+        if timings is not None:
+            timings.add_ms("planner_ms", elapsed_ms(t_planner))
         return FrontResult("unavailable", "PLANNER_ERROR", verdict, detected=detected)
+    if timings is not None:
+        timings.add_ms("planner_ms", elapsed_ms(t_planner))
     return FrontResult("planned", "PLANNED", verdict, plan, detected)

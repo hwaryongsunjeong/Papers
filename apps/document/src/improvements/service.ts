@@ -26,6 +26,7 @@ import { IdentityV2 } from '../v2/identity.js';
 import { DocumentsV2 } from '../v2/documents.js';
 import { requireLearningAccess } from '../dashboard/query.js';
 import { isoTime } from '../dashboard/period.js';
+import { lifecycle } from '../learning/lifecycle.js';
 type Row = {
   id: string;
   track_id: string;
@@ -41,7 +42,12 @@ type Row = {
   created_at: string;
   updated_at: string;
 };
-type Reference = { entity_id: string; revision: number; payload: unknown };
+type Reference = {
+  removed_at?: string | null;
+  entity_id: string;
+  revision: number;
+  payload: unknown;
+};
 function reference(row: Reference) {
   return lmsReferenceSchema.parse({
     entity_id: row.entity_id,
@@ -99,7 +105,7 @@ export class CourseImprovements {
   private async course(db: Sql, id: string, lock = false) {
     const [row] = await rows<Reference>(
       db,
-      "SELECT entity_id,revision,payload FROM document_lms_reference WHERE entity_kind='track' AND entity_id=?" +
+      "SELECT entity_id,revision,payload,removed_at FROM document_lms_reference WHERE entity_kind='track' AND entity_id=?" +
         (lock ? ' FOR SHARE' : ''),
       [id],
     );
@@ -109,17 +115,20 @@ export class CourseImprovements {
     if (data.kind !== 'track' || data.track_id !== id)
       fail(404, 'COURSE_NOT_FOUND', '강좌를 찾을 수 없습니다.');
     return {
-      track_id: data.track_id,
-      title: data.title,
-      category_name: data.category_name,
-      difficulty: data.difficulty,
+      lifecycle: lifecycle(Boolean(row.removed_at), data.retired_at),
+      course: {
+        track_id: data.track_id,
+        title: data.title,
+        category_name: data.category_name,
+        difficulty: data.difficulty,
+      },
     };
   }
   private async content(db: Sql, track: string, id: string | null) {
     if (!id) return;
     const [row] = await rows<Reference>(
       db,
-      "SELECT entity_id,revision,payload FROM document_lms_reference WHERE entity_kind='content' AND entity_id=? FOR SHARE",
+      "SELECT entity_id,revision,payload,removed_at FROM document_lms_reference WHERE entity_kind='content' AND entity_id=? FOR SHARE",
       [id],
     );
     const d = row ? reference(row) : null;
@@ -135,12 +144,20 @@ export class CourseImprovements {
         'INVALID_CONTENT',
         '이 강좌에 속한 영상 또는 퀴즈를 선택해 주세요.',
       );
+    if (row.removed_at) return true;
+    if (!d.section_id) return false;
+    const [section] = await rows<{ removed_at: string | null }>(
+      db,
+      "SELECT removed_at FROM document_lms_reference WHERE entity_kind='section' AND entity_id=? FOR SHARE",
+      [d.section_id],
+    );
+    return Boolean(section?.removed_at);
   }
   async courses(req: Request, q: { after?: string; limit: number }) {
     await this.user(req);
     const found = await rows<Reference>(
       this.documents.db,
-      `SELECT entity_id,revision,payload FROM document_lms_reference WHERE entity_kind='track'${q.after ? ' AND entity_id>?' : ''} ORDER BY entity_id LIMIT ${q.limit + 1}`,
+      `SELECT entity_id,revision,payload FROM document_lms_reference WHERE entity_kind='track' AND removed_at IS NULL AND JSON_EXTRACT(payload,'$.retired_at') IS NULL${q.after ? ' AND entity_id>?' : ''} ORDER BY entity_id LIMIT ${q.limit + 1}`,
       q.after ? [q.after] : [],
     );
     const page = found.slice(0, q.limit);
@@ -160,7 +177,7 @@ export class CourseImprovements {
   }
   async detail(req: Request, track: string) {
     await this.user(req);
-    const course = await this.course(this.documents.db, track);
+    const { course } = await this.course(this.documents.db, track);
     const found = await rows<Reference>(
       this.documents.db,
       "SELECT entity_id,revision,payload FROM document_lms_reference WHERE entity_kind='content' AND JSON_UNQUOTE(JSON_EXTRACT(payload,'$.track_id'))=? ORDER BY entity_id",
@@ -215,13 +232,14 @@ export class CourseImprovements {
       }),
     );
     return transaction(this.documents.db, async (db) => {
-      await this.course(db, track, true);
-      await this.content(db, track, input.content_id);
+      const course = await this.course(db, track, true);
+      const removed = await this.content(db, track, input.content_id);
+      const id = randomUUID();
       await write(
         db,
         'INSERT INTO course_improvement(id,track_id,content_id,action,action_date,status,author_user_id,author_name,request_id,request_hash) VALUES(?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE request_id=VALUES(request_id)',
         [
-          randomUUID(),
+          id,
           track,
           input.content_id,
           input.action,
@@ -243,6 +261,13 @@ export class CourseImprovements {
           409,
           'REQUEST_CONFLICT',
           '이미 처리된 요청입니다. 목록을 확인한 뒤 새 기록으로 작성해 주세요.',
+        );
+      // Old request IDs still replay after retirement. Roll back only a new insert.
+      if (saved.id === id && (removed || course.lifecycle !== 'active'))
+        fail(
+          409,
+          'COURSE_RETIRED',
+          '종료되거나 삭제된 강좌 또는 수업에는 새 개선 기록을 작성할 수 없습니다.',
         );
       return present(saved, user);
     });

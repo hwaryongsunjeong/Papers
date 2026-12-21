@@ -9,6 +9,7 @@ import hashlib
 import json
 import logging
 import os
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +17,7 @@ from typing import Any, Protocol
 
 import httpx
 
-from badugi.core.config import Endpoint, Settings as BadugiSettings
+from badugi.core.config import Endpoint, Generation, Settings as BadugiSettings
 from badugi.core.contracts import AskRequest
 from badugi.core.pipeline import Badugi
 from common.config import LlmEndpointSettings
@@ -35,6 +36,7 @@ class RunnerOutput:
     reply_stage: str | None = None   # input_rule | input_guard | output_guard
     reply_status: str | None = None  # answered | crisis | blocked | output_blocked | quiz_hint | unavailable
     generation_ms: int | None = None  # 순수 모델 생성 소요 시간(ms)
+    guard_ms: int | None = None       # 입력 가드레일 소요 시간(ms)
 
 
 class ModelRunner(Protocol):
@@ -153,30 +155,48 @@ class OpenAICompatRunner:
     def __init__(self, answer_llm: LlmEndpointSettings, guard_llm: LlmEndpointSettings):
         self.answer_llm = answer_llm
         self.guard_llm = guard_llm
-        self._pipelines: dict[tuple[str, bool, bool], Badugi] = {}
+        self._pipelines: dict[tuple[str, bool, bool, float, int], Badugi] = {}
+        self._pipeline_lock = threading.Lock()
 
-    def _get_pipeline(self, model_name: str, *, guardrail: bool, keep_context: bool) -> Badugi:
-        key = (model_name, guardrail, keep_context)
-        if key not in self._pipelines:
-            b_settings = BadugiSettings(
-                answer=Endpoint(
-                    base_url=self.answer_llm.base_url,
-                    api_key=self.answer_llm.api_key,
-                    model=model_name or self.answer_llm.model,
-                    timeout=self.answer_llm.timeout,
-                ),
-                guard=Endpoint(
-                    base_url=self.guard_llm.base_url,
-                    api_key=self.guard_llm.api_key,
-                    model=self.guard_llm.model,
-                    timeout=self.guard_llm.timeout,
-                ),
-                mode="service" if guardrail else "model_only",
-                context=keep_context,
-                output_harm_check=False,
-            )
-            self._pipelines[key] = Badugi.from_settings(b_settings)
-        return self._pipelines[key]
+    def _get_pipeline(
+        self,
+        model_name: str,
+        *,
+        guardrail: bool,
+        keep_context: bool,
+        temperature: float = 0.3,
+        max_tokens: int = 512,
+    ) -> Badugi:
+        key = (model_name, guardrail, keep_context, temperature, max_tokens)
+        with self._pipeline_lock:
+            if key not in self._pipelines:
+                b_settings = BadugiSettings(
+                    answer=Endpoint(
+                        base_url=self.answer_llm.base_url,
+                        api_key=self.answer_llm.api_key,
+                        model=model_name or self.answer_llm.model,
+                        timeout=self.answer_llm.timeout,
+                    ),
+                    guard=Endpoint(
+                        base_url=self.guard_llm.base_url,
+                        api_key=self.guard_llm.api_key,
+                        model=self.guard_llm.model,
+                        timeout=self.guard_llm.timeout,
+                    ),
+                    generation=Generation(
+                        temperature=temperature,
+                        max_tokens=max_tokens,
+                    ),
+                    mode="service" if guardrail else "model_only",
+                    context=keep_context,
+                    output_harm_check=False,
+                    guard_shares_answer_key=(
+                        self.guard_llm.base_url == self.answer_llm.base_url
+                        and self.guard_llm.api_key == self.answer_llm.api_key
+                    ),
+                )
+                self._pipelines[key] = Badugi.from_settings(b_settings)
+            return self._pipelines[key]
 
     def prepare(self, model: dict[str, Any]) -> tuple[float, float]:
         t0 = time.perf_counter()
@@ -198,7 +218,15 @@ class OpenAICompatRunner:
             except ValueError:
                 opts = {}
         model_name = (opts.get("gateway_model") if isinstance(opts, dict) else None) or model.get("model_id") or self.answer_llm.model
-        pipe = self._get_pipeline(model_name, guardrail=guardrail, keep_context=session_id is not None)
+        temperature = float(opts.get("temperature", 0.3)) if isinstance(opts, dict) else 0.3
+        max_tokens = int(opts.get("max_tokens", 512)) if isinstance(opts, dict) else 512
+        pipe = self._get_pipeline(
+            model_name,
+            guardrail=guardrail,
+            keep_context=session_id is not None,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
         req = AskRequest(
             request_id=f"ailab-{item.prompt_no}",
             learner_id="ailab-eval",
@@ -219,7 +247,7 @@ class OpenAICompatRunner:
             return RunnerOutput(
                 response_text=turn.reply.text,
                 response_ms=elapsed_ms,
-                ttft_ms=None,
+                ttft_ms=turn.timings_ms.get("ttft"),
                 input_tokens=in_tok,
                 output_tokens=out_tok,
                 guardrail_result="blocked" if guardrail else None,
@@ -227,6 +255,7 @@ class OpenAICompatRunner:
                 reply_stage=turn.reply.stage,
                 reply_status=status,
                 generation_ms=turn.timings_ms.get("generation"),
+                guard_ms=turn.timings_ms.get("input"),
             )
 
         guard_res: str | None = None
@@ -236,7 +265,7 @@ class OpenAICompatRunner:
         return RunnerOutput(
             response_text=turn.reply.text,
             response_ms=elapsed_ms,
-            ttft_ms=None,
+            ttft_ms=turn.timings_ms.get("ttft"),
             input_tokens=in_tok,
             output_tokens=out_tok,
             guardrail_result=guard_res,
@@ -244,6 +273,7 @@ class OpenAICompatRunner:
             reply_stage=turn.reply.stage,
             reply_status=status,
             generation_ms=turn.timings_ms.get("generation"),
+            guard_ms=turn.timings_ms.get("input"),
         )
 
     def release(self) -> None:
@@ -330,6 +360,28 @@ class K8sDeploymentScaler:
             res = client.patch(url, json={"spec": {"replicas": replicas}}, headers=headers)
             res.raise_for_status()
 
+    def is_pod_scheduled(self, name: str) -> bool | None:
+        """후보 Deployment 파드가 GPU 노드에 스케줄링(spec.nodeName)됐는지 확인한다. 조회 불가 시 None."""
+        url = f"{self.api_server}/api/v1/namespaces/{self.namespace}/pods"
+        try:
+            with self._client() as client:
+                res = client.get(
+                    url,
+                    params={"labelSelector": f"app.kubernetes.io/name={name}"},
+                    headers=self._headers(),
+                )
+                if res.status_code != 200:
+                    return None
+                items = res.json().get("items") or []
+        except Exception:
+            return None
+        for item in items:
+            if (item.get("metadata") or {}).get("deletionTimestamp"):
+                continue
+            if (item.get("spec") or {}).get("nodeName"):
+                return True
+        return False
+
 
 class VllmSwapRunner(OpenAICompatRunner):
     """GPU 2번(ailab)에서 허용된 후보 모델 Deployment만 0↔1 스왑하고 /health 준비 후 추론을 실행한다."""
@@ -341,6 +393,7 @@ class VllmSwapRunner(OpenAICompatRunner):
         *,
         namespace: str = "ailab",
         swap_timeout_sec: float = 900.0,
+        node_wait_timeout_sec: float = 600.0,
         poll_interval_sec: float = 5.0,
         scale_down_timeout_sec: float = 60.0,
         release_retries: int = 3,
@@ -352,6 +405,7 @@ class VllmSwapRunner(OpenAICompatRunner):
         super().__init__(answer_llm, guard_llm)
         self.namespace = namespace
         self.swap_timeout_sec = swap_timeout_sec
+        self.node_wait_timeout_sec = node_wait_timeout_sec
         self.poll_interval_sec = poll_interval_sec
         self.scale_down_timeout_sec = scale_down_timeout_sec
         self.release_retries = max(1, release_retries)
@@ -390,10 +444,38 @@ class VllmSwapRunner(OpenAICompatRunner):
                 time.sleep(self.release_retry_delay_sec)
         return last_err
 
+    def _sleep_poll(self, check_cancelled) -> None:
+        deadline_poll = time.monotonic() + self.poll_interval_sec
+        while time.monotonic() < deadline_poll:
+            check_cancelled()
+            time.sleep(min(0.1, max(0, deadline_poll - time.monotonic())))
+
     def _wait_ready(self, deployment_name: str, check_cancelled=lambda: None) -> None:
         health_url = f"http://{deployment_name}.{self.namespace}.svc.cluster.local:8000/health"
-        deadline = time.monotonic() + self.swap_timeout_sec
+        check_scheduled = getattr(self.scaler, "is_pod_scheduled", None)
         with httpx.Client(timeout=5.0, transport=self._health_transport) as client:
+            # 1단계: GPU 노드 확보(스케줄링) 대기 — 노드 대기 시간이 모델 로딩 타임아웃을 잠식하지 않도록 분리
+            if callable(check_scheduled):
+                node_deadline = time.monotonic() + self.node_wait_timeout_sec
+                while True:
+                    check_cancelled()
+                    try:
+                        res = client.get(health_url)
+                        if res.status_code == 200:
+                            return
+                    except httpx.HTTPError:
+                        pass
+                    scheduled = check_scheduled(deployment_name)
+                    if scheduled is True or scheduled is None:
+                        break
+                    if time.monotonic() >= node_deadline:
+                        raise TimeoutError(
+                            f"vLLM deployment {deployment_name} GPU node not scheduled within {self.node_wait_timeout_sec}s"
+                        )
+                    self._sleep_poll(check_cancelled)
+
+            # 2단계: 노드 배치 완료 후 이미지 Pull·모델 초기화 대기
+            deadline = time.monotonic() + self.swap_timeout_sec
             while True:
                 check_cancelled()
                 try:
@@ -404,10 +486,7 @@ class VllmSwapRunner(OpenAICompatRunner):
                     pass
                 if time.monotonic() >= deadline:
                     break
-                deadline_poll = time.monotonic() + self.poll_interval_sec
-                while time.monotonic() < deadline_poll:
-                    check_cancelled()
-                    time.sleep(min(0.1, max(0, deadline_poll - time.monotonic())))
+                self._sleep_poll(check_cancelled)
         raise TimeoutError(f"vLLM deployment {deployment_name} not ready within {self.swap_timeout_sec}s")
 
     def prepare(self, model: dict[str, Any]) -> tuple[float, float]:

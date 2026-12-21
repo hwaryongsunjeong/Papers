@@ -53,7 +53,7 @@ export function DayPanel({
             {cal.dayWithWeekday(day)} 학습한 학습자
           </h4>
           {list && (
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-[11px] text-muted-foreground">
               {num(list.length)}명 · 이벤트 {num(events)}건 · 완료한 콘텐츠{' '}
               {num(done)}개
             </p>

@@ -5,7 +5,7 @@ const styles: Record<string, string> = {
   signupInviteNote:
     '[&]:mt-2 [&]:text-[#74717e] [&]:text-sm [&]:[word-break:keep-all]',
   inviteAlarm:
-    '[&]:flex [&]:items-center [&]:gap-3.5 [&]:mb-4 [&]:pt-3.5 [&]:pr-4.5 [&]:pb-3.5 [&]:pl-4.5 [&]:[border:1px_solid_#ecd3d9] [&]:rounded-[18px] [&]:[background:#fdf5f6] [&_p]:grid [&_p]:gap-0.5 [&_p]:mt-0 [&_p]:mr-0 [&_p]:mb-0 [&_p]:ml-0 [&_p]:min-w-0 [&_p]:[flex:1] [&_small]:text-[#74717e] [&_small]:[overflow-wrap:anywhere] [&_>_span:first-child:not(.inviteAlarmIcon)]:[flex:1]',
+    '[&]:flex [&]:items-center [&]:gap-3.5 [&]:mb-4 [&]:pt-3.5 [&]:pr-4.5 [&]:pb-3.5 [&]:pl-4.5 [&]:[border:1px_solid_#ecd3d9] [&]:rounded-[18px] [&]:[background:#fdf5f6] [&_p]:grid [&_p]:gap-1 [&_p]:mt-0 [&_p]:mr-0 [&_p]:mb-0 [&_p]:ml-0 [&_p]:min-w-0 [&_p]:[flex:1] [&_small]:text-[#74717e] [&_small]:[overflow-wrap:anywhere] [&_>_span:first-child:not(.inviteAlarmIcon)]:[flex:1]',
   inviteAlarmIcon:
     '[&]:grid [&]:place-items-center [&]:[flex:none] [&]:w-10.5 [&]:h-10.5 [&]:rounded-[14px] [&]:[background:#7a1f32] [&]:text-white',
   inviteDialog:

@@ -55,3 +55,36 @@ export const courseReportDraftSchema = z.strictObject({
   sentence_generated_at: z.iso.datetime(),
   expires_at: z.iso.datetime(),
 });
+
+export const courseReportJobSchema = z
+  .discriminatedUnion('status', [
+    z.strictObject({
+      job_id: z.uuid(),
+      status: z.enum(['queued', 'running']),
+    }),
+    z.strictObject({
+      job_id: z.uuid(),
+      status: z.literal('ready'),
+      draft: courseReportDraftSchema,
+    }),
+    z.strictObject({
+      job_id: z.uuid(),
+      status: z.literal('failed'),
+      error_code: z.enum(['REPORT_TOO_LARGE', 'GENERATION_FAILED']),
+    }),
+    z.strictObject({
+      job_id: z.uuid(),
+      status: z.literal('confirmed'),
+      document_id: z.uuid(),
+    }),
+  ])
+  .refine(
+    (job) => job.status !== 'ready' || job.job_id === job.draft.draft_id,
+    'Draft does not belong to this job',
+  );
+export type CourseReportJob = z.infer<typeof courseReportJobSchema>;
+// PUT also accepts the original completed preview during a rolling upgrade.
+export const courseReportOpenResponseSchema = z.union([
+  courseReportDraftSchema,
+  courseReportJobSchema,
+]);

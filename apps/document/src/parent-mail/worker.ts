@@ -17,6 +17,7 @@ import { renderExport } from '../exports/render.js';
 import { renderReport } from '../reports/render.js';
 import { CurrentConsent } from './consent.js';
 import { MailFailure, type MailJob, type MailSender } from './runtime.js';
+import { recordDelivery, summarize } from './delivery.js';
 import { MAX_MAIL_PDF_BYTES } from './ses.js';
 
 type Pool = ReturnType<typeof database>;
@@ -166,7 +167,14 @@ export class ParentMailWorker {
     return status;
   }
   async accept(body: string): Promise<MailWorkerResult> {
-    const event = parentMailEventSchema.parse(JSON.parse(body));
+    let raw = JSON.parse(body);
+    if (raw?.Type === 'Notification' && typeof raw.Message === 'string')
+      raw = JSON.parse(raw.Message);
+    if (raw && typeof raw === 'object' && 'eventType' in raw && 'mail' in raw) {
+      await recordDelivery(this.db, raw);
+      return 'observed';
+    }
+    const event = parentMailEventSchema.parse(raw);
     const lease = randomUUID();
     const claimed = await transaction(this.db, async (db) => {
       const { job } = await this.lock(
@@ -270,6 +278,7 @@ export class ParentMailWorker {
           "UPDATE document_parent_mail SET status='sent',sent_at=UTC_TIMESTAMP(3),provider_message_id=?,error_code=NULL,last_error_code=NULL,version=version+1,lease_token=NULL,leased_until=NULL WHERE id=?",
           [messageId, job.id],
         );
+        await summarize(db, job.id, messageId);
         await this.history(db, current, 'sent', 'sent');
         return 'sent' as const;
       });

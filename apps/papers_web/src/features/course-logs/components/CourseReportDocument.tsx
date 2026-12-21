@@ -1,4 +1,5 @@
 'use client';
+import { ReviewBreakdown } from './ReviewBreakdown';
 import { kstDate } from '@/features/learning/utils/live-format';
 import type { CourseReportData } from '@papers/schemas';
 import type { ReactNode } from 'react';
@@ -259,7 +260,7 @@ export function CourseReportDocument({ report }: { report: CourseReport }) {
                 <span className="text-xs text-muted-foreground tabular-nums">
                   {formatDate(item.date)} · {item.status}
                 </span>
-                <p className="m-0 mt-0.5 font-medium">{item.action}</p>
+                <p className="m-0 mt-1 font-medium">{item.action}</p>
                 {item.effect && (
                   <p className="m-0 mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                     {item.effect.map((e) => (
@@ -361,7 +362,7 @@ const Unit = ({ children }: { children: ReactNode }) => (
   </span>
 );
 const Sub = ({ children }: { children: ReactNode }) => (
-  <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+  <span className="mt-1 block text-xs font-normal text-muted-foreground">
     {children}
   </span>
 );
@@ -544,14 +545,8 @@ export function LiveCourseReportDocument({
               ))}
             </ul>
           </Figure>
-          <Figure title="후기 분석 상태">
-            <p className="text-sm">
-              분석 완료 {a.reviews.analysis.completed}건 · 대기{' '}
-              {a.reviews.analysis.pending}건
-            </p>
-            <p className="text-xs text-muted-foreground">
-              분석되지 않은 후기를 긍정·부정으로 추정하지 않아요.
-            </p>
+          <Figure title="후기 분석">
+            <ReviewBreakdown reviews={a.reviews} />
           </Figure>
         </div>
       </Block>
@@ -564,7 +559,7 @@ export function LiveCourseReportDocument({
                   {formatDate(i.action_date)} ·{' '}
                   {i.status === 'completed' ? '완료' : '예정'}
                 </span>
-                <p className="m-0 mt-0.5 font-medium">{i.action}</p>
+                <p className="m-0 mt-1 font-medium">{i.action}</p>
               </li>
             ))}
           </ul>

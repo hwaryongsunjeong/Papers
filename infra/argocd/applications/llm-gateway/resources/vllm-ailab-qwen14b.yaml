@@ -58,7 +58,7 @@ spec:
             - --model
             - /model-cache/model
             - --served-model-name
-            - qwen3-14b-fp8
+            - ailab-qwen3-14b-fp8
             - --host
             - 0.0.0.0
             - --port
@@ -138,6 +138,7 @@ metadata:
   labels:
     app.kubernetes.io/name: vllm-ailab-qwen14b
     app.kubernetes.io/part-of: papers
+    app.kubernetes.io/component: vllm
 spec:
   type: ClusterIP
   selector:

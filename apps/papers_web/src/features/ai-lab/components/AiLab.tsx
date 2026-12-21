@@ -138,6 +138,7 @@ function AiLabWorkspace({
         <EvaluationDetails
           model={lab.models[detail]}
           metricsOverride={lab.slotMetrics[detail]}
+          detailsOverride={lab.slotDetails[detail]}
           isConnected={lab.isConnected}
           reportDisabled={lab.wasCancelled || lab.cancelling}
           index={detail}

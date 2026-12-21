@@ -13,10 +13,13 @@
     "test": "vitest run --exclude \"**/dist/**\"",
     "seed": "node dist/seed.js",
     "test:integration": "node scripts/check-catalog.mjs",
+    "test:recovery": "LMS_TEST_RECOVERY=1 node scripts/check-catalog.mjs",
     "seed:generate": "node scripts/build-seed.cjs",
+    "start:absa": "node dist/absa/main.js",
     "start:publisher": "node dist/events/main.js",
     "outbox:retry": "node dist/events/retry.js",
     "test:delivery": "LMS_TEST_EVENT_DELIVERY=1 node scripts/check-catalog.mjs",
+    "retire:track": "node dist/retire-track-main.js",
     "sync:references": "node dist/sync-reference-main.js",
     "start:internal": "node dist/internal-main.js"
   },

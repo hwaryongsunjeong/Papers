@@ -1,6 +1,12 @@
 'use client';
 import Link from 'next/link';
-import { Bell } from 'lucide-react';
+import {
+  Check,
+  CircleCheck,
+  ClipboardList,
+  MessageCircle,
+  Undo2,
+} from 'lucide-react';
 import { searchClassNames } from './searchStyles';
 import { useRef, useState } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
@@ -26,6 +32,12 @@ export function useNotificationsV2(unread = false) {
     refetchInterval: 30000,
   });
 }
+const icons = {
+  'review-request': [ClipboardList, 'bg-muted text-muted-foreground'],
+  approve: [CircleCheck, 'bg-emerald-500/10 text-emerald-700'],
+  reject: [Undo2, 'bg-orange-500/10 text-orange-700'],
+  comment: [MessageCircle, 'bg-violet-500/10 text-violet-700'],
+} as const;
 const labels = {
   'review-request': '검토 요청',
   approve: '승인',
@@ -69,7 +81,7 @@ export function NotificationsV2({
     }
   };
   const content = (
-    <div className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 gap-4 [&>.notificationHeading]:mb-0! [&>.notificationFilters]:mb-0!">
       {!compact && (
         <div className={searchClassNames('notificationHeading')}>
           <p className="text-sm text-muted-foreground">
@@ -113,7 +125,10 @@ export function NotificationsV2({
           {error}
         </p>
       )}
-      <p role="status" className="text-sm text-muted-foreground">
+      <p
+        role="status"
+        className="m-0 text-sm text-muted-foreground empty:sr-only"
+      >
         {message || (query.isPending ? '알림을 불러오는 중…' : '')}
       </p>
       {query.isError ? (
@@ -131,67 +146,74 @@ export function NotificationsV2({
         <>
           <section
             aria-label="알림 목록"
-            className={compact ? '' : searchClassNames('notificationList')}
+            className={
+              compact ? 'min-w-0' : searchClassNames('notificationList')
+            }
           >
-            <h3 className={compact ? 'sr-only' : undefined}>최근 소식</h3>
-            <ul>
-              {items.map((item) => (
-                <li key={item.id}>
-                  <div
+            <h3 className={compact ? 'sr-only' : 'm-0'}>최근 소식</h3>
+            <ul role="list" className="m-0 grid list-none gap-1 p-0">
+              {items.map((item) => {
+                const [Icon, tone] = icons[item.type];
+                return (
+                  <li
+                    key={item.id}
                     data-read={item.read}
-                    className={searchClassNames('notificationRow')}
+                    className="flex min-w-0 items-start gap-3 rounded-xl p-3 transition-colors hover:bg-muted/60 data-[read=false]:bg-background"
                   >
                     <span
-                      className={searchClassNames(
-                        'notificationIcon ' +
-                          (item.type === 'reject'
-                            ? 'rejected'
-                            : item.type === 'approve'
-                              ? 'confirmed'
-                              : item.type === 'comment'
-                                ? 'comment'
-                                : 'review'),
-                      )}
+                      className={`grid size-8 shrink-0 place-items-center rounded-full ${tone}`}
                     >
-                      <Bell size={18} />
+                      <Icon aria-hidden size={16} />
                     </span>
-                    <div className={searchClassNames('notificationCopy')}>
-                      <div>
-                        <span>{labels[item.type]}</span>
-                        <time dateTime={item.created_at}>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 text-xs">
+                        <span className="font-medium text-foreground">
+                          {labels[item.type]}
+                        </span>
+                        <time
+                          className="text-muted-foreground"
+                          dateTime={item.created_at}
+                        >
                           {new Date(item.created_at).toLocaleString('ko-KR', {
                             timeZone: 'Asia/Seoul',
+                            month: 'numeric',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: false,
                           })}
                         </time>
+                        {!item.read && (
+                          <span
+                            aria-hidden
+                            className="ml-auto size-1.5 rounded-full bg-primary"
+                          />
+                        )}
                       </div>
-                      <h4>
-                        <Link
-                          href={'/documents/' + item.document.id}
-                          onClick={onNavigate}
-                        >
-                          {item.document.title}
-                        </Link>
-                      </h4>
-                    </div>
-                    {!item.read && (
-                      <Button
-                        className={searchClassNames('notificationActionLabel')}
-                        variant="ghost"
-                        size="sm"
-                        disabled={busy}
-                        aria-label={'읽음 표시: ' + item.document.title}
-                        onClick={() => void mark(item.id)}
+                      <Link
+                        href={'/documents/' + item.document.id}
+                        onClick={onNavigate}
+                        className={`mt-1 block rounded-sm text-sm leading-5 text-foreground no-underline visited:text-foreground hover:underline [overflow-wrap:anywhere] ${item.read ? 'font-normal' : 'font-semibold'}`}
                       >
-                        읽음 표시
-                      </Button>
-                    )}
-                    <span
-                      aria-hidden
-                      className={searchClassNames('notificationUnread')}
-                    />
-                  </div>
-                </li>
-              ))}
+                        {item.document.title || '제목 없음'}
+                      </Link>
+                      {!item.read && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="mt-1 -ml-2 gap-1 px-2 text-xs text-muted-foreground"
+                          disabled={busy}
+                          aria-label={'읽음 표시: ' + item.document.title}
+                          onClick={() => void mark(item.id)}
+                        >
+                          <Check size={14} aria-hidden />
+                          읽음 표시
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           </section>
           {!query.isPending && !items.length && (

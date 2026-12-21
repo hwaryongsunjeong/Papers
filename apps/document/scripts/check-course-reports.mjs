@@ -2,11 +2,16 @@ import { checkCourseReportExports } from './check-course-report-exports.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { courseReportDraftSchema, documentSchema } from '@papers/schemas';
+import {
+  courseReportDraftSchema,
+  courseReportJobSchema,
+  documentSchema,
+} from '@papers/schemas';
 import {
   CourseReports,
   cleanupCourseDrafts,
 } from '../dist/course-reports/service.js';
+import { processCourseReport } from '../dist/course-reports/queue.js';
 import { CourseSentenceGenerator } from '../dist/course-reports/generator.js';
 import { CourseReportController } from '../dist/course-reports/controller.js';
 import { DocumentsV2 } from '../dist/v2/documents.js';
@@ -28,7 +33,7 @@ export async function checkCourseReports(db, failOutbox) {
     generations++;
     return generate(input);
   };
-  const service = new CourseReports(identity, documents, generator);
+  const service = new CourseReports(identity, documents);
   class TestModule {}
   Module({
     controllers: [CourseReportController],
@@ -55,6 +60,23 @@ export async function checkCourseReports(db, failOutbox) {
     });
     return { status: res.status, data: await res.json() };
   }
+  async function status(id, role = 'staff', expected = 200) {
+    const res = await fetch(base + '/v2/course-report-drafts/' + id, {
+      headers: { cookie: role },
+    });
+    assert.equal(res.status, expected);
+    if (expected === 200) return courseReportJobSchema.parse(await res.json());
+  }
+  const work = (provider = generator) => processCourseReport(db, provider);
+  async function newDraft() {
+    const submitted = await call();
+    assert.equal(submitted.status, 202);
+    const { job_id } = courseReportJobSchema.parse(submitted.data);
+    assert.equal(await work(), 'ready');
+    const job = await status(job_id);
+    assert.equal(job.status, 'ready');
+    return job.draft;
+  }
   try {
     delete process.env.DOCUMENT_REPORT_GENERATOR_URL;
     for (const role of ['admin', 'lab', 'inactive'])
@@ -73,9 +95,26 @@ export async function checkCourseReports(db, failOutbox) {
       (await call('', { ...body, track_id: 'missing' })).status,
       404,
     );
-    const opened = await call();
-    assert.equal(opened.status, 201);
-    const draft = courseReportDraftSchema.parse(opened.data);
+    const [opened, duplicate] = await Promise.all([call(), call()]);
+    assert.equal(opened.status, 202);
+    assert.deepEqual(duplicate, opened);
+    const { job_id } = courseReportJobSchema.parse(opened.data);
+    assert.equal(generations, 0);
+    assert.equal((await status(job_id)).status, 'queued');
+    await status(job_id, 'other', 404);
+    await status(job_id, 'lab', 403);
+    assert.equal((await call('/' + job_id + '/document', {})).status, 409);
+    const first = await work({
+      async generate(...args) {
+        assert.equal((await status(job_id)).status, 'running');
+        assert.equal((await call()).data.job_id, job_id);
+        assert.equal(await work(), 'idle');
+        return generator.generate(...args);
+      },
+    });
+    assert.equal(first, 'ready');
+    const draft = courseReportDraftSchema.parse((await status(job_id)).draft);
+    assert.equal(draft.draft_id, job_id);
     assert.equal(draft.report_data.data.text_source, 'template');
     assert.equal(draft.generator_model, null);
     const repeated = await call();
@@ -124,6 +163,11 @@ export async function checkCourseReports(db, failOutbox) {
     assert.equal(doc.editable, false);
     assert.equal(doc.status, 'confirmed');
     assert.equal(confirmations[1].data.id, doc.id);
+    assert.deepEqual(await status(job_id), {
+      status: 'confirmed',
+      job_id,
+      document_id: doc.id,
+    });
     const [[outbox]] = await db.query(
       'SELECT COUNT(*) AS n FROM document_outbox WHERE aggregate_id=?',
       [doc.id],
@@ -147,7 +191,7 @@ export async function checkCourseReports(db, failOutbox) {
       (await call('/' + draft.draft_id + '/document', {})).status,
       200,
     );
-    const expired = (await call()).data;
+    const expired = await newDraft();
     await db.query(
       'UPDATE document_course_report_receipt SET expires_at=DATE_SUB(UTC_TIMESTAMP(3),INTERVAL 1 SECOND) WHERE id=?',
       [expired.draft_id],
@@ -165,7 +209,23 @@ export async function checkCourseReports(db, failOutbox) {
       (await call('/' + expired.draft_id + '/document', {}, 'other')).status,
       404,
     );
-    const fresh = (await call()).data;
+    const retry = (await call()).data.job_id;
+    const transient = {
+      async generate(...args) {
+        return { ...(await generator.generate(...args)), retryable: true };
+      },
+    };
+    assert.equal(await work(transient), 'retry');
+    assert.equal((await status(retry)).status, 'queued');
+    const due = (id) =>
+      db.query(
+        'UPDATE document_course_report_job SET available_at=UTC_TIMESTAMP(3) WHERE id=?',
+        [id],
+      );
+    await due(retry);
+    assert.equal(await work(transient), 'ready');
+    const fresh = (await status(retry)).draft;
+    assert.equal(fresh.report_data.data.text_source, 'template');
     assert.notEqual(fresh.draft_id, expired.draft_id);
     aggregate.generation = randomUUID();
     aggregate.refreshed_at = new Date().toISOString();
@@ -177,8 +237,46 @@ export async function checkCourseReports(db, failOutbox) {
       "UPDATE document_course_analytics_period SET generation=? WHERE kind='d7'",
       [aggregate.generation],
     );
-    const newer = (await call()).data;
+    const interrupted = (await call()).data.job_id;
+    await db.query(
+      "UPDATE document_course_report_job SET state='running',attempts=2,available_at=UTC_TIMESTAMP(3) WHERE id=?",
+      [interrupted],
+    );
+    assert.equal(await work(), 'failed');
+    assert.equal((await status(interrupted)).error_code, 'GENERATION_FAILED');
+    const replacement = await call();
+    const replacementId = replacement.data.job_id;
+    assert.notEqual(replacementId, interrupted);
+    // A crash during the first attempt leaves a reclaimable running job.
+    await db.query(
+      "UPDATE document_course_report_job SET state='running',attempts=1,available_at=UTC_TIMESTAMP(3) WHERE id=?",
+      [replacementId],
+    );
+    assert.equal(await work(), 'ready');
+    const newer = (await status(replacementId)).draft;
     assert.notEqual(newer.draft_id, fresh.draft_id);
+    // At capacity, an existing preview remains available without a new job.
+    const ids = [];
+    for (let i = 0; i < 12; i++) {
+      const id = randomUUID();
+      ids.push(id);
+      await db.query(
+        'INSERT INTO document_course_report_receipt(id,actor_user_id,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 1 HOUR))',
+        [id, randomUUID()],
+      );
+      await db.query(
+        'INSERT INTO document_course_report_job(id,snapshot) VALUES(?,JSON_OBJECT())',
+        [id],
+      );
+    }
+    assert.equal((await call()).status, 200);
+    assert.equal((await call('', body, 'other')).status, 429);
+    await db.query(
+      'UPDATE document_course_report_receipt SET expires_at=DATE_SUB(UTC_TIMESTAMP(3),INTERVAL 1 SECOND) WHERE id IN (?)',
+      [ids],
+    );
+    assert.equal(await cleanupCourseDrafts(db), 12);
+    assert.equal(await work(), 'idle');
     await checkCourseReportExports(db, documents, identity, doc);
     await db.query(
       'UPDATE document SET deleted_at=UTC_TIMESTAMP(3) WHERE id=?',

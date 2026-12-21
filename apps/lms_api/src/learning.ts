@@ -153,6 +153,21 @@ export class Learning implements OnModuleDestroy {
           'CONTENT_TYPE_MISMATCH',
           '수업 종류와 학습 기록이 일치하지 않습니다.',
         );
+      // Every accepted event can create an enrollment, including a direct lesson link.
+      const [track] = await rows<{ retired_at: string | null }>(
+        db,
+        'SELECT retired_at FROM track WHERE track_id=? FOR SHARE',
+        [c.track_id],
+      );
+      if (track.retired_at) {
+        const [enrolled] = await rows(
+          db,
+          'SELECT 1 FROM enrollment WHERE user_id=? AND track_id=? FOR SHARE',
+          [input.user_id, c.track_id],
+        );
+        if (!enrolled)
+          fail(409, 'TRACK_RETIRED', '종료된 강좌는 새로 수강할 수 없습니다.');
+      }
       let percent = 0,
         complete = false;
       let quiz:

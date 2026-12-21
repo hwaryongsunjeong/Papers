@@ -116,7 +116,11 @@ export async function checkParentMailWorker({
       secretAccessKey: 'LOCAL_TEST_ONLY',
     },
   });
-  const sender = new SesMailSender(client, 'reports@paperbird.cloud'),
+  const sender = new SesMailSender(
+      client,
+      'reports@paperbird.cloud',
+      'papers-parent-mail',
+    ),
     consent = new CurrentConsent(base, token),
     identity = new IdentityV2(),
     scheduler = new ParentMailScheduler(db);
@@ -371,6 +375,62 @@ export async function checkParentMailWorker({
     mode = 'accept';
     assert.equal(await receive(worker, ambiguousEvent.body), 'failed');
     assert.equal(mailbox.length, beforeUnknown + 1);
+    const timestamp = '2026-12-18T02:00:00.000Z';
+    const delivery = {
+      eventType: 'Delivery',
+      mail: {
+        messageId: 'local-accepted',
+        timestamp,
+        tags: { 'papers-mail-id': [ambiguous.id] },
+      },
+      delivery: { timestamp },
+    };
+    const raw = JSON.stringify(delivery);
+    await Promise.all([
+      receive(worker, raw),
+      receive(worker, JSON.stringify({ Type: 'Notification', Message: raw })),
+    ]);
+    const resolved = await call(`parent-mails/${ambiguous.id}`);
+    assert.equal(resolved.status, 'sent');
+    assert.equal(resolved.delivery.status, 'delivered');
+    assert.equal((await row(ambiguous)).last_error_code, 'DELIVERY_UNKNOWN');
+    const [[total]] = await db.query(
+      'SELECT COUNT(*) AS n FROM document_parent_mail_delivery_event WHERE mail_id=?',
+      [ambiguous.id],
+    );
+    assert.equal(Number(total.n), 1);
+    await receive(
+      worker,
+      JSON.stringify({
+        ...delivery,
+        eventType: 'Complaint',
+        mail: { ...delivery.mail, messageId: 'other' },
+        complaint: { timestamp },
+      }),
+    );
+    assert.equal((await row(ambiguous)).delivery_status, 'delivered');
+    await receive(
+      worker,
+      JSON.stringify({
+        ...delivery,
+        eventType: 'Complaint',
+        complaint: { timestamp },
+      }),
+    );
+    assert.equal((await row(ambiguous)).delivery_status, 'complained');
+    const beforeAck = ack;
+    await assert.rejects(
+      receive(worker, JSON.stringify({ ...delivery, mail: {} })),
+    );
+    assert.equal(ack, beforeAck);
+    await receive(
+      worker,
+      JSON.stringify({
+        ...delivery,
+        mail: { ...delivery.mail, tags: { 'papers-mail-id': [randomUUID()] } },
+      }),
+    );
+    assert.equal(ack, beforeAck + 1);
     const barrier = await fresh();
     loseNextBarrier();
     const beforeBarrier = mailbox.length;
@@ -394,9 +454,25 @@ export async function checkParentMailWorker({
       "UPDATE document_parent_mail SET status='processing',attempts=1,send_started_at=UTC_TIMESTAMP(3),lease_token=?,leased_until=DATE_SUB(UTC_TIMESTAMP(3),INTERVAL 1 SECOND) WHERE id=?",
       [randomUUID(), crashed.id],
     );
+    await receive(
+      worker,
+      JSON.stringify({
+        ...delivery,
+        mail: { ...delivery.mail, tags: { 'papers-mail-id': [crashed.id] } },
+      }),
+    );
+    assert.equal((await row(crashed)).status, 'processing');
     assert.equal(await receive(worker, crashEvent.body), 'failed');
     assert.equal((await row(crashed)).error_code, 'DELIVERY_UNKNOWN');
     assert.equal(mailbox.length, afterCount);
+    await scheduler.runOnce();
+    await scheduler.runOnce();
+    assert.equal((await row(crashed)).status, 'sent');
+    assert.equal((await row(crashed)).delivery_status, 'delivered');
+    assert.equal(mailbox.length, afterCount);
+    console.log(
+      'PASS SES duplicate, mismatched provider, malformed and unrelated messages, unknown resolution and early event reconciliation',
+    );
     const recover = await fresh(),
       recoverEvent = await dispatch(recover);
     await db.execute(

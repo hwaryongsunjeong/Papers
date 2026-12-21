@@ -44,6 +44,68 @@ export const parentMailPreviewSchema = z.strictObject({
   }),
   requests_enabled: z.boolean(),
 });
+export const parentMailDeliverySchema = z.strictObject({
+  status: z.enum(['delayed', 'delivered', 'bounced', 'rejected', 'complained']),
+  detail: z.string().max(40).nullable(),
+  occurred_at: z.iso.datetime(),
+});
+export type ParentMailDelivery = z.infer<typeof parentMailDeliverySchema>;
+
+// Strip headers, recipients and diagnostic text at the transport boundary.
+const timestamp = z.iso
+  .datetime({ offset: true })
+  .transform((value) => new Date(value).toISOString());
+const token = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/);
+const mail = z.object({
+  messageId: z.string().regex(/^[A-Za-z0-9._-]{1,200}$/),
+  timestamp: timestamp.optional(),
+  tags: z.object({ 'papers-mail-id': z.tuple([z.uuid()]) }),
+});
+const feedback = {
+  timestamp,
+  feedbackId: z.string().min(1).max(256).optional(),
+};
+export const parentMailDeliveryEventSchema = z.discriminatedUnion('eventType', [
+  z.object({
+    eventType: z.literal('Send'),
+    mail: mail.required({ timestamp: true }),
+  }),
+  z.object({
+    eventType: z.literal('Reject'),
+    mail: mail.required({ timestamp: true }),
+  }),
+  z.object({
+    eventType: z.literal('Delivery'),
+    mail,
+    delivery: z.object({ timestamp }),
+  }),
+  z.object({
+    eventType: z.literal('DeliveryDelay'),
+    mail,
+    deliveryDelay: z.object({ timestamp, delayType: token.optional() }),
+  }),
+  z.object({
+    eventType: z.literal('Complaint'),
+    mail,
+    complaint: z.object({
+      ...feedback,
+      complaintFeedbackType: token.optional(),
+    }),
+  }),
+  z.object({
+    eventType: z.literal('Bounce'),
+    mail,
+    bounce: z.object({
+      ...feedback,
+      bounceType: z.enum(['Permanent', 'Transient', 'Undetermined']),
+      bounceSubType: token.optional(),
+    }),
+  }),
+]);
+export type ParentMailDeliveryEvent = z.infer<
+  typeof parentMailDeliveryEventSchema
+>;
+
 const common = {
   id: z.uuid(),
   document_id: z.uuid(),
@@ -70,6 +132,7 @@ export const parentMailSchema = z.discriminatedUnion('status', [
     ...common,
     status: z.literal('sent'),
     sent_at: z.iso.datetime(),
+    delivery: parentMailDeliverySchema.optional(),
   }),
   z.strictObject({
     ...common,

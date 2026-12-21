@@ -119,10 +119,24 @@ try {
   await exec('node', ['dist/migrate.js'], { cwd, env });
   await exec('node', ['dist/migrate.js'], { cwd, env });
   await exec('node', ['dist/seed.js'], { cwd, env });
+  const readSeedProfiles = async () =>
+    (
+      await db.query(
+        'SELECT user_id,join_date,activity_level,monthly_sessions,preferred_device_os FROM learner ORDER BY user_id',
+      )
+    )[0];
+  const seeded = await readSeedProfiles();
+  assert.equal(seeded.length, 5);
+  assert.deepEqual([...new Set(seeded.map((x) => x.activity_level))].sort(), [
+    'high',
+    'low',
+    'mid',
+  ]);
   await db.execute(
     "UPDATE track SET title=CONCAT(title,' [보존]') WHERE track_id='fraction-5'",
   );
   await exec('node', ['dist/seed.js'], { cwd, env });
+  assert.deepEqual(await readSeedProfiles(), seeded);
   // Runtime can read the catalog and write only the learning tables.
   await db.query("CREATE USER 'lms_reader'@'%' IDENTIFIED BY ?", [password]);
   await db.query("GRANT SELECT ON lms_test.* TO 'lms_reader'@'%'");
@@ -326,6 +340,7 @@ try {
     const { checkDelivery } = await import('./check-delivery.mjs');
     await checkDelivery({ db, env, base });
   }
+  await exec('node', ['dist/sync-reference-main.js'], { cwd, env });
   await checkConsent({ db, base, env, start, port, wait });
   if (
     !process.env.LMS_TEST_EVENT_DELIVERY &&

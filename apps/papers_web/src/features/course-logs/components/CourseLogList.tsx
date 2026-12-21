@@ -296,7 +296,7 @@ function PreviewCourseLogList() {
                       <p className="m-0 truncate text-sm font-semibold">
                         {row.course.title}
                       </p>
-                      <p className="m-0 mt-0.5 truncate text-xs text-muted-foreground">
+                      <p className="m-0 mt-1 truncate text-xs text-muted-foreground">
                         {row.course.instructor} · {row.course.category} ·{' '}
                         {row.course.level}
                       </p>

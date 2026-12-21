@@ -12,6 +12,7 @@ type TrackRow = {
   rating_average: number | null;
   review_count: number;
   track_id: string;
+  retired_at: string | null;
   title: string;
   category_id: string;
   category_name: string;
@@ -72,7 +73,7 @@ export class Catalog implements OnModuleDestroy {
     });
   }
   async list(query: LmsTrackQuery) {
-    const conditions: string[] = [],
+    const conditions: string[] = ['t.retired_at IS NULL'],
       values: string[] = [];
     if (query.category_id) {
       conditions.push('t.category_id=?');
@@ -147,6 +148,13 @@ export class Catalog implements OnModuleDestroy {
     );
     return lmsTrackDetailSchema.parse({
       ...summary(track),
+      ...(track.retired_at
+        ? {
+            retired_at: new Date(
+              track.retired_at.replace(' ', 'T') + 'Z',
+            ).toISOString(),
+          }
+        : {}),
       track_content_id: root.content_id,
       description: track.description,
       goals: track.goals,

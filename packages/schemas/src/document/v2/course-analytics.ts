@@ -7,7 +7,11 @@ export const courseAnalyticsQuerySchema = z.strictObject({
   period: learningPeriodKindSchema.default('d30'),
 });
 export type CourseAnalyticsQuery = z.infer<typeof courseAnalyticsQuerySchema>;
+export const COURSE_ANALYTICS_STALE_AFTER_SECONDS = 1800;
+export const isCourseAnalyticsStale = (refreshedAt: string, now: number) =>
+  now - Date.parse(refreshedAt) > COURSE_ANALYTICS_STALE_AFTER_SECONDS * 1000;
 const metadata = {
+  stale: z.boolean().optional(),
   definition_version: z.literal(1),
   generation: z.uuid(),
   period: z.object({
@@ -18,6 +22,7 @@ const metadata = {
   refreshed_at: z.iso.datetime(),
 };
 export const courseAnalyticsSummarySchema = z.object({
+  lifecycle: z.enum(['active', 'retired', 'removed']).optional(),
   track_id: lmsIdSchema,
   title: z.string(),
   category_id: lmsIdSchema,
@@ -125,5 +130,11 @@ export const courseAnalyticsSchema = z.object({
 export type CourseAnalytics = z.infer<typeof courseAnalyticsSchema>;
 export const courseAnalyticsListSchema = z.object({
   ...metadata,
-  items: z.array(courseAnalyticsSummarySchema),
+  items: z.array(
+    courseAnalyticsSummarySchema.extend({
+      review_analysis:
+        courseAnalyticsSchema.shape.reviews.shape.analysis.optional(),
+      rating_sum: count.optional(),
+    }),
+  ),
 });

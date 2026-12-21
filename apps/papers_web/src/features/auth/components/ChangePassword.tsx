@@ -132,14 +132,14 @@ export function ChangePassword({
     <form
       className={
         embedded
-          ? 'space-y-4 rounded-xl bg-muted p-6 md:p-8 [&_input]:bg-white [&_input]:border-0'
+          ? 'grid gap-4 rounded-xl bg-muted p-6 md:p-8 [&_input]:bg-white [&_input]:border-0'
           : authClassNames('loginForm')
       }
       method="post"
       noValidate
       onSubmit={submit}
     >
-      <header>
+      <header className="grid gap-1.5 [&>p]:m-0">
         <h1 className={embedded ? 'm-0 text-base font-semibold' : undefined}>
           비밀번호 변경
         </h1>
@@ -216,7 +216,10 @@ export function ChangePassword({
               />
             </FormField>
           ))}
-          <p id="password-help">
+          <p
+            id="password-help"
+            className="m-0 -mt-2 text-xs leading-relaxed text-muted-foreground"
+          >
             8~128자, 영문·숫자·특수문자를 모두 포함해 주세요.
           </p>
           <Button

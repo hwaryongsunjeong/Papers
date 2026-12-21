@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
-import { lmsConsentChangeSchema, lmsReferenceSchema } from './reference';
+import {
+  lmsConsentChangeSchema,
+  lmsReferenceSchema,
+  lmsReferenceEventSchema,
+} from './reference';
 import { lmsEventEnvelopeSchema } from './events';
 const request = {
   request_id: '11111111-1111-4111-8111-111111111111',
@@ -58,4 +62,42 @@ it('accepts reference envelopes and rejects unsupported versions', () => {
   expect(lmsEventEnvelopeSchema.safeParse({ ...e, version: 2 }).success).toBe(
     false,
   );
+});
+
+it('round trips active, retired, removed and restored references without ambiguous or learner removals', () => {
+  const data = {
+    kind: 'track',
+    track_id: 't1',
+    title: '수학',
+    category_id: 'math',
+    category_name: '수학',
+    difficulty: 'basic',
+  };
+  const active = { entity_id: 't1', revision: 1, data };
+  const at = '2026-12-18T00:00:00.000Z';
+  const removal = {
+    entity_id: 't1',
+    revision: 3,
+    kind: 'track',
+    removed_at: at,
+  };
+  for (const payload of [
+    active,
+    { ...active, revision: 2, data: { ...data, retired_at: at } },
+    removal,
+    { ...active, revision: 4 },
+  ]) {
+    expect(lmsReferenceEventSchema.parse(payload)).toEqual(payload);
+  }
+  expect(JSON.stringify(lmsReferenceEventSchema.parse(active))).toBe(
+    JSON.stringify(active),
+  );
+  for (const invalid of [
+    { ...active, data: { ...data, retired_at: null } },
+    { ...removal, kind: 'learner' },
+    { ...removal, data },
+    { ...removal, revision: 0 },
+  ]) {
+    expect(lmsReferenceEventSchema.safeParse(invalid).success).toBe(false);
+  }
 });

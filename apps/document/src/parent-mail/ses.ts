@@ -73,7 +73,11 @@ export class SesMailSender implements MailSender {
   constructor(
     private readonly client: SESv2Client,
     private readonly from: string,
+    private readonly configurationSet: string,
   ) {
+    z.string()
+      .regex(/^[A-Za-z0-9_-]{1,64}$/)
+      .parse(configurationSet);
     z.email().parse(from);
     if (/[^\x21-\x7e]/.test(from))
       throw new Error('ASCII sender address required');
@@ -83,6 +87,7 @@ export class SesMailSender implements MailSender {
     try {
       const output = await this.client.send(
         new SendEmailCommand({
+          ConfigurationSetName: this.configurationSet,
           FromEmailAddress: this.from,
           Destination: { ToAddresses: [input.recipient] },
           Content: { Raw: { Data: raw } },

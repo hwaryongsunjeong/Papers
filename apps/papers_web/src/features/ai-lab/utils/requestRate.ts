@@ -6,8 +6,8 @@ export const requestRate = {
   min: 1,
   max: 100,
   step: 1,
-  // DEFAULT: 기획서가 기본값을 정하지 않아 10회로 둔다.
-  initial: 10,
+  // 기본 품질 평가는 동시 요청 간섭을 피하기 위해 1 RPS로 시작하며 사용자가 1~100 범위에서 변경할 수 있다.
+  initial: 1,
 } as const;
 
 const tickStep = 10;

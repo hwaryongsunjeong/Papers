@@ -109,7 +109,7 @@ export function CompanyBoardHeader({
             <Users size={22} />
           )}
         </span>
-        <div className="grid gap-[3px]">
+        <div className="grid gap-1">
           <strong className="text-2xl leading-[1.2]">
             {count ?? '—'}
             <small className="ml-[5px] text-sm font-medium">명</small>
@@ -119,7 +119,7 @@ export function CompanyBoardHeader({
           </span>
         </div>
         {mode === 'administrators' && (
-          <div className="ml-6 grid gap-[3px] border-l border-[#e7dce0] pl-[30px] max-narrow:ml-auto max-narrow:pl-3">
+          <div className="ml-6 grid gap-1 border-l border-[#e7dce0] pl-[30px] max-narrow:ml-auto max-narrow:pl-3">
             <strong className="text-2xl leading-[1.2]">{pending}</strong>
             <span className={summaryLabel}>초대 대기</span>
           </div>

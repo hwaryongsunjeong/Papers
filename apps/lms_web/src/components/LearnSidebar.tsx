@@ -151,7 +151,7 @@ export function LearnSidebar({ course }: { course: Course }) {
                         >
                           {lesson.title}
                         </span>
-                        <span className="mt-0.5 block text-xs text-sub tabular-nums">
+                        <span className="mt-1 block text-xs text-sub tabular-nums">
                           {lesson.kind === 'video'
                             ? clock(lesson.seconds)
                             : `객관식 ${lesson.questionCount ?? lesson.questions.length}문항`}

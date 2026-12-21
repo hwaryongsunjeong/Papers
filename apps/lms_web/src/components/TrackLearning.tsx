@@ -9,8 +9,9 @@ export function TrackLearning({ track }: { track: LmsTrackDetail }) {
   const learner = useLearner();
   const userId = learner.selected?.user_id;
   useEffect(() => {
-    if (userId) courseStart(userId, track.track_content_id);
-  }, [userId, track.track_content_id]);
+    if (userId && !track.retired_at)
+      courseStart(userId, track.track_content_id);
+  }, [userId, track.track_content_id, track.retired_at]);
   if (learner.error || learner.enrollmentError)
     return (
       <div role="alert" className="mt-4 text-sm text-sub">
@@ -66,13 +67,22 @@ export function TrackLearning({ track }: { track: LmsTrackDetail }) {
           className="h-2 w-full accent-brand"
         />
       )}
-      {next && (
-        <Link
-          href={`/courses/${track.track_id}/${next.content_type === 'video' ? 'videos' : 'quizzes'}/${next.content_id}`}
-          className="mt-4 block rounded-xl bg-brand px-5 py-3 text-center text-sm font-bold text-white no-underline"
+      {track.retired_at && !enrollment ? (
+        <button
+          disabled
+          className="mt-4 w-full rounded-xl bg-line px-5 py-3 text-sm font-bold text-sub"
         >
-          {enrollment ? '이어서 학습하기' : '학습 시작하기'}
-        </Link>
+          신규 수강 종료
+        </button>
+      ) : (
+        next && (
+          <Link
+            href={`/courses/${track.track_id}/${next.content_type === 'video' ? 'videos' : 'quizzes'}/${next.content_id}`}
+            className="mt-4 block rounded-xl bg-brand px-5 py-3 text-center text-sm font-bold text-white no-underline"
+          >
+            {enrollment ? '이어서 학습하기' : '학습 시작하기'}
+          </Link>
+        )
       )}
       <p className="mt-3 text-xs leading-5 text-sub">
         학습 완료와 퀴즈 제출 결과가 수강 현황에 반영됩니다.

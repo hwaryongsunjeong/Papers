@@ -54,6 +54,7 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
   const [profile, setProfile] = useState(false);
   const [error, setError] = useState('');
   const list = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     list.current?.scrollTo({
@@ -117,6 +118,13 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
       if (response.status === 429) {
         markUserExcluded();
         setError('요청이 잠시 몰렸어요. 1분 뒤에 다시 물어봐 주세요.');
+        return;
+      }
+      if (body?.error?.code === 'MODEL_UNAVAILABLE') {
+        markUserExcluded();
+        setError(
+          'AI 모델이 준비 중이거나 일시적으로 응답할 수 없어요. 잠시 뒤에 다시 시도해 주세요.',
+        );
         return;
       }
       if (!response.ok || !body) {
@@ -272,6 +280,7 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
         <footer>
           <div className={assistantClassNames('floatingOmokComposer')}>
             <textarea
+              ref={composer}
               aria-label="오목이에게 메시지"
               placeholder="궁금한 문서를 물어보세요"
               value={draft}
@@ -298,7 +307,13 @@ export function ConnectedOmokChat({ onClose }: { onClose: () => void }) {
           </div>
         </footer>
       </div>
-      {profile && <OmokProfileSheet onClose={() => setProfile(false)} />}
+      {profile && (
+        <OmokProfileSheet
+          onClose={() => setProfile(false)}
+          onAsk={setDraft}
+          composerRef={composer}
+        />
+      )}
     </div>
   );
 }

@@ -7,6 +7,34 @@ const now = new Date('2026-12-16T00:00:00.000Z');
 const calc = (f = courseFixture()) =>
   computeCourses(f, periods(now)[0], randomUUID(), now.toISOString());
 describe('course metrics', () => {
+  it('keeps active snapshots stable and preserves historical metrics after retirement or removal', () => {
+    const fixture = courseFixture();
+    const generation = randomUUID();
+    const run = () =>
+      computeCourses(fixture, periods(now)[0], generation, now.toISOString());
+    const original = run();
+    expect(original[0].course).not.toHaveProperty('lifecycle');
+    const track = fixture.references.find(
+      (t) => t.kind === 'track' && t.track_id === 't1',
+    );
+    if (track?.kind !== 'track') throw Error('Missing fixture');
+    track.retired_at = now.toISOString();
+    expect(run()[0]).toEqual({
+      ...original[0],
+      course: { ...original[0].course, lifecycle: 'retired' },
+    });
+    fixture.removedTracks = new Set(['t1', 't2']);
+    expect(run()).toEqual([
+      {
+        ...original[0],
+        course: { ...original[0].course, lifecycle: 'removed' },
+      },
+    ]);
+    delete track.retired_at;
+    delete fixture.removedTracks;
+    expect(JSON.stringify(run())).toBe(JSON.stringify(original));
+  });
+
   it('separates new-start cohort from active users, deduplicates starts and includes repeat quiz attempts', () => {
     const [c, empty] = calc();
     expect(c.course).toMatchObject({

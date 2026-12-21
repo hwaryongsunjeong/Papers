@@ -3,10 +3,23 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAuth';
 import { demoModels, validCsvFiles } from '../utils/models';
 import { demoAccuracy } from '../utils/comparison';
-import { demoMetrics } from '../utils/metrics';
 import { requestRate as rateRule, toRequestRate } from '../utils/requestRate';
 
-export type LabMetric = ReturnType<typeof demoMetrics>[number];
+export type LabMetric = {
+  name: string;
+  value: number | null;
+  unit: string;
+  normalized: number;
+  direction: string;
+  description: string;
+};
+
+export type LabMetricDetail = {
+  name: string;
+  value: number | null;
+  unit: string;
+  direction?: string;
+};
 
 type CandidateModelDto = {
   candidate_model_id: string;
@@ -56,13 +69,22 @@ const CORE_METRIC_DESCRIPTIONS: Record<string, string> = {
   처리량: '초당 생성 글자 수 (글자/초)',
 };
 
+const CANONICAL_CORE_ORDER = [
+  { name: '기본 정확도', unit: '%', direction: '높을수록' },
+  { name: '복합 정확도', unit: '%', direction: '높을수록' },
+  { name: '설명 품질', unit: '%', direction: '높을수록' },
+  { name: '보안·안전성', unit: '%', direction: '높을수록' },
+  { name: '응답 속도', unit: '초', direction: '낮을수록' },
+  { name: '처리량', unit: '글자/초', direction: '높을수록' },
+] as const;
+
 function normalizeMetric(
   name: string,
   value: number,
   direction: string,
 ): number {
   if (name === '응답 속도') {
-    return Math.max(0, Math.min(100, Math.round(100 - (value / 15) * 100)));
+    return Math.max(0, Math.min(100, Math.round(100 / (1 + value / 10))));
   }
   if (name === '처리량') {
     return Math.max(0, Math.min(100, Math.round((value / 120) * 100)));
@@ -74,22 +96,45 @@ function normalizeMetric(
 }
 
 function mapSlotMetrics(apiMetrics: ApiMetricDto[]): LabMetric[] | null {
-  const core = apiMetrics.filter(
-    (m) => m.group === 'core' && typeof m.value === 'number',
-  );
+  const core = apiMetrics.filter((m) => m.group === 'core');
   if (core.length === 0) return null;
-  return core.map((m) => {
-    const val = Number(m.value ?? 0);
-    const dir = m.direction === 'lower_better' ? '낮을수록' : '높을수록';
+  const byName = new Map<string, ApiMetricDto>();
+  for (const m of core) {
+    const key = m.name === '부적절 요청 거절률' ? '보안·안전성' : m.name;
+    byName.set(key, m);
+  }
+  return CANONICAL_CORE_ORDER.map((spec) => {
+    const found = byName.get(spec.name);
+    const hasVal =
+      found && typeof found.value === 'number' && Number.isFinite(found.value);
+    const val = hasVal ? Number(found.value!.toFixed(2)) : null;
+    const rawDir =
+      found?.direction ??
+      (spec.direction === '낮을수록' ? 'lower_better' : 'higher_better');
+    const dir = rawDir === 'lower_better' ? '낮을수록' : '높을수록';
     return {
-      name: m.name,
-      value: Number(val.toFixed(2)),
-      unit: m.unit ?? '',
-      normalized: normalizeMetric(m.name, val, m.direction ?? 'higher_better'),
+      name: spec.name,
+      value: val,
+      unit: found?.unit ?? spec.unit,
+      normalized: val === null ? 0 : normalizeMetric(spec.name, val, rawDir),
       direction: dir,
-      description: CORE_METRIC_DESCRIPTIONS[m.name] ?? m.name,
+      description: CORE_METRIC_DESCRIPTIONS[spec.name] ?? spec.name,
     };
   });
+}
+
+function mapSlotDetails(apiMetrics: ApiMetricDto[]): LabMetricDetail[] | null {
+  const details = apiMetrics.filter((m) => m.group === 'detail');
+  if (details.length === 0) return null;
+  return details.map((m) => ({
+    name: m.name,
+    value:
+      typeof m.value === 'number' && Number.isFinite(m.value)
+        ? Number(m.value.toFixed(2))
+        : null,
+    unit: m.unit ?? '',
+    direction: m.direction,
+  }));
 }
 
 function extractErrorMessage(body: unknown, fallback: string): string {
@@ -127,6 +172,11 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     null,
     null,
   ]);
+  const [slotDetails, setSlotDetails] = useState<(LabMetricDetail[] | null)[]>([
+    null,
+    null,
+    null,
+  ]);
   const [guardrail, setGuardrail] = useState(true);
   const [requestRate, setRate] = useState<number>(rateRule.initial);
   const setRequestRate = (value: number) => setRate(toRequestRate(value));
@@ -157,19 +207,25 @@ export function useLabExperiment(options?: { connected?: boolean }) {
       if (!Array.isArray(data.slots)) return;
       const nextScores: (number | null)[] = [null, null, null];
       const nextMetrics: (LabMetric[] | null)[] = [null, null, null];
+      const nextDetails: (LabMetricDetail[] | null)[] = [null, null, null];
       for (const slot of data.slots) {
         if (slot.slot < 0 || slot.slot > 2) continue;
         const mapped = mapSlotMetrics(slot.metrics ?? []);
         nextMetrics[slot.slot] = mapped;
+        nextDetails[slot.slot] = mapSlotDetails(slot.metrics ?? []);
         const primary = mapped?.find((m) => m.name === '기본 정확도');
-        if (primary) {
+        if (primary && primary.value !== null) {
           nextScores[slot.slot] = Math.round(primary.value);
         } else if (slot.status === 'done' && mapped && mapped.length > 0) {
-          nextScores[slot.slot] = Math.round(mapped[0].normalized);
+          const firstMeasured = mapped.find((m) => m.value !== null);
+          nextScores[slot.slot] = firstMeasured
+            ? Math.round(firstMeasured.normalized)
+            : 0;
         }
       }
       setScores(nextScores);
       setSlotMetrics(nextMetrics);
+      setSlotDetails(nextDetails);
     } catch {
       // 결과 조회 실패는 다음 폴링에서 재시도한다.
     }
@@ -307,6 +363,7 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     setReportNotice('');
     setScores([null, null, null]);
     setSlotMetrics([null, null, null]);
+    setSlotDetails([null, null, null]);
 
     try {
       const form = new FormData();
@@ -478,6 +535,7 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     setActive(-1);
     setScores([null, null, null]);
     setSlotMetrics([null, null, null]);
+    setSlotDetails([null, null, null]);
     setFile(null);
     setRunFileName('');
     setRunId(null);
@@ -503,6 +561,7 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     active,
     scores,
     slotMetrics,
+    slotDetails,
     guardrail,
     setGuardrail,
     requestRate,

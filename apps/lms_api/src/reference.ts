@@ -26,7 +26,7 @@ export async function enqueueReference(
   const revision = state.revision + 1;
   await write(
     db,
-    'UPDATE lms_reference_state SET revision=?,source_hash=? WHERE entity_kind=? AND entity_id=?',
+    'UPDATE lms_reference_state SET revision=?,source_hash=?,removed_at=NULL WHERE entity_kind=? AND entity_id=?',
     [revision, hash, parsed.kind, entity_id],
   );
   await write(

@@ -173,7 +173,7 @@ type NotificationPreferences = {
 
 - 헤더: `Idempotency-Key`
 - 성공 `200`: `{ temporary_password: string }`. 처음 응답에서 한 번만 준다. 같은 멱등 키로 다시 오면 초기화를 다시 하지 않고 `{ temporary_password: null }`을 돌려준다(해시만 저장해 다시 보여 줄 수 없음). `확정`(2026-12-15 사용자 결정)
-- 같은 트랜잭션에서 비밀번호 해시를 바꾸고, 그 직원의 세션을 모두 끊고(`revoked_at`), `must_change_password=true`로 되돌린다. 감사 기록은 남기지 않는다. `확정`
+- 같은 트랜잭션에서 비밀번호 해시를 바꾸고, 그 직원의 세션을 모두 끊고(`revoked_at`), `must_change_password=true`로 되돌린다. 초기화에 성공하면 같은 트랜잭션에서 `password_reset_events`에 대상·관리자 ID와 시각을 기록한다. 같은 멱등 키로 재전송하면 이력을 추가하지 않는다. 이력 저장 실패 시 초기화도 취소한다. 비밀번호나 세션 정보는 이력에 기록하지 않는다. `확정`(2026-12-18 사용자 결정)
 
 > **이유:** 초기화는 "이 계정을 누가 쓰고 있는지 모르는 상황"에서 하는 일이다. 기존 세션을 남기면 초기화의 의미가 없다.
 
@@ -183,7 +183,7 @@ type NotificationPreferences = {
 
 - 누가: Document, 오목이 (mTLS 신원으로 허용)
 - 성공 `200`: `{ items: { id, name, role, department_key, is_active, notification_preferences: NotificationPreferences }[] }`. 없는 ID는 빠진다.
-- 최대 100개
+- ids는 UUID 1~100개다. ID 목록 대신 `department_key=service` 또는 `department_key=lab`과 `role=LEAD`를 함께 보내면 해당 부서의 활성 팀장을 조회한다.
 
 > **이유**
 > - 다른 서비스는 작성자·확정자 이름을 **쓸 때 한 번** 받아 자기 행에 함께 저장한다. `확정` 화면을 그릴 때마다 Identity를 부르지 않고, 이름이 나중에 바뀌어도 이미 쓴 문서·이력에는 작성 당시 이름이 남는다. 이 API는 그 "쓸 때"와 리뷰어·참조자 지정 때 쓴다.

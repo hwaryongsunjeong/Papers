@@ -54,7 +54,7 @@ export function DeltaBadge({ delta }: { delta: Delta | null }) {
   return (
     <span
       className={cn(
-        'inline-flex h-[22px] items-center gap-[3px] rounded-md bg-muted px-[7px] text-xs font-semibold whitespace-nowrap text-secondary-foreground',
+        'inline-flex h-[22px] items-center gap-1 rounded-md bg-muted px-[7px] text-xs font-semibold whitespace-nowrap text-secondary-foreground',
         delta.tone === 'up' && 'bg-(--pb-performance-bg) text-(--pb-success)',
         delta.tone === 'down' && 'bg-(--pb-rejected-bg) text-(--pb-warning)',
       )}

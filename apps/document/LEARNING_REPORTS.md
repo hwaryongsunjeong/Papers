@@ -2,10 +2,10 @@
 
 ## 구현 범위
 
-v2에는 정형 문서 kind/report_data 저장·조회·편집 차단만 있었으며 서버 생성 경로는 없었다. 이번 변경은 `lms_summary`·`lms_parent` 생성과 고정 본문 렌더링을 제공한다. UI 생성 버튼 연결, PDF/CSV, 이메일 발송은 별도다. 문서 메타데이터의 한 줄 요약 필드는 추가하지 않는다.
+`lms_summary`와 `lms_parent`는 서버 집계에서 생성 즉시 확정한다. [내보내기](EXPORTS_API.md)와 [학부모 메일](PARENT_MAIL_API.md)은 별도 요청이다. 학부모용은 같은 스냅샷에서 퀴즈 응시 횟수·채점 건수·점수 합계를 상세 목록과 대조한다. 불일치 시 503으로 중단하고 요청 ID도 롤백한다.
 
-- `lms_course`: 후속으로 [강좌 분석 집계·조회](COURSE_ANALYTICS.md)와 [초안 재사용·24시간 정리·확정 API](COURSE_REPORTS.md)를 구현했다. 실제 생성기 게이트웨이·운영 마이그레이션/배포·프론트 연결은 별도이며 미설정/실패 시 template 출처를 기록한다.
-- `lab_report`: 기존 웹의 모의 결과 보고서와 kind/저장 형식은 있지만 실제 AI Lab 평가 결과 수신·검증·생성 경로가 남아 있다. 신뢰할 수 없는 브라우저 수치를 받아 확정 문서로 저장하는 API는 만들지 않는다.
+- `lms_course`는 [강좌 분석](COURSE_ANALYTICS.md)과 [비동기 초안·확정 API](COURSE_REPORTS.md)를 사용한다.
+- `lab_report`는 [AI Lab 결과 수신](LAB_REPORTS.md)을 통해 생성한다.
 - 오목이 metadata/by-titles는 사용자 지시에 따라 오목이 담당자 작업이며 이번 범위에 포함하지 않는다.
 
 ## API
@@ -66,7 +66,7 @@ Identity 세션 쿠키, 허용된 Origin, `x-csrf-token` 필수. 활성 서비�
 
 ## 배포 순서·검증
 
-2026-12-16 공용 RDS에 010·011을 적용하고 실제 MySQL/HTTP 격리 검증을 완료했다. 운영 최초 집계·API/워커 배포는 아직 실행하지 않았다.
+신규 환경에서의 초기화 순서는 다음과 같다.
 
 1. 선행 010 및 011 마이그레이션 적용. 011은 퀴즈 스냅샷·중복 요청 테이블과 report_ready 기본 false를 추가한다.
 2. 새 집계 워커 코드로 `aggregate:learning`을 명시적으로 실행한다. 당일 집계가 있으면 watch 모드가 재집계를 건너뛸 수 있으므로 최초 강제 실행이 필요하다.

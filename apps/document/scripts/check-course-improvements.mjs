@@ -55,7 +55,7 @@ const memory = {
       );
       if (sql.includes('entity_id=?'))
         found = found.filter((r) => r.entity_id === args[0]);
-      else if (sql.includes('JSON_EXTRACT'))
+      else if (sql.includes('$.track_id'))
         found = found.filter((r) => r.payload.track_id === args[0]);
       else if (sql.includes('entity_id>?'))
         found = found.filter((r) => r.entity_id > args[0]);
@@ -223,6 +223,7 @@ try {
     db = wrap(source);
     for (const file of [
       '007_lms_reference.sql',
+      '023_lms_reference_lifecycle.sql',
       '014_course_improvements.sql',
     ]) {
       const sql = await readFile(
@@ -350,6 +351,41 @@ try {
     ).status,
     409,
   );
+  if (real) {
+    for (const [id, change, reset] of [
+      [
+        'track1',
+        "payload=JSON_SET(payload,'$.retired_at','2026-12-18T00:00:00.000Z')",
+        "payload=JSON_REMOVE(payload,'$.retired_at')",
+      ],
+      ['video-track1', 'removed_at=UTC_TIMESTAMP(3)', 'removed_at=NULL'],
+    ]) {
+      await db.execute(
+        'UPDATE document_lms_reference SET ' + change + ' WHERE entity_id=?',
+        [id],
+      );
+      if (id === 'track1')
+        assert.equal((await request('')).body.items[0].track_id, 'track2');
+      assert.equal(
+        (await request('/track1/improvements', 'POST', body)).status,
+        201,
+      );
+      const denied = await request('/track1/improvements', 'POST', {
+        ...body,
+        request_id: randomUUID(),
+      });
+      assert.equal(denied.status, 409);
+      assert.equal(denied.body.code, 'COURSE_RETIRED');
+      assert.equal(
+        (await request('/track1/improvements')).body.items.length,
+        1,
+      );
+      await db.execute(
+        'UPDATE document_lms_reference SET ' + reset + ' WHERE entity_id=?',
+        [id],
+      );
+    }
+  }
   const { request_id: _, ...fields } = body;
   void _;
   assert.equal(

@@ -42,6 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       target_backup: ${{ steps.validate.outputs.target_backup }}
+      started_epoch: ${{ steps.validate.outputs.started_epoch }}
     steps:
       - name: Assume GitHub OIDC apply role
         uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
@@ -99,6 +100,7 @@ jobs:
           fi
 
           echo "target_backup=${target_backup}" >> "$GITHUB_OUTPUT"
+          echo "started_epoch=$(date -u +%s)" >> "$GITHUB_OUTPUT"
           echo "Validated recovery plan: mode=${START_MODE}, target_backup=${target_backup}"
 
   plan-cluster:
@@ -254,9 +256,10 @@ jobs:
 
               if [[ "$health_status" == "Degraded" ]]; then
                 degraded_streak=$((degraded_streak + 1))
-                echo "Transient Degraded (${degraded_streak}/6): ${health_msg}"
-                if (( degraded_streak >= 6 )); then
-                  echo "Root Application remained Degraded for 60s: ${health_msg}" >&2
+                echo "Transient Degraded (${degraded_streak}/12): ${health_msg}"
+                if (( degraded_streak >= 12 )); then
+                  echo "Root Application remained Degraded for 120s: ${health_msg}" >&2
+                  kubectl -n argocd get applications >&2 || true
                   exit 1
                 fi
               else
@@ -277,10 +280,14 @@ jobs:
             exit 1
           fi
 
-  connect-edge:
-    name: 7. CloudFront VPC Origin 연결
-    needs: restore-and-start
+  prepare-vpc-origin:
+    name: 6b. CloudFront VPC Origin 사전 프로비저닝
+    needs: apply-platform
     runs-on: ubuntu-latest
+    outputs:
+      dist_id: ${{ steps.provision.outputs.dist_id }}
+      vpc_origin_id: ${{ steps.provision.outputs.vpc_origin_id }}
+      nlb_dns: ${{ steps.provision.outputs.nlb_dns }}
     steps:
       - name: Assume GitHub OIDC apply role
         uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
@@ -288,18 +295,25 @@ jobs:
           role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-apply
           aws-region: us-east-1
 
-      - name: Connect CloudFront distribution to internal NLB via VPC Origin
+      - name: Wait for internal NLB and provision CloudFront VPC Origin in parallel
+        id: provision
         shell: bash
         run: |
           set -euo pipefail
           dist_id=$(aws ssm get-parameter --region "$AWS_REGION" --name "/papers/edge/distribution-id" --query Parameter.Value --output text 2>/dev/null || true)
           if [[ -z "$dist_id" ]]; then
-            echo "No CloudFront distribution configured in SSM; skipping edge connection."
+            echo "No CloudFront distribution configured in SSM; skipping VPC Origin provisioning."
+            echo "dist_id=" >> "$GITHUB_OUTPUT"
+            echo "vpc_origin_id=" >> "$GITHUB_OUTPUT"
+            echo "nlb_dns=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          echo "Connecting CloudFront distribution ${dist_id} to internal NLB via VPC Origin..."
-          nlb_deadline=$((SECONDS + 600))
+          # restore-and-start(6단계)와 병렬로 실행되며, Istio Gateway(sync-wave -12)가
+          # 내부 NLB를 생성하자마자 CloudFront VPC Origin 프로비저닝(~10분)을 선행 시작한다.
+          # 실제 CloudFront 배포 전환은 6단계 전체 Healthy 이후 7단계에서 수행한다.
+          echo "Waiting for internal NLB while Argo CD bootstrap runs in parallel..."
+          nlb_deadline=$((SECONDS + 900))
           nlb_arn=""
           nlb_dns=""
           while (( SECONDS < nlb_deadline )); do
@@ -314,7 +328,7 @@ jobs:
             fi
             sleep 10
           done
-          [[ -n "$nlb_arn" ]] || { echo "Active internal NLB not found" >&2; exit 1; }
+          [[ -n "$nlb_arn" && "$nlb_state" == "active" ]] || { echo "Active internal NLB not found within timeout" >&2; exit 1; }
 
           vpc_origin_id=$(aws cloudfront list-vpc-origins --output json | jq -r --arg arn "$nlb_arn" '
             [.VpcOriginList.Items[]? | select(.OriginEndpointArn == $arn)] | first | .Id // ""
@@ -329,16 +343,46 @@ jobs:
           fi
 
           vo_deadline=$((SECONDS + 900))
+          vo_status=""
           while (( SECONDS < vo_deadline )); do
             vo_status=$(aws cloudfront get-vpc-origin --id "$vpc_origin_id" --query 'VpcOrigin.Status' --output text)
             echo "VPC Origin ${vpc_origin_id} status: ${vo_status}"
             [[ "$vo_status" == "Deployed" ]] && break
             sleep 15
           done
+          [[ "$vo_status" == "Deployed" ]] || { echo "VPC Origin ${vpc_origin_id} did not reach Deployed (last=${vo_status})" >&2; exit 1; }
 
-          aws cloudfront get-distribution-config --id "$dist_id" --output json > /tmp/cf-cfg.json
+          echo "dist_id=${dist_id}" >> "$GITHUB_OUTPUT"
+          echo "vpc_origin_id=${vpc_origin_id}" >> "$GITHUB_OUTPUT"
+          echo "nlb_dns=${nlb_dns}" >> "$GITHUB_OUTPUT"
+
+  connect-edge:
+    name: 7. CloudFront 트래픽 전환
+    needs: [restore-and-start, prepare-vpc-origin]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assume GitHub OIDC apply role
+        uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-assume: arn:aws:iam::973042980684:role/papers-gha-tf-apply
+          aws-region: us-east-1
+
+      - name: Switch CloudFront distribution to provisioned VPC Origin
+        shell: bash
+        env:
+          DIST_ID: ${{ needs.prepare-vpc-origin.outputs.dist_id }}
+          VPC_ORIGIN_ID: ${{ needs.prepare-vpc-origin.outputs.vpc_origin_id }}
+          NLB_DNS: ${{ needs.prepare-vpc-origin.outputs.nlb_dns }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DIST_ID" ]]; then
+            echo "No CloudFront distribution configured; skipping traffic switch."
+            exit 0
+          fi
+
+          aws cloudfront get-distribution-config --id "$DIST_ID" --output json > /tmp/cf-cfg.json
           etag=$(jq -r '.ETag' /tmp/cf-cfg.json)
-          jq --arg dns "$nlb_dns" --arg vo "$vpc_origin_id" '
+          jq --arg dns "$NLB_DNS" --arg vo "$VPC_ORIGIN_ID" '
             .DistributionConfig
             | .Origins.Items = (
                 [.Origins.Items[] | select(.Id != "vpc-nlb")]
@@ -364,8 +408,8 @@ jobs:
             | .DefaultCacheBehavior.OriginRequestPolicyId = "216adef6-5c7f-47e4-b989-5492eafa07d3"
           ' /tmp/cf-cfg.json > /tmp/cf-updated.json
 
-          aws cloudfront update-distribution --id "$dist_id" --if-match "$etag" --distribution-config file:///tmp/cf-updated.json >/dev/null
-          echo "CloudFront ${dist_id} switched to VPC Origin ${vpc_origin_id} (${nlb_dns})"
+          aws cloudfront update-distribution --id "$DIST_ID" --if-match "$etag" --distribution-config file:///tmp/cf-updated.json >/dev/null
+          echo "CloudFront ${DIST_ID} switched to VPC Origin ${VPC_ORIGIN_ID} (${NLB_DNS})"
 
   notify-discord:
     name: 8. Discord 결과 알림
@@ -377,6 +421,7 @@ jobs:
       - plan-platform
       - apply-platform
       - restore-and-start
+      - prepare-vpc-origin
       - connect-edge
     runs-on: ubuntu-latest
     steps:
@@ -387,6 +432,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           START_MODE: ${{ inputs.mode }}
           TARGET_BACKUP: ${{ needs.prepare-recovery.outputs.target_backup }}
+          STARTED_EPOCH: ${{ needs.prepare-recovery.outputs.started_epoch }}
           ACTOR: ${{ github.actor }}
           R_PREPARE: ${{ needs.prepare-recovery.result }}
           R_PLAN_CLUSTER: ${{ needs.plan-cluster.result }}
@@ -394,6 +440,7 @@ jobs:
           R_PLAN_PLATFORM: ${{ needs.plan-platform.result }}
           R_APPLY_PLATFORM: ${{ needs.apply-platform.result }}
           R_RESTORE: ${{ needs.restore-and-start.result }}
+          R_VPC_ORIGIN: ${{ needs.prepare-vpc-origin.result }}
           R_CONNECT: ${{ needs.connect-edge.result }}
         run: |
           set -euo pipefail
@@ -404,6 +451,7 @@ jobs:
           python3 - <<'PY'
           import json
           import os
+          import time
           import urllib.request
 
           steps = [
@@ -413,11 +461,18 @@ jobs:
               ("4. Platform Plan", os.environ["R_PLAN_PLATFORM"]),
               ("5. Platform Apply", os.environ["R_APPLY_PLATFORM"]),
               ("6. Velero 복구 및 Argo CD", os.environ["R_RESTORE"]),
-              ("7. CloudFront 연결", os.environ["R_CONNECT"]),
+              ("6b. CloudFront VPC Origin 사전 프로비저닝", os.environ["R_VPC_ORIGIN"]),
+              ("7. CloudFront 트래픽 전환", os.environ["R_CONNECT"]),
           ]
 
           failed = [name for name, res in steps if res in ("failure", "cancelled")]
           all_ok = all(res == "success" for _, res in steps)
+
+          elapsed_str = "N/A"
+          started_raw = os.environ.get("STARTED_EPOCH", "").strip()
+          if started_raw.isdigit():
+              elapsed = max(0, int(time.time()) - int(started_raw))
+              elapsed_str = f"{elapsed // 60}분 {elapsed % 60:02d}초"
 
           icons = {
               "success": "✅",
@@ -446,6 +501,7 @@ jobs:
           fields = [
               {"name": "모드", "value": f"`{os.environ['START_MODE']}`", "inline": True},
               {"name": "복구 백업", "value": f"`{os.environ['TARGET_BACKUP'] or 'N/A'}`", "inline": True},
+              {"name": "총 소요 시간", "value": f"`{elapsed_str}`", "inline": True},
               {"name": "실행자", "value": f"`{os.environ['ACTOR']}`", "inline": True},
               {"name": "단계별 결과", "value": "\n".join(summary_lines), "inline": False},
               {"name": "워크플로우 링크", "value": f"[GitHub Actions 실행 보기]({os.environ['RUN_URL']})", "inline": False},

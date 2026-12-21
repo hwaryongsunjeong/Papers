@@ -26,8 +26,7 @@ if (process.env.PARENT_MAIL_TEST_DB !== '1')
 const require = createRequire(import.meta.url),
   { NestFactory } = require('@nestjs/core'),
   { Module } = require('@nestjs/common');
-const prefix =
-  'test_mail_' + randomUUID().replaceAll('-', '').slice(0, 12) + '_';
+const prefix = 'tm_' + randomUUID().replaceAll('-', '').slice(0, 12) + '_';
 let outboxFailure = false,
   historyFailure = false,
   app,
@@ -59,7 +58,7 @@ const wrap = (target) =>
             throw Error('Injected history failure');
           return obj[key](
             sql.replace(
-              /(?<![\w.])(document_parent_mail_history|document_parent_mail|document_lms_reference|document_outbox|document)(?![\w.])/g,
+              /(?<![\w.])(document_parent_mail_delivery_event|document_parent_mail_history|document_parent_mail|document_lms_reference|document_outbox|document)(?![\w.])/g,
               (name) => prefix + name,
             ),
             args,
@@ -184,6 +183,17 @@ try {
         'utf8',
       ),
     );
+  for (const sql of migrationStatements(
+    await readFile(
+      new URL(
+        '../migrations-v2/022_document_parent_mail_delivery.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  ))
+    await db.query(sql);
+  tables.push('document_parent_mail_delivery_event');
   await db.execute(
     'INSERT INTO document_lms_reference(entity_kind,entity_id,revision,payload,source_hash,occurred_at) VALUES(?,?,1,?,?,UTC_TIMESTAMP(3))',
     ['learner', learner.user_id, JSON.stringify(learner), 'x'.repeat(64)],

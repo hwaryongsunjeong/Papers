@@ -10,24 +10,25 @@
 
 | 방식 | 경로 | 하는 일 | 화면 |
 |---|---|---|---|
-| GET | `/v1/learners` | 프로필 선택용 학습자 목록 | 학습자 선택(미구현) |
-| GET | `/v1/learners/{user_id}` | 학습자 프로필과 동의 | 프로필(미구현) |
-| PUT | `/v1/learners/{user_id}/consent` | 보호자 전달 동의 바꾸기 | 프로필(미구현) |
+| GET | `/v1/learners` | 프로필 선택용 학습자 목록 | 학습자 선택 |
+| GET | `/v1/learners/{user_id}` | 학습자 프로필과 동의 | 프로필 |
+| POST | `/v1/learners/{user_id}/consent` | 보호자 전달 동의 바꾸기 | 프로필 |
 | GET | `/v1/categories` | 과목 목록 | 강좌 목록 필터 |
 | GET | `/v1/tracks` | 강좌 목록 | 강좌 목록 |
 | GET | `/v1/tracks/{track_id}` | 강좌 상세(섹션·콘텐츠) | 강좌 상세, 학습 화면 커리큘럼 |
-| GET | `/v1/contents/{content_id}/quiz` | 퀴즈 문항(정답 없음) | 퀴즈 |
+| GET | `/v1/contents/{content_id}` | 영상 또는 퀴즈 문항(정답 없음) | 퀴즈 |
 | GET | `/v1/learners/{user_id}/enrollments` | 내 수강 현황·진도 | 이어서 학습하기, 진도 |
 | POST | `/v1/learners/{user_id}/events` | 학습 활동 기록 | 강좌 진입, 영상 플레이어 |
 | POST | `/v1/learners/{user_id}/quiz-submissions` | 퀴즈 제출과 채점 | 퀴즈 |
 | GET | `/v1/tracks/{track_id}/reviews` | 수강평 목록 | 강좌 상세 수강평 |
-| PUT | `/v1/learners/{user_id}/reviews/{track_id}` | 내 수강평 쓰기·고치기 | 수강평 쓰기(미구현) |
-| POST | `/v1/learners/{user_id}/assistant/messages` | 바둑이에게 묻기 `[설계 필요]` | 학습 화면 바둑이 탭 |
-| GET | `/internal/v1/learners/{user_id}/guardian-consent` | 보호자 이메일·현재 동의 | (doc_export 발송 직전) |
+| PUT | `/v1/learners/{user_id}/reviews/{track_id}` | 내 수강평 쓰기·고치기 | 수강평 쓰기 |
+| GET | `/v1/learners/{user_id}/reviews/{track_id}` | 내 수강평과 작성 가능 여부 | 수강평 |
+| GET | `/v1/learners/{user_id}/contents/{content_id}/progress` | 재생 위치와 진도 | 이어보기 |
+| GET | `/internal/v1/learners/{user_id}/consent` | 보호자 이메일·현재 동의 | (doc_export 발송 직전) |
 | GET | `/internal/v1/reference` | 기준 정보 전체 | (Document 사본 맞추기) |
 | GET | `/internal/v1/learning-logs` | 학습 로그·상세 다시 받기 | (Document 사본 맞추기) |
 
-인증은 없다. 경로의 `user_id`로 학습자를 정한다. `확정`(로그인 없음)
+공개 데모 API에는 로그인이 없다. 내부 API는 별도 인증을 요구한다. 경로의 `user_id`로 학습자를 정한다. `확정`(로그인 없음)
 
 > **이유:** 기획서가 미니 LMS의 로그인·가입을 빼고 시드 학습자 5명 중 하나를 골라 체험하도록 확정했다. 경로 이름은 학습 로그 필드(`user_id`, `track_id`, `content_id`)에 맞췄다. 화면 코드의 `course`·`lesson`은 API를 붙일 때 `track`·`content`로 바꾼다.
 
@@ -37,7 +38,7 @@
 type Learner = {
   user_id: string;               // learner01 ~ learner05
   name: string;                 // 학습자 1 ~ 5
-  consent: { granted: boolean; updated_at: string };
+  consent: { granted: boolean; version: number; updated_at: string };
   guardian_email_masked: string;  // p*******1@example.com
 };
 
@@ -70,13 +71,14 @@ type VideoContent = { content_type: 'video'; content_id: string; position: numbe
 type QuizContent  = { content_type: 'quiz';  content_id: string; position: number; title: string;
                       question_count: number };
 
-type QuizForLearner = {
-  content_id: string; track_id: string; section_id: string; title: string;
-  questions: { question_id: string; position: number; prompt: string; choices: string[] }[];  // 정답·해설 없음
+type LearningContent = {
+  content_id: string; track_id: string; title: string;
+  content_type: 'video' | 'quiz'; duration_sec: number | null; summary: string | null;
+  questions: { question_id: string; prompt: string; choices: { choice_index: number; text: string }[] }[];  // 정답·해설 없음
 };
 
 type Review = {
-  review_id: string; track_id: string; user_id: string; learner_name: string;
+  review_id: string; version: number; track_id: string; user_id: string; learner_name: string;
   rating: 1 | 2 | 3 | 4 | 5; text: string;
   completed_at_review: boolean;   // 처음 쓴 순간 완강했는지(고쳐도 바뀌지 않음)
   created_at: string; updated_at: string;
@@ -88,7 +90,7 @@ type Review = {
 - 화면 표기 `입문`·`초급`·`중급`은 `basic`·`intermediate`·`advanced`로 바꾼다(화면 후속 작업). `기획`
 
 > **이유**
-> - 화면에 보호자 이메일 전체를 주지 않는다. 로그인이 없는 사이트라 누구나 프로필을 열 수 있다. 전체 주소는 메일을 보내는 내부 API에서만 준다.
+> - 화면에 보호자 이메일 전체를 주지 않는다. 로그인이 없는 사이트라 누구나 프로필을 열 수 있다. 전체 주소는 인증된 내부 동의 조회와 기준 정보 복구에서만 제공한다.
 > - 퀴즈 문항 조회에서 정답·해설을 뺀다. 개발자 도구로 정답을 보면 점수가 의미 없어진다. 정답은 제출 뒤 채점 응답으로만 준다.
 > - `counts`를 목록에 넣는 이유: 강좌 카드가 "영상 4개 · 퀴즈 2개 · 52분"을 보여 준다. 목록마다 상세를 다시 부르지 않게 한다.
 > - 이전 초안의 영상 강좌·퀴즈 강좌 짝(`kind`, `related_course_id`, `paired_track_id`)은 섹션 구조로 바꾸면서 지웠다. 화면에도 없다.
@@ -104,14 +106,14 @@ type Review = {
 - 성공 `200`: `Learner`
 - 실패: `404 LEARNER_NOT_FOUND`
 
-### PUT /v1/learners/{user_id}/consent — 동의 바꾸기
+### POST /v1/learners/{user_id}/consent — 동의 바꾸기
 
-- 보내는 값: `{ granted: boolean }`
+- 보내는 값: `{ request_id: UUID, expected_version: 양의 정수, granted: boolean }`
 - 성공 `200`: `Learner`
-- 같은 트랜잭션에서 동의를 바꾸고, 동의 이력을 한 줄 남기고, Outbox에 `lms.reference.changed`(`guardian_consent`)를 기록한다. `확정`(인프라 아키텍처: 동의 변경은 기준 정보 메시지)
+- 같은 트랜잭션에서 동의를 바꾸고, 동의 이력을 한 줄 남기고, Outbox에 `lms.reference.updated`(`data.kind=learner`)를 기록한다. `확정`(인프라 아키텍처: 동의 변경은 기준 정보 메시지)
 - 시드: `learner05`만 미동의. 보호자 이메일은 화면에서 바꾸지 않는다. `기획`
 
-> **이유:** 동의는 켜고 끄는 상태 하나라서 `PUT`이 맞다. 같은 요청을 두 번 보내도 결과가 같다. 값이 그대로면 이력·이벤트를 만들지 않는다.
+> **이유:** 같은 request_id로 같은 요청을 다시 보내면 중복 변경하지 않는다. 값이 그대로면 이력·이벤트를 만들지 않는다.
 
 ## 강좌
 
@@ -129,10 +131,9 @@ type Review = {
 - 성공 `200`: `TrackDetail`
 - 실패: `404 TRACK_NOT_FOUND`
 
-### GET /v1/contents/{content_id}/quiz — 퀴즈 문항
+### GET /v1/contents/{content_id} — 영상·퀴즈
 
-- 성공 `200`: `QuizForLearner`
-- 실패: `404 CONTENT_NOT_FOUND`(없거나 퀴즈가 아님)
+콘텐츠 종류에 따라 영상 또는 퀴즈 정보를 반환한다. 채점 전 정답은 반환하지 않는다. 학습자별 진도는 `GET /v1/learners/{user_id}/contents/{content_id}/progress`로 읽는다. [콘텐츠·진도 스키마](../../packages/schemas/src/lms/v1/learning.ts).
 
 ## 수강 현황
 
@@ -180,23 +181,9 @@ LMS 화면과 Papers 대시보드·보고서가 같은 기준으로 센다. `확
 
 ### POST /v1/learners/{user_id}/events — 활동 기록
 
-- 보내는 값
-  ```ts
-  {
-    log_id: string;             // 화면이 만드는 UUID
-    event_time: string;         // 행동한 시각(UTC)
-    event_name: LearningEventName;     // 이벤트 명세 참고. quiz_submit은 제출 API로만
-    content_id: string;
-    progress_status: number;    // 0~100
-    playback?: {               // 영상 이벤트에 필수
-      position_sec: number;
-      prev_position_sec?: number;      // video_seek에 필수
-      playback_rate: 1 | 1.5 | 2 | 8;
-    };
-  }
-  ```
-- 성공 `202`: `{ log_id, received_at }`
-- 서버가 정하는 값: `received_at`, `device_os`(User-Agent), `schema_version`(`'1.0'`), `batch_id`(`null`), `content_type`, `track_id`
+- 본문은 `{ log_id, event_time, user_id, content_id, device_os, event_name, position_sec?, previous_position_sec?, watched_sec?, playback_rate? }`다. 경로와 본문 학습자가 같아야 한다. 영상 재생 정보는 최상위 필드이며 탐색 시 previous_position_sec을 보낸다. quiz_submit은 별도 제출 API를 사용한다.
+- 성공 `200`은 `{ log_id, completed, progress_status }`다. 진도, 수신 시각과 콘텐츠 종류는 서버에서 정한다. [입력과 응답](../../packages/schemas/src/lms/v1/learning.ts).
+
 - 같은 `log_id`가 다시 오면 저장하지 않고 처음 결과를 돌려준다.
 - 같은 트랜잭션에서 학습 로그 저장, 수강 현황·완료 기록 갱신, Outbox에 `lms.learning_log.recorded`를 기록한다. 영상 이벤트일 때만 재생 상세와 `lms.learning_detail.recorded`를 함께 기록한다. `course_start`·`quiz_start`·`quiz_retry`에는 상세 메시지가 없다.
 - `event_time`이 받은 시각보다 5분 넘게 미래이거나 24시간 넘게 과거이면 `400 INVALID_EVENT_TIME`. `확정`
@@ -220,18 +207,9 @@ LMS 화면과 Papers 대시보드·보고서가 같은 기준으로 센다. `확
 
 ### POST /v1/learners/{user_id}/quiz-submissions — 퀴즈 제출
 
-- 보내는 값: `{ log_id: string, event_time: string, content_id: string, answers: (number | null)[] }`
-  - `answers[i]`는 `position` 순서 i번째 문항에서 고른 보기(0부터). 안 고르면 `null`
-- 성공 `201`
-  ```ts
-  {
-    log_id: string; content_id: string;
-    score: number;              // 정답 수 ÷ 문항 수 × 100, 정수. 미응답은 오답
-    results: { question_id: string; selected_choice_index: number | null; correct_choice_index: number;
-               is_correct: boolean; explanation: string | null }[];
-    received_at: string;
-  }
-  ```
+- 본문은 `{ log_id, event_time, user_id, content_id, device_os, answers: { question_id, choice_index: number | null }[] }`다. 보기 번호는 0부터 시작한다. 미응답도 null로 포함한다.
+- 성공 `200`은 `{ log_id, completed, progress_status, score, correct, questions }`다. questions에는 문항 ID, 정답 보기 번호, 해설과 정오가 포함된다.
+
 - 여러 번 응시할 수 있다. 제출마다 `quiz_submit` 로그 하나와 문항별 응답 상세(미응답 포함)가 쌓인다. `확정`(인프라 아키텍처: 문항별 선택 답은 상세 메시지)
 - 같은 `log_id`가 다시 오면 처음 결과를 돌려준다.
 - 실패: `400 ANSWER_COUNT_MISMATCH`, `404 CONTENT_NOT_FOUND`
@@ -248,65 +226,46 @@ LMS 화면과 Papers 대시보드·보고서가 같은 기준으로 센다. `확
 
 ### PUT /v1/learners/{user_id}/reviews/{track_id} — 쓰기·고치기
 
-- 보내는 값: `{ rating: 1~5, text: string }` (본문 1~2000자) `확정`
+- 보내는 값: `{ request_id: UUID, expected_version: number, rating: 1~5, text: string }` (본문 1~2000자) `확정`
 - 성공 `200`: `Review` (처음 쓰면 `201`)
-- 학습자·강좌마다 하나. 다시 보내면 고친다. `확정`
+- 학습자·강좌마다 하나. 최초 expected_version은 0, 수정은 현재 version이다. 동일 요청 재시도에는 같은 request_id를 쓴다. `확정`
 - 처음 쓸 때의 완강 여부를 `completed_at_review`로 저장하고 고쳐도 바꾸지 않는다. `확정`(2026-12-15 사용자 결정)
 - 수강 기록(`enrollment`)이 없으면 `409 NOT_ENROLLED`. `확정`
-- 본문이 바뀌면 감정 분석을 다시 하고(`pending`), 별점만 바뀌면 기존 분석을 유지한다. 분석은 저장과 분리해 비동기로 재시도한다. `확정`(인프라 아키텍처)
+- 본문이 바뀌면 감정 분석을 다시 하고(`pending`), 별점만 바뀌면 기존 분석을 유지한다. ABSA 워커가 내부 LLM 게이트웨이를 통해 저장과 분리해 비동기로 분석한다. `확정`(인프라 아키텍처)
 - 이벤트: `lms.review.changed`(저장 때, 분석 완료·실패 때)
 - 삭제 API는 없다(미니 LMS 화면에 수강평 삭제가 없다).
 
 > **이유:** 한 사람이 같은 강좌에 별점을 여러 번 남기면 평균이 왜곡된다. 학습자·강좌 쌍을 주소로 써서 "하나만"을 구조로 보장한다.
 
-## 바둑이 `[설계 필요]`
+### GET /v1/learners/{user_id}/reviews/{track_id}
 
-지금 화면(PR #83)은 이 API 없이 지금 보는 수업 정보로 정해진 문장을 돌려준다. 붙일 때 아래 모양을 기본안으로 한다.
+`{ review: Review | null, can_review: boolean }`을 반환한다. [수강평 스키마](../../packages/schemas/src/lms/v1/reviews.ts).
 
-### POST /v1/learners/{user_id}/assistant/messages
+## 바둑이
 
-- 보내는 값
-  ```ts
-  {
-    track_id: string;
-    content_id: string | null;      // 지금 보는 영상·퀴즈
-    question: string;              // 1~500자
-    history: { role: 'user' | 'assistant'; text: string }[];   // 최근 대화, 최대 10개
-  }
-  ```
-- 성공 `200`: `{ answer: string, blocked: null | { reason: string; message: string } }`
-- 퀴즈 화면에서는 정답 보기를 직접 알려 주지 않는다(화면 기본값과 같음). `확정`
-- 실패: `503 ASSISTANT_UNAVAILABLE`(GPU Spot 중단 등)
-
-> **이유**
-> - 바둑이 대화는 저장하지 않는다(기획서 `[확정]`). 그래서 대화 맥락은 화면이 최근 대화를 함께 보낸다. 서버는 상태를 갖지 않는다.
-> - 받는 서비스(`lms_api`가 vLLM으로 넘길지, 별도 서비스인지)와 모델 적용 방법(AI Lab 선정 결과)은 정해지지 않았다. 인프라 네임스페이스는 `lms`에 바둑이 서빙을 둔다.
+2026-12-18 결정에 따라 LMS 웹이 현재 강좌와 질문으로 목 응답을 생성한다. 별도 메시지 API, 모델 호출과 서버 대화 저장은 없다.
 
 ## 내부 API
 
-모두 mTLS 신원으로 호출 서비스를 확인한다.
+Document 전용 내부 리스너(기본 4031)에서 `Authorization: Bearer <LMS_DOCUMENT_TOKEN>`을 검증한다. 인증 실패는 401, 잘못된 입력은 400, 원본 조회 실패는 503이다. 모든 응답은 `Cache-Control: no-store`다. 이메일·토큰·응답 본문을 로그에 남기지 않는다.
 
-### GET /internal/v1/learners/{user_id}/guardian-consent — 발송 직전 동의 확인
+### GET /internal/v1/learners/{user_id}/consent
 
-- 누가: doc_export
-- 성공 `200`: `{ user_id, guardian_email, consent: { granted: boolean, updated_at } }`
-- 실패: `404 LEARNER_NOT_FOUND`. 서버 오류·시간 초과는 호출한 쪽이 "확인 불가"로 다룬다(동의 거부로 보지 않는다). `기획`
+발송 직전 현재 동의를 조회한다. 성공 시 `{ user_id, guardian_email, granted, version, updated_at }`을 반환한다. 없는 학습자는 404다. 시간 초과와 조회 오류는 동의 거부와 구분한다.
 
-> **이유:** 기획서가 "수동·예약 모두 발송 직전에 `doc_export`가 LMS API에서 현재 동의를 확인한다"고 확정했다. 사본은 화면과 예약에 쓰고, 마지막 판단은 원본으로 한다.
+### GET /internal/v1/reference
 
-### GET /internal/v1/reference — 기준 정보 전체
+- 동기화한 기준 정보의 최신 revision을 종류·ID 오름차순으로 반환한다. `entity`는 learner, track, section, content, question 중 선택한다. 여러 개면 `?entity=track&entity=section`처럼 반복한다. 생략하면 전체다. limit은 기본 100, 최대 500이다.
+- `{ items: ReferencePayload[], next_cursor: string | null }`. 각 항목은 [lms.reference.updated](events.md)의 payload다. 삭제 항목도 포함한다. 새 카탈로그를 넣은 뒤 먼저 `sync:references`를 실행한다. GET은 동기화나 발행을 실행하지 않는다.
 
-- 누가: Document
-- 쿼리: `entity`(여러 개 가능), `cursor`, `limit`(최대 500)
-- 성공 `200`: `{ items: { entity, id, source_version, source_updated_at, data }[], next_cursor }` (`lms.reference.changed`의 payload와 같은 모양)
+- Document 재적재 도구가 `replay=true`를 지정하면 각 항목은 `{ reference, occurred_at, previous }`다. reference는 동일한 최신 payload, occurred_at은 원본 outbox 생성 시각이다. 삭제일 때만 previous에 같은 종류·ID의 직전 revision을 반환한다. 일반 항목은 null이다. 직전 사본이 없거나 유효하지 않으면 503으로 중단한다. replay 옵션도 커서에 포함된다.
 
-### GET /internal/v1/learning-logs — 학습 로그·상세 다시 받기
+### GET /internal/v1/learning-logs
 
-- 누가: Document
-- 쿼리: `after`(이 `received_at` 이후), `include_detail`(기본 `true`), `cursor`, `limit`(최대 1000)
-- 성공 `200`: `{ items: { log: LearningLogPayload; detail: LearningDetailPayload | null }[], next_cursor }`
+- `after`는 UTC ISO 8601 시각(초 또는 소수 1~3자리, Z)이다. 원래 이벤트의 received_at이 이 값보다 큰 항목을 received_at, log_id 오름차순으로 읽는다. 생략하면 처음부터 읽는다. limit은 기본 100, 최대 1000이다.
+- `{ items: { log: LearningLogPayload, detail: LearningDetailPayload | null }[], next_cursor: string | null }`. `include_detail`은 true가 기본이다. false이면 상세를 읽지 않고 null로 반환한다. 영상과 퀴즈 제출 외의 활동도 상세는 null이다.
 
-> **이유:** 이벤트가 DLQ에 쌓였거나 Document를 새로 띄웠을 때 빠진 사본을 다시 채울 길이 필요하다. Document는 `log_id`·엔티티 ID로 중복을 거르므로 겹쳐 받아도 안전하다.
+두 조회 모두 [공유 Zod 계약](../../packages/schemas/src/lms/v1/recovery.ts)을 따른다. next_cursor가 null이 될 때까지 이전 필터를 유지하고 cursor에 반환값을 넣는다. 다른 경로나 필터에 쓰거나 변조하면 400이다. 페이지별 조회이므로 동시 변경 시에는 기간을 겹쳐 다시 읽고 log_id와 (종류, ID, revision)으로 중복을 제거한다. 복구 원본인 lms_outbox를 정리하기 전에 보존 정책과 대체 원본을 마련해야 한다.
 
 ## 이 서비스가 내보내는 이벤트
 
@@ -315,6 +274,6 @@ LMS 화면과 Papers 대시보드·보고서가 같은 기준으로 센다. `확
 | `lms.learning_log.recorded` | `learning_log` | 활동 기록, 퀴즈 제출 |
 | `lms.learning_detail.recorded` | `learning_detail` | 영상 이벤트, 퀴즈 제출 |
 | `lms.review.changed` | `review` | 수강평 쓰기·고치기, 분석 완료·실패 |
-| `lms.reference.changed` | `reference` | 동의 변경, 강좌·문항·분석 항목 시드·수정 |
+| `lms.reference.updated` | `reference` | 동의 변경, 기준 정보 동기화·종료·삭제 |
 
 payload는 [이벤트 명세](events.md)에 있다.

@@ -1,55 +1,63 @@
 import { z } from 'zod';
 import { lmsReviewEventSchema } from './reviews';
 import { lmsIdSchema } from './catalog';
-import { lmsReferenceSchema } from './reference';
+import { lmsReferenceEventSchema } from './reference';
 import { lmsDeviceSchema } from './learning';
-const learningLog = z
-  .object({
-    log_id: z.uuid(),
-    event_time: z.iso.datetime(),
-    user_id: lmsIdSchema,
-    content_id: lmsIdSchema,
-    event_name: z.enum([
-      'course_start',
-      'video_start',
-      'video_pause',
-      'video_resume',
-      'video_seek',
-      'video_rate_change',
-      'video_heartbeat',
-      'video_complete',
-      'video_replay',
-      'progress_update',
-      'quiz_start',
-      'quiz_submit',
-      'quiz_retry',
-    ]),
-    progress_status: z.number().int().min(0).max(100),
-    score: z.number().int().min(0).max(100).nullable(),
-    schema_version: z.literal('1.0'),
-    batch_id: z.string().max(20).nullable(),
-    device_os: lmsDeviceSchema,
-    content_type: z.enum(['track', 'video', 'quiz']),
-    track_id: lmsIdSchema,
-    received_at: z.iso.datetime(),
-  })
-  .superRefine((p, ctx) => {
-    const expected =
-      p.event_name === 'course_start'
-        ? 'track'
-        : p.event_name.startsWith('quiz_')
-          ? 'quiz'
-          : 'video';
-    if (
-      p.content_type !== expected ||
-      (p.event_name === 'quiz_submit' ? p.score === null : p.score !== null)
-    )
-      ctx.addIssue({
-        code: 'custom',
-        message: 'Event and content/score mismatch',
-      });
-  });
-const detail = z
+// The receiver hashes the parsed JSON. Keep the original envelope field order.
+const logFields = z.object({
+  log_id: z.uuid(),
+  event_time: z.iso.datetime(),
+  user_id: lmsIdSchema,
+  content_id: lmsIdSchema,
+  event_name: z.enum([
+    'course_start',
+    'video_start',
+    'video_pause',
+    'video_resume',
+    'video_seek',
+    'video_rate_change',
+    'video_heartbeat',
+    'video_complete',
+    'video_replay',
+    'progress_update',
+    'quiz_start',
+    'quiz_submit',
+    'quiz_retry',
+  ]),
+  progress_status: z.number().int().min(0).max(100),
+  score: z.number().int().min(0).max(100).nullable(),
+  schema_version: z.literal('1.0'),
+  batch_id: z.string().max(20).nullable(),
+  device_os: lmsDeviceSchema,
+  content_type: z.enum(['track', 'video', 'quiz']),
+  track_id: lmsIdSchema,
+  received_at: z.iso.datetime(),
+});
+const metricFields = logFields.omit({
+  schema_version: true,
+  batch_id: true,
+  device_os: true,
+  received_at: true,
+});
+function checkLog(p: z.infer<typeof metricFields>, ctx: z.RefinementCtx) {
+  const expected =
+    p.event_name === 'course_start'
+      ? 'track'
+      : p.event_name.startsWith('quiz_')
+        ? 'quiz'
+        : 'video';
+  if (
+    p.content_type !== expected ||
+    (p.event_name === 'quiz_submit' ? p.score === null : p.score !== null)
+  )
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Event and content/score mismatch',
+    });
+}
+export const learningLogSchema = logFields.superRefine(checkLog);
+export const courseLogSchema = metricFields.superRefine(checkLog);
+export const learningDetailSchema = z
   .object({
     log_id: z.uuid(),
     playback: z
@@ -102,12 +110,12 @@ export const lmsLearningEnvelopeSchema = z.discriminatedUnion('type', [
   z.object({
     ...envelope,
     type: z.literal('lms.learning_log.recorded'),
-    payload: learningLog,
+    payload: learningLogSchema,
   }),
   z.object({
     ...envelope,
     type: z.literal('lms.learning_detail.recorded'),
-    payload: detail,
+    payload: learningDetailSchema,
   }),
 ]);
 export type LmsLearningEnvelope = z.infer<typeof lmsLearningEnvelopeSchema>;
@@ -122,7 +130,7 @@ export const lmsEventEnvelopeSchema = z.union([
   z.object({
     ...envelope,
     type: z.literal('lms.reference.updated'),
-    payload: lmsReferenceSchema,
+    payload: lmsReferenceEventSchema,
   }),
 ]);
 export type LmsEventEnvelope = z.infer<typeof lmsEventEnvelopeSchema>;

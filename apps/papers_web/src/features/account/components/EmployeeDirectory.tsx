@@ -71,7 +71,7 @@ export function EmployeeDirectory() {
   return (
     <section
       data-workspace
-      className="flex w-full max-w-[1200px] self-center flex-col gap-6 pb-8"
+      className="flex w-full min-w-0 max-w-[1200px] self-center flex-col gap-6 pb-8"
     >
       <header className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -105,7 +105,7 @@ export function EmployeeDirectory() {
       )}
       {directory.loading && <p role="status">직원 목록을 불러오는 중이에요.</p>}
       {directory.loadError && (
-        <div role="alert">
+        <div role="alert" className="grid justify-items-start gap-2">
           <p>{directory.loadError}</p>
           <Button onClick={directory.refresh}>목록 다시 불러오기</Button>
         </div>
@@ -129,7 +129,7 @@ export function EmployeeDirectory() {
                   명
                 </span>
               </strong>
-              <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">
+              <p className="m-0 mt-1 text-[11px] text-muted-foreground">
                 {hint}
               </p>
             </div>
@@ -173,7 +173,7 @@ export function EmployeeDirectory() {
           {filtered.length}명 표시
         </span>
       </div>
-      <div className="overflow-x-auto rounded-2xl border border-border/70 bg-white">
+      <div className="relative min-w-0 max-w-full overflow-x-auto rounded-2xl border border-border/70 bg-white">
         <table className="w-full min-w-[720px] text-left text-sm whitespace-nowrap">
           <thead className="text-xs text-muted-foreground">
             <tr className="border-b border-border/70">
@@ -196,7 +196,7 @@ export function EmployeeDirectory() {
                 <td className="py-3.5 pr-5 pl-6">
                   <span className="flex items-center gap-3">
                     <UserAvatar name={e.name} />
-                    <span className="grid gap-0.5">
+                    <span className="grid gap-1">
                       <strong className="font-semibold">{e.name}</strong>
                       <span className="text-xs text-muted-foreground">
                         {e.loginId}

@@ -4,8 +4,7 @@ import { findLesson, neighbors, sectionOf } from './course';
 /** LMS 학습 도우미 페르소나 이름. 화면의 모든 표기는 이 상수만 쓴다. */
 export const ASSISTANT_NAME = '바둑이';
 
-// DEFAULT: 바둑이 모델(GPU Spot vLLM) API와 LMS 적용 방법은 아직 설계 필요다(기획서 v8).
-//   그 전까지 지금 보는 수업 정보로 정해진 문장만 돌려주는 연습용 답변을 쓴다.
+// 바둑이는 현재 수업과 질문에 따라 웹에서 목 응답만 생성한다.
 // 바둑이 대화는 저장하지 않는다(기획서 v8 [확정]). 화면 상태에만 둔다.
 
 const has = (text: string, ...words: string[]) =>

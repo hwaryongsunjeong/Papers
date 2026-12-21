@@ -33,6 +33,16 @@ output "ses_identity_arn" {
   value       = aws_sesv2_email_identity.domain.arn
 }
 
+output "ses_parent_mail_configuration_set_name" {
+  description = "학부모 메일 발송 시 지정하는 SES 구성 세트 이름 (DOCUMENT_PARENT_MAIL_SES_CONFIGURATION_SET)"
+  value       = aws_sesv2_configuration_set.parent_mail.configuration_set_name
+}
+
+output "ses_parent_mail_events_topic_arn" {
+  description = "SES 학부모 메일 전달 결과 이벤트 SNS 토픽 ARN (기존 메일 작업 큐로 구독)"
+  value       = aws_sns_topic.ses_parent_mail_events.arn
+}
+
 output "rds_bastion_instance_id" {
   description = "SSM Session Manager RDS 포트포워딩용 Bastion EC2 인스턴스 ID"
   value       = aws_instance.rds_bastion.id

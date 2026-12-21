@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-export type ChartDatum = { label: string; value: number };
+export type ChartDatum = { label: string; value: number; sublabel?: string };
 const colors = [
   '#7c2032',
   '#647bc1',
@@ -33,6 +33,7 @@ export function DataChart({
   const total = values.reduce((sum, d) => sum + d.value, 0);
   const plot = { left: 42, top: 24, width: 510, height: 160 };
   const step = plot.width / Math.max(1, values.length);
+  const hasSublabel = values.some((d) => Boolean(d.sublabel));
   return (
     <figure className="m-0 w-full min-w-0" aria-labelledby={id}>
       <figcaption id={id} className="mb-4 text-sm font-semibold">
@@ -122,7 +123,7 @@ export function DataChart({
         </div>
       ) : (
         <svg
-          viewBox="0 0 580 226"
+          viewBox={hasSublabel ? '0 0 580 236' : '0 0 580 226'}
           className="block h-auto w-full"
           role="img"
           aria-label={`${title}: ${values.map((d) => `${d.label} ${d.value}${unit}`).join(', ')}`}
@@ -207,8 +208,20 @@ export function DataChart({
                 >
                   {d.label.length > 8 ? d.label.slice(0, 7) + '…' : d.label}
                 </text>
+                {d.sublabel && (
+                  <text
+                    x={x}
+                    y="222"
+                    textAnchor="middle"
+                    fontSize="9.5"
+                    fill="#a1a1aa"
+                  >
+                    {d.sublabel}
+                  </text>
+                )}
                 <title>
-                  {d.label}: {d.value}
+                  {d.label}
+                  {d.sublabel ? ` (${d.sublabel})` : ''}: {d.value}
                   {unit}
                 </title>
               </g>

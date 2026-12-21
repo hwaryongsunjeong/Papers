@@ -72,7 +72,6 @@ export function CompletionListsCard({
       리포트
     </Button>
   );
-  // 본문 레이아웃이 <p> 바깥 여백을 0으로 덮어써서 안쪽 여백으로 띄운다.
   // 표 아래는 다른 카드의 차트→설명 간격(14px)과 맞추고, 아래 설명 줄은
   // 4px만 띄워 한 묶음으로 보이게 한다(12/18 사용자 결정)
   const count = (n: number, unit: string, order: string) => (

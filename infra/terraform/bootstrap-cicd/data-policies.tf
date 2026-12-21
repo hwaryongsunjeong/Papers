@@ -1,5 +1,7 @@
 # 6단계 데이터 계층(data root: RDS MySQL, 비공개 앱 S3, SNS/SQS/DLQ, SES) 전용 최소 IAM 정책.
 # papers-gha-tf-apply 인라인 정책이 AWS 10,240B 한도에 근접했으므로 Customer Managed Policy로 분리 부착한다.
+# 관리형 정책 한도(공백 제외 6,144자)에 맞추기 위해 gha_tf_apply_data는 Sid 대신 주석으로 구문 이름을 남긴다.
+# Sid는 권한에 영향이 없다. 2026-12-18 기준 약 5,860자(배포본 5,681자에서 Sid 제거 후 SES·KMS 구문 추가).
 
 data "aws_iam_policy_document" "gha_tf_plan_data" {
   statement {
@@ -17,10 +19,15 @@ data "aws_iam_policy_document" "gha_tf_plan_data" {
       "ses:GetEmailIdentity",
       "ses:GetAccount",
       "ses:ListTagsForResource",
+      "ses:GetConfigurationSet",
+      "ses:GetConfigurationSetEventDestinations",
       "secretsmanager:DescribeSecret",
       "secretsmanager:GetResourcePolicy",
       "kms:DescribeKey",
       "kms:ListAliases",
+      "kms:GetKeyPolicy",
+      "kms:GetKeyRotationStatus",
+      "kms:ListResourceTags",
       "events:DescribeRule",
       "events:ListTargetsByRule",
       "events:ListTagsForResource",
@@ -44,7 +51,7 @@ resource "aws_iam_role_policy_attachment" "gha_tf_plan_data" {
 
 data "aws_iam_policy_document" "gha_tf_apply_data" {
   statement {
-    sid = "ManagePapersRds"
+    # ManagePapersRds
     actions = [
       "rds:Describe*",
       "rds:ListTagsForResource",
@@ -73,13 +80,13 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
   }
 
   statement {
-    sid       = "DescribeRdsGlobal"
+    # DescribeRdsGlobal
     actions   = ["rds:Describe*"]
     resources = ["*"]
   }
 
   statement {
-    sid       = "CreateRdsServiceLinkedRole"
+    # CreateRdsServiceLinkedRole
     actions   = ["iam:CreateServiceLinkedRole"]
     resources = ["arn:aws:iam::${var.expected_account_id}:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS"]
     condition {
@@ -90,7 +97,7 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
   }
 
   statement {
-    sid = "ManageRdsMasterSecretAndKms"
+    # ManageRdsMasterSecretAndKms
     actions = [
       "secretsmanager:CreateSecret",
       "secretsmanager:DescribeSecret",
@@ -112,7 +119,7 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
   }
 
   statement {
-    sid = "UseDefaultKmsForRdsAndSecrets"
+    # UseDefaultKmsForRdsAndSecrets
     actions = [
       "kms:CreateGrant",
       "kms:DescribeKey",
@@ -123,7 +130,7 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
   }
 
   statement {
-    sid = "ManagePapersAppBuckets"
+    # ManagePapersAppBuckets
     actions = [
       "s3:CreateBucket",
       "s3:DeleteBucket",
@@ -151,7 +158,7 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
   }
 
   statement {
-    sid = "ManagePapersMessaging"
+    # ManagePapersMessaging
     actions = [
       "sns:CreateTopic",
       "sns:DeleteTopic",
@@ -181,7 +188,7 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
   }
 
   statement {
-    sid = "ManagePapersSesIdentity"
+    # ManagePapersSesIdentity
     actions = [
       "ses:CreateEmailIdentity",
       "ses:GetEmailIdentity",
@@ -199,7 +206,7 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
   }
 
   statement {
-    sid = "ManageEsoAndWorkloadPodIdentityRoles"
+    # ManageEsoAndWorkloadPodIdentityRoles
     actions = [
       "iam:CreateRole",
       "iam:GetRole",
@@ -224,7 +231,7 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
   }
 
   statement {
-    sid = "ManageKarpenterEventsAndSpotSlr"
+    # ManageKarpenterEventsAndSpotSlr
     actions = [
       "events:PutRule",
       "events:DeleteRule",
@@ -240,7 +247,7 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
   }
 
   statement {
-    sid     = "PassEsoAndWorkloadPodIdentityRoles"
+    # PassEsoAndWorkloadPodIdentityRoles
     actions = ["iam:PassRole"]
     resources = [
       "arn:aws:iam::${var.expected_account_id}:role/papers-external-secrets",
@@ -254,7 +261,7 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
   }
 
   statement {
-    sid = "ManageBastionEc2Lifecycle"
+    # ManageBastionEc2Lifecycle
     actions = [
       "ec2:TerminateInstances",
       "ec2:ModifyInstanceAttribute",
@@ -268,13 +275,13 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
   }
 
   statement {
-    sid       = "ReadAl2023PublicAmiParameter"
+    # ReadAl2023PublicAmiParameter
     actions   = ["ssm:GetParameter"]
     resources = ["arn:aws:ssm:us-east-1::parameter/aws/service/ami-amazon-linux-latest/*"]
   }
 
   statement {
-    sid = "ManageBastionInstanceProfile"
+    # ManageBastionInstanceProfile
     actions = [
       "iam:CreateInstanceProfile",
       "iam:GetInstanceProfile",
@@ -289,7 +296,7 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
   }
 
   statement {
-    sid       = "PassBastionRoleToEc2"
+    # PassBastionRoleToEc2
     actions   = ["iam:PassRole"]
     resources = ["arn:aws:iam::${var.expected_account_id}:role/papers-workload-rds-bastion"]
     condition {
@@ -297,6 +304,40 @@ data "aws_iam_policy_document" "gha_tf_apply_data" {
       variable = "iam:PassedToService"
       values   = ["ec2.amazonaws.com"]
     }
+  }
+
+  statement {
+    # ManagePapersSesConfigurationSets (data/ses.tf 학부모 메일 구성 세트·이벤트 대상)
+    actions = [
+      "ses:CreateConfigurationSet",
+      "ses:GetConfigurationSet",
+      "ses:DeleteConfigurationSet",
+      "ses:PutConfigurationSetSendingOptions",
+      "ses:CreateConfigurationSetEventDestination",
+      "ses:GetConfigurationSetEventDestinations",
+      "ses:UpdateConfigurationSetEventDestination",
+      "ses:DeleteConfigurationSetEventDestination",
+    ]
+    resources = ["arn:aws:ses:us-east-1:${var.expected_account_id}:configuration-set/papers-*"]
+  }
+
+  # 키 정책 수정·교체·삭제 예약 등 키 관리 권한은 data/ses.tf 키 정책이 이 역할에 직접 준다.
+  # IAM에는 키가 생기기 전에 필요한 생성(Project=Papers 태그 필수)과 별칭 권한만 둔다.
+  statement {
+    # CreatePapersKmsKeys
+    actions   = ["kms:CreateKey", "kms:TagResource"]
+    resources = ["*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/Project"
+      values   = ["Papers"]
+    }
+  }
+
+  statement {
+    # ManagePapersKmsAliases (별칭 작업은 대상 키 쪽 권한도 필요하며 키 정책이 준다)
+    actions   = ["kms:CreateAlias", "kms:DeleteAlias", "kms:UpdateAlias"]
+    resources = ["arn:aws:kms:us-east-1:${var.expected_account_id}:alias/papers-*"]
   }
 }
 
@@ -353,10 +394,36 @@ data "aws_iam_policy_document" "gha_tf_destroy_data" {
       "ses:GetAccount",
       "ses:ListTagsForResource",
       "ses:DeleteEmailIdentity",
+      "ses:GetConfigurationSet",
+      "ses:GetConfigurationSetEventDestinations",
+      "ses:DeleteConfigurationSetEventDestination",
+      "ses:DeleteConfigurationSet",
+      "kms:GetKeyPolicy",
+      "kms:GetKeyRotationStatus",
+      "kms:ListResourceTags",
       "ec2:TerminateInstances",
       "ec2:DisassociateIamInstanceProfile",
     ]
     resources = ["*"]
+  }
+
+  # SES 전달 결과 토픽 전용 KMS 키(Project=Papers 태그)와 papers-* 별칭만 삭제한다.
+  statement {
+    sid       = "DestroyPapersMailEventKey"
+    actions   = ["kms:ScheduleKeyDeletion", "kms:DeleteAlias"]
+    resources = ["arn:aws:kms:us-east-1:${var.expected_account_id}:key/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Project"
+      values   = ["Papers"]
+    }
+  }
+
+  statement {
+    sid       = "DestroyPapersKmsAliases"
+    actions   = ["kms:DeleteAlias"]
+    resources = ["arn:aws:kms:us-east-1:${var.expected_account_id}:alias/papers-*"]
   }
 
   statement {

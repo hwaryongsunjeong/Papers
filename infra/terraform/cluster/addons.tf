@@ -6,6 +6,8 @@ resource "aws_eks_addon" "vpc_cni" {
 
   # IPv4 Prefix Delegation(/28 단위 할당) 활성화 — t4g.xlarge 노드당 최대 파드 수 확장용
   configuration_values = jsonencode({
+    # Enforce the LMS ABSA NetworkPolicies. This enables the agent cluster-wide.
+    enableNetworkPolicy = "true"
     env = {
       ENABLE_PREFIX_DELEGATION = "true"
       WARM_PREFIX_TARGET       = "1"

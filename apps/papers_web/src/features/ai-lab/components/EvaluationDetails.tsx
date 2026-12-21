@@ -8,11 +8,12 @@ import {
 } from '@/components/ui';
 import { modelTones } from '../utils/comparison';
 import { demoMetrics, demoMetricDetails } from '../utils/metrics';
-import type { LabMetric } from '../hooks/useLabExperiment';
+import type { LabMetric, LabMetricDetail } from '../hooks/useLabExperiment';
 import { LabModelDashboard } from './LabModelDashboard';
 export function EvaluationDetails({
   model,
   metricsOverride,
+  detailsOverride,
   isConnected,
   index,
   fileName,
@@ -23,6 +24,7 @@ export function EvaluationDetails({
 }: {
   model: string;
   metricsOverride?: LabMetric[] | null;
+  detailsOverride?: LabMetricDetail[] | null;
   isConnected?: boolean;
   index: number;
   fileName?: string;
@@ -31,6 +33,13 @@ export function EvaluationDetails({
   onReport: () => void;
   reportDisabled?: boolean;
 }) {
+  // 실제 서버 연결 모드에서는 모의 데이터로 절대 폴백하지 않는다.
+  const metrics = isConnected
+    ? (metricsOverride ?? [])
+    : (metricsOverride ?? demoMetrics(model));
+  const details = isConnected
+    ? (detailsOverride ?? [])
+    : (detailsOverride ?? demoMetricDetails(model));
   return (
     <DialogContent
       fitToMain
@@ -56,13 +65,15 @@ export function EvaluationDetails({
         <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl bg-white p-4 text-xs text-muted-foreground">
           <span className="break-all">평가 파일 · {fileName}</span>
           <span>가드레일 · {guardrail ? 'ON' : 'OFF'}</span>
-          <span>6개 핵심 지표 · 27개 세부 항목</span>
+          <span>
+            {metrics.length}개 핵심 지표 · {details.length}개 세부 항목
+          </span>
         </div>
         <LabModelDashboard
           model={{
             name: model,
-            metrics: metricsOverride ?? demoMetrics(model),
-            details: demoMetricDetails(model),
+            metrics,
+            details,
           }}
           color={modelTones[index]}
         />
