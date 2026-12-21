@@ -47,7 +47,7 @@ export function demoMetrics(model: string) {
       unit: '초',
       normalized: Math.max(
         0,
-        Math.min(100, Math.round(100 / (1 + firstToken / 10))),
+        Math.min(100, Math.round(100 / (1 + firstToken / 20))),
       ),
       direction: '낮을수록',
       description: '응답 시간 p95 (초)',
@@ -58,7 +58,7 @@ export function demoMetrics(model: string) {
       unit: '글자/초',
       normalized: Math.max(
         0,
-        Math.min(100, Math.round((throughput / 200) * 100)),
+        Math.min(100, Math.round((throughput / 150) * 100)),
       ),
       direction: '높을수록',
       description: '초당 생성 글자 수 (글자/초)',
