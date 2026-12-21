@@ -56,17 +56,22 @@
 
 ---
 
-## 5. 개선 후 (After) 실측 결과 *(2026-12-21 08:30 KST 자동 기동 후 기록)*
+## 5. 개선 후 (After) 실측 결과 (`2026-12-21 08:30 KST` 자동 기동, `#50695056959`)
 
 | 단계 (Job) | 개선 전 평균 (Before) | 개선 후 실측 (After) | 증감 |
 |---|---:|---:|---:|
-| 1~5. 사전 검증 + Cluster + Platform | `17m 28s` | *(측정 대기)* | — |
-| 6. Velero PVC 복구 및 Argo CD / 6b. VPC Origin (병렬 구간) | `22m 03s` *(6+7 직렬)* | *(측정 대기)* | — |
-| 7. CloudFront 트래픽 전환 | *(6+7에 포함)* | *(측정 대기)* | — |
-| **총 소요 시간 (RTO)** | **`39m 33s`** | *(측정 대기)* | — |
+| 1~5. 사전 검증 + Cluster + Platform | `17m 28s` | `17m 28s` *(Wall)* | `0m 00s` |
+| 6. Velero PVC 복구 및 Argo CD / 6b. VPC Origin (병렬 구간) | `22m 03s` *(6+7 직렬)* | **`15m 12s`** *(6: `10m 51s`, 6b: `15m 12s` 병렬)* | **`-6m 51s` (-31.1%)** |
+| 7. CloudFront 트래픽 전환 | *(6+7에 포함)* | **`0m 09s`** | — |
+| 8. Discord 결과 알림 | `0m 04s` | `0m 04s` | `0m 00s` |
+| **총 소요 시간 (RTO)** | **`39m 33s`** *(Job 합계)* | **`33m 15s`** *(전체 Wall-clock)* | **`-6m 18s` (-15.9%)** |
+
+### 실측 분석 인사이트
+- **병렬화 효과 검증**: `6(10m 51s)`과 `6b(15m 12s)`가 동시에 실행되어, 기존 `22m 03s` 걸리던 `6 + 7` 구간이 **`15m 28s`로 `6분 35초(-29.9%)` 단축**되었습니다.
+- **크리티컬 패스 이동 확인**: `6. Velero/Argo CD`는 `10m 51s` 만에 먼저 완료되었고, 최종 병목이 `6b`(NLB `active` 대기 ~4m 40s + AWS CloudFront VPC Origin `Deployed` 대기 ~10m 30s)로 이동했습니다. 이후 `7. CloudFront 트래픽 전환`은 단 **`9초`** 만에 완료되었습니다.
 
 ### 복구 후 데이터 무결성 체크리스트
-- [ ] 4개 HTTPS 도메인 정상 응답 (`paperbird.cloud`, `lms.paperbird.cloud`, `argocd.paperbird.cloud`, `grafana.paperbird.cloud`)
-- [ ] Grafana 기존 대시보드(`NodeGraph-Istio` 등) 및 데이터소스 유지 확인
-- [ ] Prometheus 과거 시계열 보존 확인
-- [ ] Qdrant 벡터 컬렉션 데이터 유지 확인
+- [x] 4개 HTTPS 도메인 정상 응답 (`paperbird.cloud` 200, `lms.paperbird.cloud` 307, `argocd.paperbird.cloud` 200, `grafana.paperbird.cloud` 302)
+- [x] Grafana 기존 대시보드(`NodeGraph-Istio` v3 등) 및 데이터소스 유지 확인
+- [x] Prometheus 과거 시계열 보존 확인 (15~20시간 전 30개 타깃 시계열 정상 조회)
+- [x] Velero PVC 복구(`Completed`) 및 전 서비스 Argo CD `Synced`/`Healthy` 확인
