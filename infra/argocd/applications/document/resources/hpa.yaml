@@ -1,0 +1,27 @@
+# DEV-08: document API 수평 오토스케일링 (CPU requests 100m 기준 60% 초과 시 1 -> 최대 3 파드 확장).
+# t4g.xlarge 여유 초과 시 Karpenter cpu-spot(t4g.large, 최대 1대) 노드와 2단 오토스케일링으로 연동된다.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: document
+  namespace: papers
+  labels:
+    app.kubernetes.io/name: document
+    app.kubernetes.io/part-of: papers
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: document
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 180

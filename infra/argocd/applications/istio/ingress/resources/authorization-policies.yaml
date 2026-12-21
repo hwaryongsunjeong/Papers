@@ -1,0 +1,94 @@
+# Istio Ambient Waypoint 기반 내부 핵심 서비스 4종 L7 AuthorizationPolicy (DEV-02).
+# - 각 정책은 targetRefs로 특정 Service에만 바인딩되므로, 같은 네임스페이스의 다른 서비스에는 영향을 주지 않는다.
+# - 인가되지 않은 파드에서 호출 시 Waypoint Envoy가 HTTP 403 (RBAC: access denied)으로 차단한다.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-document-internal
+  namespace: papers
+  labels:
+    app.kubernetes.io/part-of: papers
+spec:
+  targetRefs:
+    - kind: Service
+      group: ""
+      name: document-internal
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/omoki/sa/omoki-indexer
+        - source:
+            namespaces:
+              - papers
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-omoki-qdrant
+  namespace: omoki
+  labels:
+    app.kubernetes.io/part-of: papers
+spec:
+  targetRefs:
+    - kind: Service
+      group: ""
+      name: qdrant
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/omoki/sa/omoki-api
+              - cluster.local/ns/omoki/sa/omoki-indexer
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-omoki-vllm-shared
+  namespace: omoki
+  labels:
+    app.kubernetes.io/part-of: papers
+spec:
+  targetRefs:
+    - kind: Service
+      group: ""
+      name: vllm-shared
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            namespaces:
+              - ailab
+        - source:
+            namespaces:
+              - observability
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-ailab-llm-gateway
+  namespace: ailab
+  labels:
+    app.kubernetes.io/part-of: papers
+spec:
+  targetRefs:
+    - kind: Service
+      group: ""
+      name: llm-gateway
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            namespaces:
+              - omoki
+        - source:
+            namespaces:
+              - ailab
+        - source:
+            principals:
+              - cluster.local/ns/papers/sa/document
+        - source:
+            namespaces:
+              - observability

@@ -14,9 +14,16 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: lms
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: lms-api
+      jsonPointers:
+        - /spec/replicas
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
     syncOptions:
       - ServerSideApply=true
+      - RespectIgnoreDifferences=true
