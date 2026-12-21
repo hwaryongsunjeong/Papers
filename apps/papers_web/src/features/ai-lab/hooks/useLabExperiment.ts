@@ -188,7 +188,6 @@ export function useLabExperiment(options?: { connected?: boolean }) {
   const [runFileName, setRunFileName] = useState<string>('');
   const [runId, setRunId] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [reportNotice, setReportNotice] = useState('');
   const [phase, setPhase] = useState<'ready' | 'running' | 'done'>('ready');
   const [active, setActive] = useState(-1);
   const [scores, setScores] = useState<(number | null)[]>([null, null, null]);
@@ -390,7 +389,6 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     setPhase('running');
     setActive(0);
     setError('');
-    setReportNotice('');
     setScores([null, null, null]);
     setSlotMetrics([null, null, null]);
     setSlotDetails([null, null, null]);
@@ -522,10 +520,9 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     }
   }
 
-  async function requestReport(selectedModel?: number): Promise<string | null> {
+  async function requestReport(selectedModel?: number) {
     if (!isConnected || !runId || wasCancelled || cancelling) return null;
     setError('');
-    setReportNotice('');
     const scope = selectedModel === undefined ? 'all' : String(selectedModel);
     try {
       const res = await fetch(`${API_BASE}/v1/runs/${runId}/reports`, {
@@ -539,12 +536,10 @@ export function useLabExperiment(options?: { connected?: boolean }) {
         setError(extractErrorMessage(body, '보고서 생성 요청에 실패했어요.'));
         return null;
       }
-      if (body?.document_id) {
-        return String(body.document_id);
-      }
-      setReportNotice(
-        '보고서 생성을 요청했어요. 완료되면 LAB팀 문서함에서 확인할 수 있어요.',
-      );
+      if (body?.document_id) return { documentId: String(body.document_id) };
+      if (typeof body?.request_id === 'string')
+        return { requestId: body.request_id as string };
+      setError('보고서 요청 번호를 확인할 수 없어요.');
       return null;
     } catch {
       setError('AI LAB 서버에 연결할 수 없어요.');
@@ -571,7 +566,6 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     setRunFileName('');
     setRunId(null);
     setError('');
-    setReportNotice('');
   }
 
   return {
@@ -587,7 +581,6 @@ export function useLabExperiment(options?: { connected?: boolean }) {
     fileName: file?.name ?? runFileName,
     runId,
     error,
-    reportNotice,
     phase,
     active,
     scores,

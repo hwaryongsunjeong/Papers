@@ -2,11 +2,17 @@ import type { CourseAnalytics } from '@papers/schemas';
 import { Panel, PanelTitle, SectionTitle } from './parts';
 import { ReviewBreakdown } from './ReviewBreakdown';
 
-export function CourseMetrics({ data }: { data: CourseAnalytics }) {
+export function CourseMetrics({
+  data,
+  preview = false,
+}: {
+  data: CourseAnalytics;
+  preview?: boolean;
+}) {
   const { stages, questions, reviews, coverage } = data;
   return (
     <>
-      <section id="flow" className="scroll-mt-24">
+      <section id={preview ? undefined : 'flow'} className="scroll-mt-24">
         <SectionTitle title="학습 흐름" meta="단계별 도달 · 완료" />
         <Panel>
           {stages.length
@@ -26,7 +32,7 @@ export function CourseMetrics({ data }: { data: CourseAnalytics }) {
             : '집계된 학습 단계가 없어요.'}
         </Panel>
       </section>
-      <section id="quiz" className="scroll-mt-24">
+      <section id={preview ? undefined : 'quiz'} className="scroll-mt-24">
         <SectionTitle title="퀴즈 분석" meta="문항별 정답률" />
         <Panel>
           {questions.length
@@ -54,44 +60,50 @@ export function CourseMetrics({ data }: { data: CourseAnalytics }) {
           )}
         </Panel>
       </section>
-      <section id="reviews" className="scroll-mt-24">
+      <section id={preview ? undefined : 'reviews'} className="scroll-mt-24">
         <SectionTitle title="수강 후기" meta={data.course.reviews + '건'} />
-        <div className="grid items-start gap-4 @min-[860px]/analysis:grid-cols-[2fr_3fr]">
+        <div className="grid gap-4 @min-[860px]/analysis:grid-cols-[2fr_3fr]">
+          <div className="grid min-w-0 gap-4">
+            <Panel>
+              <PanelTitle
+                title="별점 분포"
+                meta={
+                  data.course.average_rating !== null
+                    ? '평균 ' + data.course.average_rating.toFixed(1) + '점'
+                    : undefined
+                }
+              />
+              {reviews.rating_distribution
+                .slice()
+                .sort((a, b) => b.rating - a.rating)
+                .map((r) => (
+                  <div
+                    key={r.rating}
+                    className="flex items-center gap-3 py-1.5 text-xs tabular-nums"
+                  >
+                    {r.rating}점{' '}
+                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                      <span
+                        className="block h-full rounded-full bg-amber-400"
+                        style={{
+                          width:
+                            (r.count / Math.max(1, data.course.reviews)) * 100 +
+                            '%',
+                        }}
+                      />
+                    </span>
+                    <span className="min-w-10 text-right">{r.count}건</span>
+                  </div>
+                ))}
+            </Panel>
+            <Panel>
+              <PanelTitle title="감정 분포" />
+              <ReviewBreakdown reviews={reviews} section="sentiment" />
+            </Panel>
+          </div>
           <Panel>
-            <PanelTitle
-              title="별점 분포"
-              meta={
-                data.course.average_rating !== null
-                  ? '평균 ' + data.course.average_rating.toFixed(1) + '점'
-                  : undefined
-              }
-            />
-            {reviews.rating_distribution
-              .slice()
-              .sort((a, b) => b.rating - a.rating)
-              .map((r) => (
-                <div
-                  key={r.rating}
-                  className="flex items-center gap-3 py-1.5 text-xs tabular-nums"
-                >
-                  {r.rating}점{' '}
-                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                    <span
-                      className="block h-full rounded-full bg-amber-400"
-                      style={{
-                        width:
-                          (r.count / Math.max(1, data.course.reviews)) * 100 +
-                          '%',
-                      }}
-                    />
-                  </span>
-                  <span className="min-w-10 text-right">{r.count}건</span>
-                </div>
-              ))}
-          </Panel>
-          <Panel>
-            <PanelTitle title="후기 분석" />
-            <ReviewBreakdown reviews={reviews} />
+            <PanelTitle title="항목별 반응" />
+            <ReviewBreakdown reviews={reviews} section="aspects" />
           </Panel>
         </div>
       </section>

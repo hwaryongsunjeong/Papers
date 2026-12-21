@@ -536,17 +536,23 @@ export function LiveCourseReportDocument({
       </Block>
       <Block title="5. 후기">
         <div className="grid gap-4 @min-[720px]/report:grid-cols-2">
-          <Figure title="별점 분포">
-            <ul className="m-0 grid list-none gap-2 p-0 text-[13px]">
-              {a.reviews.rating_distribution.map((r) => (
-                <li key={r.rating}>
-                  {r.rating}점 <span className="float-right">{r.count}건</span>
-                </li>
-              ))}
-            </ul>
-          </Figure>
-          <Figure title="후기 분석">
-            <ReviewBreakdown reviews={a.reviews} />
+          <div className="grid gap-4">
+            <Figure title="별점 분포">
+              <ul className="m-0 grid list-none gap-2 p-0 text-[13px]">
+                {a.reviews.rating_distribution.map((r) => (
+                  <li key={r.rating}>
+                    {r.rating}점{' '}
+                    <span className="float-right">{r.count}건</span>
+                  </li>
+                ))}
+              </ul>
+            </Figure>
+            <Figure title="감정 분포">
+              <ReviewBreakdown reviews={a.reviews} section="sentiment" />
+            </Figure>
+          </div>
+          <Figure title="항목별 반응">
+            <ReviewBreakdown reviews={a.reviews} section="aspects" />
           </Figure>
         </div>
       </Block>

@@ -40,10 +40,33 @@ export function ReportPreviewDialog({
     const id = repository.createCourseReport(report);
     if (!id) return;
     setCreatedId(id);
-    router.push(`/documents/${id}`);
   };
   return (
     <WorkspaceDialog
+      reportFooter={
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="m-0 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Info size={13} />
+            만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요.
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              닫기
+            </Button>
+            {createdId ? (
+              <Button onClick={() => router.push(`/documents/${createdId}`)}>
+                <FileCheck2 size={15} />
+                만든 문서 열기
+              </Button>
+            ) : (
+              <Button onClick={create} disabled={!report}>
+                <FileCheck2 size={15} />
+                생성하기
+              </Button>
+            )}
+          </div>
+        </div>
+      }
       open={open}
       onOpenChange={onOpenChange}
       title="분석 리포트 미리보기"
@@ -55,28 +78,6 @@ export function ReportPreviewDialog({
             <CourseFreshness refreshedAt={course.refreshed_at} />
           )}
           {report && <CourseReportDocument report={report} />}
-        </div>
-      </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="m-0 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Info size={13} />
-          만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요.
-        </p>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            닫기
-          </Button>
-          {createdId ? (
-            <Button onClick={() => router.push(`/documents/${createdId}`)}>
-              <FileCheck2 size={15} />
-              만든 문서 열기
-            </Button>
-          ) : (
-            <Button onClick={create} disabled={!report}>
-              <FileCheck2 size={15} />
-              문서로 만들기
-            </Button>
-          )}
         </div>
       </div>
     </WorkspaceDialog>

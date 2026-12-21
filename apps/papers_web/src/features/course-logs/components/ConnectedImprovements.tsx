@@ -165,9 +165,9 @@ function Records({ courseId }: { courseId: string }) {
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <section data-workspace className={pageLayouts.courseAnalysis}>
-      {reportOpen && (
+      {dashboard.data && (
         <ConnectedReportDialog
-          courseId={courseId}
+          data={dashboard.data}
           open={reportOpen}
           onOpenChange={setReportOpen}
         />
@@ -194,8 +194,11 @@ function Records({ courseId }: { courseId: string }) {
             <span className="rounded-full bg-[#f3f3f6] px-2.5 py-1 text-xs font-medium text-muted-foreground">
               {course.data.category_name}
             </span>
-            <Button onClick={() => setReportOpen(true)}>
-              분석 리포트 만들기
+            <Button
+              disabled={!dashboard.data}
+              onClick={() => setReportOpen(true)}
+            >
+              보고서 생성
             </Button>
           </div>
           <nav
