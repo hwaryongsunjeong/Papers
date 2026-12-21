@@ -2,6 +2,11 @@
 
 # fullstack STATUS
 
+## 2026-12-21 강좌 분석 보고서 표지 운영 검증
+
+- #285 [운영 검증](operations/2026-12-21-course-report-cover-production.md)에서 웹 이미지 `c1ad7d3`과 Argo CD 동기화를 확인했다. 미리보기와 기존 확정 문서의 요약 지표가 각 API 응답과 일치했다.
+- 1440px·390px에서 4열·2열 배치, 가로 넘침 여부와 스크롤 후 생성 버튼 위치 및 닫기 동작을 확인했다. 새 보고서는 생성하지 않았고 임시 계정과 세션을 정리했다.
+
 ## 2026-12-21 백엔드 계약 및 시연 최종 점검
 
 - [점검 기록과 API 대조 목록](operations/2026-12-21-backend-final-audit.md)에 #281 머지 후 계약표 106개와 [#282](https://github.com/hwaryongsunjeong/Papers/pull/282)의 오목이 내부 경로 2개를 포함한 108개 재대조 결과를 구분해 기록했다. 이벤트 10종 중 8종은 운영 Outbox 2,774건을 Zod로 검사했고, 메일 취소와 AI LAB 보고서 요청은 코드와 테스트로 확인했다.
