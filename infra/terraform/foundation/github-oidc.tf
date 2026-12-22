@@ -75,6 +75,40 @@ data "aws_iam_policy_document" "github_web_ecr_push" {
     ]
     resources = ["arn:aws:s3:::papers-llm-models-${var.environment}/*"]
   }
+
+  statement {
+    sid = "DeployStaticSitesS3Bucket"
+    actions = [
+      "s3:ListBucket",
+      "s3:GetBucketLocation",
+    ]
+    resources = [
+      "arn:aws:s3:::papers-deliverables-${var.environment}",
+      "arn:aws:s3:::papers-storybook-${var.environment}",
+    ]
+  }
+
+  statement {
+    sid = "DeployStaticSitesS3Objects"
+    actions = [
+      "s3:GetObject",
+      "s3:PutObject",
+      "s3:DeleteObject",
+    ]
+    resources = [
+      "arn:aws:s3:::papers-deliverables-${var.environment}/*",
+      "arn:aws:s3:::papers-storybook-${var.environment}/*",
+    ]
+  }
+
+  statement {
+    sid     = "InvalidateStaticSitesCloudFront"
+    actions = ["cloudfront:CreateInvalidation"]
+    resources = [
+      "arn:aws:cloudfront::${var.expected_account_id}:distribution/E1XNFAZ3N5HUO6",
+      "arn:aws:cloudfront::${var.expected_account_id}:distribution/E2VWE935AD8CES",
+    ]
+  }
 }
 
 resource "aws_iam_role_policy" "github_web_ecr_push" {

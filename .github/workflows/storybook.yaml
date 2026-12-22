@@ -1,0 +1,57 @@
+name: storybook CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - apps/storybook/**
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and deploy storybook to S3
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: papers-storybook-s3-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 26.13.1
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @papers/schemas run build
+      - run: pnpm --filter @papers/storybook run test
+      - run: pnpm --filter @papers/storybook run build
+      - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-assume: arn:aws:iam::973042980684:role/papers-github-web-ecr
+          aws-region: us-east-1
+      - name: Sync storybook-static to S3 (papers-storybook-prod)
+        run: |
+          aws s3 sync apps/storybook/storybook-static s3://papers-storybook-prod \
+            --delete \
+            --exclude "index.html" \
+            --exclude "iframe.html" \
+            --exclude "index.json" \
+            --cache-control "public, max-age=31536000, immutable"
+          aws s3 sync apps/storybook/storybook-static s3://papers-storybook-prod \
+            --exclude "*" \
+            --include "index.html" \
+            --include "iframe.html" \
+            --include "index.json" \
+            --cache-control "no-cache"
+      - name: Invalidate CloudFront cache (storybook.paperbird.cloud)
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id E2VWE935AD8CES \
+            --paths "/*"
