@@ -9,8 +9,10 @@
 
 | 묶음 | 방식 · 경로 | 하는 일 | 화면 |
 |---|---|---|---|
+| 운영 | `GET /health` | API와 DB 상태 | 인증 없음 |
 | 문서 | `GET /v2/documents` | 칸반·보고받은 문서·검색 목록 | 칸반, 보고받은 문서, 홈 |
 | | `POST /v2/documents` | 일반 문서 만들기 | 새 문서 |
+| | `POST /v2/documents/import` | TXT·Markdown 텍스트 추출 및 일반 문서 저장 | 부서 문서 업로드 |
 | | `GET /v2/documents/{id}` | 문서 보기 | 뷰어 |
 | | `PATCH /v2/documents/{id}` | 일반 문서 고치기 | 뷰어 수정 모드 |
 | | `DELETE /v2/documents/{id}` | 작성 상태 일반 문서 지우기 | 뷰어 |
@@ -33,9 +35,9 @@
 | 개선 기록 | `GET /v2/learning/courses`, `GET /v2/learning/courses/{track_id}` | 강좌·콘텐츠 선택 | 강좌 로그 |
 | | `GET` · `POST /v2/learning/courses/{track_id}/improvements`, `PATCH` · `DELETE /v2/learning/courses/{track_id}/improvements/{id}` | 개선 기록 | 강좌 로그 |
 | 정형 보고서 | `POST /v2/reports/jobs` | 서비스팀 자동 보고서 접수 | 학생·강좌 로그 |
-| | `GET /v2/reports/jobs/{request_id}` | 본인 작업 상태와 확정 문서 ID 조회 | 학생·강좌 로그 |
+| | `GET /v2/reports/jobs/{request_id}` | 본인 작업 상태와 생성 문서 ID 조회 | 학생·강좌 로그 |
 | | `POST /v2/reports/learning` | 통합본·학부모용 동기 생성 | 기존 클라이언트 |
-| | `PUT /v2/course-report-drafts`, `GET /v2/course-report-drafts/{draft_id}`, `POST /v2/course-report-drafts/{draft_id}/document` | 초안·진행 상태·문서 확정 | 강좌 로그 |
+| | `PUT /v2/course-report-drafts`, `GET /v2/course-report-drafts/{draft_id}`, `POST /v2/course-report-drafts/{draft_id}/document` | 초안·진행 상태·검토 문서 등록 | 강좌 로그 |
 | | `GET /v2/lab-reports/{request_id}`, `POST /v2/lab-reports/{request_id}/cancel` | AI Lab 보고서 생성 상태·취소 | AI LAB 보고서 작성하기 |
 | 내보내기 | `POST /v2/documents/{id}/exports`, `GET /v2/exports/{id}`, `GET /v2/exports/{id}/download` | PDF·CSV | 뷰어 |
 | 학부모 메일 | `GET /v2/documents/{id}/parent-mails/preview`, `GET` · `POST /v2/documents/{id}/parent-mails` | 미리보기·목록·요청 | 학부모 문서 |
@@ -175,7 +177,7 @@ type ReportData =
 - 지금 상태에서 할 수 없으면 `409 INVALID_TRANSITION`.
 - 승인하면 `confirmed_by`·`confirmed_at`을 기록한다. 팀장이 본인 문서를 승인하면 이력의 `actor`가 작성자와 같다. `확정`
 - 반려하면 사유를 문서(`rejection_reason`), 이력, 댓글(`comment_type: 'rejection'`)에 남긴다. 다시 검토를 요청하면 `rejection_reason`을 비운다. `확정`
-- 정형 문서는 생성 때 바로 `confirmed`이고 상태 버튼이 없다. `확정`
+- 정형 문서는 `review`로 생성하고 같은 부서 팀장이 확정·반려한다. 모든 상태에서 본문을 수정하거나 다시 검토 요청할 수 없다. 반려 후에는 새로 생성한다.
 
 > **이유**
 > - 기획서가 2026-12 화면 기준으로 4단계(작성 → 검토 → 확정, 검토 중 반려 → 반려)를 확정했다. 이전 초안의 5단계와 `complete`·`submit`·`start-review`는 지웠다.
@@ -185,7 +187,7 @@ type ReportData =
 ### GET /v2/documents/{id}/history
 
 - 성공 `200`: `{ items: { from_status: DocumentStatus | null, to_status, actor: UserRef, reason: string | null, created_at }[], next_cursor }`
-- 정형 문서는 생성 기록 하나(`from_status: null` → `confirmed`)가 있다.
+- 정형 문서는 생성 시 `null → review` 이력과 이후 팀장의 확정·반려 이력을 기록한다.
 
 ## 댓글
 
@@ -388,9 +390,13 @@ type CalendarEvent = {
 
 강좌 목록과 상세는 `/v2/learning/courses`와 하위 강좌 ID에서 읽는다. 강좌별 improvements의 GET은 cursor와 limit으로 페이지를 나눈다. POST는 request_id와 action, action_date, content_id, status(planned 또는 completed)를 받는다. 항목별 PATCH는 변경 필드와 version, DELETE는 version을 받는다. [개선 기록 스키마](../../packages/schemas/src/document/v2/improvements.ts).
 
+## POST /v2/documents/import
+
+같은 부서 일반 문서 작성 권한, 세션, Origin과 CSRF를 확인한다. JSON 본문은 `title`(1~120자), `filename`(경로 없는 .txt·.md·.markdown), `content_base64`(UTF-8 원문을 Base64로 인코딩한 문자열)다. 최대 256KiB·2,000줄이다. 비어 있거나 지원하지 않는 입력은 400 INVALID_INPUT이다. Markdown의 1~3단계 제목과 글머리표를 블록으로 변환하고 HTML은 텍스트로 유지한다. 원본 파일을 보관하지 않는다. 201로 일반 문서 상세를 반환하며 기존 수정·조회·삭제 권한을 따른다.
+
 ## 정형 보고서
 
-네 종류 모두 생성 즉시 `confirmed`로 저장되고 수정할 수 없다. 웹은 생성 요청 접수와 확정을 구분한다. 서비스팀은 작업의 `confirmed`, AI Lab은 `completed`를 확인한 뒤 문서를 연다. `확정`
+네 종류 모두 `review`로 저장하며 수정할 수 없다. 서비스팀·AI Lab의 생성 완료(`completed`)는 승인과 별개다. 확정 후에만 내보내기와 학부모 메일을 허용한다.
 
 | 종류 | 만드는 방법 | 제목 |
 |---|---|---|
@@ -415,9 +421,9 @@ type CalendarEvent = {
 {"request_id":"cf669f34-cb2a-4a69-874a-c5bb8c7ceb29","kind":"lms_course","period":"d30","track_id":"t1"}
 ```
 
-- 집계 스냅샷을 저장한 뒤 202를 반환한다. 이후 브라우저가 종료돼도 서버가 권한을 재확인하고 문서와 이력, 변경 이벤트를 한 트랜잭션에서 확정한다. 강좌 모델 응답을 사용할 수 없으면 템플릿으로 확정할 수 있다.
+- 집계 스냅샷을 저장한 뒤 202를 반환한다. 이후 브라우저가 종료돼도 서버가 권한을 재확인하고 문서와 이력, 변경 이벤트를 한 트랜잭션으로 저장한다. 모델 오류 시 템플릿으로 검토 문서를 만든다.
 - 동일 사용자·요청 ID·조건으로 다시 보내면 진행 중에는 202, 종료 후에는 200과 기존 상태를 반환한다. 연결이 끊기면 같은 ID를 사용한다. 종료된 실패 작업을 새로 생성할 때만 새 ID를 발급한다.
-- 조건이 달라지면 409 `IDEMPOTENCY_CONFLICT`, 확정 문서가 삭제됐으면 409 `REPORT_DELETED`다. 강좌와 학습(통합본·학부모용 합산)은 각각 12건까지 실행·대기할 수 있다. 한도 초과는 429 `REPORT_QUEUE_FULL`, 접수 잠금 대기는 503 `REPORT_BUSY`다. 집계 준비·학습 기록 유무·크기 검사에 실패하면 작업을 접수하지 않는다.
+- 조건이 달라지면 409 `IDEMPOTENCY_CONFLICT`, 생성 문서가 삭제됐으면 409 `REPORT_DELETED`다. 강좌와 학습(통합본·학부모용 합산)은 각각 12건까지 실행·대기할 수 있다. 한도 초과는 429 `REPORT_QUEUE_FULL`, 접수 잠금 대기는 503 `REPORT_BUSY`다. 집계 준비·학습 기록 유무·크기 검사에 실패하면 작업을 접수하지 않는다.
 
 ### GET /v2/reports/jobs/{request_id} — 본인 작업 상태
 
@@ -426,7 +432,7 @@ type CalendarEvent = {
 | 공통 필드 | status | 추가 필드 |
 | --- | --- | --- |
 | `request_id`, `kind` | `queued`, `running` | 없음. 재시도 시 running에서 queued로 돌아갈 수 있다. |
-| `request_id`, `kind` | `confirmed` | `document_id`(UUID). 별도 확정 호출이 필요 없다. |
+| `request_id`, `kind` | `completed` | `document_id`(UUID). 승인 상태는 문서 상세에서 확인한다. |
 | `request_id`, `kind` | `failed` | `error_code`는 `FORBIDDEN`, `REPORT_TOO_LARGE`, `GENERATION_FAILED` 중 하나다. |
 
 기존 동기 생성과 수동 초안 API는 별도 요청으로 처리한다. 자동 작업의 응답이 늦어져도 기존 API로 중복 생성하지 않는다.
@@ -435,7 +441,7 @@ type CalendarEvent = {
 
 본문은 `{ request_id, kind, period, user_id? }`다. kind는 lms_summary 또는 lms_parent다. 학부모용은 user_id가 필수다. 발송 동의가 없어도 문서는 생성할 수 있다. [공유 스키마](../../packages/schemas/src/document/v2/reports.ts).
 
-성공 시 `{ document_id, kind, status: 'confirmed', version: 1 }`을 반환한다. 저장 데이터에는 기간과 집계·생성 시각이 들어간다. 통합본은 totals, learners, tracks를, 학부모용은 learner, quizzes, narrative를 포함한다.
+성공 시 `{ document_id, kind, status: 'review', version: 1 }`을 반환한다. 저장 데이터에는 기간과 집계·생성 시각이 들어간다. 통합본은 totals, learners, tracks를, 학부모용은 learner, quizzes, narrative를 포함한다.
 
 > **이유**
 > - 기존 동기 호출도 요청 ID로 중복 생성을 막는다. 현재 웹의 세 가지 미리보기는 자동 작업 접수 전까지 문서를 저장하지 않는다.
@@ -448,7 +454,7 @@ type CalendarEvent = {
 
 ### GET /v2/course-report-drafts/{draft_id}
 
-반환된 job_id로 조회한다. queued, running, ready, failed, confirmed 중 하나다. ready는 draft, failed는 error_code, confirmed는 document_id를 포함한다. [작업·초안 스키마](../../packages/schemas/src/document/v2/course-reports.ts).
+반환된 job_id로 조회한다. queued, running, ready, failed, confirmed 중 하나다. ready는 draft, failed는 error_code, confirmed는 document_id를 포함한다. 이 값은 초안 소비 여부를 나타내며 팀장 승인과 별개다. [작업·초안 스키마](../../packages/schemas/src/document/v2/course-reports.ts).
 
 ### POST /v2/course-report-drafts/{draft_id}/document — 문서로 만들기
 

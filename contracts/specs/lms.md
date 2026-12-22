@@ -10,6 +10,7 @@
 
 | 방식 | 경로 | 하는 일 | 화면 |
 |---|---|---|---|
+| GET | `/health` | API와 DB 상태 | 인증 없음 |
 | GET | `/v1/learners` | 프로필 선택용 학습자 목록 | 학습자 선택 |
 | GET | `/v1/learners/{user_id}` | 학습자 프로필과 동의 | 프로필 |
 | POST | `/v1/learners/{user_id}/consent` | 보호자 전달 동의 바꾸기 | 프로필 |
