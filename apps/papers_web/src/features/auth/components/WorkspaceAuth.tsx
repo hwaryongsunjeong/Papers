@@ -16,7 +16,7 @@ import {
 import { identityV2Enabled } from '../api/identity-v2';
 import { useIdentitySession } from '../api/session-v2';
 
-const IdentityContext = createContext<AuthSession | null>(null);
+export const IdentityContext = createContext<AuthSession | null>(null);
 export const useAuthenticatedIdentity = () => useContext(IdentityContext);
 
 function SessionGate({ children }: { children: ReactNode }) {

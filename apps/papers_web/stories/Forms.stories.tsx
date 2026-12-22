@@ -1,0 +1,13 @@
+import { documented } from './Guide';
+import { examples } from './Examples';
+const meta = { title: '입력/공용 UI' };
+export default meta;
+export const Button = documented('Button', examples.Button);
+export const Input = documented('Input', examples.Input);
+export const Textarea = documented('Textarea', examples.Textarea);
+export const FormSelect = documented('FormSelect', examples.FormSelect);
+export const OptionSelect = documented('OptionSelect', examples.OptionSelect);
+export const ColorField = documented('ColorField', examples.ColorField);
+export const Checkbox = documented('Checkbox', examples.Checkbox);
+export const Switch = documented('Switch', examples.Switch);
+export const Slider = documented('Slider', examples.Slider);

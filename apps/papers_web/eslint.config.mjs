@@ -10,6 +10,8 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     '.next/**',
     'out/**',
+    'storybook-static/**',
+    'stories/generated/**',
     'build/**',
     'next-env.d.ts',
   ]),

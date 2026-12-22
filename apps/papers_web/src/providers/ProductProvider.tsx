@@ -61,7 +61,7 @@ export type ProductData = {
   blocks: (CatalogItem & { spaceId: string })[];
   refresh: () => Promise<void>;
 };
-const ProductContext = createContext<ProductData | null>(null);
+export const ProductContext = createContext<ProductData | null>(null);
 export const useProduct = () => useContext(ProductContext);
 
 // DEFAULT: 기획서 v7 화면 단계에서는 백엔드 없이 목 데이터로 모든 화면을 연다.

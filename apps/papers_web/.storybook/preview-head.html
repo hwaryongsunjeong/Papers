@@ -1,0 +1,13 @@
+<meta
+  http-equiv="Content-Security-Policy"
+  content="connect-src 'self' ws://localhost:* ws://127.0.0.1:*; form-action 'none'; frame-src 'self' blob:; img-src 'self' data: blob:"
+/>
+<script>
+  // Keep deployed demos away from the signed-in user's application APIs.
+  if (location.pathname.startsWith('/storybook/')) {
+    const policy = document.createElement('meta');
+    policy.httpEquiv = 'Content-Security-Policy';
+    policy.content = 'connect-src ' + location.origin + '/storybook/';
+    document.head.append(policy);
+  }
+</script>

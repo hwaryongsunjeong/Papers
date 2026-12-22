@@ -2,6 +2,12 @@
 
 # fullstack STATUS
 
+## 2026-12-22 풀스택 산출물과 UI 카탈로그
+
+- [산출물 조립 방법](deliverables/README.md)에 요구사항 정의서, 실행 안내, 공개·내부 OpenAPI 116개 작업과 제공 원본을 오프라인 HTML로 묶는 절차를 기록했다. 원본은 외부 입력으로 유지한다.
+- [Papers 웹 Storybook](../../../apps/papers_web/README.md#공용-ui-storybook)에 공용 UI 21종과 업무·공통 컴포넌트 542개를 검색하는 갤러리를 추가했다. 정적 빌드 및 로컬 브라우저에서 갤러리와 대화상자를 확인했다.
+- /deliverables에서 활성 직원 세션을 확인한 뒤 풀스택·보안·인프라 자료를 제공한다. 공개 승인을 받은 보안팀 보고서 3편의 본문과 MD 다운로드를 포함했다.
+
 ## 2026-12-22 직원 계정 삭제 운영 반영
 
 - [계정 삭제 정책](adr/ADR-20261222-account-retirement.md)에 따라 Identity 006과 비활성화 30일 후 자동 삭제, 관리자 확인 팝업과 즉시 삭제, Document의 작성자 이름 동기화를 작성했다. [#303](https://github.com/hwaryongsunjeong/Papers/pull/303) 머지 후 Identity 006을 적용하고 [#304](https://github.com/hwaryongsunjeong/Papers/pull/304)를 머지했다.

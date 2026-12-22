@@ -5,3 +5,7 @@
 **/.env.*
 **/*.tfstate
 **/*.tfstate.*
+
+!.env.example
+**/storybook-static
+**/private/deliverables.html

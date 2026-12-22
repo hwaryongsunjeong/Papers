@@ -6,6 +6,24 @@
 
 부서 문서에서 칸반·목록을 전환한다. 목록은 상태·종류·작성자·제목으로 좁히고 20건씩 탐색한다. 업로드에서 TXT 또는 Markdown을 선택하면 저장 전에 원문과 제목을 확인할 수 있다. 자동 보고서는 같은 부서 팀장의 검토가 필요하다.
 
+## 과정별 산출물
+
+직원으로 로그인한 뒤 [프로젝트 산출물](https://paperbird.cloud/deliverables)을 연다. 로컬에서는 http://localhost:3000/deliverables 를 사용한다. 세션 확인을 위해 서버에서 Identity의 공개 API로 연결할 수 있어야 한다. 로컬은 IDENTITY_URL(기본 http://127.0.0.1:4010), 운영은 클러스터 내부 서비스 주소를 사용한다. [빌드와 문서 입력](../../tracks/fullstack/docs/deliverables/README.md)을 참고한다.
+
+## 공용 UI Storybook
+
+저장소 루트에서 `pnpm install --frozen-lockfile`과 `pnpm --filter @papers/schemas build` 후 `pnpm --filter @papers/web run storybook`을 실행한다. [한눈에 보기](http://127.0.0.1:6006/?path=/story/papers--gallery)에서 공용 UI 21종을 조작하고 업무별 화면을 검색할 수 있다. Papers와 미니 LMS의 컴포넌트를 함께 읽으므로 두 앱의 소스와 의존성이 필요하다. 입력, 표시, 탐색, 오버레이별 개별 스토리는 가상 데이터만 사용하며 API나 세션 없이 실행된다.
+
+- 새 예제는 `stories/Examples.tsx`와 해당 분류의 `*.stories.tsx`에 등록한다. 공용 갤러리에는 자동으로 추가된다.
+- `pnpm --filter @papers/web run build-storybook`으로 `apps/papers_web/storybook-static/`을 만든다. 웹 이미지 빌드에도 같은 명령을 포함한다. 로컬에서 해당 명령을 실행한 후 웹을 시작하면 `/deliverables`의 디자인 시스템 링크로 `/storybook/`에 접속할 수 있다. 화면과 목록 JSON은 활성 직원 세션을 확인한다. JS·CSS·이미지는 정적 리소스이므로 실제 개인정보나 인증 정보를 예시에 넣지 않는다. 배포된 미리보기의 네트워크 요청은 Storybook 경로로 제한한다.
+
+### 업무별 컴포넌트
+
+- scripts/storybook-catalog.mjs가 웹 공통·업무·프로바이더 및 미니 LMS 컴포넌트의 TypeScript 내보내기를 읽는다. Storybook을 시작하거나 정적 빌드할 때 다시 생성한다. 생성 파일은 커밋하지 않는다.
+- 일반 화면은 필수 입력값의 형식으로 기본 예시를 만들며, 칸반·보고서·학습 로그 등은 stories/Business.tsx의 시연 데이터를 사용한다. 입력값 표에는 컴포넌트가 선언한 속성과 타입, 필수 여부를 표시한다. JSX 사용 파일과 호출부는 TypeScript 심벌을 따라 추출하며 동적 호출은 누락될 수 있다. 비공개 내부 컴포넌트는 참조하는 부모 화면에서 찾는다. 한글 용도와 사용 지침은 `stories/Guide.tsx`에서 관리한다.
+- 실제 외부 API에 연결하지 않는다. 서버가 필요한 화면은 권한·로딩·오류 상태가 나올 수 있다. 상태 변경 콜백은 시연용이며 저장과 발송을 수행하지 않는다.
+- Next 라우트, 테스트, 훅, 보조 함수, 파일 내부 전용 부품은 개별 스토리 대상에서 제외한다. 메뉴와 편집기 도구는 상위 컴포넌트로 감싸서 보여 준다.
+
 ## 현재 결정 사항
 
 ### Identity v2 인증 연결 (2026-12-15)
