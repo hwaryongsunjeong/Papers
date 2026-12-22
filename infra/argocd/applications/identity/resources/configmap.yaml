@@ -17,3 +17,4 @@ data:
   IDENTITY_DB_PORT: "3306"
   IDENTITY_DB_NAME: "identity"
   IDENTITY_DB_USER: "svc_identity"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://alloy.observability.svc.cluster.local:4318"

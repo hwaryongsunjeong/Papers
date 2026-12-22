@@ -13,7 +13,13 @@ import {
   type ArgumentsHost,
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { equal, fail, parse } from '@papers/server';
+import {
+  equal,
+  fail,
+  initTracing,
+  parse,
+  traceAccessLog,
+} from '@papers/server';
 import { lmsIdSchema } from '@papers/schemas';
 import type { Request, Response } from 'express';
 import { Recovery } from './recovery.js';
@@ -73,11 +79,13 @@ class Errors implements ExceptionFilter {
 @Module({ controllers: [InternalController], providers: [Learners, Recovery] })
 class InternalModule {}
 async function main() {
+  initTracing('lms-internal');
   token();
   const app = await NestFactory.create(InternalModule, {
     logger: ['error', 'warn'],
   });
   app.useGlobalFilters(new Errors());
+  app.use(traceAccessLog('lms-internal'));
   app.use((_req: Request, res: Response, next: () => void) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');

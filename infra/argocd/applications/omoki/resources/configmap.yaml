@@ -35,3 +35,4 @@ data:
   OMOKI_API_PORT: "8000"
   OMOKI_ALLOW_USER_HEADER: "false"
   OMOKI_RATE_LIMIT_PER_MIN: "20"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://alloy.observability.svc.cluster.local:4318"

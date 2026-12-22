@@ -28,6 +28,7 @@ from fastapi import FastAPI, File, Query, Request, UploadFile
 from fastapi.responses import JSONResponse
 
 from common.config import Settings, load_settings
+from common.tracing import setup_tracing
 from common.contracts import (
     Actor,
     CandidateModelItem,
@@ -222,6 +223,7 @@ def create_app(
     reports_enabled: bool = True,
 ) -> FastAPI:
     app = FastAPI(title="Papers AI Lab API", version="1.0.0", docs_url=None, redoc_url=None)
+    setup_tracing(app, "ailab-api")
     upload_dir.mkdir(parents=True, exist_ok=True)
 
     @app.get("/healthz")

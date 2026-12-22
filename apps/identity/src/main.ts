@@ -2,7 +2,12 @@ import 'reflect-metadata';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Errors, webOrigin } from '@papers/server';
+import {
+  Errors,
+  initTracing,
+  traceAccessLog,
+  webOrigin,
+} from '@papers/server';
 import { Identity } from './auth.js';
 import { IdentityController } from './controller.js';
 import { PreferencesController } from './preferences.js';
@@ -24,6 +29,7 @@ import {
 })
 class AppModule {}
 async function main() {
+  initTracing('identity');
   const legacy = process.env.IDENTITY_API_MODE === 'legacy';
   const app = await NestFactory.create<NestExpressApplication>(
     legacy ? AppModule : AuthModule,
@@ -41,6 +47,7 @@ async function main() {
     allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'Idempotency-Key'],
     exposedHeaders: ['Retry-After'],
   });
+  app.use(traceAccessLog('identity'));
   app.use(
     (
       _req: unknown,

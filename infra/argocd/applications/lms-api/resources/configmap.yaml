@@ -14,3 +14,4 @@ data:
   LMS_DB_USER: svc_lms
   AWS_REGION: us-east-1
   LMS_EVENTS_TOPIC_ARN: "arn:aws:sns:us-east-1:973042980684:papers-lms-events"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://alloy.observability.svc.cluster.local:4318"
