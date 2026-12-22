@@ -17,7 +17,7 @@
 | DEV-06 | P1 | Resilience | `PodDisruptionBudget(PDB)` + Istio Timeout/Retry/Circuit Breaker | `infra` | `[1차 완료 — 서킷 브레이커 k6 후 적용]` |
 | DEV-07 | P1 | Observability | End-to-End OTel 트레이싱 (Tempo ↔ Loki) | `infra`, `fullstack`, `ai` | `[완료]` |
 | DEV-08 | P1 | Scaling | HPA + Karpenter 2단 오토스케일링 검증 | `infra` | `[HPA 배포 완료 — k6 실측 대기]` |
-| DEV-09 | P2 | FinOps / RPA | 일일 AWS 비용 리포트 자동화 봇 (Cost Explorer → Lambda → Discord) | `infra` | `[콘솔 코드·가이드 전달]` |
+| DEV-09 | P2 | FinOps / RPA | 일일 AWS 비용 리포트 자동화 봇 (Cost Explorer → Lambda → Discord) | `infra` | `[완료]` |
 | DEV-10 | P2 | SecOps / Audit | 클라우드 보안 감사 자동 알림 (CloudTrail → EventBridge → Discord) | `infra`, `security` | `[계획]` |
 | DEV-11 | P2 | Governance | Policy-as-Code (Kyverno Audit 모드) | `infra`, `security` | `[선택 확장]` |
 
@@ -139,6 +139,9 @@
   - 전일 총 비용, 서비스별 상위 5개(EC2/RDS/EKS/NAT/S3 등), 당월 누적 비용 및 월말 예상 비용을 Discord Embed로 전송.
 - **완료 기준 & 수집할 정량 지표**:
   - 매일 정시 Discord 비용 브리핑 수신 및 예산 임계치 초과 시 경고 색상(빨강) 강조 동작 확인.
+- **실측 결과 (2026-12-22)**:
+  - `us-east-1` Lambda(`papers-finops-daily-report`, Python 3.12 arm64) + EventBridge Scheduler(`papers-finops-daily-schedule`, `Asia/Seoul`, 매일 09:00 KST) 구축 완료
+  - 수동 `Test` 실행으로 전일 비용 · 당월 누적 · 월말 예상 요금 Discord Embed 수신 확인 완료
 
 ### DEV-10. 클라우드 보안 감사 자동 알림 (CloudTrail → EventBridge → Discord)
 - **목적 (어필 포인트)**: 인프라 변경 및 고위험 보안 이벤트를 실시간 탐지하는 클라우드 보안 거버넌스(SecOps) 체계 구축.
