@@ -12,6 +12,7 @@
 | 운영 | `GET /health` | API와 DB 상태 | 인증 없음 |
 | 문서 | `GET /v2/documents` | 칸반·보고받은 문서·검색 목록 | 칸반, 보고받은 문서, 홈 |
 | | `POST /v2/documents` | 일반 문서 만들기 | 새 문서 |
+| | `POST /v2/documents/import/preview` | 저장 없이 Qwen 요약·근거 반환 | 업로드 창의 AI 보고서 생성 |
 | | `POST /v2/documents/import` | TXT·Markdown 텍스트 추출 및 일반 문서 저장 | 부서 문서 업로드 |
 | | `GET /v2/documents/{id}` | 문서 보기 | 뷰어 |
 | | `PATCH /v2/documents/{id}` | 일반 문서 고치기 | 뷰어 수정 모드 |
@@ -393,6 +394,18 @@ type CalendarEvent = {
 ## POST /v2/documents/import
 
 같은 부서 일반 문서 작성 권한, 세션, Origin과 CSRF를 확인한다. JSON 본문은 `title`(1~120자), `filename`(경로 없는 .txt·.md·.markdown), `content_base64`(UTF-8 원문을 Base64로 인코딩한 문자열)다. 최대 256KiB·2,000줄이다. 비어 있거나 지원하지 않는 입력은 400 INVALID_INPUT이다. Markdown의 1~3단계 제목과 글머리표를 블록으로 변환하고 HTML은 텍스트로 유지한다. 원본 파일을 보관하지 않는다. 201로 일반 문서 상세를 반환하며 기존 수정·조회·삭제 권한을 따른다.
+
+## POST /v2/documents/import/preview
+
+입력과 권한은 위 가져오기 요청과 같다. 활성 STAFF·LEAD가 사용한다. UTF-8 디코딩과 줄바꿈 정규화 후 6,000 UTF-16 코드 단위를 넘으면 400으로 거절한다. 모델에는 텍스트만 전송한다. 200 응답은 `Cache-Control: no-store`이며 문서·이력·이벤트를 생성하지 않는다.
+
+~~~json
+{"summary":"수업 후 복습을 진행한다.","findings":[{"detail":"학습 자료를 복습한다.","quote":"학습 자료 복습"}]}
+~~~
+
+요약은 1~500자, 주요 내용은 1~4개다. 각 항목은 1~300자의 설명과 원문에서 그대로 가져온 1~180자의 인용으로 구성한다. 같은 구절을 반복 인용하지 않는다. 입력 오류는 400, 미인증은 401, 권한·Origin·CSRF 오류는 403이다. 동시 분석 한도는 429 REPORT_BUSY, 모델 설정·응답·인용 오류는 503 REPORT_UNAVAILABLE, 모델 제한 시간 초과는 504 REPORT_TIMEOUT이다.
+
+사용자가 대조·수정한 본문은 기존 `POST /v2/documents`로 저장한다. 일반 문서의 draft → review → confirmed 또는 rejected 절차를 따른다. 인용도 편집 가능한 일반 본문이다.
 
 ## 정형 보고서
 
