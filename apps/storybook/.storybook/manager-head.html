@@ -1,0 +1,6 @@
+<script>
+  // Land on the catalog for a bare domain without overriding shared story URLs.
+  if (!location.search && !location.hash) {
+    history.replaceState(history.state, '', '?path=/story/papers--gallery');
+  }
+</script>
