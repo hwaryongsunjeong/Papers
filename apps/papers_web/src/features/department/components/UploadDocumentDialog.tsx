@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
+import { uploadPreviewError } from '../utils/uploadPreviewError';
 import { UploadReportEditor } from './UploadReportEditor';
 import { FileText, CloudUpload, Sparkles, LoaderCircle } from 'lucide-react';
 import {
@@ -72,12 +73,7 @@ export function UploadDocumentDialog({
       const value = await onPreview(selection.file, controller.signal);
       if (!controller.signal.aborted) setReport(value);
     } catch (e) {
-      if (!controller.signal.aborted)
-        setError(
-          e instanceof Error
-            ? e.message
-            : '분석에 실패했어요. 다시 시도해 주세요.',
-        );
+      if (!controller.signal.aborted) setError(uploadPreviewError(e));
     } finally {
       if (active.current === controller) {
         pending.current = false;
@@ -258,8 +254,8 @@ export function UploadDocumentDialog({
                     </div>
                     {report && (
                       <span className="text-xs leading-5 text-muted-foreground">
-                        AI가 작성한 내용에는 오류가 있을 수 있어요. 수치와
-                        일정을 확인해 주세요.
+                        원문에서 인용을 찾은 항목만 표시해요. 요약과 수치,
+                        일정이 맞는지 확인해 주세요.
                       </span>
                     )}
                   </div>

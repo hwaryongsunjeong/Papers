@@ -29,7 +29,7 @@ export function UploadReportEditor({
         />
       </label>
       {report.findings.map((item, index) => (
-        <div className="grid min-w-0 gap-2" key={item.quote}>
+        <div className="grid min-w-0 gap-2" key={`${index}-${item.quote}`}>
           <label className="grid gap-2 font-semibold">
             주요 내용 {index + 1}
             <Textarea

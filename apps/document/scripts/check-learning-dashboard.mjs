@@ -208,8 +208,13 @@ try {
       return;
     }
     const content = JSON.stringify({
-      summary: '수업 후 복습',
-      findings: [{ detail: '수업을 복습합니다.', quote: '복습' }],
+      summary: '근거 없는 일정은 월요일입니다.',
+      findings: [
+        { detail: '수업을 복습합니다.', quote: '# 수업 - 복습' },
+        { detail: '복습 항목이 있습니다.', quote: '# 수업 - 복습' },
+        { detail: '수업을  복습합니다', quote: '수업' },
+        { detail: '월요일', quote: '월요일' },
+      ],
     });
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify({ choices: [{ message: { content } }] }));
