@@ -1,4 +1,7 @@
+import { z } from 'zod';
 import {
+  deleteUserRequestSchema,
+  type DeleteUserRequest,
   createUserRequestSchema,
   updateUserRequestSchema,
   identityUserSchema,
@@ -58,5 +61,16 @@ export const updateUserV2 = (
   identityRequest(`users/${encodeURIComponent(id)}`, identityUserSchema, {
     method: 'PATCH',
     body: updateUserRequestSchema.parse(input),
+    csrf: session.csrf_token,
+  });
+
+export const deleteUserV2 = (
+  id: string,
+  input: DeleteUserRequest,
+  session: AuthSession,
+) =>
+  identityRequest(`users/${encodeURIComponent(id)}`, z.undefined(), {
+    method: 'DELETE',
+    body: deleteUserRequestSchema.parse(input),
     csrf: session.csrf_token,
   });

@@ -1,3 +1,4 @@
+import { retire } from './retirement.js';
 import { Injectable } from '@nestjs/common';
 import { createHmac, randomInt, randomUUID } from 'node:crypto';
 import type { Request } from 'express';
@@ -7,6 +8,7 @@ import {
   resetPasswordResponseSchema,
   usersResponseSchema,
   type CreateUserRequest,
+  type DeleteUserRequest,
   type UpdateUserRequest,
   type UsersQuery,
 } from '@papers/schemas';
@@ -44,7 +46,7 @@ export class UsersService {
 
   async list(req: Request, query: UsersQuery) {
     await this.admin(req);
-    const where: string[] = [];
+    const where: string[] = ['deleted_at IS NULL'];
     const params: (string | number)[] = [];
     for (const [column, value] of [
       ['dept_key', query.department_key],
@@ -202,7 +204,12 @@ export class UsersService {
     });
   }
 
-  async update(req: Request, id: string, input: UpdateUserRequest) {
+  private async withTarget<T>(
+    req: Request,
+    id: string,
+    version: number,
+    action: (db: Sql, user: UserRow, actor: UserRow) => Promise<T>,
+  ) {
     const principal = await this.admin(req);
     this.auth.checkCsrf(req, principal.raw);
     return this.auth.repository.transaction(async (db) => {
@@ -219,28 +226,49 @@ export class UsersService {
       const user =
         id === actor.id ? actor : await this.auth.repository.lockUser(db, id);
       if (!user) fail(404, 'NOT_FOUND', '계정을 찾을 수 없습니다.');
+      if (user.version !== version)
+        fail(
+          409,
+          'VERSION_CONFLICT',
+          '계정 정보가 변경되었습니다. 목록을 새로 불러온 뒤 다시 수정해 주세요.',
+        );
+      return action(db, user, actor);
+    });
+  }
+  async remove(req: Request, id: string, input: DeleteUserRequest) {
+    return this.withTarget(req, id, input.version, async (db, user, actor) => {
+      if (user.id === actor.id || user.role === 'ADMIN')
+        fail(403, 'FORBIDDEN', '관리자 계정은 삭제할 수 없습니다.');
+      if (user.is_active)
+        fail(409, 'ACCOUNT_ACTIVE', '먼저 계정을 비활성화해 주세요.');
+      if (input.confirm_login_id !== user.login_id.toLowerCase())
+        fail(400, 'CONFIRMATION_MISMATCH', '계정 이메일이 일치하지 않습니다.');
+      if (!(await retire(db, id, actor.id)))
+        fail(409, 'VERSION_CONFLICT', '계정 상태를 다시 확인해 주세요.');
+    });
+  }
+  async update(req: Request, id: string, input: UpdateUserRequest) {
+    return this.withTarget(req, id, input.version, async (db, user, actor) => {
       if (id === actor.id && input.is_active === false)
         fail(
           409,
           'OWNER_ACCOUNT',
           '관리자 자신의 계정은 비활성화할 수 없습니다.',
         );
-      if (user.version !== input.version)
-        fail(
-          409,
-          'VERSION_CONFLICT',
-          '계정 정보가 변경되었습니다. 목록을 새로 불러온 뒤 다시 수정해 주세요.',
-        );
+      if (user.expired)
+        fail(409, 'ACCOUNT_EXPIRED', '삭제 기한이 지난 계정입니다.');
+      const active =
+        input.is_active === undefined
+          ? user.is_active
+          : Number(input.is_active);
+      const deadline =
+        active || user.role === 'ADMIN'
+          ? 'NULL'
+          : 'COALESCE(deletion_due_at,TIMESTAMPADD(DAY,30,UTC_TIMESTAMP(3)))';
       await write(
         db,
-        'UPDATE app_user SET name=?,is_active=?,version=version+1 WHERE id=?',
-        [
-          input.name ?? user.name,
-          input.is_active === undefined
-            ? user.is_active
-            : Number(input.is_active),
-          id,
-        ],
+        `UPDATE app_user SET name=?,is_active=?,deletion_due_at=${deadline},version=version+1 WHERE id=?`,
+        [input.name ?? user.name, active, id],
       );
       if (input.is_active === false)
         await write(

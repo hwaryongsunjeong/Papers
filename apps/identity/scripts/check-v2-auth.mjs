@@ -8,6 +8,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { pathToFileURL } from 'node:url';
 import { authSessionSchema, authErrorSchema } from '@papers/schemas';
+import { AccountRetirement } from '../dist/modules/auth/retirement.js';
 import { hashPassword } from '../dist/auth.js';
 
 const runFile = promisify(execFile);
@@ -737,9 +738,12 @@ try {
     .getSetCookie()
     .find((s) => s.startsWith('pb_session='))
     .split(';')[0];
-  assert.equal(
-    (await patch({ is_active: false, version: 5 })).data.is_active,
-    false,
+  const disabled = (await patch({ is_active: false, version: 5 })).data;
+  assert.equal(disabled.is_active, false);
+  assert.ok(
+    Math.abs(
+      Date.parse(disabled.deletion_due_at) - Date.now() - 30 * 86400000,
+    ) < 60000,
   );
   assert.equal(
     (await request('/v2/auth/me', { cookie: resetCookie })).status,
@@ -754,10 +758,9 @@ try {
     ).status,
     401,
   );
-  assert.equal(
-    (await patch({ is_active: true, version: 6 })).data.is_active,
-    true,
-  );
+  const enabled = (await patch({ is_active: true, version: 6 })).data;
+  assert.equal(enabled.is_active, true);
+  assert.equal(enabled.deletion_due_at, null);
   assert.equal(
     (await request('/v2/auth/me', { cookie: resetCookie })).status,
     401,
@@ -783,6 +786,102 @@ try {
   );
   console.log(
     'PASS: employee edit, concurrent version conflict, deactivation/session revocation/login rejection, reactivation and owner protection.',
+  );
+  const remove = (version, email = employeeInput.login_id, options = {}) =>
+    request(employeePath, {
+      ...adminOptions,
+      method: 'DELETE',
+      body: { version, confirm_login_id: email },
+      ...options,
+    });
+  assert.equal((await remove(7)).data.code, 'ACCOUNT_ACTIVE');
+  const again = (await patch({ is_active: false, version: 7 })).data;
+  assert.equal(
+    (await patch({ name: '기한 유지', version: 8 })).data.deletion_due_at,
+    again.deletion_due_at,
+  );
+  assert.equal((await remove(8)).data.code, 'VERSION_CONFLICT');
+  assert.equal(
+    (await remove(9, 'other@example.com')).data.code,
+    'CONFIRMATION_MISMATCH',
+  );
+  assert.equal((await remove(9, undefined, { csrf: 'wrong' })).status, 403);
+  assert.equal((await remove(9)).status, 204);
+  assert.equal((await remove(9)).status, 404);
+  assert.equal((await patch({ is_active: true, version: 10 })).status, 404);
+  const [retired] = await db.execute(
+    'SELECT name,login_id,password_hash,deleted_by FROM app_user WHERE id=?',
+    [created.user.id],
+  );
+  assert.equal(retired[0].deleted_by, id);
+  assert.equal(retired[0].name, '퇴사한 사용자');
+  assert.equal(retired[0].password_hash, '');
+  assert.notEqual(retired[0].login_id, employeeInput.login_id);
+  for (const table of [
+    'user_profile',
+    'notification_preference',
+    'login_session',
+  ]) {
+    const [left] = await db.execute(
+      `SELECT user_id FROM ${table} WHERE user_id=?`,
+      [created.user.id],
+    );
+    assert.equal(left.length, 0);
+  }
+  const [audit] = await db.execute(
+    'SELECT target_user_id FROM password_reset_events WHERE target_user_id=?',
+    [created.user.id],
+  );
+  assert.ok(audit.length);
+  const replacement = await request('/v2/users', {
+    ...adminOptions,
+    key: randomUUID(),
+    body: employeeInput,
+  });
+  assert.equal(replacement.status, 201);
+  const replacementId = replacement.data.user.id;
+  assert.notEqual(replacementId, created.user.id);
+  const worker = new AccountRetirement({
+    db,
+    transaction: async (action) => {
+      await db.beginTransaction();
+      try {
+        const result = await action(db);
+        await db.commit();
+        return result;
+      } catch (error) {
+        await db.rollback();
+        throw error;
+      }
+    },
+  });
+  await db.execute(
+    'UPDATE app_user SET is_active=0,deletion_due_at=TIMESTAMPADD(DAY,1,UTC_TIMESTAMP(3)) WHERE id=?',
+    [replacementId],
+  );
+  await worker.sweep();
+  const [future] = await db.execute(
+    'SELECT deleted_at FROM app_user WHERE id=?',
+    [replacementId],
+  );
+  assert.equal(future[0].deleted_at, null);
+  await db.execute(
+    'UPDATE app_user SET deletion_due_at=UTC_TIMESTAMP(3) WHERE id=?',
+    [replacementId],
+  );
+  await worker.sweep();
+  await worker.sweep();
+  const [expired] = await db.execute(
+    'SELECT deleted_by,deleted_at,version FROM app_user WHERE id=?',
+    [replacementId],
+  );
+  assert.ok(expired[0].deleted_at);
+  assert.equal(expired[0].deleted_by, null);
+  assert.equal(expired[0].version, 2);
+  assert.equal(
+    (await request('/v2/users?is_active=false', { cookie: admin.cookie })).data
+      .items.length,
+    0,
   );
   if (browserModule) {
     await db.execute(
@@ -1012,6 +1111,17 @@ try {
       .click();
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
     await employeeRow.getByText('비활성', { exact: true }).waitFor();
+    await employeeRow.getByRole('button', { name: '계정 삭제' }).click();
+    const warning = page.getByRole('dialog');
+    await warning.getByText('복구할 수 없습니다', { exact: false }).waitFor();
+    const confirm = warning.getByRole('button', { name: '영구 삭제' });
+    assert.equal(await confirm.isDisabled(), true);
+    await warning.getByRole('textbox').fill('other@example.com');
+    assert.equal(await confirm.isDisabled(), true);
+    await warning.getByRole('textbox').fill('browser-staff@example.com');
+    assert.equal(await confirm.isEnabled(), true);
+    await warning.getByRole('button', { name: '취소' }).click();
+    await warning.waitFor({ state: 'hidden' });
     await staffPage.reload();
     await staffPage.waitForURL('**/login');
     await staffPage
@@ -1037,6 +1147,23 @@ try {
     console.log(
       'PASS: browser fieldset border removed, employee rename/reload, deactivation/login rejection and reactivation.',
     );
+    await employeeRow
+      .getByRole('button', { name: '비활성화', exact: true })
+      .click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: '비활성화 저장' })
+      .click();
+    await employeeRow.getByRole('button', { name: '계정 삭제' }).click();
+    await warning.getByRole('textbox').fill('browser-staff@example.com');
+    await confirm.click();
+    await warning.waitFor({ state: 'hidden' });
+    await employeeRow.waitFor({ state: 'detached' });
+    await page.reload();
+    await page
+      .getByRole('heading', { name: '직원 관리', exact: true })
+      .waitFor();
+    assert.equal(await employeeRow.count(), 0);
     await staffContext.close();
     console.log(
       'PASS: browser employee creation, list reload, temporary login, reset and revoked-session redirect.',

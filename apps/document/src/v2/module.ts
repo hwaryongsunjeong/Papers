@@ -1,3 +1,4 @@
+import { RetiredUsersSync } from './retired-users.js';
 import { AutomaticReportsController } from '../reports/automatic.js';
 import { AutomaticReportWorker } from '../reports/worker.js';
 import { LabReportController } from '../lab-reports/controller.js';
@@ -403,6 +404,7 @@ export class LearningReportsController {
     CommentsController,
   ],
   providers: [
+    RetiredUsersSync,
     LabReports,
     CourseReports,
     CourseSentenceGenerator,

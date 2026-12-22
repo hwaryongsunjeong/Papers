@@ -10,6 +10,8 @@ export type UserRow = {
   is_active: number;
   must_change_password: number;
   created_at: string;
+  deletion_due_at?: string | null;
+  expired?: number;
   version: number;
   password_hash: string;
 };
@@ -30,7 +32,7 @@ export class AuthRepository implements OnModuleDestroy {
   async byLogin(login: string) {
     const [user] = await rows<UserRow>(
       this.db,
-      'SELECT * FROM app_user WHERE login_id_norm=?',
+      'SELECT * FROM app_user WHERE login_id_norm=? AND deleted_at IS NULL',
       [login],
     );
     return user;
@@ -38,7 +40,7 @@ export class AuthRepository implements OnModuleDestroy {
   async lockUser(db: Sql, id: string) {
     const [user] = await rows<UserRow>(
       db,
-      'SELECT * FROM app_user WHERE id=? FOR UPDATE',
+      'SELECT *,deletion_due_at<=UTC_TIMESTAMP(3) AS expired FROM app_user WHERE id=? AND deleted_at IS NULL FOR UPDATE',
       [id],
     );
     return user;

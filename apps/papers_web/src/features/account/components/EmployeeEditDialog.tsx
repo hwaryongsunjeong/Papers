@@ -135,8 +135,9 @@ export function EmployeeEditDialog({
                 </label>
                 {!active && (
                   <p className="text-sm text-destructive">
-                    저장하면 기존 로그인 세션이 모두 종료되고 이 계정으로
-                    로그인할 수 없습니다.
+                    비활성화하면 모든 세션이 종료되고 30일 후 계정이 자동
+                    삭제됩니다. 기한 전에 다시 활성화하면 삭제가 취소됩니다.
+                    이름을 수정해도 삭제 기한은 연장되지 않습니다.
                   </p>
                 )}
               </fieldset>

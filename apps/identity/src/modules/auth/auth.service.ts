@@ -35,6 +35,12 @@ export function publicUser(row: UserRow) {
     is_active: !!row.is_active,
     must_change_password: !!row.must_change_password,
     version: row.version,
+    deletion_due_at: row.deletion_due_at
+      ? new Date(
+          row.deletion_due_at.replace(' ', 'T') +
+            (row.deletion_due_at.endsWith('Z') ? '' : 'Z'),
+        ).toISOString()
+      : null,
     created_at: new Date(
       row.created_at.replace(' ', 'T') +
         (row.created_at.endsWith('Z') ? '' : 'Z'),
