@@ -26,7 +26,7 @@ export async function createAutomaticReport(
   for (;;) {
     if (job.request_id !== input.request_id || job.kind !== input.kind)
       throw new Error('요청한 보고서와 응답이 다릅니다.');
-    if (job.status === 'confirmed') return job;
+    if (job.status === 'completed' || job.status === 'confirmed') return job;
     if (job.status === 'failed')
       throw new ReportJobFailed(
         job.error_code === 'REPORT_TOO_LARGE'

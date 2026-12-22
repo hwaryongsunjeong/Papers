@@ -1,7 +1,4 @@
-// 학습 로그 정형 문서(통합본·학부모용) 만들기.
-// 기획서 v8: 정형 문서는 생성 즉시 승인되고 수정할 수 없다. 생성·저장·승인은 Document 서비스가 맡는다
-// (`POST /v2/reports/learning`, ADR-20261216-learning-report-generation). 웹 버튼과 서버 API 연결은 별도 작업이라,
-// 프리뷰에서는 서버와 같은 모양의 데이터(report_data)를 부서 문서 저장소(브라우저 저장)에 확정 문서로 넣는다.
+// 미리보기 보고서도 실제 문서와 동일하게 검토 상태에서 시작한다.
 import type { LearningReportData } from '@papers/schemas';
 import type { DepartmentDocument } from '@/features/department/schemas/board';
 import type { PreviewIdentity } from '@/features/department/utils/identity';
@@ -28,7 +25,7 @@ export const documentCreatedMessage = (
   report: LearningReportData,
   consent: boolean | null,
 ) =>
-  `${learningDocumentTitle(report)}을(를) 만들었어요. 칸반 확정 열에 들어갔어요.` +
+  `${learningDocumentTitle(report)}을(를) 만들었어요. 칸반 검토 열에 들어갔어요.` +
   (report.kind === 'lms_parent' && consent === false
     ? ' 보호자 동의가 없어 학부모 전송은 막혀 있어요.'
     : '');
@@ -46,7 +43,7 @@ export function learningReportDocument(
     department: 'service',
     kind: report.kind,
     learningReport: report,
-    status: '확정',
+    status: '검토',
     title: learningDocumentTitle(report),
     body: learningDocumentBody(report),
     author: identity.role === 'LEAD' ? '김민서' : '이서준',

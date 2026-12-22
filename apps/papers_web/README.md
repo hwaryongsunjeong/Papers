@@ -1,6 +1,10 @@
 # Papers 웹
 
-> **현재 기준:** [기획서 v8](../../docs/product/Papers_기획서_v8.md)과 [SPEC](../../docs/SPEC.md). 아래 확정 사항은 목표이며 v8 구현 완료를 뜻하지 않는다. 기존 구현 안내는 `OUTDATED`로 표시한다.
+[로컬 실행 및 역할별 시연](../../README.md) · [환경 변수](../../.env.example) · [OpenAPI](../../contracts/openapi/document.v2.json)
+
+인증 없는 `GET /health`에서 웹 프로세스 응답을 확인한다. 정상 응답은 HTTP 200과 `status`, `timestamp`다. 아래 OUTDATED 절은 이전 버전 참고용이다.
+
+부서 문서에서 칸반·목록을 전환한다. 목록은 상태·종류·작성자·제목으로 좁히고 20건씩 탐색한다. 업로드에서 TXT 또는 Markdown을 선택하면 저장 전에 원문과 제목을 확인할 수 있다. 자동 보고서는 같은 부서 팀장의 검토가 필요하다.
 
 ## 현재 결정 사항
 

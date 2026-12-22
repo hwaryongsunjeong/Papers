@@ -27,8 +27,8 @@ export const generateLearningReportRequestSchema = z.discriminatedUnion(
 export const generateLearningReportResponseSchema = z.strictObject({
   document_id: z.uuid(),
   kind: z.enum(['lms_summary', 'lms_parent']),
-  status: z.literal('confirmed'),
-  version: z.literal(1),
+  status: z.enum(['review', 'confirmed', 'rejected']),
+  version: z.number().int().positive(),
 });
 const dashboard = learningDashboardResponseSchema.shape;
 const learner = dashboard.learners.element.omit({ consent_granted: true });
@@ -84,7 +84,8 @@ export const automaticReportStatusSchema = z.discriminatedUnion('status', [
   z.strictObject({ ...job, status: z.enum(['queued', 'running']) }),
   z.strictObject({
     ...job,
-    status: z.literal('confirmed'),
+    // Accept the prior API response while the web client rolls out first.
+    status: z.enum(['completed', 'confirmed']),
     document_id: z.uuid(),
   }),
   z.strictObject({

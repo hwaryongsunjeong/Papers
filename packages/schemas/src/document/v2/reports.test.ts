@@ -68,6 +68,17 @@ it('limits automatic jobs to server-generated reports and terminal receipts', ()
     ).toBe(false);
   const job = { request_id, kind: 'lms_summary' };
   expect(
+    automaticReportStatusSchema.safeParse({
+      ...job,
+      status: 'completed',
+      document_id: request_id,
+    }).success,
+  ).toBe(true);
+  expect(
+    automaticReportStatusSchema.safeParse({ ...job, status: 'completed' })
+      .success,
+  ).toBe(false);
+  expect(
     automaticReportStatusSchema.safeParse({ ...job, status: 'confirmed' })
       .success,
   ).toBe(false);

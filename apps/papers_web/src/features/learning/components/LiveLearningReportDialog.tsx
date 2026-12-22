@@ -115,10 +115,10 @@ export function LiveLearningReportDialog({
         <Footer
           note={
             createdId
-              ? '칸반에 등록했어요.'
+              ? '검토 문서로 등록했어요.'
               : create.isPending
                 ? '보고서를 생성하고 있어요. 이 창을 닫아도 작업은 계속됩니다.'
-                : '칸반 확정 열에 등록합니다. 메일은 발송하지 않습니다.'
+                : '칸반 검토 열에 등록합니다. 메일은 발송하지 않습니다.'
           }
           onClose={() => onOpenChange(false)}
         >

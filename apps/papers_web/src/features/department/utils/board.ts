@@ -24,13 +24,14 @@ export function canTransition(
   doc: DepartmentDocument,
   target: Stage,
 ) {
-  if (
-    identity.role === 'ADMIN' ||
-    identity.department !== doc.department ||
-    doc.kind !== 'general'
-  )
+  if (identity.role === 'ADMIN' || identity.department !== doc.department)
     return false;
-  if (['작성', '반려'].includes(doc.status) && target === '검토') return true;
+  if (
+    doc.kind === 'general' &&
+    ['작성', '반려'].includes(doc.status) &&
+    target === '검토'
+  )
+    return true;
   return (
     identity.role === 'LEAD' &&
     doc.status === '검토' &&
