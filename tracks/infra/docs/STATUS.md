@@ -1,5 +1,9 @@
 # 인프라 STATUS 및 인수인계
 
+## 2026-12-22 업로드 AI 보고서 미리보기
+
+- [미리보기 경로 시간 제한](adr/ADR-20261222-upload-report-timeout.md)을 POST 단일 경로에 적용한다. 배포 후 Gateway의 Accepted·ResolvedRefs와 실제 미리보기 응답을 확인한다.
+
 ## 2026-12-21 LMS JavaScript Basic 영상 경로
 
 - [CloudFront와 비공개 S3 경로 분리](adr/ADR-20261221-lms-js-media.md). foundation 변경은 팀장 검토와 main 반영 후 적용한다. 영상 경로에서 HTTP 206을 확인한 후 웹 플레이어를 배포한다.
