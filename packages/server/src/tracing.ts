@@ -62,8 +62,7 @@ export function traceAccessLog(defaultServiceName: string) {
       const span = trace.getActiveSpan();
       const traceId = span?.spanContext().traceId;
       if (!traceId) return;
-      const durationMs =
-        Number(process.hrtime.bigint() - startNs) / 1_000_000;
+      const durationMs = Number(process.hrtime.bigint() - startNs) / 1_000_000;
       console.log(
         JSON.stringify({
           level: res.statusCode >= 500 ? 'error' : 'info',

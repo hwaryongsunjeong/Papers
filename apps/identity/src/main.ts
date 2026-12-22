@@ -2,12 +2,7 @@ import 'reflect-metadata';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import {
-  Errors,
-  initTracing,
-  traceAccessLog,
-  webOrigin,
-} from '@papers/server';
+import { Errors, initTracing, traceAccessLog, webOrigin } from '@papers/server';
 import { Identity } from './auth.js';
 import { IdentityController } from './controller.js';
 import { PreferencesController } from './preferences.js';
