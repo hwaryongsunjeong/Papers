@@ -13,8 +13,8 @@
 | DEV-02 | P1 | Sec | Istio L7 `AuthorizationPolicy` | `infra`, `security` | `[완료]` |
 | DEV-03 | P1 | DevSecOps | GHA `Trivy` 이미지·IaC 취약점 스캔 | `infra`, `harness` | `[완료]` |
 | DEV-04 | P1 | DR | [DR 지표(RTO/RPO) 실측 문서화 및 기동 시간(RTO) 단축 개선](dr-rto-rpo-report.md) | `infra` | `[완료]` |
-| DEV-05 | P1 | Resilience | [SQS DLQ 알람 및 재처리(Redrive) 절차](runbook/sqs-dlq-redrive.md) | `infra`, `fullstack` | `[Grafana 알람 생성 · 런북 완료]` |
-| DEV-06 | P1 | Resilience | `PodDisruptionBudget(PDB)` + Istio Timeout/Retry/Circuit Breaker | `infra` | `[PR 생성 — 검증 대기]` |
+| DEV-05 | P1 | Resilience | [SQS DLQ 알람 및 재처리(Redrive) 절차](runbook/sqs-dlq-redrive.md) | `infra`, `fullstack` | `[완료]` |
+| DEV-06 | P1 | Resilience | `PodDisruptionBudget(PDB)` + Istio Timeout/Retry/Circuit Breaker | `infra` | `[1차 완료 — 서킷 브레이커 k6 후 적용]` |
 | DEV-07 | P1 | Observability | End-to-End OTel 트레이싱 (Tempo ↔ Loki) | `infra`, `fullstack`, `ai` | `[완료]` |
 | DEV-08 | P1 | Scaling | HPA + Karpenter 2단 오토스케일링 검증 | `infra` | `[HPA 배포 완료 — k6 실측 대기]` |
 | DEV-09 | P2 | FinOps / RPA | 일일 AWS 비용 리포트 자동화 봇 (Cost Explorer → Lambda → Discord) | `infra` | `[콘솔 코드·가이드 전달]` |
@@ -86,6 +86,10 @@
 - **완료 기준 & 수집할 정량 지표**:
   - 테스트 실패 메시지 DLQ 유입 시 1~5분 내 Discord 알림 수신 확인.
   - Redrive를 통한 정상 재처리 검증 및 런북 문서화.
+- **실측 결과 (2026-12-22)**:
+  - Grafana CloudWatch Alert Rule `SQS DLQ Messages Detected` (`fg7wae6llko3ke`, 6개 `*-dlq` 전체 감시, `dropNN`) + Discord Default Policy 연결 완료
+  - 실운영 `papers-document-parent-mail-jobs-dlq` 대기 메시지 **7건**을 실제 감지(`Firing`) → 확인·Purge 후 `Normal` 전환 확인
+  - 재처리 절차 런북([sqs-dlq-redrive.md](runbook/sqs-dlq-redrive.md)) 작성 완료
 
 ### DEV-06. `PodDisruptionBudget(PDB)` + Istio Timeout/Retry/Circuit Breaker
 - **목적 (어필 포인트)**: 노드 축소·롤링 배포 시 무중단 가용성을 보장하고, 하류 서비스 지연/장애가 전체 시스템으로 전파되지 않도록 트래픽 가드레일 적용.
@@ -101,6 +105,9 @@
     - 사전 임의 수치로 적용하지 않고, `DEV-01` k6 부하 테스트에서 과부하 Before 병목/임계치를 먼저 실측한 뒤 그 수치를 근거로 `connectionPool` / `outlierDetection`을 도입해 Before vs After 방어 효과를 증명.
 - **완료 기준 & 수집할 정량 지표**:
   - 타임아웃/연결 풀 초과 시나리오에서 상류 장애 전파 차단(Fail-Fast 응답 시간) 및 롤링 배포 중 5xx 0건 확인.
+- **1차 적용 완료 (2026-12-22, PR #292 머지)**:
+  - `document`, `lms-api` PDB (`maxUnavailable: 1`), `HTTPRoute` 워크로드별 Timeout(`identity` 10s/8s, `document` 15s/12s·45s/40s, `omoki` 180s/170s, `ailab` 300s/290s), 내부 `VirtualService`(`identity` 2회 재시도/5s, `llm-gateway` 재시도 비활성/120s) 반영 완료
+  - **2차 예정**: `DEV-01` k6 부하 테스트에서 과부하 Before 임계치 실측 후 근거 수치 기반으로 `DestinationRule` 서킷 브레이커 도입 및 Before/After 검증
 
 ### DEV-07. End-to-End OTel 트레이싱 (Tempo ↔ Loki) *(백엔드 완료 후)*
 - **목적 (어필 포인트)**: Metrics(Prometheus)·Logs(Loki)·Traces(Tempo) 3축 관측성을 완성하여, 느린 요청 클릭 한 번으로 구간별 병목과 해당 `TraceID` 로그를 즉시 추적.
