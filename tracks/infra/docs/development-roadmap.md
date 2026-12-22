@@ -18,7 +18,7 @@
 | DEV-07 | P1 | Observability | End-to-End OTel 트레이싱 (Tempo ↔ Loki) | `infra`, `fullstack`, `ai` | `[완료]` |
 | DEV-08 | P1 | Scaling | HPA + Karpenter 2단 오토스케일링 검증 | `infra` | `[HPA 배포 완료 — k6 실측 대기]` |
 | DEV-09 | P2 | FinOps / RPA | 일일 AWS 비용 리포트 자동화 봇 (Cost Explorer → Lambda → Discord) | `infra` | `[완료]` |
-| DEV-10 | P2 | SecOps / Audit | 클라우드 보안 감사 자동 알림 (CloudTrail → EventBridge → Discord) | `infra`, `security` | `[계획]` |
+| DEV-10 | P2 | SecOps / Audit | 클라우드 보안 감사 자동 알림 (CloudTrail → EventBridge → Discord) | `infra`, `security` | `[취소 — 보안 협의]` |
 | DEV-11 | P2 | Governance | Policy-as-Code (Kyverno Audit 모드) | `infra`, `security` | `[선택 확장]` |
 
 ---
@@ -143,7 +143,8 @@
   - `us-east-1` Lambda(`papers-finops-daily-report`, Python 3.12 arm64) + EventBridge Scheduler(`papers-finops-daily-schedule`, `Asia/Seoul`, 매일 09:00 KST) 구축 완료
   - 수동 `Test` 실행으로 전일 비용 · 당월 누적 · 월말 예상 요금 Discord Embed 수신 확인 완료
 
-### DEV-10. 클라우드 보안 감사 자동 알림 (CloudTrail → EventBridge → Discord)
+### DEV-10. 클라우드 보안 감사 자동 알림 (CloudTrail → EventBridge → Discord) `[취소]`
+- **결정 사유 (2026-12-22)**: 보안 트랙과 협의 결과 현 단계에서는 별도 구축하지 않고 취소하기로 결정.
 - **목적 (어필 포인트)**: 인프라 변경 및 고위험 보안 이벤트를 실시간 탐지하는 클라우드 보안 거버넌스(SecOps) 체계 구축.
 - **구현 방식**:
   - AWS CloudTrail 관리 이벤트 중 고위험 API를 EventBridge Rule로 필터링 → Lambda → Discord 보안 알림 전송.
