@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { extractDocumentFile, documentFileLimit } from './import';
+import {
+  uploadReportBlocks,
+  uploadReportSchema,
+  extractDocumentFile,
+  documentFileLimit,
+} from './import';
 const file = (text: string, filename = '수업.md') => ({
   filename,
   content_base64: btoa(
@@ -34,5 +39,45 @@ describe('일반 문서 텍스트 가져오기', () => {
       { filename: 'a.txt', content_base64: '?' },
     ])
       expect(() => extractDocumentFile(input)).toThrow();
+  });
+});
+describe('업로드 보고서 초안', () => {
+  it('수정한 요약과 출처·인용을 편집 가능한 일반 블록으로 저장한다', () => {
+    const blocks = uploadReportBlocks('회의.md', {
+      summary: '수정한 요약',
+      findings: [{ detail: '과제 기한 연장', quote: '마감은 금요일' }],
+    });
+    expect(blocks.map((b) => b.type)).toEqual([
+      'paragraph',
+      'heading',
+      'paragraph',
+      'heading',
+      'bulletListItem',
+      'quote',
+    ]);
+    expect(blocks.map((b) => b.content)).toEqual([
+      '출처 파일 · 회의.md',
+      '핵심 요약',
+      '수정한 요약',
+      '주요 내용',
+      '과제 기한 연장',
+      '마감은 금요일',
+    ]);
+  });
+  it('빈 요약, 근거 누락, 임의 필드와 HTML을 거부한다', () => {
+    const valid = {
+      summary: '보고',
+      findings: [{ detail: '일정', quote: '금요일' }],
+    };
+    for (const diff of [
+      { summary: ' ' },
+      { findings: [] },
+      { findings: [{ detail: '일정' }] },
+      { status: 'confirmed' },
+      { summary: '<img>' },
+    ])
+      expect(uploadReportSchema.safeParse({ ...valid, ...diff }).success).toBe(
+        false,
+      );
   });
 });

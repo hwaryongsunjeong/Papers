@@ -2,6 +2,13 @@
 
 # fullstack STATUS
 
+## 2026-12-22 업로드 기반 AI 보고서 초안 구현
+
+- [설계와 범위](adr/ADR-20261222-upload-report.md)에 따라 파일 텍스트 추출, Qwen 구조화 응답과 인용 검증, 원문 대조·초안 편집 화면과 일반 문서 저장 처리를 작성했다. 기존 정형 보고서의 수정 제한은 유지한다.
+- 승인된 `POST /v2/documents/import/preview`는 문서를 저장하지 않는다. 직원·팀장이 내용을 대조하고 수정한 뒤 기존 `POST /v2/documents`로 저장한다. 공용 계약은 [#298](https://github.com/hwaryongsunjeong/Papers/pull/298)에서 먼저 반영한다.
+- 공유 스키마·Document·웹의 format, lint, typecheck, test, build가 모두 통과했다. 단위 테스트는 각각 93·127·459건이다. 공개·내부 OpenAPI 6개와 Swagger UI 작업 114개를 확인했다.
+- Docker가 응답하지 않아 로컬 루프백 전용 MySQL 8.4.3에서 통합 검사 6개를 실행했다. 학습·강좌·LAB·학부모 메일 API와 인증·문서 v2가 통과했다. 인증과 문서 v2는 임시 사본에서 Docker 기동부를 로컬 DB 연결로 대체했다. 로컬 모델 대역으로 미리보기 무저장, 초안 저장 및 수정, 검토 중 수정·직원 승인 차단, 반려·재검토·승인을 확인했다. 실제 Qwen 호출과 운영 배포는 미실행이다.
+
 ## 2026-12-22 문서 가져오기와 자동 보고서 검토 운영 검증
 
 - #293 계약 갱신, #295 웹 선배포, #294 서버·LMS 웹 배포를 완료했다. [운영 검증과 필수 요건 대조](operations/2026-12-22-report-review-production.md)에 배포 순서와 확인 범위를 기록했다.

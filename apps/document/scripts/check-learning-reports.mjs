@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import {
   documentSchema,
+  uploadReportSchema,
+  uploadReportBlocks,
   learningReportDataSchema,
   generateLearningReportResponseSchema,
 } from '@papers/schemas';
@@ -134,6 +136,82 @@ export async function checkReports({ base, db, setOutboxFailure }) {
     { ...file, filename: '내용.pdf' },
     400,
   );
+  {
+    const previewPath = '/v2/documents/import/preview';
+    const countDocs = async () =>
+      (await db.execute('SELECT COUNT(*) AS n FROM document'))[0][0].n;
+    const priorCount = await countDocs();
+    await call(previewPath, 'POST', file, 401, { cookie: '' });
+    await call(previewPath, 'POST', file, 403, { cookie: 'admin' });
+    await call(previewPath, 'POST', file, 403, { 'x-csrf-token': '' });
+    await call(previewPath, 'POST', { ...file, status: 'confirmed' }, 400);
+    const preview = uploadReportSchema.parse(
+      await call(previewPath, 'POST', file),
+    );
+    assert.equal(preview.findings[0].quote, '복습');
+    assert.equal(await countDocs(), priorCount);
+    const draft = await call(
+      '/v2/documents',
+      'POST',
+      {
+        title: '복습 보고',
+        body: uploadReportBlocks(file.filename, {
+          ...preview,
+          summary: '수정한 요약',
+        }),
+      },
+      201,
+    );
+    assert.equal(draft.status, 'draft');
+    assert.equal(draft.kind, 'general');
+    assert.equal(draft.editable, true);
+    assert.equal(draft.body[2].content, '수정한 요약');
+    const draftPath = '/v2/documents/' + draft.id;
+    const review = await call(draftPath + '/request-review', 'POST', {
+      version: draft.version,
+    });
+    assert.equal(review.status, 'review');
+    await call(
+      draftPath,
+      'PATCH',
+      { version: review.version, title: '잠금 확인' },
+      409,
+    );
+    await call(
+      draftPath + '/approve',
+      'POST',
+      { version: review.version },
+      403,
+    );
+    const rejected = await call(
+      draftPath + '/reject',
+      'POST',
+      { version: review.version, reason: '내용 보완' },
+      200,
+      lead,
+    );
+    assert.equal(rejected.editable, true);
+    const revised = await call(draftPath, 'PATCH', {
+      version: rejected.version,
+      body: uploadReportBlocks(file.filename, {
+        ...preview,
+        summary: '복습 내용 보완',
+      }),
+    });
+    assert.equal(revised.body[2].content, '복습 내용 보완');
+    const resubmitted = await call(draftPath + '/request-review', 'POST', {
+      version: revised.version,
+    });
+    const confirmed = await call(
+      draftPath + '/approve',
+      'POST',
+      { version: resubmitted.version },
+      200,
+      lead,
+    );
+    assert.equal(confirmed.status, 'confirmed');
+    assert.equal(confirmed.editable, false);
+  }
   // Do not confirm a report when the count matches but the score list disagrees.
   const pending = {
     ...input,

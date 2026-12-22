@@ -70,3 +70,40 @@ export function extractDocumentFile(
     throw new Error('문서가 너무 복잡합니다. 파일을 나누어 주세요.');
   return { text, body: result.data };
 }
+
+// DEFAULT: Keep one complete source within the shared model's context budget.
+export const uploadReportLimit = 6000;
+const reportLine = z.string().trim().min(1);
+const reportText = reportLine.refine(
+  (value) => !/[<>\p{Cc}\p{Cf}]/u.test(value.replaceAll('\n', '')),
+);
+export const uploadReportSchema = z.strictObject({
+  summary: reportText.max(500),
+  findings: z
+    .array(
+      z.strictObject({
+        detail: reportText.max(300),
+        quote: reportLine
+          .max(180)
+          .refine((value) => !/[<>\p{Cc}\p{Cf}]/u.test(value)),
+      }),
+    )
+    .min(1)
+    .max(4),
+});
+export type UploadReport = z.infer<typeof uploadReportSchema>;
+
+// Render the draft text as ordinary editor blocks. Never parse generated markup.
+export function uploadReportBlocks(filename: string, report: UploadReport) {
+  const { summary, findings } = uploadReportSchema.parse(report);
+  return documentBodySchema.parse([
+    { type: 'paragraph', content: '출처 파일 · ' + filename },
+    { type: 'heading', props: { level: 2 }, content: '핵심 요약' },
+    { type: 'paragraph', content: summary },
+    { type: 'heading', props: { level: 2 }, content: '주요 내용' },
+    ...findings.flatMap(({ detail, quote }) => [
+      { type: 'bulletListItem', content: detail },
+      { type: 'quote', content: quote },
+    ]),
+  ]);
+}

@@ -44,6 +44,7 @@ import {
   Body,
   Delete,
   Put,
+  Header,
   HttpCode,
   Controller,
   Get,
@@ -76,6 +77,7 @@ import { Errors } from '@papers/server';
 import { DocumentsV2 } from './documents.js';
 import { DocumentCommentsV2 } from './comments.js';
 import { DocumentFeedsV2 } from './feeds.js';
+import { previewUploadedFile } from './upload-report.js';
 import { IdentityV2 } from './identity.js';
 function input<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
@@ -102,6 +104,7 @@ export class DocumentErrors extends Errors {
 @Controller('v2/documents')
 export class DocumentsController {
   constructor(
+    private readonly identity: IdentityV2,
     private readonly documents: DocumentsV2,
     private readonly feeds: DocumentFeedsV2,
     private readonly commentsService: DocumentCommentsV2,
@@ -167,6 +170,16 @@ export class DocumentsController {
   }
   @Post() create(@Req() req: Request, @Body() body: unknown) {
     return this.documents.create(req, input(createDocumentRequestSchema, body));
+  }
+  @Post('import/preview')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  previewImport(@Req() req: Request, @Body() body: unknown) {
+    return previewUploadedFile(
+      this.identity,
+      req,
+      input(importDocumentRequestSchema, body),
+    );
   }
   @Post('import')
   importFile(@Req() req: Request, @Body() body: unknown) {
