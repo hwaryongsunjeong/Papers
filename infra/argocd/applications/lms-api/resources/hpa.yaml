@@ -5,6 +5,8 @@ kind: HorizontalPodAutoscaler
 metadata:
   name: lms-api
   namespace: lms
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
   labels:
     app.kubernetes.io/name: lms-api
     app.kubernetes.io/part-of: papers

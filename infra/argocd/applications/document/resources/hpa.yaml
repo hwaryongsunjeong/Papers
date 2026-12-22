@@ -5,6 +5,8 @@ kind: HorizontalPodAutoscaler
 metadata:
   name: document
   namespace: papers
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
   labels:
     app.kubernetes.io/name: document
     app.kubernetes.io/part-of: papers
