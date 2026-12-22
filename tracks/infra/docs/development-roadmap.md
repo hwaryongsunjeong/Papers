@@ -11,11 +11,11 @@
 |---|---|---|---|---|---|
 | DEV-01 | P1 | Perf | k6 부하 테스트 (웹 API + LLM) | `infra`, `ai`, `fullstack` | `[계획]` |
 | DEV-02 | P1 | Sec | Istio L7 `AuthorizationPolicy` | `infra`, `security` | `[완료]` |
-| DEV-03 | P1 | DevSecOps | GHA `Trivy` 이미지·IaC 취약점 스캔 | `infra`, `harness` | `[PR #256 머지 — 이미지 스캔 검증 대기]` |
+| DEV-03 | P1 | DevSecOps | GHA `Trivy` 이미지·IaC 취약점 스캔 | `infra`, `harness` | `[완료]` |
 | DEV-04 | P1 | DR | [DR 지표(RTO/RPO) 실측 문서화 및 기동 시간(RTO) 단축 개선](dr-rto-rpo-report.md) | `infra` | `[완료]` |
 | DEV-05 | P1 | Resilience | [SQS DLQ 알람 및 재처리(Redrive) 절차](runbook/sqs-dlq-redrive.md) | `infra`, `fullstack` | `[Grafana 알람 생성 · 런북 완료]` |
 | DEV-06 | P1 | Resilience | `PodDisruptionBudget(PDB)` + Istio Timeout/Retry/Circuit Breaker | `infra` | `[설계 검토]` |
-| DEV-07 | P1 | Observability | End-to-End OTel 트레이싱 (Tempo ↔ Loki) | `infra`, `fullstack`, `ai` | `[구현 진행 중]` |
+| DEV-07 | P1 | Observability | End-to-End OTel 트레이싱 (Tempo ↔ Loki) | `infra`, `fullstack`, `ai` | `[완료]` |
 | DEV-08 | P1 | Scaling | HPA + Karpenter 2단 오토스케일링 검증 | `infra` | `[HPA 배포 완료 — k6 실측 대기]` |
 | DEV-09 | P2 | FinOps / RPA | 일일 AWS 비용 리포트 자동화 봇 (Cost Explorer → Lambda → Discord) | `infra` | `[콘솔 코드·가이드 전달]` |
 | DEV-10 | P2 | SecOps / Audit | 클라우드 보안 감사 자동 알림 (CloudTrail → EventBridge → Discord) | `infra`, `security` | `[계획]` |
@@ -58,6 +58,13 @@
   - Terraform 코드(`infra/terraform/**`) 대상 `trivy config` 정적 보안 점검 추가.
 - **완료 기준 & 수집할 정량 지표**:
   - 전 서비스 CI 빌드에서 Trivy 리포트 출력 및 탐지된 주요 취약점 조치 전/후 건수 기록.
+- **실측 결과 (2026-12-22, PR #256·#289·#290 반영 후 — 커밋 `1b058382` 기준 전 서비스 ARM64 스캔 통과)**:
+  - IaC 스캔(`trivy-iac.yaml`): `infra/terraform` + `infra/argocd` 정적 점검 17초 통과
+  - 앱 7종 이미지 스캔 (`TRIVY_PLATFORM: linux/arm64`, `ignore-unfixed: true`, `CRITICAL,HIGH`):
+    - `identity`, `lms-api`, `papers-web`, `lms-web`: OS `HIGH 18 / CRITICAL 0` + Node/pnpm 계층 `HIGH 32 / CRITICAL 0`
+    - `document`: OS(Chromium 포함) `HIGH 51 / CRITICAL 2` + Node/pnpm 계층 `HIGH 32 / CRITICAL 0`
+    - `omoki`: `HIGH 3 / CRITICAL 0`
+    - `ailab`: `HIGH 0 / CRITICAL 0` (발견 0건)
 
 ### DEV-04. DR 지표(RTO/RPO) 실측 문서화 및 기동 시간(RTO) 단축 개선
 - **결과 리포트**: [dr-rto-rpo-report.md](dr-rto-rpo-report.md)
@@ -99,6 +106,12 @@
   - 앱 JSON 로그에 `trace_id` 필드 출력 → Grafana `tracesToLogsV2`로 Tempo ↔ Loki 상호 점프 확인.
 - **완료 기준 & 수집할 정량 지표**:
   - Grafana Tempo에서 `Gateway → App → DB/LLM` 전체 호출 워터폴 조회 및 `TraceID` 클릭 시 Loki 로그 필터링 동작 확인.
+- **실측 결과 (2026-12-22, PR #288 반영 후)**:
+  - **인프라 경로 정상화**: `alloy.yaml`의 4317 포트를 `otlp-grpc` → `grpc-otlp`(`appProtocol: grpc`)로 수정해 Istio → Alloy OTLP gRPC `100% rq_error` 해소
+  - **Tempo 등록 서비스 확인 (전 7종 + 메시)**: `papers-gateway-istio.istio-system`, `papers-web`, `lms-web`, `identity`, `document`, `lms-api`, `omoki-api`, `ailab-api` 및 Waypoint 프록시 전체 수집 확인
+  - **End-to-End 멀티 서비스 워터폴 실증** (`trace_id: f67d48b14e789f3905d578d6e296ca8e`):
+    - `papers-gateway-istio` → `document` (`GET /v2/documents`, 147.13ms) → `identity` Waypoint → `identity` (`GET /v2/auth/me`, 0.96ms) 단일 `trace_id` 연결 확인
+  - **Tempo ↔ Loki 연동**: `document`·`identity`·`lms-api`·`omoki-api`·`ailab-api` JSON 액세스 로그에 동일 W3C `trace_id` 출력 및 Loki 조회 확인
 
 ### DEV-08. HPA + Karpenter 2단 오토스케일링 검증
 - **목적 (어필 포인트)**: 노드 스케일링(Karpenter)에 **파드 수평 스케일링(HPA)**을 결합해, `k6 부하 → HPA 파드 확장(1→3) → CPU 부족 시 Karpenter cpu-spot(t4g.large) 자동 추가 → 부하 종료 후 파드·노드 자동 축소` 전체 루프를 실증.
