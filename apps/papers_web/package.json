@@ -3,17 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node scripts/deliverables.mjs && next dev",
-    "build": "node scripts/deliverables.mjs && next build",
+    "dev": "pnpm --filter @papers/deliverables run build && next dev",
+    "build": "pnpm --filter @papers/deliverables run build && next build",
     "start": "next start",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "lint": "eslint --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "storybook": "node scripts/storybook-catalog.mjs && storybook dev -p 6006 --host 127.0.0.1 --no-open",
-    "build-storybook": "node scripts/storybook-catalog.mjs && storybook build",
-    "deliverables": "node scripts/deliverables.mjs"
+    "storybook": "pnpm --filter @papers/storybook run dev",
+    "build-storybook": "pnpm --filter @papers/storybook run build",
+    "deliverables": "pnpm --filter @papers/deliverables run build"
   },
   "dependencies": {
     "@blocknote/core": "^0.57.0",
@@ -43,19 +43,14 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@storybook/react-vite": "11.0.7",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.20.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "dompurify": "3.5.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
-    "marked": "15.0.12",
-    "mermaid": "10.9.5",
     "postcss": "^8.5.34",
     "prettier": "^3.10.1",
-    "storybook": "11.0.7",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "vite": "^8.4.0",

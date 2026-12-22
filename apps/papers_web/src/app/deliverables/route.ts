@@ -1,14 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { NextRequest } from 'next/server';
-import { employeeAccess, headers } from '../employeeAccess';
+import { projectSite, headers } from '../projectSites';
 export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
-  const denied = await employeeAccess(request);
-  if (denied) return denied;
+  const redirect = projectSite(request, 'deliverables');
+  if (redirect) return redirect;
   try {
     const html = await readFile(
-      join(process.cwd(), 'private', 'deliverables.html'),
+      join(process.cwd(), '../deliverables/dist', 'index.html'),
       'utf8',
     );
     return new Response(html, {
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     });
   } catch {
     return new Response(
-      '인증 또는 산출물 조회에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+      '산출물 조회에 실패했습니다. 잠시 후 다시 시도해 주세요.',
       { status: 503, headers },
     );
   }

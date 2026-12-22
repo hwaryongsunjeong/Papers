@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>Papers · 프로젝트 산출물</title>
+    <style>
+      /*CSS*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <button id="menu" aria-label="목차 열기" aria-expanded="false">☰</button>
+      <a id="brand" href="#requirements"
+        ><img src="data:image/png;base64,LOGO_DATA" alt="" />Papers</a
+      >
+      <span class="crumb">프로젝트 산출물</span>
+      <div id="tracks" role="navigation" aria-label="과정 선택"></div>
+      <button id="search" aria-label="문서 검색">
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 6 6" />
+        </svg>
+        <span>문서 검색</span> <kbd>⌘ K</kbd>
+      </button>
+      <button id="print">인쇄 / PDF</button>
+      <div id="sections" role="navigation" aria-label="제출 문서"></div>
+    </header>
+    <div id="frame">
+      <nav id="sidebar" aria-label="문서 목록"></nav>
+      <main id="main">
+        <div id="meta"></div>
+        <select aria-label="장 이동" id="jump"></select>
+        <article></article>
+        <footer></footer>
+      </main>
+      <aside>
+        <b>이 페이지에서</b>
+        <div id="toc"></div>
+        <a href="#main" id="up">↑ 맨 위로</a>
+      </aside>
+    </div>
+    <dialog id="finder">
+      <div class="searchline">
+        <input
+          type="search"
+          id="query"
+          aria-label="전체 문서 검색"
+          placeholder="제목, 경로 또는 키워드 검색"
+        /><button onclick="this.closest('dialog').close()">닫기</button>
+      </div>
+      <div id="matches"></div>
+    </dialog>
+    <dialog id="zoom">
+      <button onclick="this.closest('dialog').close()">닫기</button>
+      <div></div>
+    </dialog>
+    <div id="notice" role="status"></div>
+    <!--APP-->
+  </body>
+</html>

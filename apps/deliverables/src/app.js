@@ -2,7 +2,7 @@ const $ = (s) => document.querySelector(s),
   all = (s) => [...document.querySelectorAll(s)];
 const { pages, apis } = DATA,
   article = $("article"),
-  base = "https://github.com/hwaryongsunjeong/Papers/blob/7e0ebadf/";
+  base = "https://github.com/hwaryongsunjeong/Papers/blob/main/";
 const esc = (v) =>
   String(v)
     .replaceAll("&", "&amp;")
@@ -243,7 +243,9 @@ function navigation(page) {
     .map(([title, list]) => tab(list[0][0], title, track === title))
     .join("");
   const design = document.createElement("a");
-  design.href = location.protocol === "file:" ? "https://paperbird.cloud/storybook/" : "/storybook/";
+  design.href = ["localhost", "127.0.0.1"].includes(location.hostname)
+    ? "http://127.0.0.1:6006/"
+    : "https://storybook.paperbird.cloud/";
   design.target = "_blank";
   design.rel = "noopener noreferrer";
   design.textContent = "디자인 시스템 ↗";
@@ -319,7 +321,8 @@ function route() {
       const data = DATA.screens[img.getAttribute("src")];
       if (!data) return;
       const ext = img.getAttribute("src").split(".").pop();
-      img.src = "data:image/" + (ext === "jpg" ? "jpeg" : ext) + ";base64," + data;
+      img.src =
+        "data:image/" + (ext === "jpg" ? "jpeg" : ext) + ";base64," + data;
       if (ext === "webp") return;
       const fig = document.createElement("button");
       fig.className = "diagram";

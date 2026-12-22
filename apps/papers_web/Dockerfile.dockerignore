@@ -8,4 +8,5 @@
 
 !.env.example
 **/storybook-static
-**/private/deliverables.html
+apps/deliverables/dist
+apps/storybook/stories/generated

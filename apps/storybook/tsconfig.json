@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "paths": {
+      "@/*": ["../papers_web/src/*"]
+    }
+  },
+  "include": [
+    "stories/**/*.tsx",
+    "stories/**/*.ts",
+    ".storybook/*.ts",
+    "../papers_web/next-env.d.ts"
+  ],
+  "exclude": ["stories/generated", "node_modules", "storybook-static"]
+}

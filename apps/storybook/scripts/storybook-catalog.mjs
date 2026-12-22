@@ -8,10 +8,8 @@ function scan(dir, lms) {
     resolve(dir, 'tsconfig.json'),
     ts.sys.readFile,
   ).config;
-  const options = ts.convertCompilerOptionsFromJson(
-    cfg.compilerOptions,
-    dir,
-  ).options;
+  // Resolve each app's @/* paths relative to its own tsconfig, not Storybook's cwd.
+  const { options } = ts.parseJsonConfigFileContent(cfg, ts.sys, dir);
   const files = readdirSync(resolve(dir, 'src'), { recursive: true })
     .filter((f) =>
       lms
@@ -261,7 +259,7 @@ function scan(dir, lms) {
     writeFileSync('stories/generated/ui.json', JSON.stringify(ui));
   }
 }
-scan(process.cwd(), false);
+scan(resolve('../papers_web'), false);
 scan(resolve('../lms_web'), true);
 const output = 'stories/generated';
 mkdirSync(output, { recursive: true });
