@@ -1,6 +1,12 @@
 import { useState, useEffect } from 'react';
 
-type Story = { id: string; title: string; name: string; importPath: string };
+type Story = {
+  id: string;
+  title: string;
+  name: string;
+  exportName?: string;
+  importPath: string;
+};
 export function Directory() {
   const [items, setItems] = useState<Story[]>([]);
   const [search, setSearch] = useState('');
@@ -20,12 +26,13 @@ export function Directory() {
     return () => controller.abort();
   }, []);
   const groups = [...new Set(items.map((s) => s.title))];
+  const query = search.toLowerCase().trim();
   const visible = items.filter(
     (x) =>
       (!group || group === x.title) &&
-      (x.name + ' ' + x.title)
-        .toLowerCase()
-        .includes(search.toLowerCase().trim()),
+      [x.name, x.title, x.exportName].some((value) =>
+        value?.toLowerCase().includes(query),
+      ),
   );
   return (
     <section className="story-directory">
