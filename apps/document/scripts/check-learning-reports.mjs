@@ -148,7 +148,18 @@ export async function checkReports({ base, db, setOutboxFailure }) {
     const preview = uploadReportSchema.parse(
       await call(previewPath, 'POST', file),
     );
-    assert.equal(preview.findings[0].quote, '복습');
+    assert.deepEqual(preview.findings, [
+      { detail: '수업을 복습합니다.', quote: '# 수업 - 복습' },
+      { detail: '복습 항목이 있습니다.', quote: '# 수업 - 복습' },
+    ]);
+    assert.equal(preview.summary, '수업을 복습합니다. 복습 항목이 있습니다.');
+    const noEvidence = await call(
+      previewPath,
+      'POST',
+      { ...file, content_base64: Buffer.from('복습 자료').toString('base64') },
+      422,
+    );
+    assert.equal(noEvidence.code, 'REPORT_NO_EVIDENCE');
     assert.equal(await countDocs(), priorCount);
     const draft = await call(
       '/v2/documents',

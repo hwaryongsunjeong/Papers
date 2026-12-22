@@ -52,20 +52,70 @@ it('길이 초과나 설정 누락 시 호출하지 않는다', async () => {
   });
   expect(send).not.toHaveBeenCalled();
 });
-it('허위 인용·중복 인용·잘못된 응답을 거절하고 다음 요청은 허용한다', async () => {
+it('제목과 본문 사이의 줄바꿈·탭·연속 공백만 정규화한다', async () => {
+  const text = '가상 과학 실습 기록\r\n\n실습 참가자는\t총 18명이다.';
+  const data = {
+    summary: '실습 참가자 18명',
+    findings: [
+      {
+        detail: '참가자 18명',
+        quote: '가상 과학 실습 기록  실습 참가자는\n총 18명이다.',
+      },
+    ],
+  };
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(answer(data)));
+  const output = await generateUploadReport(text);
+  expect(output.findings[0].quote).toBe(
+    '가상 과학 실습 기록 실습 참가자는 총 18명이다.',
+  );
+});
+it('같은 문장의 서로 다른 사실을 살리고 중복 설명만 제거한다', async () => {
+  const text = '수학 수업에 24명이 참여했고 21명이 과제를 제출했다.';
+  const data = {
+    summary: '수업 참여와 과제 제출',
+    findings: [
+      { detail: '참여 인원은 24명이다.', quote: text },
+      { detail: '과제 제출자는 21명이다.', quote: text },
+      { detail: '참여  인원은 24명이다', quote: '24명이 참여했고' },
+    ],
+  };
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(answer(data)));
+  expect(await generateUploadReport(text)).toEqual({
+    ...data,
+    findings: data.findings.slice(0, 2),
+  });
+});
+it('잘못된 항목을 제외하고 확인된 설명으로 요약을 대체한다', async () => {
+  const data = {
+    summary: '다음 주 제출',
+    findings: [
+      { detail: '일정', quote: '다음 주' },
+      null,
+      { detail: '제출', quote: '발표자료는' },
+      ...report.findings,
+    ],
+  };
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(answer(data)));
+  expect(await generateUploadReport(source)).toEqual({
+    ...report,
+    summary: report.findings[0].detail,
+  });
+});
+it('유효한 근거가 없으면 422로 안내하며 장애와 구별한다', async () => {
   const send = vi
     .fn()
     .mockResolvedValueOnce(
       answer({ ...report, findings: [{ detail: '일정', quote: '다음 주' }] }),
     )
-    .mockResolvedValueOnce(
-      answer({ ...report, findings: [...report.findings, ...report.findings] }),
-    )
     .mockResolvedValueOnce(new Response('가'.repeat(30000)))
     .mockResolvedValueOnce(new Response('bad gateway', { status: 502 }))
     .mockResolvedValueOnce(answer(report));
   vi.stubGlobal('fetch', send);
-  for (let i = 0; i < 4; i++)
+  await expect(generateUploadReport(source)).rejects.toMatchObject({
+    status: 422,
+    response: { code: 'REPORT_NO_EVIDENCE' },
+  });
+  for (let i = 0; i < 2; i++)
     await expect(generateUploadReport(source)).rejects.toMatchObject({
       status: 503,
     });
