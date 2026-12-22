@@ -14,6 +14,23 @@ spec:
     - paperbird.cloud
   rules:
     - matches:
+        - method: POST
+          path:
+            type: Exact
+            value: /api/document/v2/documents/import/preview
+      timeouts:
+        request: 45s
+        backendRequest: 40s
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /v2/documents/import/preview
+      backendRefs:
+        - name: document
+          port: 4020
+    - matches:
         - method: PUT
           path:
             type: PathPrefix
