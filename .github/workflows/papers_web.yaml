@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths:
       - apps/papers_web/**
+      - apps/deliverables/**
+      - apps/storybook/**
+      - tracks/fullstack/docs/deliverables/**
 
 permissions:
   contents: read
@@ -27,6 +30,13 @@ jobs:
       - run: pnpm --filter @papers/web run lint
       - run: pnpm --filter @papers/web run typecheck
       - run: pnpm --filter @papers/web run test
+      - name: Check public sites
+        run: |
+          pnpm --filter @papers/deliverables --filter @papers/storybook run format
+          pnpm --filter @papers/deliverables --filter @papers/storybook run lint
+          pnpm --filter @papers/storybook run typecheck
+          pnpm --filter @papers/deliverables --filter @papers/storybook run test
+          pnpm --filter @papers/storybook run build
       - run: pnpm --filter @papers/web run build
 
   publish:
