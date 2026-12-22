@@ -1,0 +1,40 @@
+# DEV-06: 메시 내부 서비스 간 Timeout / Retry 정책 (Istio VirtualService).
+# - identity: 일시적 연결 오류/롤링 재시작(connect-failure, refused-stream, reset, 503) 시에만 최대 2회 재시도
+# - llm-gateway: 추론 비용 및 GPU 부하 폭증을 막기 위해 재시도 비활성(attempts: 0) + 120s 타임아웃
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: internal-retry-identity
+  namespace: papers
+  labels:
+    app.kubernetes.io/part-of: papers
+spec:
+  hosts:
+    - identity.papers.svc.cluster.local
+  http:
+    - timeout: 5s
+      retries:
+        attempts: 2
+        perTryTimeout: 2s
+        retryOn: connect-failure,refused-stream,reset,503
+      route:
+        - destination:
+            host: identity.papers.svc.cluster.local
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: internal-timeout-llm-gateway
+  namespace: ailab
+  labels:
+    app.kubernetes.io/part-of: papers
+spec:
+  hosts:
+    - llm-gateway.ailab.svc.cluster.local
+  http:
+    - timeout: 120s
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: llm-gateway.ailab.svc.cluster.local

@@ -14,7 +14,7 @@
 | DEV-03 | P1 | DevSecOps | GHA `Trivy` 이미지·IaC 취약점 스캔 | `infra`, `harness` | `[완료]` |
 | DEV-04 | P1 | DR | [DR 지표(RTO/RPO) 실측 문서화 및 기동 시간(RTO) 단축 개선](dr-rto-rpo-report.md) | `infra` | `[완료]` |
 | DEV-05 | P1 | Resilience | [SQS DLQ 알람 및 재처리(Redrive) 절차](runbook/sqs-dlq-redrive.md) | `infra`, `fullstack` | `[Grafana 알람 생성 · 런북 완료]` |
-| DEV-06 | P1 | Resilience | `PodDisruptionBudget(PDB)` + Istio Timeout/Retry/Circuit Breaker | `infra` | `[설계 검토]` |
+| DEV-06 | P1 | Resilience | `PodDisruptionBudget(PDB)` + Istio Timeout/Retry/Circuit Breaker | `infra` | `[PR 생성 — 검증 대기]` |
 | DEV-07 | P1 | Observability | End-to-End OTel 트레이싱 (Tempo ↔ Loki) | `infra`, `fullstack`, `ai` | `[완료]` |
 | DEV-08 | P1 | Scaling | HPA + Karpenter 2단 오토스케일링 검증 | `infra` | `[HPA 배포 완료 — k6 실측 대기]` |
 | DEV-09 | P2 | FinOps / RPA | 일일 AWS 비용 리포트 자동화 봇 (Cost Explorer → Lambda → Discord) | `infra` | `[콘솔 코드·가이드 전달]` |
@@ -89,12 +89,16 @@
 
 ### DEV-06. `PodDisruptionBudget(PDB)` + Istio Timeout/Retry/Circuit Breaker
 - **목적 (어필 포인트)**: 노드 축소·롤링 배포 시 무중단 가용성을 보장하고, 하류 서비스 지연/장애가 전체 시스템으로 전파되지 않도록 트래픽 가드레일 적용.
+- **PDB 미적용 시 발생 가능했던 문제 (도입 배경)**:
+  - **Karpenter `cpu-spot` 축소/Spot 중단 시 동시 축출 위험**: HPA(`1→3`)로 확장된 `document`·`lms-api` 파드가 `cpu-spot`(`t4g.large`, `consolidateAfter: 5m`)에 배치된 상태에서 Spot 2분 중단 또는 부하 종료 후 Consolidation이 일어나면, PDB 없이는 해당 노드의 파드가 한꺼번에 축출되어 일시적 503이 발생할 수 있음.
+  - **노드 롤링 교체/업그레이드 시 가용성 공백**: PR #183(`t4g.xlarge` 롤링 교체)처럼 노드 드레인이 수행될 때 `maxUnavailable: 1` PDB가 있어야 멀티 레플리카 파드가 순차 이전되며 무중단 가용성을 유지함(평소 `replicas=1`일 때는 드레인을 막지 않음).
 - **구현 방식**:
-  - **PDB**: 멀티 레플리카 전환 대상 핵심 서비스(`identity`, `document`, `papers-web`, `istiod` 등)에 `minAvailable` 설정. *(단일 레플리카 서비스는 노드 드레인 차단을 피하기 위해 `replicas >= 2` 조건에서만 적용)*
-  - **Istio Timeout / Retry (`HTTPRoute`)**: 일반 API(예: `identity` 3~5s, 멱등 GET 1~2회 재시도) vs LLM 호출(`llm-gateway` 120s, 재시도 비활성)으로 워크로드 성격별 분리.
-  - **Istio Circuit Breaker (`DestinationRule`) 적용 검토**:
-    - Ambient + Waypoint 환경에서 `DestinationRule`의 `trafficPolicy.connectionPool`(최대 TCP 연결 수·대기 요청 수 상한)을 적용해 스파이크 시 무한 대기 대신 빠른 Fail-Fast(`503`) 유도.
-    - `outlierDetection`(연속 5xx 파드 자동 격리)은 단일 파드(`replicas: 1`)에 적용 시 서비스 전체가 차단될 위험이 있으므로, **현재는 `connectionPool` 중심으로 적용하고 HPA/멀티 레플리카 서비스에 `outlierDetection`을 확장**하는 전략으로 설계.
+  - **PDB (1차 적용)**: HPA 대상 핵심 서비스(`document`, `lms-api`)에 `maxUnavailable: 1` 설정.
+  - **Istio Timeout / Retry (1차 적용)**:
+    - 외부 인그레스 `HTTPRoute`: 일반 API(`identity` 10s/8s, `document` 15s/12s, 강좌 보고서 45s/40s) vs LLM 장시간 API(`omoki` 180s/170s, `ailab` 300s/290s) 분리.
+    - 내부 메시 `VirtualService`: `identity` 일시 연결/503 오류 2회 재시도(`5s` 타임아웃), `llm-gateway` 재시도 비활성(`attempts: 0`, `120s` 타임아웃).
+  - **Istio Circuit Breaker (`DestinationRule`, 2차 — `DEV-01` k6 실측 후 적용)**:
+    - 사전 임의 수치로 적용하지 않고, `DEV-01` k6 부하 테스트에서 과부하 Before 병목/임계치를 먼저 실측한 뒤 그 수치를 근거로 `connectionPool` / `outlierDetection`을 도입해 Before vs After 방어 효과를 증명.
 - **완료 기준 & 수집할 정량 지표**:
   - 타임아웃/연결 풀 초과 시나리오에서 상류 장애 전파 차단(Fail-Fast 응답 시간) 및 롤링 배포 중 5xx 0건 확인.
 

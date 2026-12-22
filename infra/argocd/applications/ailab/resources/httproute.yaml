@@ -18,6 +18,9 @@ spec:
         - path:
             type: PathPrefix
             value: /api/ailab
+      timeouts:
+        request: 300s
+        backendRequest: 290s
       filters:
         - type: URLRewrite
           urlRewrite:

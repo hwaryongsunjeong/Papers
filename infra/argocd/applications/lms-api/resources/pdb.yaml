@@ -1,0 +1,16 @@
+# DEV-06: lms-api 가용성 보호 (HPA 1->3 확장 시 동시 중단 1개 이하로 제한).
+# maxUnavailable: 1은 replicas=1일 때 노드 드레인·EKS Stop을 막지 않으면서,
+# replicas>=2로 확장됐을 때 롤링 배포/노드 축소 중 무중단 가용성을 보장한다.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: lms-api
+  namespace: lms
+  labels:
+    app.kubernetes.io/name: lms-api
+    app.kubernetes.io/part-of: papers
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lms-api
