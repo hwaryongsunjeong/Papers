@@ -14,3 +14,7 @@
 - 저장된 foundation plan이 CloudFront 별칭 2개 추가와 Route 53 A·AAAA 4개 생성만 포함할 때 적용한다. 기존 별칭, 인증서, 오리진과 캐시 정책을 유지한다.
 - HTTPRoute의 Accepted와 ResolvedRefs, HTTPS 루트와 자산, 이전 링크 이동, 직원 경로 차단 및 기존 Identity 인증을 확인한다.
 - 공개를 중단하려면 두 HTTPRoute를 먼저 제거하고 기존 웹의 인증 경로를 복원한다. DNS와 별칭 제거는 별도 plan 검토 후 적용한다.
+
+## 점검 페이지 정책 비교
+
+첫 plan 51003494699는 별칭 변경 시 CloudFront 배포에 의존하는 정책 문서의 조회가 적용 시점으로 미뤄져 점검 버킷 정책까지 변경으로 표시했다. 이 plan은 적용하지 않았다. 기존 서비스 주체, 읽기 권한, 객체 범위, 배포 ARN 조건을 동일하게 유지하고 jsonencode로 직접 구성해 plan에서 정책 차이를 비교한다. 정책 변경이 없는 plan만 적용한다.
