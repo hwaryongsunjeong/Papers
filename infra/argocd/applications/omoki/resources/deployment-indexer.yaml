@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: migrate
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/omoki:89f78365b11af631cb75a621c4ded6585b8bdbd2
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/omoki:1b0583828e534942e2b53526ac2411032412cb12
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "indexer.run", "--migrate"]
           envFrom:
@@ -52,7 +52,7 @@ spec:
               memory: 256Mi
       containers:
         - name: omoki-indexer
-          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/omoki:89f78365b11af631cb75a621c4ded6585b8bdbd2
+          image: 973042980684.dkr.ecr.us-east-1.amazonaws.com/papers/omoki:1b0583828e534942e2b53526ac2411032412cb12
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "indexer.run"]
           envFrom:
