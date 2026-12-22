@@ -16,7 +16,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { parse } from '@papers/server';
+import { initTracing, parse, traceAccessLog } from '@papers/server';
 import {
   indexDocumentsQuerySchema,
   readableDocumentsRequestSchema,
@@ -85,6 +85,7 @@ class InternalController {
 })
 class InternalModule {}
 async function main() {
+  initTracing('document-internal');
   if (internalKey('indexer') === internalKey('rag'))
     throw new Error('Internal roles require distinct credentials');
   const app = await NestFactory.create<NestExpressApplication>(InternalModule, {
@@ -93,6 +94,7 @@ async function main() {
   });
   app.useBodyParser('json', { limit: '64kb' });
   app.useGlobalFilters(new DocumentErrors());
+  app.use(traceAccessLog('document-internal'));
   app.use((_req: unknown, res: Response, next: () => void) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');

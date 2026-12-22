@@ -14,15 +14,22 @@
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.303.0",
+    "@opentelemetry/instrumentation-express": "^0.75.0",
+    "@opentelemetry/instrumentation-http": "^0.303.0",
+    "@opentelemetry/instrumentation-mysql2": "^0.73.0",
+    "@opentelemetry/instrumentation-undici": "^0.37.0",
+    "@opentelemetry/sdk-node": "^0.303.0",
     "mysql2": "^3.26.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "~6.0.3",
-    "@types/node": "^22.20.7",
     "@types/express": "^5.0.0",
-    "prettier": "^3.10.1",
+    "@types/node": "^22.20.7",
     "oxlint": "^1.95.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
     "vitest": "^4.1.12"
   },
   "type": "module",

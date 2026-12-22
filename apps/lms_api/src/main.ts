@@ -18,7 +18,13 @@ import {
   type ExceptionFilter,
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { parse } from '@papers/server';
+import {
+  fail,
+  initTracing,
+  parse,
+  safeDiagnosticCode,
+  traceAccessLog,
+} from '@papers/server';
 import {
   lmsIdSchema,
   lmsReviewWriteSchema,
@@ -33,7 +39,6 @@ import { Reviews } from './reviews.js';
 import { Catalog } from './catalog.js';
 import { Learners } from './learners.js';
 import { Learning } from './learning.js';
-import { fail, safeDiagnosticCode } from '@papers/server';
 function writeOrigin(req: Request) {
   if (
     req.get('origin') !==
@@ -191,6 +196,7 @@ class CatalogController {
 })
 class AppModule {}
 async function main() {
+  initTracing('lms-api');
   const app = await NestFactory.create(AppModule, {
     logger: ['error', 'warn'],
   });
@@ -199,6 +205,7 @@ async function main() {
     origin: process.env.LMS_WEB_ORIGIN ?? 'http://localhost:3001',
     methods: ['GET', 'POST', 'PUT', 'OPTIONS'],
   });
+  app.use(traceAccessLog('lms-api'));
   app.use((_req: unknown, res: Response, next: () => void) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');

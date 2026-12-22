@@ -2,7 +2,12 @@ import 'reflect-metadata';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Errors, webOrigin } from '@papers/server';
+import {
+  Errors,
+  initTracing,
+  traceAccessLog,
+  webOrigin,
+} from '@papers/server';
 import { DocumentV2Module, DocumentErrors } from './v2/module.js';
 import { IdentityGateway } from './identity.js';
 import { Documents } from './documents.js';
@@ -15,6 +20,7 @@ import { DocumentController } from './controller.js';
 })
 class AppModule {}
 async function main() {
+  initTracing('document');
   const legacy = process.env.DOCUMENT_API_MODE === 'legacy';
   const app = await NestFactory.create<NestExpressApplication>(
     legacy ? AppModule : DocumentV2Module,
@@ -31,6 +37,7 @@ async function main() {
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
   });
+  app.use(traceAccessLog('document'));
   app.use(
     (
       _req: unknown,

@@ -20,6 +20,7 @@ import { z } from 'zod';
 import { safeDiagnosticCode } from './diagnostics.js';
 import { migrationStatements } from './migration-sql.js';
 export { safeDiagnosticCode } from './diagnostics.js';
+export { initTracing, traceAccessLog } from './tracing.js';
 export type Sql = Pool | PoolConnection;
 export const uuid = z.string().uuid();
 export const role = z.enum(['admin', 'member', 'leader', 'executive']);
