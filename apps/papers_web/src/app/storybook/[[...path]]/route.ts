@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import type { NextRequest } from 'next/server';
-import { projectSite, headers } from '../../projectSites';
+import { employeeAccess, headers } from '../../employeeAccess';
 
 export const dynamic = 'force-dynamic';
 const types: Record<string, string> = {
@@ -24,12 +24,6 @@ export async function GET(
   context: { params: Promise<{ path?: string[] }> },
 ) {
   const { path = [] } = await context.params;
-  const redirect = projectSite(
-    request,
-    'storybook',
-    path.map(encodeURIComponent).join('/'),
-  );
-  if (redirect) return redirect;
   // Next canonicalizes /storybook/ to /storybook. Keep relative bundle URLs under the directory.
   if (!path.length)
     return new Response(null, {
@@ -55,6 +49,11 @@ export async function GET(
     )
   )
     return new Response(null, { status: 404 });
+  // The manager, preview and catalog require a fresh session. Bundles contain only demo data.
+  if (extension === '.html' || extension === '.json') {
+    const denied = await employeeAccess(request);
+    if (denied) return denied;
+  }
   try {
     const bytes = await readFile(
       join(process.cwd(), '../storybook/storybook-static', file),
