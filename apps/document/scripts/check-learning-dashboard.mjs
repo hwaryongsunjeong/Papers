@@ -67,7 +67,7 @@ const stamp = (seconds) =>
   new Date(Date.parse(from) + seconds * 1000).toISOString();
 const actorId = randomUUID();
 process.env.WEB_ORIGIN = 'http://localhost:3000';
-let app, identity, queries, documents;
+let app, identity, queries, documents, uploadModel;
 async function ref(data, revision = 1) {
   const id = data.user_id ?? data.content_id ?? data.track_id;
   await receiver.accept(
@@ -194,6 +194,30 @@ try {
   await new Promise((resolve) => identity.listen(0, '127.0.0.1', resolve));
   process.env.IDENTITY_URL = 'http://127.0.0.1:' + identity.address().port;
   process.env.IDENTITY_INTERNAL_URL = process.env.IDENTITY_URL;
+  // Bind the model locally even when the parent shell has production credentials.
+  uploadModel = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    if (
+      req.url !== '/v1/chat/completions' ||
+      req.headers.authorization !== 'Bearer local-test' ||
+      req.headers.cookie ||
+      !body.includes('복습')
+    ) {
+      res.writeHead(400).end();
+      return;
+    }
+    const content = JSON.stringify({
+      summary: '수업 후 복습',
+      findings: [{ detail: '수업을 복습합니다.', quote: '복습' }],
+    });
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ choices: [{ message: { content } }] }));
+  });
+  await new Promise((resolve) => uploadModel.listen(0, '127.0.0.1', resolve));
+  process.env.DOCUMENT_REPORT_GENERATOR_URL =
+    'http://127.0.0.1:' + uploadModel.address().port + '/v1/chat/completions';
+  process.env.DOCUMENT_REPORT_GENERATOR_TOKEN = 'local-test';
   queries = new LearningQueries(new IdentityV2());
   await queries.db.end();
   queries.db = db;
@@ -468,6 +492,7 @@ try {
     documents.db = { end: async () => {} };
     await app.close();
   }
+  if (uploadModel) await new Promise((resolve) => uploadModel.close(resolve));
   if (identity) await new Promise((resolve) => identity.close(resolve));
   for (const table of created.reverse())
     await db.query('DROP TABLE IF EXISTS ' + table);

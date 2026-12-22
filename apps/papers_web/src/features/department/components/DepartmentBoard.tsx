@@ -130,6 +130,11 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
       {uploading && (
         <UploadDocumentDialog
           onClose={() => setUploading(false)}
+          onPreview={board.previewUploadReport}
+          onSaveDraft={async (file, report) => {
+            await board.createUploadReport(file, report);
+            setUploading(false);
+          }}
           onImport={async (file, text) => {
             await board.importDocument(file, text);
             setUploading(false);

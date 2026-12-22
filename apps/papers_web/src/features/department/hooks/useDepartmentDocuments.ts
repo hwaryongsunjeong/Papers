@@ -8,12 +8,15 @@ import {
   listDocumentsV2,
   createDocumentV2,
   importDocumentV2,
+  previewUploadReportV2,
   documentListKey,
   documentDetailKey,
 } from '@/features/documents/api/documents-v2';
 import { legacyBlocks } from '@/features/editor/utils/editorContent';
 import {
   documentBodySchema,
+  uploadReportBlocks,
+  type UploadReport,
   type ImportDocumentRequest,
 } from '@papers/schemas';
 import { useStored } from '@/features/workspace/hooks/useStored';
@@ -99,7 +102,32 @@ export function useDepartmentDocuments() {
     if (!saved) toast.error('저장하지 못했어요. 다시 시도해 주세요.');
     return saved && applied;
   };
+  function remember(doc: Awaited<ReturnType<typeof createDocumentV2>>) {
+    client.setQueryData(documentDetailKey(doc.id), doc);
+    void client.invalidateQueries({ queryKey: libraryKey });
+    void client.invalidateQueries({ queryKey: documentListKey });
+    void client.invalidateQueries({ queryKey: homeKey });
+    return doc.id;
+  }
   return {
+    previewUploadReport:
+      session && session.user.role !== 'ADMIN'
+        ? (file: ImportDocumentRequest, signal: AbortSignal) =>
+            previewUploadReportV2(file, session, signal)
+        : undefined,
+    async saveUploadReport(file: ImportDocumentRequest, report: UploadReport) {
+      if (!session || identity.role === 'ADMIN' || !identity.department)
+        throw new Error('보고서 작성 권한을 확인해 주세요.');
+      return remember(
+        await createDocumentV2(
+          {
+            title: file.title.trim(),
+            body: uploadReportBlocks(file.filename, report),
+          },
+          session,
+        ),
+      );
+    },
     documents,
     ready: session ? !query.isPending : ready,
     authenticated: !!session,
@@ -129,11 +157,7 @@ export function useDepartmentDocuments() {
                 : { title, body: documentBodySchema.parse(blocks) },
               session,
             );
-        client.setQueryData(documentDetailKey(doc.id), doc);
-        void client.invalidateQueries({ queryKey: libraryKey });
-        void client.invalidateQueries({ queryKey: documentListKey });
-        void client.invalidateQueries({ queryKey: homeKey });
-        return doc.id;
+        return remember(doc);
       }
       const id = `v8-${crypto.randomUUID()}`;
       const doc: DepartmentDocument = {

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   createDocumentRequestSchema,
   importDocumentRequestSchema,
+  uploadReportSchema,
   type ImportDocumentRequest,
   documentTransitionRequestSchema,
   rejectDocumentRequestSchema,
@@ -40,6 +41,18 @@ export async function listDocumentsV2(signal: AbortSignal) {
 export const readDocumentV2 = (id: string, signal?: AbortSignal) =>
   documentRequest('documents/' + encodeURIComponent(id), documentSchema, {
     signal,
+  });
+export const previewUploadReportV2 = (
+  input: ImportDocumentRequest,
+  session: AuthSession,
+  signal: AbortSignal,
+) =>
+  documentRequest('documents/import/preview', uploadReportSchema, {
+    method: 'POST',
+    csrf: session.csrf_token,
+    body: importDocumentRequestSchema.parse(input),
+    signal,
+    timeoutMs: 40_000,
   });
 export const importDocumentV2 = (
   input: ImportDocumentRequest,

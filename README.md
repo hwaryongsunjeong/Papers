@@ -60,7 +60,7 @@ pnpm --parallel --filter @papers/web --filter @papers/lms-web run dev
 4. [자동 보고서](apps/document/LEARNING_REPORTS.md)는 생성 후 검토 상태이며 모든 상태에서 본문 수정이 잠긴다. 반려 시 사유를 확인해 원천 데이터를 보완한 후 새 요청으로 생성한다. 기존 확정 문서는 유지한다.
 5. 확정된 학부모 보고서에 한해 담당자가 [메일](apps/document/PARENT_MAIL_API.md)을 요청하고 이력을 확인한다. 발송 직전 LMS 수신 동의를 다시 확인한다. 로컬 기본값은 발송과 내보내기가 꺼져 있다. 실제 테스트는 SES 샌드박스 안에서 팀이 인증한 수신함으로만 진행한다.
 
-LMS 시드는 LMS 전용이다. Document 대시보드를 채우려면 [이벤트 수신과 집계](apps/document/README.md)가 필요하다. Qwen, ABSA, AI LAB, S3, SES와 메시징 워커는 위 기본 실행에 포함되지 않는다. 파일 가져오기는 일반 문서 입력 기능이며 파일 기반 LLM 요약을 실행하지 않는다.
+LMS 시드는 LMS 전용이다. Document 대시보드를 채우려면 [이벤트 수신과 집계](apps/document/README.md)가 필요하다. Qwen, ABSA, AI LAB, S3, SES와 메시징 워커는 위 기본 실행에 포함되지 않는다. 원문 저장은 모델 없이 사용할 수 있다. [AI 보고서 생성](apps/document/README.md#업로드-자료로-ai-보고서-작성)은 Document의 사내 Qwen 연결이 필요하다. 6,000자 이내 파일을 선택하고 AI 보고서 생성을 누른 뒤 원문과 인용을 대조하고 요약을 수정한다. 초안 저장 후 일반 문서로 검토를 요청한다.
 
 ## 상태 확인과 추적
 

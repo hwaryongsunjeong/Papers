@@ -1,5 +1,5 @@
 'use client';
-import type { ImportDocumentRequest } from '@papers/schemas';
+import type { ImportDocumentRequest, UploadReport } from '@papers/schemas';
 import { templateDocument } from '@/features/editor/utils/editorContent';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -97,6 +97,14 @@ export function useDepartmentBoard(department: DepartmentKey) {
     toggleCollapse: (stage: Stage) =>
       setCollapsed((items) => toggle(items, stage)),
     toggleSort: (stage: Stage) => setSorted((items) => toggle(items, stage)),
+    createUploadReport: async (
+      file: ImportDocumentRequest,
+      report: UploadReport,
+    ) => {
+      const id = await repository.saveUploadReport(file, report);
+      toast.success('보고서 초안을 저장했어요. 수정 후 검토를 요청하세요.');
+      router.push('/documents/' + id);
+    },
     importDocument: async (file: ImportDocumentRequest, text: string) => {
       const id = await repository.create(
         file.title.trim(),

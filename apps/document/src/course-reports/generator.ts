@@ -1,3 +1,4 @@
+import { readReportResponse } from '../reports/model-response.js';
 import { z } from 'zod';
 import {
   courseReportSentencesSchema,
@@ -129,32 +130,7 @@ export class CourseSentenceGenerator {
           ? { ...fallback, retryable: true }
           : fallback;
       }
-      // Bound streamed data as well as headers, using the same request deadline.
-      const reader = response.body?.getReader();
-      if (!reader) return fallback;
-      let length = 0;
-      const chunks: Uint8Array[] = [];
-      try {
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          length += value.length;
-          if (length > 65536) {
-            await reader.cancel();
-            return fallback;
-          }
-          chunks.push(value);
-        }
-      } finally {
-        reader.releaseLock();
-      }
-      const envelope = z
-        .object({
-          choices: z
-            .array(z.object({ message: z.object({ content: z.string() }) }))
-            .min(1),
-        })
-        .parse(JSON.parse(Buffer.concat(chunks).toString()));
+      const envelope = await readReportResponse(response);
       const value = output.parse(
         JSON.parse(envelope.choices[0].message.content),
       );

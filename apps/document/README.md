@@ -8,6 +8,15 @@
 
 > v8 DB는 `migrations-v2/`와 `pnpm --filter @papers/document migrate:v2`를 사용한다. `migrate`는 로컬에서만 `migrations-legacy/`를 읽는다. 운영 이미지는 v2 SQL만 포함한다. 두 이력을 섞지 않는다.
 
+## 업로드 자료로 AI 보고서 작성
+
+1. Document 서버에 사내 게이트웨이의 `DOCUMENT_REPORT_GENERATOR_URL`과 `DOCUMENT_REPORT_GENERATOR_TOKEN`을 설정한다. 기본 모델 별칭은 `document-report`다. 브라우저에 키를 설정하지 않는다.
+2. 직원 또는 팀장으로 부서 문서에서 **업로드**를 열고 [가상 주간 보고](examples/weekly.md)를 선택한다. **문서로 저장**은 원문 블록을 저장한다. **AI 보고서 생성**은 UTF-8 텍스트를 사내 Qwen에 전송한다. 전송 전에 개인정보와 비밀값을 제거한다.
+3. `POST /v2/documents/import/preview`는 로그인·역할·Origin·CSRF를 확인하고 원문에 존재하는 인용과 요약을 반환한다. 미리보기만으로 문서가 생기지 않는다. 인용 여부만 검사하므로 요약과 숫자가 정확한지는 직접 대조한다.
+4. 제목, 핵심 요약과 주요 내용을 고쳐 **초안 저장**을 누르면 기존 `POST /v2/documents`가 출처 파일명과 인용을 포함한 일반 문서를 만든다. 원문 전체는 별도 보관하지 않는다. 기존 편집기에서 수정하고 팀장 검토를 요청한다. 반려 후에는 수정·재요청할 수 있다.
+
+원문 저장은 256KiB·2,000줄까지, AI 분석은 추가로 6,000 UTF-16 코드 단위까지 허용한다. 초과 시 파일을 분할한다. 프로세스별 동시 분석은 한 건이다. 대기 중인 호출이 있거나 30초 내 응답이 없거나 근거 검사가 실패하면 원문 저장 또는 재시도를 선택할 수 있다. 이 기능은 학부모 발송용 정형 보고서를 만들지 않는다.
+
 ## LMS 학습 로그 수신
 
 `start:lms-consumer`가 LMS 메시지를 받아 [학습 로그 사본](LMS_DELIVERY.md)을 저장한다. [학습 대시보드](LEARNING_DASHBOARD.md)와 [강좌 분석](COURSE_ANALYTICS.md)은 사전 집계한 데이터를 조회한다.
