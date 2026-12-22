@@ -4,7 +4,7 @@
 
 ## 2026-12-22 산출물·디자인 시스템 공개 전환
 
-- [산출물](https://deliverables.paperbird.cloud)과 [Storybook](https://storybook.paperbird.cloud)을 별도 도메인으로 공개한다. 기존 운영 링크는 전용 도메인으로 이동하고 직원용 웹과 API의 인증은 유지한다.
+- [운영 검증 기록](operations/2026-12-22-public-sites-production.md) · [산출물](https://deliverables.paperbird.cloud)과 [Storybook](https://storybook.paperbird.cloud)을 로그인 없이 공개했다. 쿠키가 없는 브라우저에서 문서 42개와 스토리 567개, 기존 링크 이동 및 직원 API 분리를 확인했다.
 
 ## 2026-12-22 풀스택 산출물과 UI 카탈로그
 
