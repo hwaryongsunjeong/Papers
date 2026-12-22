@@ -1,0 +1,102 @@
+# Istio removes the trailing slash on a root prefix rewrite. Match directory segments instead.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: papers-storybook-assets
+  namespace: papers
+spec:
+  parentRefs:
+    - name: papers-gateway
+      namespace: istio-system
+  hostnames:
+    - storybook.paperbird.cloud
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /assets
+      filters:
+        - &stripCredentials
+          type: RequestHeaderModifier
+          requestHeaderModifier:
+            remove: [Cookie, Authorization]
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /storybook/assets
+      backendRefs: &web
+        - name: papers-web
+          port: 80
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /images
+      filters:
+        - *stripCredentials
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /storybook/images
+      backendRefs: *web
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /manifests
+      filters:
+        - *stripCredentials
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /storybook/manifests
+      backendRefs: *web
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /sb-addons
+      filters:
+        - *stripCredentials
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /storybook/sb-addons
+      backendRefs: *web
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /sb-common-assets
+      filters:
+        - *stripCredentials
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /storybook/sb-common-assets
+      backendRefs: *web
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /sb-manager
+      filters:
+        - *stripCredentials
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /storybook/sb-manager
+      backendRefs: *web
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /services
+      filters:
+        - *stripCredentials
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /storybook/services
+      backendRefs: *web
