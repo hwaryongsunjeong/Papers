@@ -1,5 +1,9 @@
 # 인프라 STATUS 및 인수인계
 
+## 2026-12-22 공개 산출물 도메인
+
+- [산출물과 Storybook 공개 경로](adr/ADR-20261222-public-project-sites.md)를 기존 CloudFront 배포와 별도 HTTPRoute로 분리한다. foundation의 적용 범위는 별칭 두 개와 A·AAAA 네 개다.
+
 ## 2026-12-22 업로드 AI 보고서 미리보기
 
 - [미리보기 경로 시간 제한](adr/ADR-20261222-upload-report-timeout.md)을 POST 단일 경로에 적용한다. 배포 후 Gateway의 Accepted·ResolvedRefs와 실제 미리보기 응답을 확인한다.
