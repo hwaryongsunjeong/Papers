@@ -9,6 +9,7 @@
 
 | 방식 | 경로 | 하는 일 | 누가 |
 |---|---|---|---|
+| GET | `/health` | API와 DB 상태 | 누구나 |
 | POST | `/v2/auth/login` | 로그인 | 누구나 |
 | POST | `/v2/auth/logout` | 로그아웃 | 로그인한 사람 |
 | GET | `/v2/auth/me` | 내 정보와 CSRF 토큰 | 로그인한 사람 |

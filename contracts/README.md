@@ -2,6 +2,8 @@
 
 Papers v8의 사용자용 API, 서비스 간 내부 API, 서비스 간 이벤트를 정하는 곳이다. 상태는 모두 `[설계 필요]` 초안이며 팀장 승인을 받아야 확정된다.
 
+[공개·내부 API별 OpenAPI 3.1과 로컬 Swagger UI](openapi/README.md)
+
 ## 2026-12-18 구현 대조
 
 Identity·LMS·Document와 이벤트 명세의 경로 및 메시지 형식을 구현에 맞췄다. LMS 내부 조회의 쿼리와 응답은 [복구 스키마](../packages/schemas/src/lms/v1/recovery.ts)를 공유한다. 바둑이는 웹 목 응답으로만 동작한다. 공통 계약의 팀 승인 상태는 기존과 같다.

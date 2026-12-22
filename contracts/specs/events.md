@@ -231,7 +231,7 @@ type LabReportData = {
 };
 ```
 
-- 소비: Document가 `request_id`로 `lab_report` 문서를 한 번만 만든다(문서에 요청 ID를 고유 값으로 저장). 정형 문서라 만들자마자 `confirmed`이고 LAB팀 칸반의 확정 열에 들어간다. `확정`(인프라 아키텍처, 기획서 정형 문서 즉시 승인)
+- 소비: Document가 `request_id`로 `lab_report` 문서를 한 번만 만든다(문서에 요청 ID를 고유 값으로 저장). 생성 이력과 문서 변경 이벤트는 `review`로 시작한다. LAB팀 팀장이 확정·반려하면 변경된 상태와 새 버전으로 후속 이벤트를 발행한다.
 - Document는 요청마다 생성 상태(`processing` → `completed` 또는 `failed`, 그리고 `cancelled`)를 저장한다. 화면은 [Document 명세](document.md) "AI Lab 보고서 생성 확인"으로 본다. `확정`(2026-12-15 사용자 결정)
 - **재시도:** 실패한 요청은 AI Lab이 **같은 `request_id`**로 이 이벤트를 다시 보낸다(`event_id`는 새로). Document는 상태가 `failed`면 다시 처리하고, `completed`·`cancelled`면 무시한다. `확정`(2026-12-15 사용자 결정)
 - 응답 원문 전체는 싣지 않는다. SNS·SQS 256KB 한도 때문에 지표와 예시 응답만 싣는다. `확정`(인프라 아키텍처)
