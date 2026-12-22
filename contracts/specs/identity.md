@@ -20,6 +20,7 @@
 | GET | `/v2/users` | 직원 목록 | 관리자 |
 | POST | `/v2/users` | 계정 생성 | 관리자 |
 | PATCH | `/v2/users/{user_id}` | 이름·활성 여부 수정 | 관리자 |
+| DELETE | `/v2/users/{user_id}` | 비활성 직원·팀장 계정 삭제 | 관리자 |
 | POST | `/v2/users/{user_id}/password-reset` | 비밀번호 초기화 | 관리자 |
 | GET | `/internal/v2/users` | ID로 직원 이름·부서·알림 설정 조회 | 다른 서비스 |
 
@@ -40,6 +41,7 @@ type User = {
   role: Role;
   department_key: DepartmentKey | null;  // 관리자는 null
   is_active: boolean;
+  deletion_due_at?: string | null; // UTC ISO 8601 예정 시각
   must_change_password: boolean;
   created_at: string;
   version: number;
@@ -164,11 +166,17 @@ type NotificationPreferences = {
 
 - 보내는 값: `{ name?, is_active?, version }`
 - 성공 `200`: `User`
-- `is_active=false`로 바꾸면 그 직원의 세션을 모두 끊는다. 계정 감사 기록은 남기지 않는다. `확정`(2026-12-14 팀 결정)
+- 직원·팀장 비활성화 시 세션을 모두 끊고 30일 뒤 삭제를 예약한다. 이름 수정과 중복 비활성화로 기한이 연장되지 않는다. 기한 전 재활성화하면 예약이 취소된다. 기한이 지나면 수정은 `409 ACCOUNT_EXPIRED`로 거절한다.
 - 역할·부서 변경은 받지 않는다. `[설계 필요]`
 - 실패: `409 VERSION_CONFLICT`, `409 OWNER_ACCOUNT`(관리자 자신을 비활성화)
 
 > **이유:** 부서를 옮기면 그 사람이 볼 수 있는 문서가 통째로 바뀌고, 이미 쓴 문서의 소유 부서를 어떻게 할지도 정해야 한다. 기획서가 팀 변경을 미정으로 남겨 두었으므로 열지 않는다.
+
+### DELETE /v2/users/{user_id} — 비활성 계정 즉시 삭제
+
+- 관리자 세션, 허용 Origin과 CSRF 토큰이 필요하다. 확인 창에 입력한 이메일과 목록에서 확인한 버전을 JSON 본문 `{ confirm_login_id, version }`으로 보낸다. 이메일 양끝 공백과 대소문자는 무시한다.
+- 성공하면 `204`를 반환한다. 활성 계정은 `409 ACCOUNT_ACTIVE`, 관리자 대상은 `403 FORBIDDEN`, 버전 불일치는 `409 VERSION_CONFLICT`, 이메일 불일치는 `400 CONFIRMATION_MISMATCH`, 이미 삭제된 계정은 `404 NOT_FOUND`다.
+- 자동·수동 삭제 모두 로그인 정보와 프로필, 설정, 세션을 제거하고 목록에서 제외한다. 이메일을 재사용하면 새 UUID를 발급한다. 기존 문서·감사 이력은 유지하며 삭제 시각과 수동 처리 관리자 ID만 추가로 기록한다.
 
 ### POST /v2/users/{user_id}/password-reset — 비밀번호 초기화
 
@@ -179,6 +187,10 @@ type NotificationPreferences = {
 > **이유:** 초기화는 "이 계정을 누가 쓰고 있는지 모르는 상황"에서 하는 일이다. 기존 세션을 남기면 초기화의 의미가 없다.
 
 ## 내부 API
+
+### GET /internal/v2/retired-users
+
+Document가 내부 리스너에서 삭제된 UUID만 오름차순으로 조회한다. 선택 쿼리 `after`는 직전 페이지의 마지막 UUID이며 잘못된 값은 400이다. 응답 `{ ids: string[], next_cursor: string | null }`은 최대 100건이다. 마지막 페이지 뒤에는 처음부터 다시 순회한다. 계정 삭제 시에는 일반적인 개명과 달리 Document에 저장된 작성자·검토자 등 표시 이름을 ‘퇴사한 사용자’로 동기화한다.
 
 ### GET /internal/v2/users?ids=a,b,c — 직원 조회
 
