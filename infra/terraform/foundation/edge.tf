@@ -185,28 +185,24 @@ resource "aws_cloudfront_distribution" "edge" {
   }
 }
 
-data "aws_iam_policy_document" "maintenance_s3_policy" {
-  statement {
-    sid       = "AllowCloudFrontOacRead"
-    actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.maintenance.arn}/*"]
-
-    principals {
-      type        = "Service"
-      identifiers = ["cloudfront.amazonaws.com"]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "AWS:SourceArn"
-      values   = [aws_cloudfront_distribution.edge.arn]
-    }
-  }
-}
-
+# 별칭만 바뀌는 경우도 데이터 소스 조회를 apply까지 미루지 않고 기존 정책과 비교한다.
 resource "aws_s3_bucket_policy" "maintenance" {
   bucket = aws_s3_bucket.maintenance.id
-  policy = data.aws_iam_policy_document.maintenance_s3_policy.json
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "AllowCloudFrontOacRead"
+      Effect    = "Allow"
+      Principal = { Service = "cloudfront.amazonaws.com" }
+      Action    = "s3:GetObject"
+      Resource  = "${aws_s3_bucket.maintenance.arn}/*"
+      Condition = {
+        StringEquals = {
+          "AWS:SourceArn" = aws_cloudfront_distribution.edge.arn
+        }
+      }
+    }]
+  })
 }
 
 # 4. Route 53 Alias 레코드 (A / AAAA)
