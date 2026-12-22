@@ -5,7 +5,7 @@ import postcss from 'postcss';
 export default {
   framework: '@storybook/react-vite',
   stories: ['../stories/*.stories.tsx', '../stories/generated/*.stories.jsx'],
-  staticDirs: [{ from: '../public/images', to: '/images' }],
+  staticDirs: [{ from: '../../papers_web/public/images', to: '/images' }],
   core: { disableTelemetry: true },
   viteFinal(config) {
     config.define = {
@@ -25,7 +25,7 @@ export default {
       'next/image': fileURLToPath(
         new URL('../stories/Image.tsx', import.meta.url),
       ),
-      '@': fileURLToPath(new URL('../src', import.meta.url)),
+      '@': fileURLToPath(new URL('../../papers_web/src', import.meta.url)),
     };
     // Compile the layered theme before Vite expands its CSS imports.
     config.css = { ...config.css, postcss: { plugins: [] } };
@@ -50,7 +50,7 @@ export default {
           tailwind({
             base: id.includes('/lms_web/')
               ? fileURLToPath(new URL('../../lms_web', import.meta.url))
-              : process.cwd(),
+              : fileURLToPath(new URL('../../papers_web', import.meta.url)),
           }),
         ]).process(code, { from: id });
         return result.css;

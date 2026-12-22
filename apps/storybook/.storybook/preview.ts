@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import '../src/styles/tokens.css';
+import '../../papers_web/src/styles/tokens.css';
 import '../stories/catalog.css';
 const preview = {
   parameters: {

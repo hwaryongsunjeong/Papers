@@ -1,0 +1,33 @@
+{
+  "name": "@papers/storybook",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/storybook-catalog.mjs && storybook dev -p 6006 --host 127.0.0.1 --no-open",
+    "build": "node scripts/storybook-catalog.mjs && storybook build",
+    "format": "prettier --check .",
+    "lint": "eslint --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "devDependencies": {
+    "@storybook/react-vite": "11.0.7",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "lucide-react": "^1.84.0",
+    "next": "16.4.6",
+    "postcss": "^8.5.34",
+    "prettier": "^3.10.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "recharts": "3.11.3",
+    "storybook": "11.0.7",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.0"
+  }
+}

@@ -4,22 +4,30 @@ import { readFile } from 'node:fs/promises';
 import { GET } from './route';
 vi.mock('node:fs/promises', () => ({ readFile: vi.fn() }));
 const get = (...path: string[]) =>
-  GET(new NextRequest('https://paperbird.cloud/storybook/?path=/story/demo'), {
+  GET(new NextRequest('https://storybook.paperbird.cloud/'), {
     params: Promise.resolve({ path }),
   });
 afterEach(() => {
   vi.clearAllMocks();
 });
-it('공유한 스토리 주소를 유지한다', async () => {
-  expect((await get()).headers.get('location')).toBe(
-    '/storybook/index.html?path=/story/demo',
+it('기존 스토리 링크의 선택 항목을 보존한다', async () => {
+  const r = await GET(
+    new NextRequest(
+      'https://paperbird.cloud/storybook/index.html?path=/story/demo',
+    ),
+    { params: Promise.resolve({ path: ['index.html'] }) },
+  );
+  expect(r.headers.get('location')).toBe(
+    'https://storybook.paperbird.cloud/?path=/story/demo',
   );
 });
-it.each(['index.html', 'iframe.html', 'index.json'])(
-  '세션 없는 %s 요청을 차단한다',
+it.each(['index.html', 'iframe.html', 'index.json', 'assets/example.js'])(
+  '로그인 없이 %s 를 제공한다',
   async (file) => {
-    expect((await get(file)).headers.get('location')).toBe('/login');
-    expect(readFile).not.toHaveBeenCalled();
+    vi.mocked(readFile).mockResolvedValue(Buffer.from('demo'));
+    const r = await get(...file.split('/'));
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe('demo');
   },
 );
 it.each(['..', '.env', '../private', 'a/b', 'a\\b'])(

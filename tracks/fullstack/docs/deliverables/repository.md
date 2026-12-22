@@ -33,7 +33,9 @@ Papers/
 │   ├── identity/       직원 계정·세션
 │   ├── document/       문서·보고서·메일 및 워커
 │   ├── lms_api/        학습 기록·수강평
-│   ├── papers_web/     사내 웹 · stories/ 컴포넌트 예제
+│   ├── papers_web/     사내 웹
+│   ├── deliverables/   프로젝트 산출물
+│   ├── storybook/      디자인 시스템
 │   ├── lms_web/        미니 LMS
 │   ├── ailab/          평가
 │   └── omoki/          사내 검색과 질의
@@ -113,12 +115,12 @@ done
 
 ### UI 컴포넌트 확인
 
-상단 **디자인 시스템 ↗**에서 [Storybook](https://paperbird.cloud/storybook/)을 연다. 직원 로그인이 필요하다. 개발 환경에서는 아래 명령으로 [로컬 Storybook](http://127.0.0.1:6006)을 시작한다. 한눈에 보기에서 업무별 컴포넌트를 검색하거나 공용 UI 21종을 비교한다. 왼쪽의 입력·표시·탐색·오버레이에서 개별 예제를 선택한다.
+상단 **디자인 시스템 ↗**에서 [Storybook](https://storybook.paperbird.cloud/)을 연다. 디자인 시스템은 로그인 없이 이용할 수 있다. 개발 환경에서는 아래 명령으로 [로컬 Storybook](http://127.0.0.1:6006)을 시작한다. 한눈에 보기에서 업무별 컴포넌트를 검색하거나 공용 UI 21종을 비교한다. 왼쪽의 입력·표시·탐색·오버레이에서 개별 예제를 선택한다.
 
 ~~~sh
-pnpm --filter @papers/web run storybook
+pnpm --filter @papers/storybook run dev
 # 정적 배포 파일을 만들 때
-pnpm --filter @papers/web run build-storybook
+pnpm --filter @papers/storybook run build
 ~~~
 
 ## 6. 테스트 실행 방법

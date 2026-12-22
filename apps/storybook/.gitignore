@@ -1,0 +1,4 @@
+/stories/generated/
+/storybook-static/
+/node_modules/
+*.tsbuildinfo
