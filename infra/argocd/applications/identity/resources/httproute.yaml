@@ -17,6 +17,9 @@ spec:
         - path:
             type: PathPrefix
             value: /api/identity
+      timeouts:
+        request: 10s
+        backendRequest: 8s
       filters:
         - type: URLRewrite
           urlRewrite:

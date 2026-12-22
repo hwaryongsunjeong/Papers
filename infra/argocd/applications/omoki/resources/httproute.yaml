@@ -19,6 +19,9 @@ spec:
         - path:
             type: PathPrefix
             value: /api/omoki
+      timeouts:
+        request: 90s
+        backendRequest: 85s
       filters:
         - type: URLRewrite
           urlRewrite:
