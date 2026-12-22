@@ -11,8 +11,6 @@ locals {
     "argocd.paperbird.cloud",
     "grafana.paperbird.cloud",
     "lms.paperbird.cloud",
-    "deliverables.paperbird.cloud",
-    "storybook.paperbird.cloud",
   ]
   # AWS Managed CloudFront Policies (무료 티어, 추가 비용 없음)
   cf_caching_optimized_policy_id = "658327ea-f89d-4fab-a63d-7e88639e58f6"
