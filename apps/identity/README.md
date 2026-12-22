@@ -1,6 +1,8 @@
 # Identity API
 
-> **현재 기준:** [기획서 v8](../../docs/product/Papers_기획서_v8.md)과 [SPEC](../../docs/SPEC.md). 아래 확정 사항은 목표이며 v8 구현 완료를 뜻하지 않는다. 기존 구현 안내는 `OUTDATED`로 표시한다.
+[로컬 실행 및 역할별 시연](../../README.md) · [환경 변수](../../.env.example) · [OpenAPI](../../contracts/openapi/identity.v2.json)
+
+인증 없는 `GET /health`에서 API와 해당 서비스 DB 연결을 확인한다. 정상 응답은 HTTP 200과 `status`, `timestamp`다. 아래 OUTDATED 절은 이전 버전 참고용이다.
 
 > v8 DB는 `migrations-v2/`와 `pnpm --filter @papers/identity migrate:v2`를 사용한다. `migrate`는 로컬에서만 `migrations-legacy/`를 읽는다. 운영 이미지는 v2 SQL만 포함한다. 두 이력을 섞지 않는다.
 

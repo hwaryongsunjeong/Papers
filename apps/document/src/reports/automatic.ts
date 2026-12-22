@@ -42,7 +42,8 @@ async function receipt(db: Sql, actor: string, request: string, hash?: string) {
   return automaticReportStatusSchema.parse({
     request_id: request,
     kind: r.kind,
-    status: r.state,
+    // DB 025 marks generation completion. Only document.status represents lead approval.
+    status: r.state === 'confirmed' ? 'completed' : r.state,
     ...(r.error_code ? { error_code: r.error_code } : {}),
     ...(r.document_id ? { document_id: r.document_id } : {}),
   });

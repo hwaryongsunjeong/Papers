@@ -4,11 +4,11 @@
 
 웹은 미리보기에서 생성 버튼을 누를 때 `POST /v2/reports/jobs`로 접수한다. `request_id`와 `kind`, 집계 기간과 대상만 보낸다. 강좌는 `track_id`, 학부모용은 `user_id`가 필수다. 통합본은 `user_id`를 생략하면 전체를 집계한다.
 
-202를 받은 뒤 `GET /v2/reports/jobs/:request_id`로 상태를 확인한다. Document API의 워커가 집계 스냅샷으로 문서·이력·변경 이벤트를 저장하고 칸반에 확정한다. 브라우저에서 추가 확정을 호출하지 않는다. [공유 스키마](../../packages/schemas/src/document/v2/reports.ts)와 [025 큐 점검 절차](../../tracks/fullstack/docs/operations/checks/README.md)를 참고한다.
+202를 받은 뒤 `GET /v2/reports/jobs/:request_id`로 상태를 확인한다. Document API의 워커가 집계 스냅샷으로 문서·이력·변경 이벤트를 저장하고 칸반 검토 열에 등록한다. 작업의 `completed`는 생성 완료이며, 팀장은 문서 상세에서 확정하거나 반려한다. [공유 스키마](../../packages/schemas/src/document/v2/reports.ts)와 [025 큐 점검 절차](../../tracks/fullstack/docs/operations/checks/README.md)를 참고한다.
 
 ## 구현 범위
 
-`lms_summary`와 `lms_parent`는 서버 집계에서 생성 즉시 확정한다. [내보내기](EXPORTS_API.md)와 [학부모 메일](PARENT_MAIL_API.md)은 별도 요청이다. 학부모용은 같은 스냅샷에서 퀴즈 응시 횟수·채점 건수·점수 합계를 상세 목록과 대조한다. 불일치 시 503으로 중단하고 요청 ID도 롤백한다.
+`lms_summary`와 `lms_parent`는 서버 집계에서 생성해 검토 상태로 저장한다. [내보내기](EXPORTS_API.md)와 [학부모 메일](PARENT_MAIL_API.md)은 별도 요청이다. 학부모용은 같은 스냅샷에서 퀴즈 응시 횟수·채점 건수·점수 합계를 상세 목록과 대조한다. 불일치 시 503으로 중단하고 요청 ID도 롤백한다.
 
 - `lms_course`는 [강좌 분석](COURSE_ANALYTICS.md)을 사용한다. [수동 초안·확정 API](COURSE_REPORTS.md)도 유지한다.
 - `lab_report`는 [AI Lab 결과 수신](LAB_REPORTS.md)을 통해 생성한다.
@@ -35,18 +35,18 @@ Identity 세션 쿠키, 허용된 Origin, `x-csrf-token` 필수. 활성 서비�
 - `request_id`: 클라이언트가 생성한 UUID. 네트워크 실패 재시도 시 유지한다. 다른 보고서를 새로 만들 때 새 UUID를 사용한다.
 - 브라우저가 지표·본문·승인 상태를 보낼 수 없다.
 
-201 응답(재시도도 동일 응답):
+최초 201 응답(재시도 시 같은 문서의 현재 상태와 버전 반환):
 
 ```json
 {
   "document_id": "f307929e-644b-4d08-9f91-03bf585365eb",
   "kind": "lms_parent",
-  "status": "confirmed",
+  "status": "review",
   "version": 1
 }
 ```
 
-`GET /v2/documents/:id`로 본문과 구조화된 `report_data`를 조회하고 기존 문서 목록에서 `kind`/`confirmed`로 찾는다. 상세의 `editable=false`, `actions=[]`이며 PATCH/검토 요청으로 수정할 수 없다. 본문, 생성 시점 데이터, 확정 이력, `document.document.changed` Outbox 기록을 같은 트랜잭션으로 저장한다. Outbox 외부 전송은 기존 publisher 운영에 따른다.
+`GET /v2/documents/:id`로 본문과 구조화된 `report_data`를 조회하고 기존 문서 목록에서 `kind`/`review`로 찾는다. 상세의 `editable=false`, 같은 부서 팀장에게만 `approve`와 `reject`를 제공하며 PATCH/검토 요청으로 수정할 수 없다. 본문, 생성 시점 데이터, 생성 이력, `document.document.changed` Outbox 기록을 같은 트랜잭션으로 저장한다. Outbox 외부 전송은 기존 publisher 운영에 따른다.
 
 ## 데이터와 동시성
 

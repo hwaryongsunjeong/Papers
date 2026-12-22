@@ -1,5 +1,9 @@
 # LMS API
 
+[로컬 실행 및 역할별 시연](../../README.md) · [환경 변수](../../.env.example) · [OpenAPI](../../contracts/openapi/lms.v1.json)
+
+인증 없는 `GET /health`에서 API와 해당 서비스 DB 연결을 확인한다. 정상 응답은 HTTP 200과 `status`, `timestamp`다. 아래 OUTDATED 절은 이전 버전 참고용이다.
+
 로그인 없는 미니 LMS의 강좌·학습·수강평·보호자 동의 API다. NestJS/MySQL과 `@papers/schemas`의 공유 Zod 계약을 사용한다. 서비스는 자기 `lms` 스키마에만 접근하며 Papers 직원 인증과 분리된다. 공개 강좌 조회에는 로그인이 필요 없다.
 
 ## 구현 범위

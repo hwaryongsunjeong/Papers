@@ -16,7 +16,7 @@ import { generateCourse } from '../course-reports/queue.js';
 import { requireLearningAccess } from '../dashboard/query.js';
 import { IdentityV2 } from '../v2/identity.js';
 import { renderReport } from './render.js';
-import { insertConfirmedReport } from './service.js';
+import { insertReportForReview } from './service.js';
 
 type Pool = ReturnType<typeof database>;
 type Job = {
@@ -125,7 +125,7 @@ async function finish(pool: Pool, job: Job, result: Outcome) {
       );
     } else {
       // The job UUID is also the document UUID. No separate browser confirmation.
-      await insertConfirmedReport(
+      await insertReportForReview(
         db,
         job.id,
         result.actor,

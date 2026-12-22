@@ -1,6 +1,10 @@
 # Document API
 
-> **현재 기준:** [기획서 v8](../../docs/product/Papers_기획서_v8.md)과 [SPEC](../../docs/SPEC.md). 아래 확정 사항은 목표이며 v8 구현 완료를 뜻하지 않는다. 기존 구현 안내는 `OUTDATED`로 표시한다.
+[로컬 실행 및 역할별 시연](../../README.md) · [환경 변수](../../.env.example) · [OpenAPI](../../contracts/openapi/document.v2.json)
+
+인증 없는 `GET /health`에서 API와 해당 서비스 DB 연결을 확인한다. 정상 응답은 HTTP 200과 `status`, `timestamp`다. 아래 OUTDATED 절은 이전 버전 참고용이다.
+
+`POST /v2/documents/import`는 UTF-8 파일을 일반 문서로 변환한다. 원문은 요청 본문으로만 전달한다. [보고서 검토 결정](../../tracks/fullstack/docs/adr/2026-12-22-report-review.md)에 따라 자동 보고서는 검토 상태에서 시작한다. 신규 보고서는 확정 전 메일과 내보내기를 차단한다.
 
 > v8 DB는 `migrations-v2/`와 `pnpm --filter @papers/document migrate:v2`를 사용한다. `migrate`는 로컬에서만 `migrations-legacy/`를 읽는다. 운영 이미지는 v2 SQL만 포함한다. 두 이력을 섞지 않는다.
 
@@ -14,13 +18,13 @@
 
 ## 자동 보고서 운영
 
-서비스팀 보고서 3종은 [비동기 접수와 서버 확정](LEARNING_REPORTS.md)을 사용한다. Document 025가 필요하다. 대기·실패와 재시도는 [큐 점검 절차](../../tracks/fullstack/docs/operations/checks/README.md)를 따른다.
+서비스팀 보고서 3종은 [비동기 생성과 팀장 검토](LEARNING_REPORTS.md)을 사용한다. Document 025가 필요하다. 대기·실패와 재시도는 [큐 점검 절차](../../tracks/fullstack/docs/operations/checks/README.md)를 따른다.
 
 ## 현재 결정 사항
 
 [강좌 보고서](COURSE_REPORTS.md)는 비동기 큐에서 Gateway의 `document-report`를 호출한다. [통합본·학부모 보고서](LEARNING_REPORTS.md)는 집계로 고정 본문을 만들며 [AI Lab 보고서](LAB_REPORTS.md)는 평가 결과를 수신한다.
 
-Document는 일반 문서·정형 문서·AI Lab 결과 보고서, 대시보드용 학습 로그 사본과 학부모 메일 발송을 소유한다. 같은 부서의 팀장·팀원은 승인 여부와 관계없이 문서를 조회하며, 대표는 승인된 전체 문서만 조회한다. 팀장은 자기 문서를 승인할 수 있고 정형 문서는 생성 즉시 승인된다.
+Document는 일반 문서·정형 문서·AI Lab 결과 보고서, 대시보드용 학습 로그 사본과 학부모 메일 발송을 소유한다. 같은 부서의 팀장·팀원은 승인 여부와 관계없이 문서를 조회하며, 대표는 승인된 전체 문서만 조회한다. 팀장은 자기 문서를 승인할 수 있고 정형 문서는 본문을 잠근 채 검토를 기다린다.
 
 LMS 원본 로그는 Outbox → SNS → SQS로 받아 자체 MySQL 스키마에 사본을 저장한다. 문서 생성·변경도 Outbox → SNS → SQS로 오목이에 전달한다. 이벤트 실패는 DLQ를 사용하고 상세 계약과 재처리 정책은 풀스택이 설계한다. Identity 확인 실패 시 문서 조회·변경을 거부한다. 학부모 메일은 발송 직전 LMS에서 현재 동의를 확인하고, 미동의는 발송 차단·안내, 일시적 확인·발송 오류는 제한된 재시도 후 실패 안내로 처리한다.
 

@@ -2,6 +2,13 @@
 
 # fullstack STATUS
 
+## 2026-12-22 문서 가져오기와 자동 보고서 검토 로컬 검증
+
+- [업무 규칙과 배포 순서](adr/2026-12-22-report-review.md)에 따라 TXT·Markdown 가져오기, 부서 목록, 정형 보고서 검토·확정·반려를 구현했다. 기존 확정본은 유지한다.
+- 공유 패키지 2개와 앱 5개의 format·lint·typecheck·test·build가 통과했다. Identity·Document 상태 확인 경로의 Express 핸들러 타입을 수정한 후 두 앱을 재검사했다. 단위 테스트는 787건이다.
+- Docker Desktop이 응답하지 않아 루프백 전용 MySQL 8.4.3을 임시 실행했다. 인증·문서 v2·LMS 카탈로그는 임시 실행 사본에서 Docker 기동부를 별도 DB 연결로 대체했다. 학습·강좌·AI LAB·학부모 메일을 포함해 7개 통합 시나리오가 통과했다. 외부 발송은 하지 않았다.
+- Chrome에서 실제 로컬 로그인과 Markdown 가져오기·본문 확인·목록 검색, 1440px·390px 가로 넘침 여부를 확인했다. OpenAPI 6개 명세의 참조 검증과 Swagger UI 113개 작업 표시를 확인했다. 공용 계약 검토와 운영 반영은 별도다.
+
 ## 2026-12-21 강좌 분석 보고서 표지 운영 검증
 
 - #285 [운영 검증](operations/2026-12-21-course-report-cover-production.md)에서 웹 이미지 `c1ad7d3`과 Argo CD 동기화를 확인했다. 미리보기와 기존 확정 문서의 요약 지표가 각 API 응답과 일치했다.

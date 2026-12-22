@@ -175,7 +175,7 @@ export async function checkCourseReports(db, failOutbox) {
     assert.deepEqual(doc.report_data, draft.report_data);
     assert.equal(doc.kind, 'lms_course');
     assert.equal(doc.editable, false);
-    assert.equal(doc.status, 'confirmed');
+    assert.equal(doc.status, 'review');
     assert.equal(confirmations[1].data.id, doc.id);
     assert.deepEqual(await status(job_id), {
       status: 'confirmed',

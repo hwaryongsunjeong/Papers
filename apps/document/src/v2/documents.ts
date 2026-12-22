@@ -98,7 +98,6 @@ export class DocumentsV2 implements OnModuleDestroy {
         ? ['request_review']
         : user.role === 'LEAD' &&
             row.dept_key === user.department_key &&
-            row.kind === 'general' &&
             row.status === 'review'
           ? ['approve', 'reject']
           : [],
@@ -448,7 +447,10 @@ export class DocumentsV2 implements OnModuleDestroy {
         );
       const allowed =
         action === 'request_review' ? ['draft', 'rejected'] : ['review'];
-      if (row.kind !== 'general' || !allowed.includes(row.status))
+      if (
+        (action === 'request_review' && row.kind !== 'general') ||
+        !allowed.includes(row.status)
+      )
         fail(
           409,
           'INVALID_TRANSITION',

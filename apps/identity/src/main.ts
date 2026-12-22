@@ -2,7 +2,14 @@ import 'reflect-metadata';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Errors, initTracing, traceAccessLog, webOrigin } from '@papers/server';
+import { AuthRepository } from './modules/auth/auth.repository.js';
+import {
+  databaseHealth,
+  Errors,
+  initTracing,
+  traceAccessLog,
+  webOrigin,
+} from '@papers/server';
 import { Identity } from './auth.js';
 import { IdentityController } from './controller.js';
 import { PreferencesController } from './preferences.js';
@@ -54,6 +61,8 @@ async function main() {
       next();
     },
   );
+  const pool = legacy ? app.get(Identity).db : app.get(AuthRepository).db;
+  app.getHttpAdapter().getInstance().get('/health', databaseHealth(pool));
   app.enableShutdownHooks();
   await app.listen(
     Number(process.env.PORT ?? 4010),

@@ -51,11 +51,11 @@ export async function checkReports({ base, db, setOutboxFailure }) {
   const id = response.document_id;
   const doc = documentSchema.parse(await call('/v2/documents/' + id));
   const report = learningReportDataSchema.parse(doc.report_data);
-  assert.equal(doc.status, 'confirmed');
+  assert.equal(doc.status, 'review');
   assert.equal(doc.editable, false);
   assert.deepEqual(doc.actions, []);
-  assert.equal(doc.confirmed_by.id, doc.author.id);
-  assert.ok(doc.confirmed_at);
+  assert.equal(doc.confirmed_by, null);
+  assert.equal(doc.confirmed_at, null);
   assert.equal(report.data.totals.logs, 15);
   assert.equal(report.data.learners[0].average_score, 80);
   assert.ok(doc.body.length);
@@ -63,7 +63,7 @@ export async function checkReports({ base, db, setOutboxFailure }) {
     JSON.stringify(doc),
     /guardian_email|secret@example|device_os|log_id|consent_granted/,
   );
-  await call('/v2/documents/' + id, 'GET', undefined, 200, { cookie: 'admin' });
+  await call('/v2/documents/' + id, 'GET', undefined, 404, { cookie: 'admin' });
   await call('/v2/documents/' + id, 'GET', undefined, 404, { cookie: 'lab' });
   await call(
     '/v2/documents/' + id,
@@ -83,13 +83,57 @@ export async function checkReports({ base, db, setOutboxFailure }) {
       ? JSON.parse(events[0].payload)
       : events[0].payload;
   assert.equal(event.kind, 'lms_summary');
-  assert.equal(event.status, 'confirmed');
+  assert.equal(event.status, 'review');
   const [history] = await db.execute(
     'SELECT * FROM document_status_history WHERE document_id=?',
     [id],
   );
   assert.equal(history.length, 1);
-  assert.equal(history[0].new_status, 'confirmed');
+  assert.equal(history[0].new_status, 'review');
+  const lead = { cookie: 'lead' };
+  const path = '/v2/documents/' + id;
+  assert.deepEqual((await call(path, 'GET', undefined, 200, lead)).actions, [
+    'approve',
+    'reject',
+  ]);
+  const approved = await call(
+    path + '/approve',
+    'POST',
+    { version: 1 },
+    200,
+    lead,
+  );
+  assert.equal(approved.status, 'confirmed');
+  assert.equal(approved.version, 2);
+  assert.equal((await post()).version, 2);
+  await call(
+    path + '/reject',
+    'POST',
+    { version: 2, reason: '변경' },
+    409,
+    lead,
+  );
+  await call(path, 'GET', undefined, 200, { cookie: 'admin' });
+  const file = {
+    title: '업로드',
+    filename: '수업.md',
+    content_base64: Buffer.from('# 수업\r\n- 복습').toString('base64'),
+  };
+  const imported = await call('/v2/documents/import', 'POST', file, 201);
+  assert.equal(imported.status, 'draft');
+  assert.equal(imported.body[0].type, 'heading');
+  const [[stored]] = await db.execute(
+    'SELECT body_text FROM document WHERE id=?',
+    [imported.id],
+  );
+  assert.equal(stored.body_text, '수업\n복습');
+  await call('/v2/documents/import', 'POST', file, 403, { cookie: 'admin' });
+  await call(
+    '/v2/documents/import',
+    'POST',
+    { ...file, filename: '내용.pdf' },
+    400,
+  );
   // Do not confirm a report when the count matches but the score list disagrees.
   const pending = {
     ...input,
@@ -131,6 +175,18 @@ export async function checkReports({ base, db, setOutboxFailure }) {
     user_id: 'u1',
   });
   const parentDoc = await call('/v2/documents/' + parent.document_id);
+  const parentPath = '/v2/documents/' + parent.document_id;
+  const rejected = await call(
+    parentPath + '/reject',
+    'POST',
+    { version: 1, reason: '집계 확인' },
+    200,
+    lead,
+  );
+  assert.equal(rejected.status, 'rejected');
+  assert.equal(rejected.editable, false);
+  await call(parentPath + '/request-review', 'POST', { version: 2 }, 409, lead);
+  await call(parentPath, 'PATCH', { version: 2, title: '변경' }, 409, lead);
   const parentData = learningReportDataSchema.parse(parentDoc.report_data).data;
   assert.deepEqual(
     parentData.quizzes.map((q) => q.score),
@@ -183,7 +239,7 @@ export async function checkReports({ base, db, setOutboxFailure }) {
   await post(filteredInput, 409);
   // Deletion cannot silently recreate a completed request.
   console.log(
-    'PASS report HTTP authorization/CSRF, snapshot data, immutable confirmed documents, concurrent idempotency and transactional outbox rollback',
+    'PASS report HTTP authorization/CSRF, snapshot data, immutable reports and lead review, concurrent idempotency and transactional outbox rollback',
   );
   return id;
 }

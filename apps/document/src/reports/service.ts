@@ -132,18 +132,24 @@ export class LearningReports {
             'IDEMPOTENCY_CONFLICT',
             '같은 요청 ID로 다른 보고서를 만들 수 없습니다.',
           );
+        let status = 'review';
+        let version = 1;
         if (claim.document_id !== id) {
-          const [existing] = await rows<{ deleted_at: string | null }>(
-            db,
-            'SELECT deleted_at FROM document WHERE id=?',
-            [claim.document_id],
-          );
+          const [existing] = await rows<{
+            deleted_at: string | null;
+            status: string;
+            version: number;
+          }>(db, 'SELECT deleted_at,status,version FROM document WHERE id=?', [
+            claim.document_id,
+          ]);
           if (!existing || existing.deleted_at)
             fail(
               409,
               'REPORT_DELETED',
               '이미 삭제된 보고서입니다. 새 요청 ID로 생성해 주세요.',
             );
+          status = existing.status;
+          version = existing.version;
         } else {
           const report = await this.snapshot(db, input);
           let rendered: ReturnType<typeof renderReport>;
@@ -152,7 +158,7 @@ export class LearningReports {
           } catch {
             fail(422, 'REPORT_TOO_LARGE', '보고서 범위를 줄여 주세요.');
           }
-          await insertConfirmedReport(
+          await insertReportForReview(
             db,
             id,
             actor,
@@ -165,8 +171,8 @@ export class LearningReports {
         const result = generateLearningReportResponseSchema.parse({
           document_id: claim.document_id,
           kind: claim.kind,
-          status: 'confirmed',
-          version: 1,
+          status,
+          version,
         });
         await db.commit();
         return result;
@@ -180,7 +186,7 @@ export class LearningReports {
   }
 }
 
-export async function insertConfirmedReport(
+export async function insertReportForReview(
   db: Sql,
   id: string,
   actor: { id: string; name: string },
@@ -191,7 +197,7 @@ export async function insertConfirmedReport(
 ) {
   await write(
     db,
-    `INSERT INTO document(id,dept_key,kind,status,title,body_blocks,body_text,report_data,author_user_id,author_name,confirmer_user_id,confirmer_name,confirmed_at) VALUES(?,'service',?,'confirmed',?,?,?,?,?,?,?,?,UTC_TIMESTAMP(3))`,
+    `INSERT INTO document(id,dept_key,kind,status,title,body_blocks,body_text,report_data,author_user_id,author_name) VALUES(?,'service',?,'review',?,?,?,?,?,?)`,
     [
       id,
       kind,
@@ -201,13 +207,11 @@ export async function insertConfirmedReport(
       reportJson,
       actor.id,
       actor.name,
-      actor.id,
-      actor.name,
     ],
   );
   await write(
     db,
-    "INSERT INTO document_status_history(document_id,prev_status,new_status,actor_user_id,actor_name) VALUES(?,NULL,'confirmed',?,?)",
+    "INSERT INTO document_status_history(document_id,prev_status,new_status,actor_user_id,actor_name) VALUES(?,NULL,'review',?,?)",
     [id, actor.id, actor.name],
   );
   await write(
@@ -223,7 +227,7 @@ export async function insertConfirmedReport(
         change: 'created',
         department_key: 'service',
         kind,
-        status: 'confirmed',
+        status: 'review',
         deleted: false,
       }),
     ],

@@ -158,6 +158,10 @@ try {
   }
   identity = createServer((req, res) => {
     res.setHeader('Content-Type', 'application/json');
+    if (req.url.startsWith('/internal/v2/users?')) {
+      res.end(JSON.stringify({ items: [] }));
+      return;
+    }
     const role = req.headers.cookie;
     if (!role) {
       res.writeHead(401);
@@ -189,6 +193,7 @@ try {
   });
   await new Promise((resolve) => identity.listen(0, '127.0.0.1', resolve));
   process.env.IDENTITY_URL = 'http://127.0.0.1:' + identity.address().port;
+  process.env.IDENTITY_INTERNAL_URL = process.env.IDENTITY_URL;
   queries = new LearningQueries(new IdentityV2());
   await queries.db.end();
   queries.db = db;

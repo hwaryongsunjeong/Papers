@@ -65,7 +65,7 @@ export class Catalog implements OnModuleDestroy {
   }
   async health() {
     await rows(this.db, 'SELECT 1');
-    return { status: 'ok' };
+    return { status: 'ok', timestamp: new Date().toISOString() };
   }
   async categories() {
     return lmsCategoriesSchema.parse({

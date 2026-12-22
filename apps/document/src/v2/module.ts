@@ -22,7 +22,11 @@ import { CalendarController } from '../calendar/controller.js';
 import { Calendars } from '../calendar/service.js';
 import { DocumentHome } from './home.js';
 import { LearningReports } from '../reports/service.js';
-import { generateLearningReportRequestSchema } from '@papers/schemas';
+import {
+  importDocumentRequestSchema,
+  extractDocumentFile,
+  generateLearningReportRequestSchema,
+} from '@papers/schemas';
 import { LearningQueries } from '../dashboard/query.js';
 import {
   learningDashboardQuerySchema,
@@ -163,6 +167,26 @@ export class DocumentsController {
   }
   @Post() create(@Req() req: Request, @Body() body: unknown) {
     return this.documents.create(req, input(createDocumentRequestSchema, body));
+  }
+  @Post('import')
+  importFile(@Req() req: Request, @Body() body: unknown) {
+    const file = input(importDocumentRequestSchema, body);
+    let extracted: ReturnType<typeof extractDocumentFile>;
+    try {
+      extracted = extractDocumentFile(file);
+    } catch {
+      throw new HttpException(
+        {
+          code: 'INVALID_INPUT',
+          message: 'UTF-8 텍스트 파일의 크기와 내용을 확인해 주세요.',
+        },
+        400,
+      );
+    }
+    return this.documents.create(req, {
+      title: file.title,
+      body: extracted.body,
+    });
   }
   @Post(':id/request-review')
   @HttpCode(200)
