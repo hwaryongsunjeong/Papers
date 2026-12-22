@@ -1,0 +1,12 @@
+import { examples } from './Examples';
+const meta = { title: '입력/공용 UI' };
+export default meta;
+export const Button = { render: examples.Button };
+export const Input = { render: examples.Input };
+export const Textarea = { render: examples.Textarea };
+export const FormSelect = { render: examples.FormSelect };
+export const OptionSelect = { render: examples.OptionSelect };
+export const ColorField = { render: examples.ColorField };
+export const Checkbox = { render: examples.Checkbox };
+export const Switch = { render: examples.Switch };
+export const Slider = { render: examples.Slider };

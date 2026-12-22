@@ -14,6 +14,13 @@ ENV NEXT_PUBLIC_API_MODE=server \
     NEXT_PUBLIC_DOCUMENT_API_URL=/api/document
 COPY apps/papers_web ./apps/papers_web
 COPY packages ./packages
+COPY README.md .env.example ./
+COPY contracts ./contracts
+COPY docs/SPEC.md ./docs/SPEC.md
+COPY docs/product ./docs/product
+COPY tracks/fullstack/docs/deliverables ./tracks/fullstack/docs/deliverables
+COPY tracks/infra/docs ./tracks/infra/docs
+COPY apps/document/PARENT_MAIL_API.md apps/document/LEARNING_REPORTS.md ./apps/document/
 RUN pnpm install --offline --frozen-lockfile
 RUN pnpm --filter "@papers/web..." run build
 
@@ -23,6 +30,7 @@ WORKDIR /app/apps/papers_web
 COPY --from=build --chown=node:node /app/node_modules /app/node_modules
 COPY --from=build --chown=node:node /app/apps/papers_web/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/apps/papers_web/.next ./.next
+COPY --from=build --chown=node:node /app/apps/papers_web/private ./private
 COPY --from=build --chown=node:node /app/apps/papers_web/public ./public
 COPY --from=build --chown=node:node /app/apps/papers_web/package.json ./package.json
 COPY --from=build --chown=node:node /app/packages /app/packages

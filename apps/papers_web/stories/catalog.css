@@ -1,0 +1,131 @@
+body.sb-show-main {
+  font:
+    14px/1.55 Pretendard,
+    system-ui,
+    sans-serif;
+  color: var(--pb-text-primary);
+}
+.catalog {
+  max-width: 1180px;
+  margin: auto;
+  padding: clamp(4px, 3vw, 40px);
+}
+.catalog h1 {
+  font-size: 30px;
+  letter-spacing: -1.1px;
+  margin: 6px 0;
+}
+.catalog p {
+  color: #69646c;
+  margin: 0 0 24px;
+}
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+  gap: 16px;
+}
+.catalog-grid section {
+  min-width: 0;
+  border: 1px solid #eae6e7;
+  border-radius: 16px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.catalog-grid h2 {
+  font-size: 16px;
+  margin: 0 0 6px;
+}
+.catalog-grid small {
+  color: #7a1f2e;
+  font-weight: 600;
+}
+.catalog-grid code {
+  display: block;
+  font-size: 11px;
+  color: #726b70;
+  margin-bottom: 22px;
+}
+.demo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.demo-stack {
+  display: grid;
+  gap: 12px;
+  max-width: 420px;
+}
+.story-source {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: #6b555b;
+  background: #fbf5f6;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.story-source summary {
+  cursor: pointer;
+  color: #7a1f2e;
+  font-weight: 600;
+}
+.story-source code {
+  display: block;
+  margin-top: 12px;
+}
+.business-demo {
+  min-width: 0;
+  isolation: isolate;
+}
+.story-directory {
+  margin: 28px 0 36px;
+}
+.story-directory h2 {
+  margin-bottom: 6px;
+}
+.story-directory input,
+.story-directory select {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid #dedadd;
+  background: white;
+  border-radius: 10px;
+  margin: 0 8px 10px 0;
+  max-width: 100%;
+}
+.story-directory input {
+  width: 340px;
+}
+.business-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 8px;
+  align-items: start;
+}
+.business-list details {
+  border: 1px solid #ece7e8;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.business-list summary {
+  cursor: pointer;
+  font-weight: 600;
+  background: #faf8f9;
+  padding: 12px;
+}
+.story-directory small {
+  font-size: 12px;
+  color: #7a1f2e;
+  padding-left: 6px;
+}
+.business-list a {
+  display: block;
+  color: #534348;
+  padding: 8px 14px;
+  overflow-wrap: anywhere;
+}
+.business-list a:hover {
+  color: #7a1f2e;
+  background: #f8edef;
+}
