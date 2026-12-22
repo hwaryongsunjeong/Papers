@@ -226,7 +226,7 @@ try {
   assert.equal(await count('document_status_history'), 1);
   assert.equal(await count('document_outbox'), 1);
   const doc = (await read('SELECT * FROM document'))[0];
-  assert.equal(doc.status, 'confirmed');
+  assert.equal(doc.status, 'review');
   assert.equal(doc.dept_key, 'lab');
   assert.ok(doc.body_text.includes('테스트 답변'));
   assert.ok(doc.body_text.includes('모의 평가: 예'));
@@ -411,7 +411,7 @@ try {
   await assert.rejects(accept(poisoned));
   assert.equal(await state(poisoned), undefined);
   console.log(
-    'PASS: real MySQL + Nest HTTP; producer schema, confirmed report/body/outbox, 6-way dedup, identity collision, status/auth/CSRF/internal boundary, pending cancellation, processing cancellation, 3-attempt failure/new-event retry, rollback and stale lease recovery',
+    'PASS: real MySQL + Nest HTTP; producer schema, review report/body/outbox, 6-way dedup, identity collision, status/auth/CSRF/internal boundary, pending cancellation, processing cancellation, 3-attempt failure/new-event retry, rollback and stale lease recovery',
   );
 } finally {
   await app?.close();

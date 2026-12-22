@@ -1,6 +1,6 @@
 # AI Lab 결과 보고서 수신
 
-AI Lab은 평가와 보고서 요청 원본을 소유한다. Document는 `ailab.report.requested` v1을 받아 LAB 부서의 확정 `lab_report`를 만든다. 다른 서비스 DB는 읽지 않는다.
+AI Lab은 평가와 보고서 요청 원본을 소유한다. Document는 `ailab.report.requested` v1을 받아 LAB 부서의 검토 대기 `lab_report`를 만든다. 다른 서비스 DB는 읽지 않는다.
 
 ## 구현 범위
 
@@ -8,7 +8,7 @@ AI Lab은 평가와 보고서 요청 원본을 소유한다. Document는 `ailab.
 - 021 마이그레이션: `document_lab_report` 요청 상태/소유자/문서 ID/lease 및 `document_lab_report_inbox` 이벤트 해시/시도 횟수. 요청 ID와 실행·scope를 고유하게 보관한다.
 - `pnpm --filter @papers/document start:lab-consumer`: 별도 실행 진입점. 운영에서는 `document-lab-receiver` 배포로 실행한다.
 - Identity의 현재 활성 LAB 직원·팀장 여부를 다시 확인하고, 측정 지표와 예시 응답을 문서 블록·검색용 본문으로 만든다. 모의 평가는 본문에 표시한다. 새 점수나 AI 요약은 계산하지 않는다.
-- 문서, 확정 상태 이력, `document.document.changed` Outbox, 요청 완료를 한 트랜잭션으로 저장한다. Outbox 실패 시 문서 생성도 롤백된다.
+- 문서, 검토 상태 이력, `document.document.changed` Outbox, 요청 완료를 한 트랜잭션으로 저장한다. Outbox 실패 시 문서 생성도 롤백된다.
 
 ## API
 
@@ -46,4 +46,4 @@ AI Lab의 `make_report_status_checker`는 전용 토큰을 설정하면 Bearer �
 
 `LAB_REPORT_TEST_DB=1 node apps/document/scripts/check-lab-reports.mjs`는 빌드된 코드를 사용한다. 실제 MySQL에 임의 접두사 테이블을 만들고 종료 시 삭제한다. 운영 테이블 마이그레이션을 실행하지 않는다. Identity/AI Lab은 로컬 HTTP 대역이며 실제 SNS/SQS 메시지를 보내지 않는다.
 
-검증 대상: 확정 문서·본문·Outbox, 동시 6회 중복, 동일 ID 충돌, 요청 소유권·세션·CSRF, 내부 경로/토큰 분리, 이벤트 이전 취소·처리 중 취소, 3회 실패와 새 이벤트 재시도, Outbox 저장 실패 롤백, 만료 lease 회수·이전 실행의 저장 차단·대체된 이벤트 무시. SDK 전달 경계 단위 테스트는 DLQ 실패 시 ACK가 호출되지 않음을 확인한다.
+검증 대상: 검토 문서·본문·Outbox, 동시 6회 중복, 동일 ID 충돌, 요청 소유권·세션·CSRF, 내부 경로/토큰 분리, 이벤트 이전 취소·처리 중 취소, 3회 실패와 새 이벤트 재시도, Outbox 저장 실패 롤백, 만료 lease 회수·이전 실행의 저장 차단·대체된 이벤트 무시. SDK 전달 경계 단위 테스트는 DLQ 실패 시 ACK가 호출되지 않음을 확인한다.

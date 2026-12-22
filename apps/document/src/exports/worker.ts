@@ -28,7 +28,12 @@ type Job = {
   expired: number;
   object_version_id: string | null;
 };
-type Source = { version: number; dept_key: string; status: string };
+type Source = {
+  kind: string;
+  version: number;
+  dept_key: string;
+  status: string;
+};
 export type WorkerResult =
   | 'ready'
   | 'duplicate'
@@ -52,12 +57,13 @@ export class ExportWorker {
     const actor = people.find((p) => p.id === job.requested_by);
     const [doc] = await rows<Source>(
       this.db,
-      'SELECT version,dept_key,status FROM document WHERE id=? AND deleted_at IS NULL',
+      'SELECT kind,version,dept_key,status FROM document WHERE id=? AND deleted_at IS NULL',
       [job.document_id],
     );
     if (
       !actor?.is_active ||
       !doc ||
+      (doc.kind !== 'general' && doc.status !== 'confirmed') ||
       doc.version !== job.source_version ||
       !(actor.role === 'ADMIN'
         ? doc.status === 'confirmed'

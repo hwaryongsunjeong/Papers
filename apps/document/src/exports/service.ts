@@ -89,6 +89,8 @@ export class DocumentExports {
     );
     if (!doc || !canRead(user, doc))
       fail(404, 'DOCUMENT_NOT_FOUND', '문서를 찾을 수 없습니다.');
+    if (doc.kind !== 'general' && doc.status !== 'confirmed')
+      fail(409, 'INVALID_TRANSITION', '확정된 보고서만 내보낼 수 있습니다.');
     return doc;
   }
   async create(req: Request, id: string, input: CreateDocumentExport) {

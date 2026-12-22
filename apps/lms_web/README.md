@@ -1,5 +1,9 @@
 # LMS Web — 에듀페이퍼스
 
+[로컬 실행 및 역할별 시연](../../README.md) · [환경 변수](../../.env.example) · [OpenAPI](../../contracts/openapi/lms.v1.json)
+
+인증 없는 `GET /health`에서 웹 프로세스 응답을 확인한다. 정상 응답은 HTTP 200과 `status`, `timestamp`다. 아래 OUTDATED 절은 이전 버전 참고용이다.
+
 Papers와 분리된 학습자 웹이다. Next.js 16·React 19·Tailwind v4를 사용하며, 강좌 목록·상세는 [LMS API](../lms_api/README.md)의 실제 DB 조회 결과를 표시한다. 로그인·가입 없이 체험하는 미니 LMS다.
 
 ## 실행

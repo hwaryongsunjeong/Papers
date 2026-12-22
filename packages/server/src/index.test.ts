@@ -1,8 +1,9 @@
 import { expect, it, vi } from 'vitest';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import type { Pool } from 'mysql2/promise';
 import {
   cookies,
+  databaseHealth,
   cursor,
   page,
   parse,
@@ -64,4 +65,28 @@ it('실패 로그는 허용된 원인 코드만 기록하고 SQL·자격 증명�
   } finally {
     log.mockRestore();
   }
+});
+
+it('상태 확인은 DB 오류 내용을 노출하지 않고 장애 시 503을 반환한다', async () => {
+  const query = vi
+    .fn()
+    .mockResolvedValueOnce([])
+    .mockRejectedValueOnce(new Error('private diagnostic'));
+  const handler = databaseHealth({ query } as unknown as Pool);
+  const res = {
+    setHeader: vi.fn(),
+    status: vi.fn().mockReturnThis(),
+    json: vi.fn(),
+  };
+  await handler({} as Request, res as unknown as Response);
+  expect(res.json).toHaveBeenCalledWith({
+    status: 'ok',
+    timestamp: expect.any(String),
+  });
+  await handler({} as Request, res as unknown as Response);
+  expect(res.status).toHaveBeenCalledWith(503);
+  expect(res.json).toHaveBeenLastCalledWith({
+    status: 'unavailable',
+    timestamp: expect.any(String),
+  });
 });

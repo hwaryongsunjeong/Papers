@@ -75,8 +75,33 @@ export async function checkCourseReportExports(db, documents, identity, doc) {
     return { status: response.status, data: await response.json() };
   }
   try {
+    const blocked = await call('documents/' + doc.id + '/exports', {
+      format: 'pdf',
+      expected_version: doc.version,
+      request_id: randomUUID(),
+    });
+    assert.equal(blocked.status, 409);
+    const approved = await documents.transition(
+      {
+        headers: {
+          cookie: 'lead',
+          origin: process.env.WEB_ORIGIN,
+          'x-csrf-token': 'x'.repeat(40),
+        },
+        method: 'POST',
+        get: (key) =>
+          key === 'origin' ? process.env.WEB_ORIGIN : 'x'.repeat(40),
+      },
+      doc.id,
+      'approve',
+      { version: doc.version },
+    );
     for (const format of ['csv', 'pdf']) {
-      const request = { format, expected_version: 1, request_id: randomUUID() };
+      const request = {
+        format,
+        expected_version: approved.version,
+        request_id: randomUUID(),
+      };
       assert.equal(
         (await call(`documents/${doc.id}/exports`, request, 'lab')).status,
         404,
@@ -139,7 +164,7 @@ export async function checkCourseReportExports(db, documents, identity, doc) {
     ]);
     const invalid = await call(`documents/${doc.id}/exports`, {
       format: 'csv',
-      expected_version: 1,
+      expected_version: approved.version,
       request_id: randomUUID(),
     });
     assert.equal(invalid.status, 422);

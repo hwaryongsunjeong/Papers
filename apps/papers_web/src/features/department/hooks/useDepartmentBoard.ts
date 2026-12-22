@@ -1,4 +1,5 @@
 'use client';
+import type { ImportDocumentRequest } from '@papers/schemas';
 import { templateDocument } from '@/features/editor/utils/editorContent';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -96,6 +97,20 @@ export function useDepartmentBoard(department: DepartmentKey) {
     toggleCollapse: (stage: Stage) =>
       setCollapsed((items) => toggle(items, stage)),
     toggleSort: (stage: Stage) => setSorted((items) => toggle(items, stage)),
+    importDocument: async (file: ImportDocumentRequest, text: string) => {
+      const id = await repository.create(
+        file.title.trim(),
+        text,
+        undefined,
+        file,
+      );
+      if (!id)
+        throw new Error(
+          '문서를 저장할 수 없어요. 권한과 저장 공간을 확인해 주세요.',
+        );
+      toast.success('파일을 문서로 저장했어요.');
+      router.push('/documents/' + id);
+    },
     createDocument: async (
       title: string,
       body: string,

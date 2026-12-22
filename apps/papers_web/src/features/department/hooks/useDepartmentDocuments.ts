@@ -7,11 +7,15 @@ import { useAuthenticatedIdentity } from '@/features/auth/components/WorkspaceAu
 import {
   listDocumentsV2,
   createDocumentV2,
+  importDocumentV2,
   documentListKey,
   documentDetailKey,
 } from '@/features/documents/api/documents-v2';
 import { legacyBlocks } from '@/features/editor/utils/editorContent';
-import { documentBodySchema } from '@papers/schemas';
+import {
+  documentBodySchema,
+  type ImportDocumentRequest,
+} from '@papers/schemas';
 import { useStored } from '@/features/workspace/hooks/useStored';
 import { toast } from '@/store/toast-store';
 import { departmentDocuments } from '../__fixtures__/board';
@@ -109,19 +113,22 @@ export function useDepartmentDocuments() {
       title: string,
       body: string,
       extra?: Pick<DepartmentDocument, 'sections' | 'templateId'>,
+      file?: ImportDocumentRequest,
     ) {
       if (identity.role === 'ADMIN' || !identity.department) return null;
       if (session) {
         const blocks =
           extra?.sections?.flatMap((section) => section.blocks) ??
-          legacyBlocks(body);
+          (file ? [] : legacyBlocks(body));
         // Authenticated template IDs are validated and copied by Document.
-        const doc = await createDocumentV2(
-          extra?.templateId
-            ? { title, template_id: extra.templateId }
-            : { title, body: documentBodySchema.parse(blocks) },
-          session,
-        );
+        const doc = file
+          ? await importDocumentV2(file, session)
+          : await createDocumentV2(
+              extra?.templateId
+                ? { title, template_id: extra.templateId }
+                : { title, body: documentBodySchema.parse(blocks) },
+              session,
+            );
         client.setQueryData(documentDetailKey(doc.id), doc);
         void client.invalidateQueries({ queryKey: libraryKey });
         void client.invalidateQueries({ queryKey: documentListKey });
@@ -143,7 +150,7 @@ export function useDepartmentDocuments() {
       };
       return persist((current) => [...current, doc]) ? id : null;
     },
-    /** 과목 분석 리포트: 스냅샷으로 확정 문서를 만든다 */
+    /** 과목 분석 리포트: 스냅샷으로 검토 문서를 만든다 */
     createCourseReport(report: CourseReport) {
       const doc = courseReportDocument(
         identity,
@@ -153,7 +160,7 @@ export function useDepartmentDocuments() {
       if (!doc) return null;
       return persist((current) => [...current, doc]) ? doc.id : null;
     },
-    /** 학습 로그 통합본·학부모용: 서버 report_data와 같은 모양의 데이터로 확정 문서를 만든다 */
+    /** 학습 로그 통합본·학부모용: 서버 report_data와 같은 모양의 데이터로 검토 문서를 만든다 */
     createLearningReport(report: LearningReportData) {
       const doc = learningReportDocument(
         identity,
@@ -176,7 +183,7 @@ export function useDepartmentDocuments() {
         department: 'lab',
         kind: 'lab_report',
         labReport,
-        status: '확정',
+        status: '검토',
         title,
         body,
         author: identity.role === 'LEAD' ? '김민서' : '이서준',

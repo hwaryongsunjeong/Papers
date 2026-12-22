@@ -269,7 +269,7 @@ export function readCourseSnapshot(doc: {
 }
 
 /**
- * 과목 분석 리포트 문서. 서비스팀 직원·팀장만 만들며, 정형 문서라 생성 즉시 확정 열에 들어간다.
+ * 과목 분석 리포트 문서. 서비스팀 직원·팀장만 만들며, 정형 문서라 생성 즉시 검토 대기 열에 들어간다.
  * 수정 불가는 뷰어가 kind로 판단한다(일반 문서만 수정 가능).
  */
 export function courseReportDocument(
@@ -284,7 +284,7 @@ export function courseReportDocument(
     department: 'service',
     kind: 'lms_course',
     courseReport: report,
-    status: '확정',
+    status: '검토',
     title: courseReportTitle(report),
     body: courseReportSummary(report),
     author: identity.role === 'LEAD' ? '김민서' : '이서준',

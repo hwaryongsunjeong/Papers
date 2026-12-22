@@ -343,3 +343,18 @@ export type Principal = {
     teamId: string | null;
   };
 };
+
+/** Public readiness. Reuse the application pool and never expose database diagnostics. */
+export function databaseHealth(db: Sql) {
+  return async (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      await db.query({ sql: 'SELECT 1', timeout: 2000 });
+      res.json({ status: 'ok', timestamp: new Date().toISOString() });
+    } catch {
+      res
+        .status(503)
+        .json({ status: 'unavailable', timestamp: new Date().toISOString() });
+    }
+  };
+}

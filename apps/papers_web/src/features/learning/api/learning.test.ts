@@ -100,7 +100,7 @@ describe('문서 만들기(프리뷰)', () => {
     expect(documentCreatedMessage(summary, null)).not.toContain('동의');
   });
 
-  it('서비스팀 직원·팀장은 칸반 확정 열에 들어가는 수정 불가 문서를 만든다', () => {
+  it('서비스팀 직원·팀장은 칸반 검토 열에 들어가는 수정 불가 문서를 만든다', () => {
     for (const report of [summary, parent]) {
       const doc = learningReportDocument(
         { role: 'LEAD', department: 'service' },
@@ -111,7 +111,7 @@ describe('문서 만들기(프리뷰)', () => {
         id: 'doc-1',
         department: 'service',
         kind: report.kind,
-        status: '확정',
+        status: '검토',
         learningReport: report,
         author: '김민서',
         updatedAt: now.toISOString(),

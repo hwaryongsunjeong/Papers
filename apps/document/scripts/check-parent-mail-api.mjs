@@ -328,6 +328,13 @@ try {
   assert.equal((await call(path + '/preview')).requests_enabled, false);
   await create(doc, {}, { status: 503 });
   process.env.DOCUMENT_PARENT_MAIL_REQUESTS_ENABLED = 'true';
+  for (const status of ['review', 'rejected']) {
+    const pendingId = await makeDocument({ status });
+    await call('documents/' + pendingId + '/parent-mails/preview', {
+      status: 422,
+    });
+    await create(pendingId, {}, { status: 422 });
+  }
   for (const body of [
     { guardian_email: 'other@example.com' },
     { learner_user_id: 'other' },

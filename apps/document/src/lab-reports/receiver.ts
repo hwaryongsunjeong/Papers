@@ -112,7 +112,7 @@ export class LabReportReceiver {
         const title = `AI LAB ${p.scope === 'all' ? '모델 비교' : '모델 ' + ['A', 'B', 'C'][Number(p.scope)]} 보고서 · ${p.report_data.generated_at.slice(0, 10)}`;
         await write(
           c,
-          `INSERT INTO document(id,dept_key,kind,status,title,body_blocks,body_text,report_data,author_user_id,author_name,confirmer_user_id,confirmer_name,confirmed_at) VALUES(?,'lab','lab_report','confirmed',?,?,?,?,?,?,?,?,UTC_TIMESTAMP(3))`,
+          `INSERT INTO document(id,dept_key,kind,status,title,body_blocks,body_text,report_data,author_user_id,author_name) VALUES(?,'lab','lab_report','review',?,?,?,?,?,?)`,
           [
             id,
             title,
@@ -130,13 +130,11 @@ export class LabReportReceiver {
             }),
             actor.id,
             actor.name,
-            actor.id,
-            actor.name,
           ],
         );
         await write(
           c,
-          "INSERT INTO document_status_history(document_id,prev_status,new_status,actor_user_id,actor_name) VALUES(?,NULL,'confirmed',?,?)",
+          "INSERT INTO document_status_history(document_id,prev_status,new_status,actor_user_id,actor_name) VALUES(?,NULL,'review',?,?)",
           [id, actor.id, actor.name],
         );
         await write(
@@ -151,7 +149,7 @@ export class LabReportReceiver {
               change: 'created',
               department_key: 'lab',
               kind: 'lab_report',
-              status: 'confirmed',
+              status: 'review',
               deleted: false,
             }),
           ],

@@ -85,7 +85,7 @@ export async function automaticReportCases(base, db, selection, failOutbox) {
   assert.deepEqual(done, {
     request_id: input.request_id,
     kind: input.kind,
-    status: 'confirmed',
+    status: 'completed',
     document_id: row.id,
   });
   assert.deepEqual(await (await submit()).json(), done);
@@ -101,7 +101,7 @@ export async function automaticReportCases(base, db, selection, failOutbox) {
     {
       snapshot: null,
       attempts: 2,
-      status: 'confirmed',
+      status: 'review',
       kind: input.kind,
       events: 1,
       histories: 1,

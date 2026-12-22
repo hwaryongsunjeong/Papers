@@ -348,7 +348,7 @@ export class CourseReports {
         docId = randomUUID();
       await write(
         db,
-        "INSERT INTO document(id,dept_key,kind,status,title,body_blocks,body_text,report_data,author_user_id,author_name,confirmer_user_id,confirmer_name,confirmed_at,source_course_draft_id) VALUES(?,'service','lms_course','confirmed',?,?,?,?,?,?,?,?,UTC_TIMESTAMP(3),?)",
+        "INSERT INTO document(id,dept_key,kind,status,title,body_blocks,body_text,report_data,author_user_id,author_name,source_course_draft_id) VALUES(?,'service','lms_course','review',?,?,?,?,?,?,?)",
         [
           docId,
           draft.title,
@@ -359,14 +359,12 @@ export class CourseReports {
           JSON.stringify(report),
           actor.id,
           actor.name,
-          actor.id,
-          actor.name,
           id,
         ],
       );
       await write(
         db,
-        "INSERT INTO document_status_history(document_id,prev_status,new_status,actor_user_id,actor_name) VALUES(?,NULL,'confirmed',?,?)",
+        "INSERT INTO document_status_history(document_id,prev_status,new_status,actor_user_id,actor_name) VALUES(?,NULL,'review',?,?)",
         [docId, actor.id, actor.name],
       );
       await write(
@@ -382,7 +380,7 @@ export class CourseReports {
             change: 'created',
             department_key: 'service',
             kind: 'lms_course',
-            status: 'confirmed',
+            status: 'review',
             deleted: false,
           }),
         ],

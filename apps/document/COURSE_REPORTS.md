@@ -1,6 +1,6 @@
 # 강좌 분석 보고서 초안·확정 API
 
-현재 웹은 [서비스팀 자동 생성 경로](LEARNING_REPORTS.md)를 사용한다. 생성 버튼으로 `POST /v2/reports/jobs`에 접수하면 Document가 자동으로 확정한다. 아래 수동 초안 API는 별도 경로다. 두 경로는 같은 모델 잠금을 사용한다.
+현재 웹은 [서비스팀 자동 생성 경로](LEARNING_REPORTS.md)를 사용한다. 생성 버튼으로 `POST /v2/reports/jobs`에 접수하면 Document가 검토 문서를 만든다. 수동 초안 작업의 `confirmed`는 초안 소비 완료를 뜻하며 실제 승인 상태는 문서에서 확인한다. 아래 수동 초안 API는 별도 경로다. 두 경로는 같은 모델 잠금을 사용한다.
 
 ## 수동 초안 흐름과 계약
 
@@ -8,7 +8,7 @@
 
 - `PUT /v2/course-report-drafts`: `{track_id,period}`. 새 작업 또는 처리 중인 동일 요청은 202와 `{job_id,status}`를 반환한다. 기존 완성 초안은 200과 종전 초안 응답을 반환한다.
 - `GET /v2/course-report-drafts/:id`는 본인의 작업만 조회한다. `queued` 또는 `running`이면 웹이 2초 후 다시 조회한다. `ready`에는 `draft`, `failed`에는 `error_code`, `confirmed`에는 `document_id`가 있다. 작업 ID가 곧 초안 ID다. 아직 준비되지 않은 작업을 확정하면 409 DRAFT_NOT_READY다.
-- `POST /v2/course-report-drafts/:draft_id/document`: 본문 필요 없음. 신규 201, 재시도 200이며 기존 공유 Document 응답. `lms_course`, service, confirmed, editable=false로 저장한다.
+- `POST /v2/course-report-drafts/:draft_id/document`: 본문 필요 없음. 신규 201, 재시도 200이며 기존 공유 Document 응답. `lms_course`, service, review, editable=false로 저장한다.
 - 모든 요청은 활성 서비스팀 STAFF/LEAD의 Identity 세션이 필요하고 쓰기는 Origin과 CSRF를 확인한다. 타인 초안 확정은 역할이 팀장이어도 404다. ADMIN은 생성할 수 없고 만들어진 확정 문서는 기존 조회 권한으로 본다.
 - 클라이언트가 수치·본문·승인 상태를 전달할 수 없다. 확인 창에서 본 report_data와 본문을 그대로 복사한다. 확정 시 현재 집계로 다시 계산하거나 모델을 다시 호출하지 않는다.
 

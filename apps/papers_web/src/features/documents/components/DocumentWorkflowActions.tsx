@@ -82,7 +82,9 @@ export function DocumentWorkflowActions({
                 ? '저장된 문서를 검토 상태로 전환합니다. 검토 중에는 내용을 수정할 수 없어요.'
                 : selection?.action === 'approve'
                   ? '이 문서를 확정합니다. 확정 후에는 내용을 수정할 수 없어요.'
-                  : '보완할 내용을 남겨 주세요. 반려된 문서는 수정 후 다시 검토를 요청할 수 있어요.'}
+                  : document.kind !== 'general'
+                    ? '반려 사유를 남겨 주세요. 자동 보고서는 수정할 수 없어 새로 생성해야 합니다.'
+                    : '보완할 내용을 남겨 주세요. 반려된 문서는 수정 후 다시 검토를 요청할 수 있어요.'}
             </DialogDescription>
           </DialogHeader>
           <form

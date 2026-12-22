@@ -130,21 +130,19 @@ function PreviewDepartmentDocumentViewer({ id }: { id: string }) {
                     {doc.status === '반려' ? '다시 검토 요청' : '검토 요청'}
                   </Button>
                 )}
-              {identity.role === 'LEAD' &&
-                doc.kind === 'general' &&
-                doc.status === '검토' && (
-                  <>
-                    <Button
-                      variant="outline"
-                      onClick={() => model.setRejecting(true)}
-                    >
-                      반려
-                    </Button>
-                    <Button onClick={() => model.changeStatus('확정')}>
-                      승인
-                    </Button>
-                  </>
-                )}
+              {identity.role === 'LEAD' && doc.status === '검토' && (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={() => model.setRejecting(true)}
+                  >
+                    반려
+                  </Button>
+                  <Button onClick={() => model.changeStatus('확정')}>
+                    승인
+                  </Button>
+                </>
+              )}
             </>
           )}
         </DocumentHeaderActions>
@@ -252,8 +250,9 @@ function PreviewDepartmentDocumentViewer({ id }: { id: string }) {
           <DialogHeader>
             <DialogTitle>문서를 반려할까요?</DialogTitle>
             <DialogDescription>
-              작성자가 보완할 내용을 알려 주세요. 문서는 반려 칸으로 이동하며
-              사유가 함께 전달됩니다.
+              {doc.kind === 'general'
+                ? '작성자가 보완할 내용을 알려 주세요. 문서는 반려 칸으로 이동하며 사유가 함께 전달됩니다.'
+                : '반려 사유를 남겨 주세요. 자동 보고서는 수정할 수 없어 새로 생성해야 합니다.'}
             </DialogDescription>
           </DialogHeader>
           <form

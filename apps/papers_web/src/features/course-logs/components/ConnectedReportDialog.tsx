@@ -70,10 +70,10 @@ export function ConnectedReportDialog({
           >
             {save.error?.message ??
               (save.data
-                ? '칸반에 등록했어요.'
+                ? '검토 문서로 등록했어요.'
                 : save.isPending
                   ? '보고서를 작성하고 있어요. 이 창을 닫아도 작업은 계속됩니다.'
-                  : '집계와 개선 기록을 바탕으로 작성해 칸반 확정 열에 등록합니다.')}
+                  : '집계와 개선 기록을 바탕으로 작성해 칸반 검토 열에 등록합니다.')}
           </span>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>

@@ -134,6 +134,11 @@ try {
   for (const r of fixture.reviews)
     await receiver.accept(event('lms.review.changed', r));
   identity = createServer((req, res) => {
+    if (req.url.startsWith('/internal/v2/users?')) {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ items: [] }));
+      return;
+    }
     const role = req.headers.cookie;
     res.setHeader('content-type', 'application/json');
     if (!role || role === 'outage') {
@@ -164,6 +169,7 @@ try {
   });
   await new Promise((r) => identity.listen(0, '127.0.0.1', r));
   process.env.IDENTITY_URL = 'http://127.0.0.1:' + identity.address().port;
+  process.env.IDENTITY_INTERNAL_URL = process.env.IDENTITY_URL;
   const queries = new CourseQueries(new IdentityV2());
   await queries.db.end();
   queries.db = db;
