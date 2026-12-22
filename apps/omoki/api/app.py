@@ -32,6 +32,7 @@ from common.contracts import (
     HistoryTurn,
     UserFacts,
 )
+from common.tracing import setup_tracing
 from search.services import user_facts_from_v2
 from search.timings import RequestTimings, elapsed_ms, reset_current_timings, set_current_timings
 
@@ -219,6 +220,7 @@ def create_app(*, pipeline, user_resolver: Callable[[Request], str | UserFacts],
                audit_sink: Callable[[AuditEvent], None] | None = None,
                rate_limiter: RateLimiter | None = None) -> FastAPI:
     app = FastAPI(title="Papers Omoki API", version="1.0.0", docs_url=None, redoc_url=None)
+    setup_tracing(app, "omoki-api")
     current_events: contextvars.ContextVar[list[AuditEvent] | None] = contextvars.ContextVar("omoki_events", default=None)
     original_record = pipeline.record
 
