@@ -138,10 +138,10 @@ export function LabReportPreview({
             {save.isError
               ? lab.error || save.error.message
               : save.data
-                ? 'LAB팀 칸반에 등록했어요.'
+                ? 'LAB팀 검토 문서로 등록했어요.'
                 : save.isPending
                   ? '보고서 작성 중입니다. 창을 닫아도 생성은 계속됩니다.'
-                  : '생성이 끝나면 LAB팀 칸반에 등록됩니다.'}
+                  : '생성 후 LAB팀 팀장이 검토합니다. 보고서 본문은 수정할 수 없어요.'}
           </span>
           <div className="flex gap-2">
             <Button variant="outline" onClick={onClose}>

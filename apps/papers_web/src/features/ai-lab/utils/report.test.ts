@@ -21,7 +21,7 @@ describe('saved evaluation report', () => {
         id: 'saved-report',
         department: 'lab',
         kind: 'lab_report',
-        status: '확정',
+        status: '검토',
         title: '평가',
         body: '요약',
         author: '김민서',

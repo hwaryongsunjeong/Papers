@@ -46,7 +46,17 @@ describe('부서 문서의 작성·검토·확정·반려 흐름', () => {
       false,
     );
   });
-  it('다른 부서와 자동 생성 문서의 수정·상태 변경을 막는다', () => {
+  it('자동 보고서는 같은 부서 팀장만 확정·반려하며, 반려 후에도 읽기 전용이다', () => {
+    const review = { ...draft, kind: 'lms_parent', status: '검토' } as const;
+    expect(canTransition(staff, review, '확정')).toBe(false);
+    expect(canTransition(lead, review, '확정')).toBe(true);
+    expect(canTransition(lead, review, '반려')).toBe(true);
+    expect(canTransition(lead, { ...review, status: '반려' }, '검토')).toBe(
+      false,
+    );
+    expect(canEditDocument(lead, { ...review, status: '반려' })).toBe(false);
+  });
+  it('다른 부서와 자동 생성 문서의 수정·재요청을 막는다', () => {
     expect(canReadDocument(staff, { ...draft, department: 'lab' })).toBe(false);
     expect(
       canTransition(

@@ -431,14 +431,18 @@ export function DocumentV2View({ id }: { id: string }) {
               수정
             </Button>
           )}
-          <ParentMailActions
-            key={`mail:${doc.id}:${doc.version}`}
-            document={doc}
-          />
-          <DocumentExportActions
-            key={`${doc.id}:${doc.version}`}
-            document={doc}
-          />
+          {(doc.kind === 'general' || doc.status === 'confirmed') && (
+            <>
+              <ParentMailActions
+                key={`mail:${doc.id}:${doc.version}`}
+                document={doc}
+              />
+              <DocumentExportActions
+                key={`${doc.id}:${doc.version}`}
+                document={doc}
+              />
+            </>
+          )}
           <DocumentPersonalActions key={`personal:${doc.id}`} document={doc} />
           <DocumentWorkflowActions
             key={`workflow:${doc.id}`}
@@ -507,12 +511,26 @@ export function DocumentV2View({ id }: { id: string }) {
                     ? '보통'
                     : '없음'}
             </div>
-            <div>리뷰어: {doc.reviewer?.name ?? '미지정'}</div>
+            <div>
+              리뷰어:{' '}
+              {doc.reviewer?.name ??
+                (doc.kind === 'general' ? '미지정' : '부서 팀장')}
+            </div>
             <div>
               참조자: {doc.cc.map((person) => person.name).join(', ') || '없음'}
             </div>
           </dl>
-          <DocumentActivity key={doc.id} id={doc.id} authorId={doc.author.id} />
+          {doc.kind !== 'general' && doc.status === 'review' && (
+            <p className="my-3 rounded-xl bg-muted p-4 text-sm leading-6">
+              자동 생성된 보고서입니다. 부서 팀장이 검토 후 확정하거나 반려할 수
+              있습니다. 확정 후 내보내기가 가능합니다.
+            </p>
+          )}
+          <DocumentActivity
+            key={doc.id + ':' + doc.version}
+            id={doc.id}
+            authorId={doc.author.id}
+          />
           {doc.rejection_reason && (
             <p className="rounded-xl bg-amber-50 p-4 text-sm">
               반려 사유: {doc.rejection_reason}

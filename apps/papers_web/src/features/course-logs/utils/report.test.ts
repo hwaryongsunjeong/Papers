@@ -105,7 +105,7 @@ describe('readCourseSnapshot', () => {
 describe('courseReportDocument', () => {
   const report = createCourseSnapshot(integer, courseLogs, [], at);
 
-  it('서비스팀 직원·팀장은 칸반 확정 열에 바로 들어가는 수정 불가 문서를 만든다', () => {
+  it('서비스팀 직원·팀장은 칸반 검토 열에 바로 들어가는 수정 불가 문서를 만든다', () => {
     const doc = courseReportDocument(
       { role: 'STAFF', department: 'service' },
       report,
@@ -115,7 +115,7 @@ describe('courseReportDocument', () => {
       id: 'doc-1',
       department: 'service',
       kind: 'lms_course',
-      status: '확정',
+      status: '검토',
       title: courseReportTitle(report),
       body: courseReportSummary(report),
       author: '이서준',

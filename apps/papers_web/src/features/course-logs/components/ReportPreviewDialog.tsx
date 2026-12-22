@@ -13,7 +13,7 @@ import { CourseReportDocument } from './CourseReportDocument';
 
 /**
  * 분석 리포트 미리보기 → 문서로 만들기.
- * 문서는 생성 즉시 칸반 확정 열에 들어가고 수정할 수 없다. 미리보기와 문서는 같은 화면이다.
+ * 문서는 생성 즉시 칸반 검토 열에 들어가고 수정할 수 없다. 미리보기와 문서는 같은 화면이다.
  */
 export function ReportPreviewDialog({
   open,
@@ -48,7 +48,7 @@ export function ReportPreviewDialog({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p className="m-0 flex items-center gap-1.5 text-xs text-muted-foreground">
             <Info size={13} />
-            만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요.
+            만들면 칸반 검토 열에 바로 들어가고, 수정할 수 없어요.
           </p>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>

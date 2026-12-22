@@ -2,7 +2,7 @@
 import { Paper } from './ReportParts';
 // 정형 문서 만들기 대화상자(기획서 v8): 통합본(대표 보고용)·학부모용 리포트.
 // 서버 계약(`POST /v2/reports/learning`)처럼 종류·기간·학습자만 고른다. 숫자는 서버 집계(프리뷰는 가짜 집계)로 만든다.
-// 만들 문서를 그대로 미리 보여 주고, 만들면 칸반 확정 열에 들어가며 수정할 수 없다(과목 분석 리포트와 같은 흐름).
+// 만들 문서를 그대로 미리 보여 주고, 만들면 칸반 검토 열에 들어가며 수정할 수 없다(과목 분석 리포트와 같은 흐름).
 import { useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { FileCheck2, Info } from 'lucide-react';
@@ -134,7 +134,7 @@ export function SummaryDialog({
     <WorkspaceDialog
       reportFooter={
         <Footer
-          note="만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 학부모 이메일은 담지 않아요."
+          note="만들면 칸반 검토 열에 바로 들어가고, 수정할 수 없어요. 학부모 이메일은 담지 않아요."
           onClose={() => onOpenChange(false)}
         >
           <Button
@@ -210,7 +210,7 @@ export function ParentReportDialog({
     <WorkspaceDialog
       reportFooter={
         <Footer
-          note="만들면 칸반 확정 열에 바로 들어가고, 수정할 수 없어요. 학부모 전송 직전에 LMS에서 동의를 다시 확인해요."
+          note="만들면 칸반 검토 열에 바로 들어가고, 수정할 수 없어요. 학부모 전송 직전에 LMS에서 동의를 다시 확인해요."
           onClose={() => onOpenChange(false)}
         >
           {createdId ? (

@@ -4,7 +4,11 @@ import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { ExecutiveReports } from '@/features/home/components/ExecutiveReports';
 import { PageTitle } from '@/components/common/PageTitle';
 
-import { Plus, Search } from 'lucide-react';
+import { useState } from 'react';
+import { useStored } from '@/features/workspace/hooks/useStored';
+import { DepartmentDocumentList } from './DepartmentDocumentList';
+import { UploadDocumentDialog } from './UploadDocumentDialog';
+import { Plus, Search, Columns3, List, Upload } from 'lucide-react';
 import { Button, Input, OptionSelect } from '@/components/ui';
 import { BoardLane } from '@/features/board/components/BoardLane';
 import { useDepartmentBoard } from '../hooks/useDepartmentBoard';
@@ -14,6 +18,11 @@ import { DepartmentDocumentCard } from './DepartmentDocumentCard';
 import { CreateDepartmentDocument } from './CreateDepartmentDocument';
 export function DepartmentBoard({ department }: { department: DepartmentKey }) {
   const board = useDepartmentBoard(department);
+  const [view, setView] = useStored<'board' | 'list'>(
+    'department-view',
+    'board',
+  );
+  const [uploading, setUploading] = useState(false);
   if (!board.ready) return <PageSkeleton variant="board" />;
   if (board.error)
     return (
@@ -36,15 +45,38 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
             id="department-board-title"
             className="my-0 text-3xl font-bold tracking-tight"
           >
-            칸반 보드
+            부서 문서
           </PageTitle>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mb-0 mt-2 text-sm text-muted-foreground">
             함께 쓰고, 검토하고, 확정한 문서를 한곳에서 확인하세요.
           </p>
         </div>
+        <div
+          role="group"
+          aria-label="보기 방식"
+          className="flex gap-1 rounded-xl bg-muted p-1"
+        >
+          {(
+            [
+              ['board', '칸반', Columns3],
+              ['list', '목록', List],
+            ] as const
+          ).map(([mode, label, Icon]) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={view === mode}
+              onClick={() => setView(mode)}
+              className="flex cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+            >
+              <Icon size={16} />
+              {label}
+            </button>
+          ))}
+        </div>
       </header>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex min-w-0 w-full flex-1 items-center gap-2 rounded-xl border-0 bg-muted/60 px-3 focus-within:ring-2 focus-within:ring-ring sm:max-w-[350px]">
+        <label className="flex min-w-0 w-full sm:flex-1 items-center gap-2 rounded-xl border-0 bg-muted/60 px-3 focus-within:ring-2 focus-within:ring-ring sm:max-w-[350px]">
           <Search size={16} className="text-muted-foreground" />
           <Input
             type="search"
@@ -85,16 +117,36 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
             ...board.authors.map((value) => ({ value, label: value })),
           ]}
         />
-        {
-          <Button
-            className="ml-auto shrink-0"
-            onClick={() => board.setCreating(true)}
-          >
+        <div className="ml-auto flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setUploading(true)}>
+            <Upload size={16} />
+            업로드
+          </Button>
+          <Button className="shrink-0" onClick={() => board.setCreating(true)}>
             <Plus size={16} />새 문서
           </Button>
-        }
+        </div>
       </div>
-      {
+      {uploading && (
+        <UploadDocumentDialog
+          onClose={() => setUploading(false)}
+          onImport={async (file, text) => {
+            await board.importDocument(file, text);
+            setUploading(false);
+          }}
+        />
+      )}
+      {view === 'list' ? (
+        <DepartmentDocumentList
+          filters={JSON.stringify([
+            board.query,
+            board.kind,
+            board.author,
+            board.starredOnly,
+          ])}
+          documents={board.reports}
+        />
+      ) : (
         <>
           <div
             className="min-h-[400px] flex-1 overflow-x-auto"
@@ -127,7 +179,7 @@ export function DepartmentBoard({ department }: { department: DepartmentKey }) {
             </div>
           </div>
         </>
-      }
+      )}
       {board.creating && (
         <CreateDepartmentDocument
           open
