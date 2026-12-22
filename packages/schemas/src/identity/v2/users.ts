@@ -50,3 +50,13 @@ export const updateUserRequestSchema = z
     { message: '수정할 값을 입력해 주세요.' },
   );
 export type UpdateUserRequest = z.infer<typeof updateUserRequestSchema>;
+
+export const deleteUserRequestSchema = z.strictObject({
+  version: z.number().int().positive(),
+  confirm_login_id: createUserRequestSchema.shape.login_id,
+});
+export type DeleteUserRequest = z.infer<typeof deleteUserRequestSchema>;
+export const retiredUsersResponseSchema = z.object({
+  ids: z.array(z.uuid()).max(100),
+  next_cursor: z.uuid().nullable(),
+});

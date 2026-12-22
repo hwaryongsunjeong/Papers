@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -12,6 +13,7 @@ import {
 import type { Request } from 'express';
 import {
   createUserRequestSchema,
+  deleteUserRequestSchema,
   departmentsResponseSchema,
   usersQuerySchema,
   updateUserRequestSchema,
@@ -44,6 +46,15 @@ export class UsersController {
   @Post('users')
   create(@Req() req: Request, @Body() body: unknown) {
     return this.users.create(req, request(createUserRequestSchema, body));
+  }
+  @Delete('users/:id')
+  @HttpCode(204)
+  remove(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
+    return this.users.remove(
+      req,
+      request(z.uuid(), id),
+      request(deleteUserRequestSchema, body),
+    );
   }
   @Patch('users/:id')
   update(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {

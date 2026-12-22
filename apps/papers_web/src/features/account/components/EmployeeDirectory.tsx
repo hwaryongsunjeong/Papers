@@ -18,6 +18,7 @@ import { UserAvatar } from '@/components/common/UserAvatar';
 import { useEmployeeDirectory } from '../hooks/useEmployeeDirectory';
 import { useEmployeeDialogs } from '../hooks/useEmployeeDialogs';
 import { EmployeeDialogs } from './EmployeeDialogs';
+import { EmployeeDeleteDialog } from './EmployeeDeleteDialog';
 import { EmployeeEditDialog } from './EmployeeEditDialog';
 export function EmployeeDirectory() {
   const directory = useEmployeeDirectory();
@@ -230,21 +231,38 @@ export function EmployeeDirectory() {
                     />
                     {e.active ? '활성' : '비활성'}
                   </span>
+                  {!e.active && e.deletionDueAt && (
+                    <time
+                      dateTime={e.deletionDueAt}
+                      className="mt-1 block whitespace-nowrap text-xs text-muted-foreground"
+                    >
+                      {new Date(e.deletionDueAt).toLocaleString('ko-KR', {
+                        timeZone: 'Asia/Seoul',
+                        dateStyle: 'short',
+                        timeStyle: 'short',
+                      })}{' '}
+                      삭제 예정 (KST)
+                    </time>
+                  )}
                 </td>
                 <td className="py-3.5 pr-6 pl-5 text-right">
                   <EmployeeEditDialog employee={e} directory={directory} />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="rounded-full text-xs"
-                    onClick={() => {
-                      setReset(e);
-                      setError('');
-                    }}
-                  >
-                    <KeyRound size={14} />
-                    비밀번호 초기화
-                  </Button>
+                  {!e.active ? (
+                    <EmployeeDeleteDialog employee={e} directory={directory} />
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="rounded-full text-xs"
+                      onClick={() => {
+                        setReset(e);
+                        setError('');
+                      }}
+                    >
+                      <KeyRound size={14} />
+                      비밀번호 초기화
+                    </Button>
+                  )}
                 </td>
               </tr>
             ))}

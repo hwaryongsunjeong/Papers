@@ -83,3 +83,44 @@ describe('administrator employee update', () => {
     expect(vi.mocked(write).mock.calls[0][2]).toEqual(['직원', 1, f.user.id]);
   });
 });
+
+describe('employee deletion', () => {
+  it('rejects non-admin actors and administrator targets', async () => {
+    const f = fixture();
+    const input = { version: 4, confirm_login_id: f.user.login_id };
+    await expect(
+      f.service.remove(f.req, f.actor.id, input),
+    ).rejects.toMatchObject({ response: { code: 'FORBIDDEN' } });
+    f.actor.role = 'STAFF';
+    await expect(
+      f.service.remove(f.req, f.user.id, input),
+    ).rejects.toMatchObject({ response: { code: 'FORBIDDEN' } });
+    expect(write).not.toHaveBeenCalled();
+  });
+  it('requires an inactive account, current version and matching email', async () => {
+    const f = fixture();
+    const input = { version: 4, confirm_login_id: f.user.login_id };
+    await expect(
+      f.service.remove(f.req, f.user.id, input),
+    ).rejects.toMatchObject({ response: { code: 'ACCOUNT_ACTIVE' } });
+    f.user.is_active = 0;
+    await expect(
+      f.service.remove(f.req, f.user.id, { ...input, version: 3 }),
+    ).rejects.toMatchObject({ response: { code: 'VERSION_CONFLICT' } });
+    await expect(
+      f.service.remove(f.req, f.user.id, {
+        ...input,
+        confirm_login_id: 'someone@example.com',
+      }),
+    ).rejects.toMatchObject({ response: { code: 'CONFIRMATION_MISMATCH' } });
+    expect(write).not.toHaveBeenCalled();
+  });
+  it('blocks reactivation when the deadline has passed but the sweep has not run', async () => {
+    const f = fixture();
+    Object.assign(f.user, { is_active: 0, expired: 1 });
+    await expect(
+      f.service.update(f.req, f.user.id, { version: 4, is_active: true }),
+    ).rejects.toMatchObject({ response: { code: 'ACCOUNT_EXPIRED' } });
+    expect(write).not.toHaveBeenCalled();
+  });
+});

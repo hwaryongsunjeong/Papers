@@ -10,6 +10,8 @@
 
 ### 구현된 v2 인증 (2026-12-18)
 
+직원 관리에서 직원·팀장을 비활성화하면 세션이 끊기며 30일 후 계정이 삭제된다. 기한 전 재활성화는 예약을 취소한다. 관리자는 비활성 계정의 삭제 팝업에서 대상 이메일을 입력해 즉시 삭제할 수 있다. 삭제한 계정은 복구할 수 없다. 운영 반영 전 [마이그레이션과 보존 범위](../../tracks/fullstack/docs/adr/ADR-20261222-account-retirement.md)를 확인한다.
+
 기본 실행은 v2 인증 모듈이다. `POST /v2/auth/login`, `GET /v2/auth/me`, `POST /v2/auth/password`, `POST /v2/auth/logout`을 제공한다. 요청·응답은 `@papers/schemas`를 공유한다. 세션은 12시간 고정 만료이며 비밀번호 변경 시 현재 세션만 유지한다. 관리자 직원 목록·생성·비밀번호 초기화와 부서 목록 API도 제공한다. `GET/PATCH /v2/me/profile`은 표시 이름·연락 이메일·소개를, `GET/PUT /v2/me/notification-preferences`는 본인의 알림 설정을 관리한다. 변경 시 계정 잠금 후 세션을 다시 확인한다. Document는 내부 `GET /internal/v2/users`에서 사용자와 알림 설정을 확인한다.
 
 - `IDENTITY_DB_HOST`, `IDENTITY_DB_PORT`, `IDENTITY_DB_NAME`, `IDENTITY_DB_USER`, `IDENTITY_DB_PASSWORD`로 **Identity 전용** DB를 지정한다. 운영 DB의 TLS CA 설정은 기존 `IDENTITY_DB_CA`를 따른다.

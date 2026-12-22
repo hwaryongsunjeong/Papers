@@ -4,6 +4,7 @@ import {
   type OnModuleInit,
   type OnModuleDestroy,
 } from '@nestjs/common';
+import { retiredUsersResponseSchema } from '@papers/schemas';
 import { rows } from '@papers/server';
 import { z } from 'zod';
 import { AuthRepository } from './auth.repository.js';
@@ -28,6 +29,38 @@ export class InternalDevUsers implements OnModuleInit, OnModuleDestroy {
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Type', 'application/json');
       const url = new URL(req.url ?? '/', 'http://localhost');
+      if (
+        req.method === 'GET' &&
+        url.pathname === '/internal/v2/retired-users'
+      ) {
+        const after = z
+          .uuid()
+          .nullable()
+          .safeParse(url.searchParams.get('after'));
+        if (!after.success) {
+          res.writeHead(400).end('{}');
+          return;
+        }
+        try {
+          const users = await rows<{ id: string }>(
+            this.repository.db,
+            'SELECT id FROM app_user WHERE deleted_at IS NOT NULL AND id>? ORDER BY id LIMIT 101',
+            [after.data ?? ''],
+          );
+          const ids = users.slice(0, 100).map((user) => user.id);
+          res.end(
+            JSON.stringify(
+              retiredUsersResponseSchema.parse({
+                ids,
+                next_cursor: users.length > 100 ? ids.at(-1) : null,
+              }),
+            ),
+          );
+        } catch {
+          res.writeHead(503).end('{}');
+        }
+        return;
+      }
       if (req.method !== 'GET' || url.pathname !== '/internal/v2/users') {
         res.writeHead(404).end('{}');
         return;

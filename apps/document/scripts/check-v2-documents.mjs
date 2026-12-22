@@ -1,3 +1,4 @@
+import { RetiredUsersSync } from '../dist/v2/retired-users.js';
 import { checkInternalApi } from './check-internal-api.mjs';
 // Disposable local integration environment. Never reads .env or uses an existing DB.
 import assert from 'node:assert/strict';
@@ -2898,6 +2899,32 @@ try {
   );
   assert.equal((await request('lab')).status, 401);
   assert.equal((await profile('lab')).status, 401);
+  const [beforeRetirement] = await db.execute(
+    'SELECT id,updated_at,version FROM document WHERE author_user_id=? ORDER BY id',
+    [users.staff],
+  );
+  assert.ok(beforeRetirement.length);
+  await db.execute(
+    "UPDATE identity_auth_test.app_user SET is_active=0,deleted_at=UTC_TIMESTAMP(3),name='퇴사한 사용자',login_id=CONCAT('retired:',id),password_hash='' WHERE id=?",
+    [users.staff],
+  );
+  const sync = new RetiredUsersSync({ db });
+  await sync.syncPage('http://127.0.0.1:' + internalPort);
+  const [afterRetirement] = await db.execute(
+    "SELECT id,updated_at,version FROM document WHERE author_user_id=? AND author_name='퇴사한 사용자' ORDER BY id",
+    [users.staff],
+  );
+  assert.deepEqual(afterRetirement, beforeRetirement);
+  for (const [table, owner, name] of [
+    ['comment', 'author_user_id', 'author_name'],
+    ['document_status_history', 'actor_user_id', 'actor_name'],
+  ]) {
+    const [remaining] = await db.execute(
+      `SELECT id FROM ${table} WHERE ${owner}=? AND ${name}<>'퇴사한 사용자'`,
+      [users.staff],
+    );
+    assert.equal(remaining.length, 0);
+  }
   await new Promise((resolve) => {
     server.once('exit', resolve);
     server.kill('SIGTERM');

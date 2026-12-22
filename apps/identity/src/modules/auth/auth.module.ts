@@ -1,3 +1,4 @@
+import { AccountRetirement } from './retirement.js';
 import { ProfileController } from './profile.controller.js';
 import { NotificationPreferencesController } from './preferences.controller.js';
 import { Module } from '@nestjs/common';
@@ -17,6 +18,7 @@ import { UsersService } from './users.service.js';
     NotificationPreferencesController,
   ],
   providers: [
+    AccountRetirement,
     AuthService,
     AuthRepository,
     UsersService,

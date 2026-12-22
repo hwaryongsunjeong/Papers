@@ -2,6 +2,11 @@
 
 # fullstack STATUS
 
+## 2026-12-22 직원 계정 삭제
+
+- [계정 삭제 정책](adr/ADR-20261222-account-retirement.md)에 따라 Identity 006과 비활성화 30일 후 자동 삭제, 관리자 확인 팝업과 즉시 삭제, Document의 작성자 이름 동기화를 작성했다. 계약은 [#303](https://github.com/hwaryongsunjeong/Papers/pull/303)에서 먼저 반영한다.
+- 공유 스키마·Identity·Document·웹의 format·lint·typecheck·test·build와 단위 테스트 726건이 통과했다. Docker 미응답으로 임시 사본에서 DB 기동부를 루프백 MySQL 8.4.3으로 교체했다. 인증·문서 통합 검사에서 기한 취소, 만료 처리, 이메일 재사용, 이력과 문서 버전 보존을 확인했다. Chrome에서 삭제 팝업, 이메일 확인, 취소, 실제 테스트 계정 삭제와 390px 가로 넘침 검사를 통과했다. 운영 반영은 미실행이다.
+
 ## 2026-12-22 업로드 기반 AI 보고서 근거 검증 개선
 
 - [운영 사례와 처리 규칙](adr/ADR-20261222-upload-report.md)에 따라 공백·줄바꿈을 정리하고 인용 재사용을 허용한다. 중복 설명과 근거 없는 항목을 제외하고, 유효한 인용이 없을 때는 422로 안내한다. 웹은 XML 오류와 세션·권한 오류를 구분한다.

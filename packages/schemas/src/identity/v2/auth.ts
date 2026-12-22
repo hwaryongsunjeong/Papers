@@ -25,6 +25,7 @@ const userFields = {
   name: z.string().min(1).max(40),
   is_active: z.boolean(),
   must_change_password: z.boolean(),
+  deletion_due_at: z.iso.datetime().nullish(),
   created_at: z.iso.datetime(),
   version: z.number().int().positive(),
 };
