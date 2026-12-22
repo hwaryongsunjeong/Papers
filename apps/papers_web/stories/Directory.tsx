@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+import { label } from './Guide';
 import { useState, useEffect } from 'react';
 
 type Story = {
@@ -6,6 +8,48 @@ type Story = {
   name: string;
   exportName?: string;
   importPath: string;
+};
+const catalog =
+  Object.values(
+    import.meta.glob<{ name: string; group: string; nested?: string[] }[]>(
+      './generated/index.json',
+      { eager: true, import: 'default' },
+    ),
+  )[0] ?? [];
+const nested = new Map(
+  catalog.map((x) => [x.group + '/' + x.name, x.nested ?? []]),
+);
+const parts = (story: Story) =>
+  nested.get(story.title.split('/').at(-1) + '/' + story.exportName) ?? [];
+const keywords: Record<string, string> = {
+  Sidebar: '사이드바',
+  Header: '헤더',
+  Shell: '레이아웃',
+  Report: '보고서',
+  Editor: '편집기',
+  Dialog: '대화상자 모달',
+  Menu: '메뉴',
+  Board: '보드',
+  Calendar: '일정 달력',
+  Document: '문서',
+  Notification: '알림',
+  Profile: '프로필',
+  Search: '검색',
+  Chart: '차트',
+  Employee: '직원',
+  Learner: '학습자',
+  Comment: '댓글',
+  Review: '검토',
+  Mail: '메일',
+  Upload: '업로드',
+  Course: '강좌',
+  Table: '표',
+  Password: '비밀번호',
+  Skeleton: '로딩',
+  Error: '오류',
+  Omok: '오목이',
+  Toolbar: '도구 모음',
+  Dashboard: '대시보드',
 };
 export function Directory() {
   const [items, setItems] = useState<Story[]>([]);
@@ -30,9 +74,16 @@ export function Directory() {
   const visible = items.filter(
     (x) =>
       (!group || group === x.title) &&
-      [x.name, x.title, x.exportName].some((value) =>
-        value?.toLowerCase().includes(query),
-      ),
+      [
+        x.name,
+        x.title,
+        x.exportName,
+        label(x.exportName ?? ''),
+        ...parts(x),
+        ...Object.entries(keywords)
+          .filter(([word]) => x.exportName?.includes(word))
+          .map(([, text]) => text),
+      ].some((value) => value?.toLowerCase().includes(query)),
   );
   return (
     <section className="story-directory">
@@ -76,10 +127,32 @@ export function Directory() {
                 {entries.map((x) => (
                   <a
                     key={x.id}
-                    href={'./?path=/story/' + encodeURIComponent(x.id)}
+                    href={
+                      (location.pathname.startsWith('/storybook/')
+                        ? './index.html'
+                        : './') +
+                      '?path=/story/' +
+                      encodeURIComponent(x.id)
+                    }
                     target="_top"
                   >
-                    {x.name}
+                    {label(x.exportName ?? '') ? (
+                      <>
+                        {label(x.exportName ?? '')}{' '}
+                        <small>{x.exportName}</small>
+                      </>
+                    ) : (
+                      x.name
+                    )}
+                    {query &&
+                      parts(x).some((n) => n.toLowerCase().includes(query)) && (
+                        <small>
+                          포함 ·{' '}
+                          {parts(x)
+                            .filter((n) => n.toLowerCase().includes(query))
+                            .join(', ')}
+                        </small>
+                      )}
                   </a>
                 ))}
               </details>

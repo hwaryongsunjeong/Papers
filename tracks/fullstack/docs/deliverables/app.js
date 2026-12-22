@@ -242,6 +242,12 @@ function navigation(page) {
   $("#tracks").innerHTML = Object.entries(tracks)
     .map(([title, list]) => tab(list[0][0], title, track === title))
     .join("");
+  const design = document.createElement("a");
+  design.href = location.protocol === "file:" ? "https://paperbird.cloud/storybook/" : "/storybook/";
+  design.target = "_blank";
+  design.rel = "noopener noreferrer";
+  design.textContent = "디자인 시스템 ↗";
+  $("#tracks").append(design);
   const active =
     page.group === "계약 명세"
       ? "source-overview"
@@ -312,7 +318,9 @@ function route() {
     all("article img").forEach((img) => {
       const data = DATA.screens[img.getAttribute("src")];
       if (!data) return;
-      img.src = "data:image/png;base64," + data;
+      const ext = img.getAttribute("src").split(".").pop();
+      img.src = "data:image/" + (ext === "jpg" ? "jpeg" : ext) + ";base64," + data;
+      if (ext === "webp") return;
       const fig = document.createElement("button");
       fig.className = "diagram";
       fig.title = "크게 보기";

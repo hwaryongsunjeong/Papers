@@ -1,3 +1,9 @@
+import { Guide, ReferencePanel, type Reference } from './Guide';
+import {
+  defaultIdentity,
+  navItems,
+} from '@/features/department/utils/identity';
+import { Shell } from '@/components/common/AppLayout';
 import { toast } from '@/store/toast-store';
 import {
   Component,
@@ -35,7 +41,8 @@ import { seedDocuments } from '@/features/documents/__fixtures__/seedDocuments';
 import { calendarSeed } from '@/features/home/__fixtures__/calendarSeed';
 
 type Props = Record<string, unknown>;
-interface Entry {
+interface Entry extends Reference {
+  group: string;
   name: string;
   exp: string;
   area: string;
@@ -381,17 +388,16 @@ function Context({ name, children }: { name: string; children: ReactNode }) {
 }
 function Example({ item, View }: { item: Entry; View: ComponentType<Props> }) {
   const [props] = useState(() => example(item));
+  const [compact, setCompact] = useState(false);
   const [reason, setReason] = useState('');
   const [decision, setDecision] = useState('reject');
   return (
     <div className="business-demo">
-      <details className="story-source">
-        <summary>{item.name} · 사용 위치와 입력값</summary>
-        <code>
-          {item.area === 'lms' ? 'lms_web' : 'papers_web'}/src/{item.file}.tsx
-        </code>
-        <p>{item.keys.join(' · ') || '입력값 없음'}</p>
-      </details>
+      <Guide name={item.name} group={item.group} />
+      <code className="guide-path">
+        {item.area === 'lms' ? 'lms_web' : 'papers_web'}/src/{item.file}.tsx
+      </code>
+      <ReferencePanel entry={item} />
       <PreviewBoundary>
         <QueryProvider>
           <ToolPanelProvider>
@@ -421,21 +427,34 @@ function Example({ item, View }: { item: Entry; View: ComponentType<Props> }) {
                       저장 알림 보기
                     </button>
                   )}
-                  <View
-                    {...props}
-                    {...(item.name === 'DocumentReviewDialog'
-                      ? {
-                          reason,
-                          setReason,
-                          state: decision,
-                          onClose: () => setDecision(''),
-                          onReject: () => {
-                            setDecision('done');
-                            return true;
-                          },
-                        }
-                      : {})}
-                  />
+                  {item.name === 'ShellSidebar' ? (
+                    <Shell data-compact={compact} style={{ height: 660 }}>
+                      <View
+                        {...props}
+                        items={navItems(defaultIdentity)}
+                        product={null}
+                        compact={compact}
+                        setPreferredCompact={setCompact}
+                        isActive={(path: string) => path === '/'}
+                      />
+                    </Shell>
+                  ) : (
+                    <View
+                      {...props}
+                      {...(item.name === 'DocumentReviewDialog'
+                        ? {
+                            reason,
+                            setReason,
+                            state: decision,
+                            onClose: () => setDecision(''),
+                            onReject: () => {
+                              setDecision('done');
+                              return true;
+                            },
+                          }
+                        : {})}
+                    />
+                  )}
                 </div>
               </Suspense>
             </Context>

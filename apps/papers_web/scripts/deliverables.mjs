@@ -161,6 +161,16 @@ const screens = Object.fromEntries(
       readFileSync(resolve(root, folder, 'screens', f)).toString('base64'),
     ]),
 );
+for (const image of [
+  'omok-profile.webp',
+  'product/board.jpg',
+  'product/review.jpg',
+  'product/report.jpg',
+]) {
+  const path = 'apps/papers_web/public/images/' + image;
+  if (readme.includes(path))
+    screens[path] = readFileSync(resolve(root, path)).toString('base64');
+}
 const data = {
   screens,
   pages,

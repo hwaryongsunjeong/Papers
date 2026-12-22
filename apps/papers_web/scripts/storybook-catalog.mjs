@@ -1,7 +1,7 @@
 // Derive the catalog from exported React components, excluding Next routes and tests.
 import ts from 'typescript';
 import { mkdirSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { resolve, relative } from 'node:path';
 const components = [];
 function scan(dir, lms) {
   const cfg = ts.readConfigFile(
@@ -21,10 +21,97 @@ function scan(dir, lms) {
     )
     .sort();
   const program = ts.createProgram(
-    files.map((f) => resolve(dir, 'src', f)),
+    readdirSync(resolve(dir, 'src'), { recursive: true })
+      .filter((f) => /\.tsx?$/.test(f) && !f.includes('.test.'))
+      .map((f) => resolve(dir, 'src', f)),
     options,
   );
   const checker = program.getTypeChecker();
+  // Match real JSX references by symbol, including aliased imports and barrel exports.
+  const usages = new Map();
+  const children = new Map();
+  const exported = new Set();
+  for (const source of program.getSourceFiles()) {
+    if (!source.symbol || source.isDeclarationFile) continue;
+    for (const entry of checker.getExportsOfModule(source.symbol)) {
+      if (entry.valueDeclaration) exported.add(entry.valueDeclaration);
+    }
+  }
+  for (const source of program.getSourceFiles()) {
+    const path = relative(resolve(dir, 'src'), source.fileName);
+    if (
+      path.startsWith('..') ||
+      !path.endsWith('.tsx') ||
+      path.includes('.test.')
+    )
+      continue;
+    function visit(node) {
+      if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+        let symbol = checker.getSymbolAtLocation(node.tagName);
+        if (symbol && symbol.flags & ts.SymbolFlags.Alias)
+          symbol = checker.getAliasedSymbol(symbol);
+        if (symbol?.valueDeclaration) {
+          const key = symbol.valueDeclaration;
+          if (
+            key.getSourceFile() === source &&
+            !exported.has(key) &&
+            /^[A-Z]/.test(symbol.name)
+          ) {
+            const owner = ts.findAncestor(
+              node,
+              (parent) =>
+                ts.isFunctionDeclaration(parent) ||
+                (ts.isVariableDeclaration(parent) &&
+                  parent.parent.parent.parent === source),
+            );
+            if (owner) {
+              const set = children.get(owner) ?? new Set();
+              set.add(key);
+              children.set(owner, set);
+            }
+          }
+          const refs = usages.get(key) ?? new Map();
+          if (!refs.has(path)) refs.set(path, node.getText(source));
+          usages.set(key, refs);
+        }
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(source);
+  }
+  function nested(decl, seen = new Set()) {
+    for (const child of children.get(decl) ?? []) {
+      if (seen.has(child)) continue;
+      seen.add(child);
+      nested(child, seen);
+    }
+    return [...seen].map((node) => node.name?.getText()).filter(Boolean);
+  }
+  function reference(decl, props) {
+    const refs = usages.get(decl) ?? new Map();
+    const snippet = [...refs.values()].find((code) => code.length <= 520);
+    return {
+      nested: nested(decl),
+      locations: [...refs.keys()],
+      snippet,
+      inputs:
+        props
+          ?.getProperties()
+          .filter((prop) =>
+            prop.declarations?.some(
+              (d) => !d.getSourceFile().isDeclarationFile,
+            ),
+          )
+          .map((prop) => ({
+            name: prop.name,
+            optional: !!(prop.flags & ts.SymbolFlags.Optional),
+            type: checker.typeToString(checker.getTypeOfSymbol(prop)),
+            description: ts.displayPartsToString(
+              prop.getDocumentationComment(checker),
+            ),
+          })) ?? [],
+    };
+  }
   const examples = {
     title: '주간 학습 현황',
     body: '이번 주에는 수학 기초 과정을 학습했습니다.',
@@ -118,6 +205,7 @@ function scan(dir, lms) {
           exp: name,
           props: {},
           keys: ['body', 'editable', 'toolbar'],
+          ...reference(decl),
         });
         continue;
       }
@@ -141,9 +229,36 @@ function scan(dir, lms) {
         name,
         exp: symbol.name,
         props: props ? sample(props, 'props') : {},
+        ...reference(decl, props),
         keys: props?.getProperties().map((x) => x.name) ?? [],
       });
     }
+  }
+  if (!lms) {
+    const ui = {};
+    for (const source of program.getSourceFiles()) {
+      const path = relative(resolve(dir, 'src'), source.fileName);
+      if (!/^components\/ui\/.+\.tsx$/.test(path) || !source.symbol) continue;
+      const group = path.split('/').pop().split('.')[0];
+      ui[group] = [];
+      for (let symbol of checker.getExportsOfModule(source.symbol)) {
+        if (symbol.flags & ts.SymbolFlags.Alias)
+          symbol = checker.getAliasedSymbol(symbol);
+        const decl = symbol.valueDeclaration;
+        if (!decl || !/^[A-Z]/.test(symbol.name)) continue;
+        const sig = checker.getTypeOfSymbol(symbol).getCallSignatures()[0];
+        if (!sig) continue;
+        ui[group].push({
+          name: symbol.name,
+          ...reference(
+            decl,
+            sig.parameters[0] && checker.getTypeOfSymbol(sig.parameters[0]),
+          ),
+        });
+      }
+    }
+    mkdirSync('stories/generated', { recursive: true });
+    writeFileSync('stories/generated/ui.json', JSON.stringify(ui));
   }
 }
 scan(process.cwd(), false);
@@ -201,7 +316,7 @@ for (const area of new Set(components.map((c) => c.area))) {
       (area === 'lms' ? '../../../lms_web/src/' : '@/') +
       item.file +
       '"),' +
-      JSON.stringify(item) +
+      JSON.stringify({ ...item, group: groups[area] ?? area }) +
       ');\n';
   }
   writeFileSync(resolve(output, area + '.stories.jsx'), code);
@@ -209,7 +324,8 @@ for (const area of new Set(components.map((c) => c.area))) {
 writeFileSync(
   resolve(output, 'index.json'),
   JSON.stringify(
-    components.map(({ file, name, area }) => ({
+    components.map(({ file, name, area, nested }) => ({
+      nested,
       file,
       name,
       area,

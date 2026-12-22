@@ -13,6 +13,7 @@ ENV NEXT_PUBLIC_API_MODE=server \
     NEXT_PUBLIC_IDENTITY_API_URL=/api/identity \
     NEXT_PUBLIC_DOCUMENT_API_URL=/api/document
 COPY apps/papers_web ./apps/papers_web
+COPY apps/lms_web ./apps/lms_web
 COPY packages ./packages
 COPY README.md .env.example ./
 COPY contracts ./contracts
@@ -24,12 +25,15 @@ COPY apps/document/PARENT_MAIL_API.md apps/document/LEARNING_REPORTS.md ./apps/d
 RUN pnpm install --offline --frozen-lockfile
 RUN pnpm --filter "@papers/web..." run build
 
+RUN pnpm --filter @papers/web run build-storybook
+
 FROM node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS runtime
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /app/apps/papers_web
 COPY --from=build --chown=node:node /app/node_modules /app/node_modules
 COPY --from=build --chown=node:node /app/apps/papers_web/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/apps/papers_web/.next ./.next
+COPY --from=build --chown=node:node /app/apps/papers_web/storybook-static ./storybook-static
 COPY --from=build --chown=node:node /app/apps/papers_web/private ./private
 COPY --from=build --chown=node:node /app/apps/papers_web/public ./public
 COPY --from=build --chown=node:node /app/apps/papers_web/package.json ./package.json
