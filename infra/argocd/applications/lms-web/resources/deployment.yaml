@@ -44,6 +44,10 @@ spec:
               value: "3001"
             - name: HOSTNAME
               value: "0.0.0.0"
+            - name: OTEL_SERVICE_NAME
+              value: "lms-web"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://alloy.observability.svc.cluster.local:4318"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

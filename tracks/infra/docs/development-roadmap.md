@@ -10,13 +10,13 @@
 | ID | 우선순위 | 카테고리 | 항목 | 협업 트랙 | 상태 |
 |---|---|---|---|---|---|
 | DEV-01 | P1 | Perf | k6 부하 테스트 (웹 API + LLM) | `infra`, `ai`, `fullstack` | `[계획]` |
-| DEV-02 | P1 | Sec | Istio L7 `AuthorizationPolicy` | `infra`, `security` | `[PR 생성 — 적용 대기]` |
-| DEV-03 | P1 | DevSecOps | GHA `Trivy` 이미지·IaC 취약점 스캔 | `infra`, `harness` | `[PR #256 생성]` |
+| DEV-02 | P1 | Sec | Istio L7 `AuthorizationPolicy` | `infra`, `security` | `[완료]` |
+| DEV-03 | P1 | DevSecOps | GHA `Trivy` 이미지·IaC 취약점 스캔 | `infra`, `harness` | `[PR #256 머지 — 이미지 스캔 검증 대기]` |
 | DEV-04 | P1 | DR | [DR 지표(RTO/RPO) 실측 문서화 및 기동 시간(RTO) 단축 개선](dr-rto-rpo-report.md) | `infra` | `[완료]` |
 | DEV-05 | P1 | Resilience | [SQS DLQ 알람 및 재처리(Redrive) 절차](runbook/sqs-dlq-redrive.md) | `infra`, `fullstack` | `[Grafana 알람 생성 · 런북 완료]` |
 | DEV-06 | P1 | Resilience | `PodDisruptionBudget(PDB)` + Istio Timeout/Retry/Circuit Breaker | `infra` | `[설계 검토]` |
-| DEV-07 | P1 | Observability | End-to-End OTel 트레이싱 (Tempo ↔ Loki) | `infra`, `fullstack`, `ai` | `[백엔드 완료 후]` |
-| DEV-08 | P1 | Scaling | HPA + Karpenter 2단 오토스케일링 검증 | `infra` | `[HPA PR 생성 — k6 실측 대기]` |
+| DEV-07 | P1 | Observability | End-to-End OTel 트레이싱 (Tempo ↔ Loki) | `infra`, `fullstack`, `ai` | `[구현 진행 중]` |
+| DEV-08 | P1 | Scaling | HPA + Karpenter 2단 오토스케일링 검증 | `infra` | `[HPA 배포 완료 — k6 실측 대기]` |
 | DEV-09 | P2 | FinOps / RPA | 일일 AWS 비용 리포트 자동화 봇 (Cost Explorer → Lambda → Discord) | `infra` | `[콘솔 코드·가이드 전달]` |
 | DEV-10 | P2 | SecOps / Audit | 클라우드 보안 감사 자동 알림 (CloudTrail → EventBridge → Discord) | `infra`, `security` | `[계획]` |
 | DEV-11 | P2 | Governance | Policy-as-Code (Kyverno Audit 모드) | `infra`, `security` | `[선택 확장]` |
@@ -45,6 +45,11 @@
 - **완료 기준 & 수집할 정량 지표**:
   - 비인가 파드에서 내부 API 호출 시 `403 RBAC: access denied` 차단 확인.
   - 정상 서비스 간 호출 100% 통과 확인.
+- **실측 결과 (2026-12-22, PR #257 반영 후)**:
+  - `papers/document-internal:4021`: 비인가(`lms/lms-api`) → `403 RBAC: access denied` / 인가(`papers/document`) → `401 INTERNAL_UNAUTHORIZED` (앱 정상 도달)
+  - `omoki/qdrant:6333`: 비인가(`papers/document`) → `403 RBAC: access denied` / 인가(`omoki/omoki-api`) → `200 all shards are ready`
+  - `ailab/llm-gateway:4000`: 비인가(`lms/lms-api`) → `403 RBAC: access denied` / 인가(`papers/document`) → `200 "I'm alive!"`
+  - `omoki/vllm-shared:8000`: 비인가(`lms/lms-api`) → `403 RBAC: access denied` (Waypoint 선차단 확인)
 
 ### DEV-03. GHA `Trivy` 이미지·IaC 취약점 스캔
 - **목적 (어필 포인트)**: 배포 전 CI 단계에서 컨테이너 이미지와 Terraform/K8s 매니페스트 취약점을 사전 차단하는 Shift-Left DevSecOps 파이프라인 구축.

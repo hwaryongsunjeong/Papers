@@ -4,14 +4,16 @@ controller:
 
 alloy:
   extraPorts:
-    - name: otlp-grpc
+    - name: grpc-otlp
       port: 4317
       targetPort: 4317
       protocol: TCP
-    - name: otlp-http
+      appProtocol: grpc
+    - name: http-otlp
       port: 4318
       targetPort: 4318
       protocol: TCP
+      appProtocol: http
   resources:
     requests:
       cpu: 50m

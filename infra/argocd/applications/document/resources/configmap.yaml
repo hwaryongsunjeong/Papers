@@ -20,3 +20,4 @@ data:
   DOCUMENT_DB_NAME: document
   DOCUMENT_DB_USER: svc_document
   DOCUMENT_AILAB_URL: http://ailab-api.ailab.svc.cluster.local:8000
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy.observability.svc.cluster.local:4318
