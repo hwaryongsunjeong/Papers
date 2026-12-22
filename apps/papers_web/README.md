@@ -8,7 +8,7 @@
 
 ## 과정별 산출물
 
-[프로젝트 산출물](https://deliverables.paperbird.cloud)과 [Storybook](https://storybook.paperbird.cloud)은 로그인 없이 열 수 있다. 기존 운영 경로는 각 전용 도메인으로 이동한다. 로컬에서는 http://localhost:3000/deliverables 를 사용한다. [빌드와 문서 입력](../../tracks/fullstack/docs/deliverables/README.md)을 참고한다.
+산출물과 Storybook은 각각 단일 HTML과 정적 폴더로 배포할 수 있다. 운영 웹의 `/deliverables`와 `/storybook/`은 직원 인증을 거친다. [빌드와 문서 입력](../../tracks/fullstack/docs/deliverables/README.md)을 참고한다.
 
 ## 공용 UI Storybook
 
