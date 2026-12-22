@@ -795,6 +795,75 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "users"
+        ],
+        "summary": "비활성 직원·팀장 계정 즉시 삭제",
+        "description": "ADMIN 전용. 허용 Origin과 CSRF 토큰 필요. 이메일 불일치 400, 관리자 삭제 403, 삭제된 계정 404, 활성 상태 또는 버전 충돌 409. 성공하면 복구할 수 없다.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "삭제 완료"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/deleteUserRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/v2/users/{id}/password-reset": {
@@ -956,6 +1025,14 @@
                   },
                   "department_key": {
                     "type": "null"
+                  },
+                  "deletion_due_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "비활성화 30일 후 UTC 삭제 예정 시각"
                   }
                 },
                 "required": [
@@ -1015,6 +1092,14 @@
                       "service",
                       "lab"
                     ]
+                  },
+                  "deletion_due_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "비활성화 30일 후 UTC 삭제 예정 시각"
                   }
                 },
                 "required": [
@@ -1074,6 +1159,14 @@
                       "service",
                       "lab"
                     ]
+                  },
+                  "deletion_due_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "비활성화 30일 후 UTC 삭제 예정 시각"
                   }
                 },
                 "required": [
@@ -1340,6 +1433,14 @@
                     },
                     "department_key": {
                       "type": "null"
+                    },
+                    "deletion_due_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "description": "비활성화 30일 후 UTC 삭제 예정 시각"
                     }
                   },
                   "required": [
@@ -1399,6 +1500,14 @@
                         "service",
                         "lab"
                       ]
+                    },
+                    "deletion_due_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "description": "비활성화 30일 후 UTC 삭제 예정 시각"
                     }
                   },
                   "required": [
@@ -1458,6 +1567,14 @@
                         "service",
                         "lab"
                       ]
+                    },
+                    "deletion_due_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "description": "비활성화 30일 후 UTC 삭제 예정 시각"
                     }
                   },
                   "required": [
@@ -1533,6 +1650,14 @@
                   },
                   "department_key": {
                     "type": "null"
+                  },
+                  "deletion_due_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "비활성화 30일 후 UTC 삭제 예정 시각"
                   }
                 },
                 "required": [
@@ -1592,6 +1717,14 @@
                       "service",
                       "lab"
                     ]
+                  },
+                  "deletion_due_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "비활성화 30일 후 UTC 삭제 예정 시각"
                   }
                 },
                 "required": [
@@ -1651,6 +1784,14 @@
                       "service",
                       "lab"
                     ]
+                  },
+                  "deletion_due_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "비활성화 30일 후 UTC 삭제 예정 시각"
                   }
                 },
                 "required": [
@@ -1773,6 +1914,14 @@
               },
               "department_key": {
                 "type": "null"
+              },
+              "deletion_due_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "비활성화 30일 후 UTC 삭제 예정 시각"
               }
             },
             "required": [
@@ -1832,6 +1981,14 @@
                   "service",
                   "lab"
                 ]
+              },
+              "deletion_due_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "비활성화 30일 후 UTC 삭제 예정 시각"
               }
             },
             "required": [
@@ -1891,6 +2048,14 @@
                   "service",
                   "lab"
                 ]
+              },
+              "deletion_due_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "비활성화 30일 후 UTC 삭제 예정 시각"
               }
             },
             "required": [
@@ -1977,6 +2142,25 @@
           "status",
           "timestamp"
         ]
+      },
+      "deleteUserRequest": {
+        "type": "object",
+        "properties": {
+          "confirm_login_id": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 80
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "version",
+          "confirm_login_id"
+        ],
+        "additionalProperties": false
       }
     },
     "responses": {
