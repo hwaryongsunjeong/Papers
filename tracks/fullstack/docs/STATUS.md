@@ -2,9 +2,9 @@
 
 # fullstack STATUS
 
-## 2026-12-22 산출물·디자인 시스템 공개 전환
+## 2026-12-22 산출물·디자인 시스템 정적 파일 제공
 
-- [운영 검증 기록](operations/2026-12-22-public-sites-production.md) · [산출물](https://deliverables.paperbird.cloud)과 [Storybook](https://storybook.paperbird.cloud)을 로그인 없이 공개했다. 쿠키가 없는 브라우저에서 문서 42개와 스토리 567개, 기존 링크 이동 및 직원 API 분리를 확인했다.
+- 전용 서브도메인 연결을 철회한다. 산출물과 Storybook은 각각 단일 HTML과 정적 폴더로 배포할 수 있다. 운영 웹의 `/deliverables`와 `/storybook/`은 직원 인증을 거친다.
 
 ## 2026-12-22 풀스택 산출물과 UI 카탈로그
 

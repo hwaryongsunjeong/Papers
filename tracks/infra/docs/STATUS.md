@@ -1,6 +1,10 @@
 # 인프라 STATUS 및 인수인계
 
-## 2026-12-22 공개 산출물 도메인
+## 2026-12-22 산출물 공개 도메인 철회
+
+- 산출물과 Storybook의 별도 공개 호스트를 폐기한다. 전용 HTTPRoute 세 개와 CloudFront 별칭 두 개, Route 53 A·AAAA 네 개를 제거한다. 기존 서비스 도메인과 인증서는 유지한다.
+
+## 2026-12-22 공개 산출물 도메인 (철회 전 기록)
 
 - [산출물과 Storybook 공개 경로](adr/ADR-20261222-public-project-sites.md)를 기존 CloudFront 배포와 별도 HTTPRoute로 분리한다. foundation의 적용 범위는 별칭 두 개와 A·AAAA 네 개다.
 

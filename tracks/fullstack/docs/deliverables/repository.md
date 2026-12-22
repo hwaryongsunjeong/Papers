@@ -115,7 +115,7 @@ done
 
 ### UI 컴포넌트 확인
 
-상단 **디자인 시스템 ↗**에서 [Storybook](https://storybook.paperbird.cloud/)을 연다. 디자인 시스템은 로그인 없이 이용할 수 있다. 개발 환경에서는 아래 명령으로 [로컬 Storybook](http://127.0.0.1:6006)을 시작한다. 한눈에 보기에서 업무별 컴포넌트를 검색하거나 공용 UI 21종을 비교한다. 왼쪽의 입력·표시·탐색·오버레이에서 개별 예제를 선택한다.
+상단 **디자인 시스템 ↗**에서 Storybook을 연다. 정적 HTML에서는 아래 명령으로 [로컬 Storybook](http://127.0.0.1:6006)을 먼저 시작한다. 직원용 웹에서는 로그인 후 이용한다.
 
 ~~~sh
 pnpm --filter @papers/storybook run dev

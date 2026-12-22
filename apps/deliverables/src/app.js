@@ -243,9 +243,11 @@ function navigation(page) {
     .map(([title, list]) => tab(list[0][0], title, track === title))
     .join("");
   const design = document.createElement("a");
-  design.href = ["localhost", "127.0.0.1"].includes(location.hostname)
-    ? "http://127.0.0.1:6006/"
-    : "https://storybook.paperbird.cloud/";
+  design.href =
+    location.protocol === "file:" ||
+    ["localhost", "127.0.0.1"].includes(location.hostname)
+      ? "http://127.0.0.1:6006/"
+      : "/storybook/";
   design.target = "_blank";
   design.rel = "noopener noreferrer";
   design.textContent = "디자인 시스템 ↗";
