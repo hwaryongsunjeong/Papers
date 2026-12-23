@@ -11,7 +11,7 @@ export const headers = {
 };
 const go = (location: string) =>
   new Response(null, { status: 303, headers: { ...headers, location } });
-export async function employeeAccess(request: NextRequest) {
+export async function employeeAccess(request: NextRequest, scope?: 'learning') {
   const session = request.cookies.get('pb_session')?.value;
   if (!session) return go('/login');
   const base =
@@ -31,6 +31,14 @@ export async function employeeAccess(request: NextRequest) {
     const { user } = authSessionSchema.parse(await identity.json());
     if (!user.is_active) return go('/login');
     if (user.must_change_password) return go('/change-password');
+    if (
+      scope === 'learning' &&
+      (user.role === 'ADMIN' || user.department_key !== 'service')
+    )
+      return new Response('학습 로그 조회 권한이 없습니다.', {
+        status: 403,
+        headers,
+      });
     return null;
   } catch {
     return new Response('직원 인증을 확인할 수 없습니다.', {

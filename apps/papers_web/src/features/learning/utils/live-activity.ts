@@ -1,4 +1,4 @@
-import type { LearningLogRecord } from '@papers/schemas';
+import type { ChartRecord } from './sample';
 import { calendarOf, num, pct, shortDate, sum } from './format';
 import { kstDay, summarizeLogs } from './live-range';
 
@@ -15,9 +15,10 @@ type Observation = {
 
 /** Count each learner/content pair once within the selection, irrespective of cursor order. */
 export function liveActivity(
-  rows: LearningLogRecord[],
+  rows: ChartRecord[],
   from: string,
   to: string,
+  source: 'lms' | 'sample' = 'lms',
 ) {
   const start = Date.parse(from);
   const length = Math.round((Date.parse(to) - start) / dayMs);
@@ -41,7 +42,7 @@ export function liveActivity(
     const day = Math.floor((Date.parse(row.event_time) - start) / dayMs);
     const id = row.user_id;
     const entry: [string, number, number] = daily[day].get(id) ?? [id, 0, 0];
-    entry[1]++;
+    entry[1] += row.count ?? 1;
     daily[day].set(id, entry);
     if (row.content_type === 'track') continue;
     const key = JSON.stringify([id, row.track_id, row.content_id]);
@@ -58,8 +59,10 @@ export function liveActivity(
     pair.last = Math.max(day, pair.last);
     pair.progress = Math.max(pair.progress, row.progress_status);
     if (
-      row.event_name === 'quiz_submit' ||
-      (row.event_name === 'video_complete' && row.progress_status >= 90)
+      source === 'sample'
+        ? row.event_name === 'course_complete'
+        : row.event_name === 'quiz_submit' ||
+          (row.event_name === 'video_complete' && row.progress_status >= 90)
     )
       pair.completed = Math.min(day, pair.completed ?? day);
     pairs.set(key, pair);

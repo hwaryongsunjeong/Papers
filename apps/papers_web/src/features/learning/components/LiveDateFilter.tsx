@@ -4,13 +4,17 @@ import { CalendarDateField } from '@/features/home/components/CalendarDateField'
 import { dateRange, kstDay, periodDates } from '../utils/live-range';
 
 export function LiveDateFilter({
+  bounds,
   range,
   preset,
   onApply,
 }: {
+  bounds?: { start: string; end: string };
   range: { from: string; to: string };
   preset: 'd7' | 'd30' | null;
-  onApply: (selection: 'd7' | 'd30' | { start: string; end: string }) => void;
+  onApply: (
+    selection: 'all' | 'd7' | 'd30' | { start: string; end: string },
+  ) => void;
 }) {
   const [today] = useState(() => kstDay(Date.now()));
   const dates = periodDates(range);
@@ -21,9 +25,11 @@ export function LiveDateFilter({
     ? '종료일은 시작일과 같거나 늦어야 해요.'
     : Date.parse(end) - Date.parse(start) >= 3660 * 86400000
       ? '조회 기간은 최대 3,660일이에요.'
-      : end > today
-        ? '오늘 이후의 날짜는 조회할 수 없어요.'
-        : '';
+      : bounds && (start < bounds.start || end > bounds.end)
+        ? `합성 로그 기간은 ${bounds.start} ~ ${bounds.end}예요.`
+        : end > today
+          ? '오늘 이후의 날짜는 조회할 수 없어요.'
+          : '';
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <div
@@ -31,6 +37,27 @@ export function LiveDateFilter({
         aria-label="빠른 기간 선택"
         className="inline-flex rounded-lg bg-muted p-1"
       >
+        {bounds && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-pressed={
+              !preset &&
+              !changed &&
+              dates.start === bounds.start &&
+              dates.end === bounds.end
+            }
+            className="rounded-md px-3 aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm"
+            onClick={() => {
+              setStart(bounds.start);
+              setEnd(bounds.end);
+              onApply('all');
+            }}
+          >
+            전체
+          </Button>
+        )}
         {(['d7', 'd30'] as const).map((key) => (
           <Button
             key={key}
@@ -45,7 +72,13 @@ export function LiveDateFilter({
               onApply(key);
             }}
           >
-            {key === 'd7' ? '최근 7일' : '최근 30일'}
+            {bounds
+              ? key === 'd7'
+                ? '마지막 7일'
+                : '마지막 30일'
+              : key === 'd7'
+                ? '최근 7일'
+                : '최근 30일'}
           </Button>
         ))}
       </div>

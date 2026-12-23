@@ -8,10 +8,12 @@ import {
 } from '../api/log-csv-v2';
 import { toast } from '@/store/toast-store';
 import { useQuery } from '@tanstack/react-query';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { LearnerCombobox } from './LearnerCombobox';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { lmsIdSchema } from '@papers/schemas';
 import { Button, FormSelect } from '@/components/ui';
 import { DashboardHeader } from './DashboardHeader';
+import { loadSample, type ChartRecord } from '../utils/sample';
 import { liveActivity } from '../utils/live-activity';
 import { RotateCcw, RefreshCw } from 'lucide-react';
 import { ApiError } from '@/lib/api/client';
@@ -30,32 +32,59 @@ import { LiveLearningLogs } from './LiveLearningLogs';
 
 export function LiveLearningDashboard({ principal }: { principal: string }) {
   const params = useSearchParams();
-  const router = useRouter();
+
   const pathname = usePathname();
+  const sampleMode =
+    params.get('source') === 'sample' ||
+    (!params.has('source') &&
+      !['period', 'start', 'end', 'user_id', 'track', 'device'].some((key) =>
+        params.has(key),
+      ));
+  const sampleQuery = useQuery({
+    queryKey: [...apiKey(principal, 'document', '/learning-sample')],
+    enabled: sampleMode,
+    queryFn: ({ signal }) => loadSample(signal),
+    staleTime: Infinity,
+    retry: false,
+    structuralSharing: false,
+  });
+  const sample =
+    sampleMode && !sampleQuery.isError ? sampleQuery.data : undefined;
   const period = params.get('period') === 'd7' ? 'd7' : 'd30';
   const parsed = lmsIdSchema.safeParse(params.get('user_id'));
   const user_id = parsed.success ? parsed.data : undefined;
-  const overview = useQuery(learningDashboardV2Options(principal, { period }));
+  const overview = useQuery({
+    ...learningDashboardV2Options(principal, { period }),
+    enabled: !sampleMode,
+  });
   const [today] = useState(() => kstDay(Date.now()));
   const end = params.get('end') ?? '';
   const start = params.get('start') ?? '';
   const custom =
-    end <= today && Date.parse(end) - Date.parse(start) < 3660 * 86400000
+    (!sampleMode || (sample && start >= sample.start && end <= sample.end)) &&
+    end <= today &&
+    Date.parse(end) - Date.parse(start) < 3660 * 86400000
       ? dateRange(start, end)
       : null;
   const dashboard = useQuery({
     ...learningDashboardV2Options(principal, { period, user_id }),
-    enabled: !custom,
+    enabled: !custom && !sampleMode,
   });
   const fallback =
     !custom &&
     dashboard.error instanceof ApiError &&
     dashboard.error.status === 503 &&
     dashboard.error.code === 'LEARNING_AGGREGATE_NOT_READY';
-  const rawOnly = !!custom || fallback;
+  const rawOnly = sampleMode || !!custom || fallback;
   const data = rawOnly || dashboard.isError ? undefined : dashboard.data;
   const preset = presetRange(today, period);
-  const range = custom ?? (fallback ? preset : data?.period);
+  const sampleRange =
+    sample &&
+    (params.has('period')
+      ? presetRange(kstDay(Date.parse(sample.end) + 86400000), period)
+      : dateRange(sample.start, sample.end));
+  const range =
+    custom ?? (sampleMode ? sampleRange : fallback ? preset : data?.period);
   const activity = useQuery({
     queryKey: [
       ...apiKey(principal, 'document', '/v2/dashboards/learning/logs/summary'),
@@ -65,6 +94,7 @@ export function LiveLearningDashboard({ principal }: { principal: string }) {
       data?.refreshed_at,
     ],
     enabled:
+      !sampleMode &&
       !!range &&
       (rawOnly || !dashboard.isError) &&
       (data?.totals.logs ?? 0) <= activityLimit,
@@ -84,42 +114,82 @@ export function LiveLearningDashboard({ principal }: { principal: string }) {
   const filtered = !!(track || device);
   const from = range?.from,
     to = range?.to;
-  const records = activity.isError ? undefined : activity.data;
-  const summary = useMemo(() => {
+  const level = sampleMode ? (params.get('level') ?? '') : '';
+  const records: ChartRecord[] | undefined = sampleMode
+    ? sample?.records
+    : activity.isError
+      ? undefined
+      : activity.data;
+  const scoped = useMemo(() => {
     if (!records || !from || !to) return;
+    return records.filter(
+      (r) =>
+        (!sampleMode ||
+          (r.event_time >= from &&
+            r.event_time < to &&
+            (!level || r.difficulty === level))) &&
+        (!track || r.track_id === track) &&
+        (!device || r.device_os === device),
+    );
+  }, [records, track, device, from, to, sampleMode, level]);
+  const candidates = useMemo(
+    () =>
+      sampleMode
+        ? [...new Set(scoped?.map((r) => r.user_id))]
+            .sort()
+            .map((id) => ({ id }))
+        : [],
+    [sampleMode, scoped],
+  );
+  const summary = useMemo(() => {
+    if (!scoped || !from || !to) return;
     return liveActivity(
-      records.filter(
-        (r) =>
-          (!track || r.track_id === track) &&
-          (!device || r.device_os === device),
-      ),
+      sampleMode && user_id
+        ? scoped.filter((r) => r.user_id === user_id)
+        : scoped,
       from,
       to,
+      sampleMode ? 'sample' : 'lms',
     );
-  }, [records, track, device, from, to]);
+  }, [scoped, from, to, sampleMode, user_id]);
   const totals = summary?.totals ?? (filtered ? undefined : data?.totals);
-  const error = rawOnly
-    ? activity.error
-    : (dashboard.error ?? (filtered ? activity.error : null));
+  const error = sampleMode
+    ? sampleQuery.error
+    : rawOnly
+      ? activity.error
+      : (dashboard.error ?? (filtered ? activity.error : null));
 
-  const names = new Map(
-    overview.data?.learners.map((a) => [a.user_id, a.name]),
-  );
-  const titles = new Map(
-    overview.data?.tracks.map((t) => [t.track_id, t.title]),
-  );
-  for (const u of overview.data?.learners ?? [])
-    for (const t of u.progress) titles.set(t.track_id, t.title);
-  const tracks = new Set<string>(),
-    devices = new Set<string>();
-  for (const r of records ?? []) {
-    tracks.add(r.track_id);
-    devices.add(r.device_os);
-    if (!names.has(r.user_id)) names.set(r.user_id, r.user_id);
-  }
-  if (track) tracks.add(track);
-  if (device) devices.add(device);
+  const { names, titles, tracks, devices } = useMemo(() => {
+    const names = new Map(
+      (sampleMode ? undefined : overview.data)?.learners.map((a) => [
+        a.user_id,
+        a.name,
+      ]),
+    );
+    const titles = new Map(
+      (sampleMode ? undefined : overview.data)?.tracks.map((t) => [
+        t.track_id,
+        t.title,
+      ]),
+    );
+    for (const u of (sampleMode ? undefined : overview.data)?.learners ?? [])
+      for (const t of u.progress) titles.set(t.track_id, t.title);
+    const tracks = new Set<string>(),
+      devices = new Set<string>();
+    for (const r of records ?? []) {
+      tracks.add(r.track_id);
+      devices.add(r.device_os);
+      if (!names.has(r.user_id)) names.set(r.user_id, r.user_id);
+    }
+    if (track) tracks.add(track);
+    if (device) devices.add(device);
+    return { names, titles, tracks, devices };
+  }, [sampleMode, overview.data, records, track, device]);
   const refresh = () => {
+    if (sampleMode) {
+      void sampleQuery.refetch();
+      return;
+    }
     void overview.refetch();
     if (!custom && user_id) void dashboard.refetch();
     if (activity.isEnabled) void activity.refetch();
@@ -171,15 +241,31 @@ export function LiveLearningDashboard({ principal }: { principal: string }) {
     summary?.total ?? data?.tracks.reduce((sum, t) => sum + t.learners, 0) ?? 0;
   const completed =
     summary?.done ?? data?.tracks.reduce((sum, t) => sum + t.completed, 0) ?? 0;
+  const source = sampleMode ? 'sample' : 'lms';
+  const resetPath = pathname + '?source=' + source;
   const set = (name: string, value: string) => {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(window.location.search);
+    next.set('source', source);
     if (value) next.set(name, value);
     else next.delete(name);
-    router.replace(`${pathname}?${next}`, { scroll: false });
+    window.history.replaceState(null, '', `${pathname}?${next}`);
   };
   return (
     <div className="@container/learning flex w-full min-w-0 max-w-[1320px] self-center flex-col gap-6 pb-10 break-keep">
       <DashboardHeader
+        sourcePicker={
+          <FormSelect
+            aria-label="데이터 출처"
+            value={source}
+            onValueChange={(v) =>
+              window.history.replaceState(null, '', pathname + '?source=' + v)
+            }
+            className="h-10 w-44 text-sm font-semibold"
+          >
+            <option value="sample">천재교육 합성 로그</option>
+            <option value="lms">운영 LMS 로그</option>
+          </FormSelect>
+        }
         periodLabel={
           range
             ? `${kstDate(range.from)} ~ ${kstDate(new Date(Date.parse(range.to) - 1).toISOString())}${totals ? ' · 학습자 ' + num(totals.learners) + '명' : ''}`
@@ -188,18 +274,23 @@ export function LiveLearningDashboard({ principal }: { principal: string }) {
               : undefined
         }
         csvAvailable={
-          !!range && !csvBusy && (!!totals?.logs || error instanceof RangeError)
+          !sampleMode &&
+          !!range &&
+          !csvBusy &&
+          (!!totals?.logs || error instanceof RangeError)
         }
         acts={{
           off: !reportAvailable,
           parentOff: !reportAvailable,
-          hint: filtered
-            ? '강의와 기기 필터를 초기화하면 보고서를 만들 수 있어요.'
-            : custom
-              ? '보고서는 최근 7일 또는 30일로 생성할 수 있어요.'
-              : !totals?.logs
-                ? '학습 로그가 있는 기간을 선택해 주세요.'
-                : undefined,
+          hint: sampleMode
+            ? '운영 LMS 로그를 선택하면 원본 CSV 저장과 보고서 생성을 사용할 수 있어요.'
+            : filtered
+              ? '강의와 기기 필터를 초기화하면 보고서를 만들 수 있어요.'
+              : custom
+                ? '보고서는 최근 7일 또는 30일로 생성할 수 있어요.'
+                : !totals?.logs
+                  ? '학습 로그가 있는 기간을 선택해 주세요.'
+                  : undefined,
         }}
         onCsv={() => void downloadCsv()}
         onSummary={() => openReport('lms_summary')}
@@ -225,37 +316,55 @@ export function LiveLearningDashboard({ principal }: { principal: string }) {
         aria-label="대시보드 필터"
         className="flex flex-wrap items-center gap-2 bg-card py-1 @min-[1000px]/learning:sticky @min-[1000px]/learning:top-0 @min-[1000px]/learning:z-20 @min-[1000px]/learning:shadow-[0_-20px_0_0_var(--pb-surface)]"
       >
-        <FormSelect
-          aria-label="학습자"
-          value={user_id ?? ''}
-          onValueChange={(v) => set('user_id', v)}
-          className="h-10 w-44 bg-transparent text-sm font-medium hover:bg-muted"
-        >
-          <option value="">전체 학습자 · {names.size}명</option>
-          {user_id && !names.has(user_id) && (
-            <option value={user_id}>{user_id}</option>
-          )}
-          {[...names].map(([id, name]) => (
-            <option key={id} value={id}>
-              {name === id ? id : name + ' (' + id + ')'}
-            </option>
-          ))}
-        </FormSelect>
+        {sampleMode ? (
+          <LearnerCombobox
+            pill
+            learners={candidates}
+            search={(q) =>
+              candidates.filter((a) => a.id.includes(q.trim().toLowerCase()))
+            }
+            value={user_id ?? null}
+            onChange={(v) => set('user_id', v ?? '')}
+          />
+        ) : (
+          <FormSelect
+            aria-label="학습자"
+            value={user_id ?? ''}
+            onValueChange={(v) => set('user_id', v)}
+            className="h-10 w-44 bg-transparent text-sm font-medium hover:bg-muted"
+          >
+            <option value="">전체 학습자 · {num(names.size)}명</option>
+            {user_id && !names.has(user_id) && (
+              <option value={user_id}>{user_id}</option>
+            )}
+            {[...names].map(([id, name]) => (
+              <option key={id} value={id}>
+                {name === id ? id : name + ' (' + id + ')'}
+              </option>
+            ))}
+          </FormSelect>
+        )}
         <LiveDateFilter
-          key={`${reset}:${period}:${range?.from}:${range?.to}:${!!custom}`}
-          preset={custom ? null : period}
+          key={`${source}:${reset}:${period}:${range?.from}:${range?.to}:${!!custom}`}
+          preset={
+            custom || (sampleMode && !params.has('period')) ? null : period
+          }
+          bounds={sample}
           range={range ?? preset}
           onApply={(selection) => {
-            const next = new URLSearchParams(params);
+            const next = new URLSearchParams(window.location.search);
+            next.set('source', source);
             next.delete('start');
             next.delete('end');
-            if (typeof selection === 'string') next.set('period', selection);
+            if (selection === 'all') next.delete('period');
+            else if (typeof selection === 'string')
+              next.set('period', selection);
             else {
               next.delete('period');
               next.set('start', selection.start);
               next.set('end', selection.end);
             }
-            router.replace(`${pathname}?${next}`, { scroll: false });
+            window.history.replaceState(null, '', `${pathname}?${next}`);
           }}
         />
         <FormSelect
@@ -271,6 +380,19 @@ export function LiveLearningDashboard({ principal }: { principal: string }) {
             </option>
           ))}
         </FormSelect>
+        {sampleMode && (
+          <FormSelect
+            aria-label="난이도"
+            value={level}
+            onValueChange={(v) => set('level', v)}
+            className="h-10 w-32 bg-transparent text-sm font-medium hover:bg-muted"
+          >
+            <option value="">전체 난이도</option>
+            <option value="basic">기초</option>
+            <option value="intermediate">중급</option>
+            <option value="advanced">고급</option>
+          </FormSelect>
+        )}
         <FormSelect
           aria-label="기기"
           value={device}
@@ -289,7 +411,7 @@ export function LiveLearningDashboard({ principal }: { principal: string }) {
           size="sm"
           onClick={() => {
             setReset((n) => n + 1);
-            router.replace(pathname, { scroll: false });
+            window.history.replaceState(null, '', resetPath);
           }}
         >
           <RotateCcw />
@@ -301,7 +423,10 @@ export function LiveLearningDashboard({ principal }: { principal: string }) {
           aria-label="새로고침"
           title="새로고침"
           disabled={
-            dashboard.isFetching || overview.isFetching || activity.isFetching
+            sampleQuery.isFetching ||
+            dashboard.isFetching ||
+            overview.isFetching ||
+            activity.isFetching
           }
           onClick={refresh}
         >
@@ -313,13 +438,20 @@ export function LiveLearningDashboard({ principal }: { principal: string }) {
           </span>
         )}
       </div>
-      {fallback && (
+      {sample && (
+        <p className="m-0 text-xs leading-5 text-muted-foreground">
+          천재교육 합성 로그 {num(sample.total)}건 중 유효한 {num(sample.valid)}
+          건을 기준으로 집계해요. 보고서 생성과 원본 CSV 저장은 운영 LMS
+          로그에서 지원해요.
+        </p>
+      )}
+      {!sampleMode && fallback && (
         <p role="status" className="text-sm text-muted-foreground">
           서버 집계가 준비되지 않아 원본 로그를 표시해요. 강좌 완강률과 보고서
           생성은 집계 후 이용할 수 있어요.
         </p>
       )}
-      {custom && (
+      {!sampleMode && custom && (
         <p className="text-sm text-muted-foreground">
           직접 지정한 기간은 한국 시간으로 종료일 당일까지 포함해요. 강좌
           완강률과 보고서 생성은 최근 7일·30일에서 이용할 수 있어요.
@@ -352,7 +484,7 @@ export function LiveLearningDashboard({ principal }: { principal: string }) {
               상세 분석은 최대 {num(activityLimit)}건까지 표시해요. 학습자나
               기간을 좁혀 주세요.
             </p>
-          ) : activity.isError ? (
+          ) : !sampleMode && activity.isError ? (
             <p role="alert">
               세부 활동을 불러오지 못했어요. 새로고침해 주세요.
             </p>
@@ -419,7 +551,16 @@ export function LiveLearningDashboard({ principal }: { principal: string }) {
           )}
           {summary && summary.totals.logs > 0 && (
             <LiveActivity
-              key={JSON.stringify([from, to, user_id, track, device])}
+              key={JSON.stringify([
+                source,
+                from,
+                to,
+                user_id,
+                track,
+                device,
+                level,
+              ])}
+              sample={sample}
               summary={summary}
               titles={titles}
               names={names}
@@ -431,27 +572,29 @@ export function LiveLearningDashboard({ principal }: { principal: string }) {
               }
             />
           )}
-          <details className={`${cardBox} p-5`}>
-            <summary className="cursor-pointer text-sm font-semibold">
-              집계 상세와 원본 로그 확인
-            </summary>
-            <div className="mt-4 grid gap-4">
-              {data && !filtered && (
-                <LiveLearningTables
-                  data={data}
-                  onLearner={(id) => set('user_id', id)}
+          {!sampleMode && (
+            <details className={`${cardBox} p-5`}>
+              <summary className="cursor-pointer text-sm font-semibold">
+                집계 상세와 원본 로그 확인
+              </summary>
+              <div className="mt-4 grid gap-4">
+                {data && !filtered && (
+                  <LiveLearningTables
+                    data={data}
+                    onLearner={(id) => set('user_id', id)}
+                  />
+                )}
+                <LiveLearningLogs
+                  key={`${range.from}:${range.to}:${user_id ?? ''}:${track}:${device}`}
+                  principal={principal}
+                  track={track}
+                  device={device}
+                  period={range}
+                  userId={user_id}
                 />
-              )}
-              <LiveLearningLogs
-                key={`${range.from}:${range.to}:${user_id ?? ''}:${track}:${device}`}
-                principal={principal}
-                track={track}
-                device={device}
-                period={range}
-                userId={user_id}
-              />
-            </div>
-          </details>
+              </div>
+            </details>
+          )}
         </>
       )}
     </div>

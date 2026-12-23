@@ -206,7 +206,7 @@ function ScatterPlot({
   const xmax = niceMax(Math.max(1, ...points.map((p) => p.x)));
   const data = points.map((p) => ({
     x: p.x,
-    y: Math.max(50, p.y),
+    y: p.y,
     tip: hover ? splitTip(p.tip) : null,
   }));
   // 좁은 화면(681px 미만)은 점이 많이 겹쳐(390px 120명 중 106명) 점을
@@ -244,8 +244,12 @@ function ScatterPlot({
         <YAxis
           type="number"
           dataKey="y"
-          domain={[50, 100]}
-          ticks={[50, 60, 70, 80, 90, 100]}
+          domain={[points.some((p) => p.y < 50) ? 0 : 50, 100]}
+          ticks={
+            points.some((p) => p.y < 50)
+              ? [0, 20, 40, 60, 80, 100]
+              : [50, 60, 70, 80, 90, 100]
+          }
           tickLine={false}
           axisLine={false}
           tick={tick}

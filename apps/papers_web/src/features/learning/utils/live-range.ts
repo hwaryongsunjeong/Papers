@@ -1,4 +1,4 @@
-import type { LearningLogRecord } from '@papers/schemas';
+import type { ChartRecord } from './sample';
 import { eventLabels } from './live-format';
 
 const dayMs = 86_400_000;
@@ -30,7 +30,7 @@ export function periodDates(period: { from: string; to: string }) {
   };
 }
 
-export function summarizeLogs(rows: readonly LearningLogRecord[]) {
+export function summarizeLogs(rows: readonly ChartRecord[]) {
   const users = new Map<
     string,
     { events: number; scores: number; sum: number; videos: Set<string> }
@@ -42,9 +42,10 @@ export function summarizeLogs(rows: readonly LearningLogRecord[]) {
   const events = new Map<string, number>(),
     tracks = new Map<string, number>(),
     devices = new Map<string, number>();
-  const add = (map: Map<string, number>, key: string) =>
-    map.set(key, (map.get(key) ?? 0) + 1);
-  let videos = 0,
+  const add = (map: Map<string, number>, key: string, count: number) =>
+    map.set(key, (map.get(key) ?? 0) + count);
+  let logs = 0,
+    videos = 0,
     attempts = 0,
     sum = 0,
     scored = 0;
@@ -62,27 +63,35 @@ export function summarizeLogs(rows: readonly LearningLogRecord[]) {
       sum: 0,
       videos: new Set<string>(),
     };
-    day.count++;
+    const count = row.count ?? 1;
+    logs += count;
+    day.count += count;
     day.users.add(row.user_id);
     days.set(date, day);
-    user.events++;
+    user.events += count;
     users.set(row.user_id, user);
-    add(events, eventLabels[row.event_name]);
-    add(tracks, row.track_id);
-    add(devices, row.device_os);
+    add(
+      events,
+      row.event_name === 'course_complete'
+        ? '학습 완료'
+        : eventLabels[row.event_name],
+      count,
+    );
+    add(tracks, row.track_id, count);
+    add(devices, row.device_os, count);
     if (row.event_name === 'video_start' && !user.videos.has(row.content_id)) {
       user.videos.add(row.content_id);
       videos++;
     }
     if (row.event_name !== 'quiz_submit') continue;
-    attempts++;
+    attempts += count;
     if (row.score === null) continue;
-    scored++;
-    sum += row.score;
-    user.sum += row.score;
-    user.scores++;
-    day.sum += row.score;
-    day.scores++;
+    scored += count;
+    sum += row.score * count;
+    user.sum += row.score * count;
+    user.scores += count;
+    day.sum += row.score * count;
+    day.scores += count;
   }
   const rank = (map: Map<string, number>) =>
     [...map]
@@ -90,7 +99,7 @@ export function summarizeLogs(rows: readonly LearningLogRecord[]) {
       .sort((a, b) => b.value - a.value);
   return {
     totals: {
-      logs: rows.length,
+      logs,
       learners: users.size,
       video_views: videos,
       quiz_attempts: attempts,
