@@ -7,7 +7,7 @@ import {
   type ChartConfig,
 } from '@/components/ui';
 import { donutRows, treemapRows, type Tip } from '../utils/chartData';
-import { brandTint, heatColor, softBrand } from '../utils/charts';
+import { heatTone, softBrand } from '../utils/charts';
 import { num, pct } from '../utils/format';
 import { ChartCard, EmptyNote, Note } from './ChartCard';
 import { C, chartBox, tipContent } from './ChartFigure';
@@ -42,14 +42,9 @@ function TreemapBox(props: {
   const { x = 0, y = 0, width = 0, height = 0, depth = 1 } = props;
   if (depth < 1 || width <= 0 || height <= 0) return <g />;
   const heat = props.heat ?? 0;
-  // DEFAULT: 정형 문서는 브랜드색 14~72%(대시보드 10~94%보다 좁게), 비중이 가장 큰
-  // 상자만 78%로 조금 더 진하게. 진한 상자만 흰 글자
-  const soft = props.soft ?? false;
-  const dark = soft ? heat > 0.7 : heat > 0.45;
-  const top = heat >= 1 ? 6 : 0;
-  const fill = soft
-    ? brandTint(14 + 58 * heat + top)
-    : heatColor((2 + 84 * heat) / 78, 78, 8);
+  const tone = heatTone(props.soft ? 0.08 + heat * 0.78 : heat);
+  const chars = Math.floor((width - 16) / 12);
+  const name = props.name ?? '';
   return (
     <g>
       <rect
@@ -58,7 +53,7 @@ function TreemapBox(props: {
         width={width}
         height={height}
         rx={8}
-        fill={fill}
+        fill={tone.background}
         stroke={C.card}
         strokeWidth={2}
       />
@@ -68,10 +63,10 @@ function TreemapBox(props: {
           y={y + 18}
           style={{
             fontSize: 12,
-            fill: dark ? C.card : C.ink,
+            fill: tone.color,
           }}
         >
-          {props.name}
+          {name.length > chars ? name.slice(0, chars - 1) + '…' : name}
           <tspan x={x + 8} dy={17} style={{ fontSize: 13, fontWeight: 700 }}>
             {pct(props.share)}
           </tspan>
@@ -145,6 +140,7 @@ export function ShareTreemap({
 
 /** 강의별 활동 비중(트리맵). 차이가 잘 보이도록 면적은 비중의 제곱 */
 export function TreemapCard({
+  minHeight,
   rows,
   desc,
   note,
@@ -152,6 +148,7 @@ export function TreemapCard({
   rows: { label: string; value: number }[];
   desc: string;
   note: string;
+  minHeight?: number;
 }) {
   const empty = !treemapRows(rows).length;
   return (
@@ -162,6 +159,7 @@ export function TreemapCard({
         <>
           <ShareTreemap
             rows={rows}
+            minHeight={minHeight}
             name="강의별 이벤트 비중"
             countLabel="이벤트"
             unit="건"

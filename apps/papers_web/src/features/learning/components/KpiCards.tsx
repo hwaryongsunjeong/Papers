@@ -118,8 +118,10 @@ export function KpiRow({ kpis }: { kpis: Kpi[] }) {
 export function InsightStrip({
   insights,
   label,
+  periodLabel = '전체 기간',
 }: {
   insights: Insight[];
+  periodLabel?: string;
   label: string;
 }) {
   return (
@@ -138,7 +140,7 @@ export function InsightStrip({
           )}
         >
           <small className="text-xs font-semibold text-muted-foreground">
-            {s.label} · 전체 기간
+            {s.label} · {periodLabel}
           </small>
           <b className="mb-2 text-base leading-[1.35] font-semibold tracking-[-0.01em]">
             {s.lead}

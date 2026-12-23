@@ -12,10 +12,14 @@ export function LiveLearningLogs({
   principal,
   period,
   userId,
+  track,
+  device,
 }: {
   principal: string;
   period: { from: string; to: string };
   userId?: string;
+  track?: string;
+  device?: string;
 }) {
   const [today, setToday] = useState<ReturnType<typeof todayRange> | null>(
     null,
@@ -26,17 +30,21 @@ export function LiveLearningLogs({
       from: (today ?? period).from,
       to: (today ?? period).to,
       user_id: userId,
+      track_id: track || undefined,
       event_name: event || undefined,
       limit: 50,
     }),
   );
-  const rows = Array.from(
+  const pageRows = Array.from(
     new Map(
       query.data?.pages
         .flatMap((page) => page.items)
         .map((row) => [row.log_id, row]),
     ).values(),
   );
+  const rows = device
+    ? pageRows.filter((row) => row.device_os === device)
+    : pageRows;
   return (
     <section
       className={`${cardBox} min-w-0 overflow-hidden`}
@@ -109,7 +117,9 @@ export function LiveLearningLogs({
         </p>
       ) : !query.isError && rows.length === 0 ? (
         <p className="px-5 pb-6 text-muted-foreground">
-          선택한 범위에 학습 로그가 없어요.
+          {query.hasNextPage
+            ? '현재 페이지에는 해당 기록이 없어요. 다음 페이지를 불러와 주세요.'
+            : '선택한 범위에 학습 로그가 없어요.'}
         </p>
       ) : (
         rows.length > 0 && (

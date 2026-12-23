@@ -87,3 +87,23 @@ export const brandTint = (percent: number) =>
  * 옅게 쓴다(12/21 사용자 결정, 흰 바탕 대비 4.6·회색 막대 대비 3.1)
  */
 export const softBrand = brandTint(70);
+
+// Paired background and text colors keep small calendar dates and tree labels legible.
+const tones = [
+  '#f5e9e9',
+  '#eed8d9',
+  '#e4c2c3',
+  '#d7acaf',
+  '#c99398',
+  '#aa565f',
+  '#99414d',
+  '#892e3e',
+  '#741d30',
+];
+export function heatTone(rank: number) {
+  const index = Math.round(Math.max(0, Math.min(1, rank)) * (tones.length - 1));
+  return {
+    background: tones[index],
+    color: index >= 5 ? '#ffffff' : '#18181b',
+  };
+}

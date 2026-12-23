@@ -4,7 +4,7 @@
 // 날짜 누르기·키보드 이동이 있다. 나중에 Recharts로 바꿀 후보다.
 import { useState, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
-import { heatColor } from '../utils/charts';
+import { heatTone } from '../utils/charts';
 import { num, type LearningCalendar } from '../utils/format';
 import {
   ChartCard,
@@ -80,7 +80,10 @@ export function ProgressCalendarCard({
         <EmptyNote>이 범위에는 학습 기록이 없어요.</EmptyNote>
       </ChartCard>
     );
-  const cur = months.find((m) => m.k === monthKey) ?? months[0];
+  const cur =
+    months.find((m) => m.k === monthKey) ??
+    months.findLast((m) => values.slice(m.from, m.to + 1).some(Boolean)) ??
+    months[0];
   const ci = months.indexOf(cur);
   const monthVals = values.slice(cur.from, cur.to + 1).filter((v) => v > 0);
   const max = Math.max(1, ...monthVals),
@@ -142,7 +145,7 @@ export function ProgressCalendarCard({
           ))}
         </div>
         <div
-          role="img"
+          role={pickable ? 'group' : 'img'}
           aria-label={`${cur.y}년 ${cur.m}월 일별 ${what} 캘린더 · 이 달 하루 최대 ${num(max)}${unit}`}
           className="grid grid-cols-7 gap-1"
         >
@@ -154,9 +157,7 @@ export function ProgressCalendarCard({
               gap = activeDays[off] === 0,
               h = rank(v),
               canPick = pickable && v > 0 && !gap,
-              // 칸 색 단계별로 흰 글자 대비가 검은 글자보다 커지는 곳이
-              // 순위 65% 근처라 그 위만 흰 글자로 쓴다(12/21 사용자 결정)
-              onDark = h > 0.65 && v > 0 && !gap;
+              tone = v && !gap ? heatTone(h) : undefined;
             return (
               <HoverTip
                 key={off}
@@ -166,6 +167,7 @@ export function ProgressCalendarCard({
                   {...(canPick
                     ? {
                         role: 'button',
+                        'aria-label': cal.dayLabel(off) + ' ' + tip(v, off),
                         tabIndex: 0,
                         'aria-pressed': shownPick === off,
                         onClick: () => toggle(off),
@@ -180,34 +182,18 @@ export function ProgressCalendarCard({
                   className={cn(
                     'relative grid aspect-square place-items-center rounded-[6px]',
                     gap ? hatch : !v && 'bg-muted',
-                    onDark && 'text-white',
+
                     canPick && 'cursor-pointer',
                     shownPick === off &&
                       'outline-2 outline-offset-1 outline-foreground',
                   )}
-                  style={
-                    !gap && v
-                      ? { background: heatColor(14 + 78 * h, 1) }
-                      : undefined
-                  }
+                  style={tone}
                 >
-                  {/* 본문 레이아웃이 <small>을 회색으로 덮어써서(진한 칸에서
-                      안 보임) 색 칸의 날짜는 값 글자와 같은 색으로 우선
-                      지정한다(12/21 사용자 결정) */}
-                  <small
-                    className={cn(
-                      'absolute top-[3px] left-[5px] text-[10px] leading-none',
-                      onDark
-                        ? 'text-white/80!'
-                        : v > 0 && !gap
-                          ? 'text-foreground/80!'
-                          : 'text-muted-foreground',
-                    )}
-                  >
+                  <small className="absolute top-[3px] left-[5px] text-[10px] leading-none text-inherit!">
                     {cal.dateOf(off).getUTCDate()}
                   </small>
                   {!gap && v > 0 && (
-                    <em className="text-[13px] font-semibold not-italic tabular-nums">
+                    <em className="text-[13px] text-inherit! font-semibold not-italic tabular-nums">
                       {num(v)}
                     </em>
                   )}
@@ -223,7 +209,7 @@ export function ProgressCalendarCard({
               <Swatch
                 key={x}
                 className="m-0"
-                style={{ background: heatColor(14 + 78 * x, 1) }}
+                style={{ background: heatTone(x).background }}
               />
             ))}
             많음 (색 = 이 달 안에서 많은 순서 · 하루 {num(min)}~{num(max)}
