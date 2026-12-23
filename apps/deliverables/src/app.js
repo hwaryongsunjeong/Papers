@@ -76,19 +76,101 @@ function codeBox(pre) {
   };
   box.append(pre, copy);
 }
+const viewer = $("#zoom"),
+  stage = $("#stage"),
+  canvas = $("#canvas");
+let scale = 1,
+  x = 0,
+  y = 0,
+  drag = null;
+function draw() {
+  canvas.style.transform =
+    "translate(" + x + "px," + y + "px) scale(" + scale + ")";
+  $("#scale").textContent = Math.round(scale * 100) + "%";
+  $("#minus").disabled = scale <= 0.25;
+  $("#plus").disabled = scale >= 12;
+}
+function fit() {
+  scale = 1;
+  x = y = 0;
+  draw();
+}
+function magnify(factor, cx = 0, cy = 0) {
+  const next = Math.max(0.25, Math.min(12, scale * factor));
+  x = cx + ((x - cx) * next) / scale;
+  y = cy + ((y - cy) * next) / scale;
+  scale = next;
+  draw();
+}
+$("#fit").onclick = fit;
+$("#minus").onclick = () => magnify(1 / 1.25);
+$("#plus").onclick = () => magnify(1.25);
+$("#closeZoom").onclick = () => viewer.close();
+viewer.onclose = () => {
+  canvas.replaceChildren();
+  drag = null;
+};
+viewer.onkeydown = (e) => {
+  if (["+", "=", "-", "0"].includes(e.key)) {
+    e.preventDefault();
+    if (e.key === "0") fit();
+    else magnify(e.key === "-" ? 0.8 : 1.25);
+  }
+};
+stage.addEventListener(
+  "wheel",
+  (e) => {
+    e.preventDefault();
+    const r = stage.getBoundingClientRect();
+    magnify(
+      Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * 0.002),
+      e.clientX - r.left - r.width / 2,
+      e.clientY - r.top - r.height / 2,
+    );
+  },
+  { passive: false },
+);
+stage.onpointerdown = (e) => {
+  if (!e.isPrimary || e.button !== 0) return;
+  stage.setPointerCapture(e.pointerId);
+  drag = { id: e.pointerId, x: e.clientX - x, y: e.clientY - y };
+};
+stage.onpointermove = (e) => {
+  if (drag?.id !== e.pointerId) return;
+  x = e.clientX - drag.x;
+  y = e.clientY - drag.y;
+  draw();
+};
+stage.onlostpointercapture = () => {
+  drag = null;
+};
+function makeExpandable(fig) {
+  const media = fig.querySelector("svg,img");
+  if (!media) return;
+  fig.classList.add("diagram");
+  const button = document.createElement("button");
+  button.className = "expand";
+  button.title = "확대 보기";
+  button.setAttribute("aria-label", "확대 보기");
+  button.innerHTML =
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M3 3l6 6m12-6-6 6M3 21l6-6m12 6-6-6"/></svg>';
+  fig.append(button);
+  fig.onclick = (e) => {
+    if (e.target.closest("a")) return;
+    canvas.classList.toggle("map", fig.classList.contains("map"));
+    canvas.replaceChildren(media.cloneNode(true));
+    fit();
+    viewer.showModal();
+  };
+}
 async function diagram(pre) {
   const id = "chart" + ++seq;
   try {
     const { svg } = await mermaid.render(id, pre.textContent);
     if (!pre.isConnected) return;
-    const fig = document.createElement("button");
-    fig.className = "diagram";
-    fig.title = "크게 보기";
+    const fig = document.createElement("div");
     fig.innerHTML = svg;
-    fig.onclick = () => {
-      $("#zoom div").innerHTML = svg;
-      $("#zoom").showModal();
-    };
+    makeExpandable(fig);
     pre.replaceWith(fig);
   } catch {
     $("#d" + id)?.remove();
@@ -210,7 +292,7 @@ const tracks = {
     ["requirements", "서비스 요구사항 정의서"],
     ["repository", "서비스 코드 저장소"],
     ["api", "API 명세서"],
-    ["source-overview", "계약 명세"],
+
     ["current-spec", "설계와 운영"],
   ],
   보안: [
@@ -219,6 +301,9 @@ const tracks = {
     ["guardrails", "가드레일 정책 및 보안 관제"],
   ],
   인프라: [
+    ["infra-code", "코드 저장소"],
+    ["infra-grafana", "Grafana 대시보드"],
+    ["infra-incidents", "운영 및 장애 대응 보고서"],
     ["architecture", "아키텍처"],
     ["platform", "기반 구축"],
     ["cluster", "EKS"],
@@ -227,6 +312,9 @@ const tracks = {
     ["operations", "배포와 관측"],
     ["recovery", "재해 복구"],
   ],
+  "계약 명세": pages
+    .filter((p) => p.track === "계약 명세")
+    .map((p) => [p.key, p.title]),
 };
 function navigation(page) {
   const track = page.track;
@@ -253,14 +341,14 @@ function navigation(page) {
   design.textContent = "디자인 시스템 ↗";
   $("#tracks").append(design);
   const active =
-    page.group === "계약 명세"
-      ? "source-overview"
-      : page.group === "구현 상세와 운영 기준"
-        ? "current-spec"
-        : page.key;
+    page.group === "구현 상세와 운영 기준" ? "current-spec" : page.key;
   $("#sections").innerHTML = tracks[track]
     .map(([id, title]) => tab(id, title, id === active))
     .join("");
+  $("#tracks [aria-current]")?.scrollIntoView({
+    block: "nearest",
+    inline: "nearest",
+  });
   $("#sections [aria-current]")?.scrollIntoView({
     block: "nearest",
     inline: "nearest",
@@ -286,10 +374,16 @@ $("#main").onclick = () => menu(false);
 $("#print").onclick = () => window.print();
 $("#up").onclick = (e) => {
   e.preventDefault();
-  location.hash = current.key;
-  window.scrollTo(0, 0);
+  history.replaceState(null, "", "#" + current.key);
+  window.scrollTo({
+    top: 0,
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "instant"
+      : "smooth",
+  });
 };
 function scrollActive() {
+  $("#up").hidden = window.scrollY < 300;
   const pos =
     anchors.filter((a) => a.getBoundingClientRect().top < 140).at(-1) ||
     anchors[0];
@@ -308,8 +402,7 @@ function route() {
     const old = p.group === "계약 명세";
     $("#meta").innerHTML =
       p.track +
-      "　/　" +
-      p.group +
+      (old ? "" : "　/　" + p.group) +
       "　/　" +
       String(i + 1).padStart(2, "0") +
       "<span>" +
@@ -326,17 +419,13 @@ function route() {
       img.src =
         "data:image/" + (ext === "jpg" ? "jpeg" : ext) + ";base64," + data;
       if (ext === "webp") return;
-      const fig = document.createElement("button");
-      fig.className = "diagram";
-      fig.title = "크게 보기";
+      const fig = document.createElement("span");
       img.replaceWith(fig);
       fig.append(img);
-      fig.onclick = () => {
-        $("#zoom div").replaceChildren(img.cloneNode());
-        $("#zoom").showModal();
-      };
+      makeExpandable(fig);
     });
-    if (p.track === "보안") {
+    all("article .map").forEach(makeExpandable);
+    if (p.track === "보안" || p.key === "infra-incidents") {
       const button = document.createElement("button");
       button.textContent = "보고서 MD 저장";
       button.onclick = () => save(p.body, p.path.split("/").at(-1));
@@ -362,7 +451,13 @@ function route() {
     }
     all("article a[href]").forEach((a) => {
       const h = a.getAttribute("href");
-      if (h.startsWith("#")) {
+      if (
+        ["infra-code", "infra-grafana"].includes(p.key) &&
+        h.startsWith("https://")
+      ) {
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+      } else if (h.startsWith("#")) {
         if (old && pages.some((d) => d.key === "source-" + h.slice(1)))
           a.href = "#source-" + h.slice(1);
         else if (!pages.some((d) => d.key === h.slice(1)))
