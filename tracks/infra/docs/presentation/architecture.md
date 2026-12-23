@@ -1,47 +1,129 @@
-# Papers 백엔드와 인프라 아키텍처 설명 보고서
+# Papers 백엔드·인프라 아키텍처 상세 보고서
 
-## 발표 요약
+작성 기준은 2026년 12월 23일의 저장소 `main`과 기존 운영 검증 기록이다. 이 보고서는 서비스가 맡는 책임, 요청과 데이터가 이동하는 경로, 인프라 선택의 이유, GPU 운용 절차와 한계를 설명한다. 배포 선언이 존재하는 사실과 특정 시점에 리소스가 실행 중인 사실은 구분한다. 모델 실행 수와 GPU 대수처럼 수시로 변하는 값은 고정된 운영 규모로 서술하지 않는다.
 
-Papers는 사내 문서, 학습 데이터, 검색과 AI 실험을 한 서비스로 제공한다. 각 기능의 데이터 책임과 장애 양상이 다르기 때문에 백엔드를 서비스와 워커로 나누고, 공개 진입점과 내부 데이터 경로를 구분했다. 일반 업무 처리는 ARM CPU에서, 모델 추론은 필요한 GPU 노드에서 실행한다.
+## 1. 시스템의 목적과 설계 조건
+
+Papers는 교육 회사의 문서 작성·검토·승인, 학습 데이터 분석, 사내 검색과 AI 모델 평가를 함께 제공하는 시스템이다. 일반 문서 편집은 짧은 요청과 잦은 조회가 중심이지만, PDF 생성과 학습 데이터 집계는 오래 걸리거나 재시도가 필요하다. AI 모델 평가는 GPU 메모리와 모델 로딩 시간이 필요하며 문서 조회와 자원 특성이 다르다. 이러한 작업을 같은 프로세스와 자원에 밀집시키면 한 기능의 처리 지연이 다른 기능에 영향을 주고, GPU를 사용하지 않는 업무까지 높은 컴퓨팅 비용을 부담하게 된다.
+
+이에 서비스의 업무 책임과 데이터를 나누고, API·워커·모델 서버를 필요한 단위로 배포했다. 일반 업무는 ARM CPU에서 처리하고 GPU Pod는 별도의 x86 GPU 노드에 배치한다. 비용을 줄이기 위해 EKS를 종료·재생성할 수 있도록 구성했으므로, 재생성 가능한 컴퓨팅과 유지해야 할 데이터도 별도로 관리한다. 이런 선택은 개발·검증 환경의 비용과 운영 편의성을 고려한 것이며, 항상 켜진 고가용성 상용 서비스와 동일한 장애 내성을 의미하지 않는다.
+
+[서비스 목표와 경계](../../../../docs/SPEC.md), [운영 및 장애 대응 기록](../operations-and-incident-report.md)이 전체 판단의 근거다.
+
+## 2. 서비스와 데이터 책임
+
+| 구성 | 담당 업무 | 데이터와 연동 경계 |
+|---|---|---|
+| Papers Web | 직원용 문서·보고서·검색·AI Lab 화면 | Next.js SSR 웹이며 업무 판단은 해당 API가 담당한다. |
+| Identity | 계정, 로그인, 부서, ADMIN·LEAD·STAFF 역할 | `identity` 스키마와 인증 세션을 소유한다. |
+| Document | 문서, 양식, 승인·반려, 권한, 학습 데이터 사본, 집계와 보고서 | `document` 스키마를 소유하고 내보내기·메일도 별도 워커로 처리한다. |
+| LMS Web·API | 학습자, 강좌, 콘텐츠, 학습 로그, 수강평과 동의 | 학습 원본은 `lms` 스키마가 소유하며 필요한 사실을 이벤트로 전달한다. |
+| Omoki | 문서 검색·답변과 인덱싱 | 색인 상태와 Qdrant 검색 인덱스를 관리하며 조회 권한을 확인한다. |
+| AI Lab | 모델별 평가 실행, 로딩·응답·지표 기록과 결과 보고서 요청 | `ailab` 스키마를 소유하고 실험 모델의 실행 수를 조정한다. |
+
+Identity·Document·LMS API는 NestJS와 TypeScript 기반이다. AI Lab 실행기와 모델 어댑터는 Python 코드로 구현한다. 동일한 기술로 모든 기능을 통일하기보다 업무 API와 모델 실행이 요구하는 실행 환경을 분리한 구조다.
+
+데이터베이스는 하나의 RDS MySQL 인스턴스를 사용하되 서비스별 스키마와 전용 계정을 나눈다. 같은 인스턴스를 사용하므로 인스턴스 비용과 운영 대상을 줄일 수 있다. 반면 DB 인스턴스 장애와 용량 경합은 여러 서비스에 영향을 줄 수 있다. 서비스별 스키마를 나눈 것은 이러한 물리적 장애를 제거하는 조치가 아니라 데이터 변경 책임과 접근 범위를 구분하기 위한 조치다.
+
+서비스 간 직접 JOIN이나 교차 스키마 외래 키를 사용하지 않고 REST API 또는 이벤트로 연동한다. Document가 Identity 테이블을 직접 읽기 시작하면 계정 스키마 변경과 권한 판정이 문서 서비스 구현에 결합된다. 현재 경계에서는 Identity가 사용자·부서·역할 사실을 제공하고 Document가 문서 정책을 적용한다. 같은 스키마 내부에서는 외래 키를 사용할 수 있다.
+
+[서비스 및 데이터 소유권](../../../../docs/SPEC.md), [Document의 현재 결정](../../../../apps/document/README.md), [LMS API 설명](../../../../apps/lms_api/README.md)에 이 책임이 정의돼 있다. Document README의 `OUTDATED` 이하 내용은 현재 권한 모델의 기준으로 사용하지 않았다.
+
+## 3. 사용자의 요청이 도달하는 경로
+
+사용자는 Route 53에 등록된 도메인으로 접속한다. 서비스 요청은 CloudFront에 도달하고 VPC Origin을 통해 사설 NLB로 전달된다. NLB 뒤의 Istio Gateway가 호스트와 HTTP 경로에 따라 SSR 웹 또는 업무 API로 요청을 보낸다. 이 경로를 공유하면 공개 진입점과 경로 선언을 한곳에서 관리할 수 있고, 개별 API나 모델 서버마다 공개 로드밸런서를 둘 필요를 줄인다.
 
 ```mermaid
 flowchart LR
-    U[사용자] --> CF[CloudFront] --> NLB[사설 NLB]
-    NLB --> G[Istio Gateway] --> WEB[웹과 공개 API]
-    WEB --> S[Identity · Document · LMS · Omoki · AI Lab]
-    S --> DB[(RDS MySQL)]
-    S --> SNS[SNS] --> Q[SQS · DLQ] --> W[비동기 워커]
-    S --> OBJ[(S3)]
-    W --> V[(Qdrant)]
-    S --> L[LLM Gateway · vLLM] --> GPU[GPU 노드]
+    U[사용자] --> DNS[Route 53]
+    U --> CF[CloudFront]
+    CF --> VO[VPC Origin]
+    VO --> NLB[사설 NLB]
+    NLB --> IG[Istio Gateway]
+    IG --> PW[Papers Web]
+    IG --> LW[LMS Web]
+    IG --> API[사용자용 업무 API]
+    API --> IA[내부 API와 워커]
+    API --> DB[(RDS MySQL)]
+    CF --> S3[(영상·점검 자산 S3)]
 ```
 
-그림은 설명을 위한 논리적 흐름이다. 모든 서비스가 각 저장소를 직접 사용하는 것은 아니다.
+위 그림은 주요 논리 경로를 설명한다. Route 53은 DNS 응답을 제공하며 HTTP 본문이 통과하는 프록시가 아니다. 내부 API와 Qdrant, 모델 서버는 별도 내부 경로를 사용한다. 정적 산출물과 Storybook은 별도의 CloudFront 배포와 S3 원본을 사용하므로 업무 API의 NLB 경로와 구분해야 한다.
 
-## 왜 서비스와 데이터 책임을 나눴는가
+공개 도메인에 접근할 수 있다는 사실이 모든 경로의 익명 접근을 허용한다는 뜻은 아니다. 인증과 문서 권한은 애플리케이션이 계속 확인한다. CloudFront·Gateway는 진입과 라우팅 계층이며 직원의 문서 열람 권한을 대신 결정하지 않는다.
 
-Identity는 직원의 인증과 역할, Document는 문서·권한·승인·내보내기, LMS는 학습 원본, Omoki는 검색과 색인, AI Lab은 실험과 평가를 담당한다. 각 서비스가 자신의 데이터를 책임지면 변경과 장애의 영향을 좁히고 API와 이벤트로 경계를 관리할 수 있다.
+운영 기록상 주 리전은 `us-east-1`이며 Terraform state와 plan용 버킷은 `ap-northeast-1`에 유지한다. VPC는 public·private·DB 서브넷을 구분한다. EKS API는 VPC 내부 접근과 운영자 IP를 제한한 public 접근을 함께 지원한다. SSM Bastion은 DB 관리 접근을 위한 경로로 사용한다. [인프라 아키텍처](../architecture-v8.md), [운영 기록](../operations-and-incident-report.md), [RDS 선언](../../../../infra/terraform/data/rds.tf)을 함께 참고한다.
 
-웹은 Next.js 기반이며 Identity·Document·LMS는 NestJS 백엔드를 사용한다. 공통 RDS MySQL 인스턴스를 사용하되 서비스별 스키마와 계정을 나눈다. 서비스 간 직접 JOIN에 의존하지 않고 API 또는 이벤트로 협력한다. 문서 접근 시에는 Identity의 확인 결과를 이용하고 확인에 실패하면 접근을 거부한다.
+## 4. 문서 권한과 검색의 경계
 
-## 공개 요청과 비동기 처리
+Document는 요청의 인증 세션을 Identity에 전달해 현재 사용자를 확인하고 문서 접근 여부를 판정한다. Identity의 확인이 실패한 상황에서는 사용자의 권한을 추정해 문서를 반환하지 않는다. 현재 직원의 부서와 역할, 문서 상태가 권한 판단에 관계하므로 인증된 사용자 ID를 받았다는 사실만으로 모든 문서 접근을 허용할 수 없다.
 
-사용자는 CloudFront를 통해 접속하고 CloudFront VPC Origin은 사설 NLB와 Istio Gateway를 거쳐 웹과 공개 API에 요청을 전달한다. 문서 처리, 검색과 모델 및 데이터베이스는 별도의 내부 경로에 둔다. 공개 진입점을 모아 외부 노출을 관리하고 경로별 라우팅을 일관되게 적용하기 위한 구성이다. 정적 산출물과 Storybook은 별도의 CloudFront와 S3 경로를 사용한다.
+검색도 같은 경계를 따라야 한다. Qdrant는 검색 인덱스를 제공하지만 원본 문서의 권한 책임은 Document에 있다. 검색 결과와 답변 근거에 현재 사용자가 조회할 수 있는 문서만 포함되도록 권한을 확인해야 한다. 문서가 삭제되거나 권한이 바뀔 수 있으므로 색인에 존재한다는 사실과 현재 조회 가능 여부는 별개다. 세부 이벤트 계약과 색인 지연·재처리의 처리는 해당 구현과 계약을 기준으로 확인해야 한다.
 
-요청 안에서 모든 처리를 기다리면 외부 전달 실패가 사용자 응답과 결합된다. LMS의 학습 원본 저장과 Outbox 기록을 함께 남긴 뒤 publisher가 SNS로 발행하고, 소비자별 SQS를 통해 문서 처리와 색인 등 후속 작업을 수행한다. 실패 메시지는 DLQ에서 확인하고 재처리한다. 소비자는 중복 전달을 고려해야 하며 큐가 업무 처리의 성공을 자동으로 보장하지는 않는다.
+Istio Ambient의 서비스 신원과 mTLS는 서비스 간 통신 보호에 사용한다. 직원 신원과 문서의 업무 권한은 Identity와 Document가 다루며, 서비스 통신 인증을 직원 권한 확인과 혼동하면 안 된다. [SPEC](../../../../docs/SPEC.md), [Document 내부 API](../../../../apps/document/INTERNAL_API.md)가 관련 경계를 설명한다.
 
-## GPU는 어떻게 사용하는가
+## 5. 학습 데이터와 문서 처리의 비동기 흐름
 
-기본 업무 워크로드와 GPU 추론을 분리했다. CPU 노드는 ARM64이며 GPU 노드는 x86 환경으로 별도 관리한다. Karpenter는 GPU Pod가 요구하는 용량을 확보하고 Spot을 우선한다. Spot 용량이 부족하면 온디맨드 풀을 사용할 수 있으며, 빈 노드는 정리한다. 따라서 특정 시점에 어떤 GPU가 실행 중인지는 요청과 공급 상황에 따라 달라진다.
+LMS는 학습 로그와 강좌·학습자·동의 원본을 소유한다. Document는 대시보드와 보고서에 필요한 사실을 사본으로 저장한다. 매번 대시보드를 열 때 LMS를 동기 호출하면 LMS의 장애나 지연이 조회에 바로 영향을 준다. 이벤트로 전달받은 사본과 집계 테이블을 사용하면 조회를 분리할 수 있지만 최신 상태가 도착하기까지 지연이 생길 수 있다.
 
-공용 `vllm-shared`는 Qwen3-14B-FP8을 사용하며 여러 추론 기능을 지원한다. AI Lab은 후보 모델별 Deployment를 두고 평가 실행에 맞춰 크기를 조정한다. 공용 모델과 실험 모델의 제어 경계를 분리해 실험 중 공용 서빙에 미치는 영향을 줄인다. 모델 가중치는 S3에 캐시하고 vLLM 이미지는 ECR에서 가져와 시작 경로를 관리한다. GPU가 대기 중일 때도 비용이 발생하므로 모델 가동 시간, 대기 시간과 중단 위험을 함께 관찰해야 한다.
+LMS는 원본 변경과 Outbox 기록을 같은 DB 트랜잭션에 남긴다. 별도 publisher가 Outbox를 읽어 SNS에 전달하고 소비자별 SQS가 메시지를 보관한다. Document의 소비자는 메시지를 반영하고 보고서 목적에 필요한 데이터를 유지한다. 재생·응답 상세처럼 양이 많은 내용은 필터와 큐를 나눠 전달한다. 실패는 DLQ에 보관해 조사와 재처리 대상으로 남긴다.
 
-## 운영과 관측
+이 구조는 DB 저장과 외부 메시지 전송 사이의 불일치를 다루기 위한 것이다. 외부 전송이 잠시 실패해도 Outbox에 전달할 기록이 남는다. 메시지가 다시 전달될 수 있으므로 소비자는 로그 ID 등 계약에 따른 중복 방지 처리를 해야 한다. 큐와 Outbox의 존재만으로 모든 처리가 정확히 한 번 실행되는 것은 아니다. 중복과 전달 지연, 실패 복구를 고려한 처리가 필요하다.
 
-GitHub Actions가 앱 이미지를 ECR에 게시하고 Git의 배포 선언을 갱신하면 Argo CD가 클러스터와 동기화한다. Prometheus, Loki, Tempo와 Grafana를 사용해 지표, 로그, 트레이스를 살핀다. 이 구성은 배포 이력과 운영 상태를 팀이 공통으로 확인하도록 돕는다.
+Document 내부에서는 쓰기 코드와 조회 코드를 나누고, 같은 MySQL 스키마에 보고서용 사전 집계를 유지하는 CQRS 2단계를 기준으로 삼는다. 물리 DB 분리나 Event Sourcing을 도입한 구조는 아니다. API·이벤트 수신·집계·보고서 생성 작업을 나눠 긴 작업이 사용자 요청 처리와 직접 경쟁하는 범위를 줄였다.
 
-## 근거
+[학습 로그 경계](../../../../docs/SPEC.md), [LMS API](../../../../apps/lms_api/README.md), [자동 보고서](../../../../apps/document/LEARNING_REPORTS.md), [Outbox 전달](../../../../apps/document/OUTBOX_DELIVERY.md)을 근거로 한다.
 
-- [서비스 경계와 기술 스택](../../../../docs/SPEC.md), [인프라 아키텍처](../architecture-v8.md), [운영 및 장애 대응](../operations-and-incident-report.md)
-- [Document 설명](../../../../apps/document/README.md), [LMS API 설명](../../../../apps/lms_api/README.md)
-- [공유 vLLM](../../../../infra/argocd/applications/llm-gateway/resources/vllm-shared.yaml), [GPU Spot 풀](../../../../infra/argocd/applications/karpenter/nodepools/resources/gpu-spot.yaml), [AI Lab 실행기](../../../../apps/ailab/runner/adapters.py)
+## 6. 내보내기와 보호자 메일
+
+PDF·CSV 내보내기는 요청 접수와 파일 생성을 분리한다. 워커는 요청 시점 사본을 기준으로 파일을 만들고 비공개 S3에 저장한다. 다운로드는 권한을 다시 확인한 뒤 서명 URL을 발급하는 경로를 사용한다. 렌더링과 파일 저장은 시간이 걸릴 수 있으므로 일반 문서 조회 프로세스와 분리한 것이 의미가 있다.
+
+보호자 메일은 Document의 별도 워커가 처리하며 SES로 발송한다. 동의 사본이 과거 상태일 수 있으므로 발송 직전 LMS 내부 API에서 현재 이메일과 수신 동의를 다시 확인한다. 미동의는 발송을 차단하고, 일시적인 확인·발송 오류는 제한된 재시도 후 실패 상태로 안내한다. 문서 파일 생성 성공, 발송 접수, SES의 전달 결과는 서로 다른 처리 단계다. SES 샌드박스 제한도 실제 수신 가능 범위에 영향을 준다.
+
+[내보내기 API](../../../../apps/document/EXPORTS_API.md), [메일 워커](../../../../apps/document/PARENT_MAIL_WORKER.md)가 상세 절차의 근거다.
+
+## 7. GPU와 모델 서빙의 역할 분리
+
+일반 웹과 업무 API는 GPU가 필요하지 않다. 기본 CPU 노드는 ARM64 `t4g.xlarge`이며 GPU Pod는 AMD64 노드를 선택한다. GPU NodePool에는 `nvidia.com/gpu` taint를 적용하고 추론 Pod가 이를 허용하도록 구성한다. 이러한 배치 조건은 CPU 앱이 GPU 노드에 우연히 배치돼 비싼 자원을 점유하는 일을 줄인다.
+
+운영 공용 `vllm-shared`는 `omoki` 네임스페이스에 있으며 현재 매니페스트의 모델은 Qwen3-14B-FP8이다. 주석은 바둑이, Omoki 가드레일·Planner와 보고서 생성이 이를 공유한다고 설명한다. 서로 다른 기능마다 GPU 모델을 상주시키는 대신 공용 서빙을 사용하는 방향이다. 단일 모델을 공유하면 GPU 메모리 사용과 관리 대상을 줄일 수 있지만, 여러 기능의 요청량이 같은 서빙 자원을 놓고 경쟁할 수 있다.
+
+vLLM 선언은 `max-model-len=8192`, `max-num-seqs=16`, GPU 메모리 사용 비율 `0.90`, prefix caching과 chunked prefill을 설정한다. 이는 서빙 설정값이며 서비스의 응답 지연이나 초당 처리량을 실측한 결과는 아니다. 설정의 적합성은 실제 프롬프트 길이와 동시 요청으로 확인해야 한다.
+
+AI Lab은 Qwen 14B·4B, Gemma 12B, Llama 8B 후보를 독립 Deployment로 선언한다. `VllmSwapRunner`는 이전 후보의 실행 수를 0으로 줄이고 종료를 확인한 후 대상 모델을 1로 늘려 준비 상태를 기다린다. 모델 교체 중 실패하면 다음 단계로 무조건 진행하지 않고 실패를 보고한다. 후보 모델 종료와 공용 서빙 종료의 제어 범위를 구분해 실험 취소가 공용 모델까지 내리지 않도록 한다.
+
+[공유 모델 선언](../../../../infra/argocd/applications/llm-gateway/resources/vllm-shared.yaml), [AI Lab 실행기](../../../../apps/ailab/runner/adapters.py), [GPU 상세 보고서](../gpu-llm-architecture.md)가 구현 설명의 근거다.
+
+## 8. 모델 시작부터 GPU 노드 정리까지
+
+모델 Deployment를 확장하면 스케줄러는 GPU 요청과 배치 조건을 만족하는 노드를 찾는다. 필요한 용량이 없으면 Karpenter가 적합한 노드를 확보한다. Spot 풀의 weight는 100, 온디맨드 풀은 10이며 `g6.xlarge`와 `g6.2xlarge`를 허용한다. 각 풀에는 CPU 8개 한도가 설정돼 있다. 두 풀의 한도와 AWS 계정 쿼터, 실제 재고는 별도 조건이므로 구성 파일만으로 실행 가능한 GPU 수를 보장할 수 없다.
+
+노드가 준비된 뒤 `model-sync` 초기화 컨테이너가 S3 경로의 `.complete` 표식을 확인하고 모델을 Pod의 캐시에 복사한다. 모델 revision을 경로에 고정해 어떤 가중치를 사용했는지 식별한다. 주 vLLM 컨테이너는 ECR 미러 이미지를 사용하고 로컬 모델 경로를 읽는다. Hugging Face와 Transformers를 offline 모드로 설정해 시작할 때 외부 모델 저장소를 직접 조회하는 의존성을 줄였다.
+
+모델 캐시는 `emptyDir`이므로 Pod가 없어지면 유지되지 않는다. 새 Pod에서 다시 S3를 읽을 수 있고 그 시간은 콜드 스타트에 포함된다. S3 Gateway Endpoint는 해당 S3 트래픽의 NAT 경로를 줄이는 구성이다. 모든 이미지 조회와 외부 API 호출이 같은 경로를 쓰는 것은 아니므로 시작 전체에 네트워크 비용이 없다고 해석해서는 안 된다.
+
+vLLM은 startup probe로 모델 로딩을 기다리고 readiness probe로 요청 준비 여부를 알린다. 실행 수를 0으로 줄이는 것과 실제 Pod 종료, GPU 노드 제거는 서로 다른 시점이다. Karpenter는 `WhenEmpty` 정책과 `consolidateAfter: 2m`를 사용한다. 노드가 비어 정리 조건을 만족하면 제거 대상이 되지만 단순히 요청이 없다는 이유만으로 모델 Pod가 실행 중인 노드를 지우는 정책은 아니다.
+
+모델 선언의 기본 replicas는 0이며 운영 중 실행기가 바꾸거나 운영자가 기동할 수 있다. 특정 시점에 공용 모델이 실행 중인 사실을 기본 replicas 값만 보고 부정할 수 없고, 반대로 선언된 모든 후보 모델이 상시 운영 중이라고 할 수도 없다. [GPU NodePool](../../../../infra/argocd/applications/karpenter/nodepools/resources/gpu-spot.yaml)과 [모델 선언](../../../../infra/argocd/applications/llm-gateway/resources/vllm-shared.yaml)을 함께 읽어야 한다.
+
+## 9. 영속 데이터와 복구
+
+RDS는 EKS 수명과 독립적으로 유지한다. Terraform은 암호화된 gp3 저장소, 비공개 접근과 TLS 요구를 선언한다. 현재 선언은 Single-AZ이므로 클러스터를 여러 AZ의 서브넷에 연결한 사실과 DB 장애 조치 구성을 혼동하면 안 된다. 하나의 DB와 기본 CPU 노드에 기능이 집중된 구성은 비용상 이점과 함께 장애 영향의 집중을 가져온다.
+
+Qdrant와 Prometheus 등의 Kubernetes 영속 볼륨은 gp3 PVC로 관리하고 Velero와 EBS 스냅샷을 복구 절차에 사용한다. 클러스터 종료 전에 필요한 볼륨 백업과 스냅샷 완료를 확인하고 재생성 뒤 복원한다. Git에 Kubernetes 선언이 있다는 사실만으로 검색 인덱스와 관측 데이터까지 복구되는 것은 아니므로 선언 복구와 데이터 복구 순서를 모두 관리한다.
+
+[복구 설계](../eks-recovery-design.md), [복구 시간 기록](../dr-rto-rpo-report.md), [RDS 선언](../../../../infra/terraform/data/rds.tf)을 참고한다.
+
+## 10. 배포·권한·관측이 아키텍처를 지지하는 방식
+
+GitHub Actions가 이미지를 빌드해 ECR에 게시하고 Git의 배포 선언을 갱신하면 Argo CD가 `main`과 클러스터를 동기화한다. 이미지 변경과 배포 상태를 Git에서 연결해 추적할 수 있다. Terraform은 AWS 기반을, Kubernetes와 Argo CD 선언은 플랫폼과 앱 배치를 관리하며 데이터 복원은 별도 절차가 담당한다.
+
+AWS API 접근에는 워크로드별 Pod Identity와 역할을 사용하고 External Secrets가 필요한 값을 공급한다. 업무 데이터 권한은 앱 계층에서 검사한다. 서로 다른 계층의 권한 통제를 함께 사용하는 이유는 네트워크 접속 가능성, AWS 리소스 접근, 사용자의 업무 권한이 각각 다른 질문이기 때문이다.
+
+Prometheus는 지표를, Alloy·Loki는 로그를, OpenTelemetry·Tempo는 호출 추적을 지원한다. Grafana는 이를 함께 조회하는 운영 화면이다. API 응답 지연만 관측하면 DB 대기, 큐 적체, GPU 로딩과 모델 추론 중 어디에 시간이 쓰였는지 구분하기 어려우므로 신호를 연결해 원인을 좁히도록 했다. 자세한 알림 경로와 팀 공유 절차는 [자동화 보고서](automation.md)에 정리한다.
+
+## 11. 구현과 설계의 경계
+
+오래된 문서에는 9B 모델 두 대 고정 배치, Kubeflow·KServe 또는 KEDA와 같은 초기 계획이 남아 있을 수 있다. 현재 설명에서는 모델 Deployment, 실행기, NodePool과 최신 서비스 결정을 우선했다. 이러한 도구나 자동 모델 승격을 운영 완료 성과로 포함하지 않는다.
+
+아키텍처의 의도와 실제 효과도 구분해야 한다. 서비스 경계를 나눴다고 DB 장애가 격리되는 것은 아니고, Spot 우선 정책이 실행 중인 모든 GPU를 Spot으로 만드는 것도 아니다. 비용과 복구 가능성을 우선한 구성에는 콜드 스타트, Single-AZ DB, 기본 CPU 자원의 집중과 같은 제약이 따른다. 운영 환경을 확대할 때는 실제 부하와 허용 가능한 중단 시간에 맞춰 복제·용량·장애 조치 범위를 다시 판단해야 한다.
