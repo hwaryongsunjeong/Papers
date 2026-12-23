@@ -108,15 +108,15 @@ AI Lab은 후보 모델별 Deployment의 실행 수를 조정하고 Karpenter는
 
 파라미터 그룹 family가 `mysql8.0`에서 `mysql8.4`로 바뀌면서 기존 그룹이 아직 인스턴스에 연결된 상태에서 삭제가 시도돼 첫 apply가 실패했다. 새 그룹을 생성하고 인스턴스를 먼저 전환한 뒤 후속 PR에서 옛 그룹을 삭제하는 순서로 해결했다. 기록에는 인스턴스 수정 apply 10분 58초, 전체 11분 25초와 정리 apply가 남아 있다. 이 수치는 해당 실행 이력이며 이후 모든 업그레이드의 소요 시간을 보장하지 않는다.
 
-### 8.3 감사 로그와 slow query 로그의 구분
+### 8.3 데이터베이스 관측 설정
 
-현재 코드에는 `performance_schema=1`, `slow_query_log=1`, `performance_insights_enabled=false`가 선언돼 있다. 과거 조사에는 RDS CloudWatch 로그 내보내기가 없었다고 기록돼 있다. 이는 DB 내부 slow query 기록, 감사 플러그인, CloudWatch 외부 전송, Performance Insights가 서로 다른 기능임을 보여 준다. 비용 보고서에서 이를 모두 ‘감사로그 비활성화’로 묶으면 실제 조치를 설명하기 어렵다.
+현재 코드에는 `performance_schema=1`, `slow_query_log=1`, `performance_insights_enabled=false`가 선언돼 있다. 과거 조사에는 RDS CloudWatch 로그 내보내기가 없었다고 기록돼 있다. DB 내부 slow query 기록과 CloudWatch 외부 전송, Performance Insights는 각각 다른 설정이다.
 
-확인 가능한 내용은 지원 종료 추가 요금을 피하도록 엔진과 수명주기 설정을 변경했고, 관측 설정의 비용을 검토했다는 것이다. RDS 감사 플러그인 자체를 중지했다는 근거는 이 저장소에서 확인되지 않았다. Extended Support의 월별 절감액 역시 다음 청구 내역 확인이 필요하다고 원문에 남아 있다. 초기 업그레이드 기록의 패치 버전은 그때의 값이며 현재 엔진 버전으로 간주하지 않는다.
+지원 종료 추가 요금을 피하도록 엔진과 수명주기 설정을 변경했고, 관측 설정의 비용을 검토했다. Extended Support의 월별 절감액은 다음 청구 내역 확인이 필요하다고 원문에 남아 있다. 초기 업그레이드 기록의 패치 버전은 그때의 값이며 현재 엔진 버전으로 간주하지 않는다.
 
 ## 9. CloudWatch 수집·보관 비용 조정
 
-### 9.1 EKS 컨트롤 플레인 로그
+### 9.1 EKS 감사 로그를 포함한 컨트롤 플레인 로그
 
 로그 비용이 계속 증가하는 상황에서 어떤 서비스가 CloudWatch로 전송하는지 전수 조사했다. 당시 EKS는 `api`, `audit`, `authenticator`, `controllerManager`, `scheduler` 다섯 종류를 모두 전송했다. 변경은 `enabled_cluster_log_types=[]`로 전송을 끄고 로그 그룹의 보관 기간을 30일에서 3일로 줄이는 방식이었다. 로그 그룹은 남겨 두어 나중에 로그를 다시 켰을 때 보관 정책이 무제한으로 돌아가지 않도록 했다.
 
