@@ -34,9 +34,12 @@ tempo:
         prefix: tempo/
         endpoint: s3.us-east-1.amazonaws.com
         region: us-east-1
+  extraEnv:
+    - name: GOMEMLIMIT
+      value: "1200MiB"
   resources:
     requests:
       cpu: 50m
-      memory: 128Mi
-    limits:
       memory: 512Mi
+    limits:
+      memory: 1536Mi
