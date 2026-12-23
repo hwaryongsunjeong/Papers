@@ -38,6 +38,7 @@ COPY --from=build --chown=node:node /app/apps/papers_web/.next ./.next
 COPY --from=build --chown=node:node /app/apps/storybook/storybook-static /app/apps/storybook/storybook-static
 COPY --from=build --chown=node:node /app/apps/deliverables/dist /app/apps/deliverables/dist
 COPY --from=build --chown=node:node /app/apps/papers_web/public ./public
+COPY --from=build --chown=node:node /app/apps/papers_web/data ./data
 COPY --from=build --chown=node:node /app/apps/papers_web/package.json ./package.json
 COPY --from=build --chown=node:node /app/packages /app/packages
 USER node

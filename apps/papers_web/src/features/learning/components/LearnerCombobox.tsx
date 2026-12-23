@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import type { LearnerSummary } from '../schemas/learning';
 import { ACTIVITY_NAMES, learnerNo, num } from '../utils/format';
 
+type Choice = LearnerSummary | { id: string; consent?: never; events?: never };
 const LIMIT = 80;
 
 export function Avatar({
@@ -62,10 +63,10 @@ export function LearnerCombobox({
   pill = false,
 }: {
   /** 지금 필터에 맞는 학습자 */
-  learners: readonly LearnerSummary[];
+  learners: readonly Choice[];
   value: string | null;
   onChange: (id: string | null) => void;
-  search: (q: string) => readonly LearnerSummary[];
+  search: (q: string) => readonly Choice[];
   /** '전체 학습자' 항목을 둔다(한 명을 꼭 골라야 하면 false) */
   allowAll?: boolean;
   /** 보호자 전달 동의가 없는 학습자에 '동의 없음'을 붙인다 */
@@ -80,7 +81,7 @@ export function LearnerCombobox({
   const [active, setActive] = useState(0);
   const found = q ? search(q) : learners;
   const shown = found.slice(0, LIMIT);
-  const items: (LearnerSummary | null)[] = allowAll ? [null, ...shown] : shown;
+  const items: (Choice | null)[] = allowAll ? [null, ...shown] : shown;
   // 검색어를 넣으면 첫 학습자에 맞춘다('전체' 항목이 있으면 그다음)
   const firstLearner = allowAll ? 1 : 0;
   const picked = learners.find((a) => a.id === value);
@@ -196,7 +197,9 @@ export function LearnerCombobox({
                 {showConsent && a && !a.consent && <NoConsent />}
                 <small className="block text-xs font-normal text-muted-foreground">
                   {a
-                    ? `활동 ${ACTIVITY_NAMES[a.activity] ?? '–'} · 이벤트 ${num(a.events)} · 완료 ${num(a.completed)}/${num(a.started)}`
+                    ? a.events === undefined
+                      ? null
+                      : `활동 ${ACTIVITY_NAMES[a.activity] ?? '–'} · 이벤트 ${num(a.events)} · 완료 ${num(a.completed)}/${num(a.started)}`
                     : `필터에 맞는 ${num(found.length)}명 전체`}
                 </small>
               </span>
