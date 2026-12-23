@@ -9,14 +9,14 @@
 
 | ID | 우선순위 | 카테고리 | 항목 | 협업 트랙 | 상태 |
 |---|---|---|---|---|---|
-| DEV-01 | P1 | Perf | k6 부하 테스트 (웹 API + LLM) | `infra`, `ai`, `fullstack` | `[계획]` |
+| DEV-01 | P1 | Perf | [k6 부하 테스트 (웹 API + LLM)](load-test-autoscaling-report.md) | `infra`, `ai`, `fullstack` | `[완료]` |
 | DEV-02 | P1 | Sec | Istio L7 `AuthorizationPolicy` | `infra`, `security` | `[완료]` |
 | DEV-03 | P1 | DevSecOps | GHA `Trivy` 이미지·IaC 취약점 스캔 | `infra`, `harness` | `[완료]` |
 | DEV-04 | P1 | DR | [DR 지표(RTO/RPO) 실측 문서화 및 기동 시간(RTO) 단축 개선](dr-rto-rpo-report.md) | `infra` | `[완료]` |
 | DEV-05 | P1 | Resilience | [SQS DLQ 알람 및 재처리(Redrive) 절차](runbook/sqs-dlq-redrive.md) | `infra`, `fullstack` | `[완료]` |
 | DEV-06 | P1 | Resilience | `PodDisruptionBudget(PDB)` + Istio Timeout/Retry/Circuit Breaker | `infra` | `[1차 완료 — 서킷 브레이커 k6 후 적용]` |
 | DEV-07 | P1 | Observability | End-to-End OTel 트레이싱 (Tempo ↔ Loki) | `infra`, `fullstack`, `ai` | `[완료]` |
-| DEV-08 | P1 | Scaling | HPA + Karpenter 2단 오토스케일링 검증 | `infra` | `[HPA 배포 완료 — k6 실측 대기]` |
+| DEV-08 | P1 | Scaling | [HPA + Karpenter 2단 오토스케일링 검증](load-test-autoscaling-report.md) | `infra` | `[완료]` |
 | DEV-09 | P2 | FinOps / RPA | 일일 AWS 비용 리포트 자동화 봇 (Cost Explorer → Lambda → Discord) | `infra` | `[완료]` |
 | DEV-10 | P2 | SecOps / Audit | 클라우드 보안 감사 자동 알림 (CloudTrail → EventBridge → Discord) | `infra`, `security` | `[취소 — 보안 협의]` |
 | DEV-11 | P2 | Governance | Policy-as-Code (Kyverno Audit 모드) | `infra`, `security` | `[선택 확장]` |
@@ -35,6 +35,12 @@
   - 일반 API: 최대 안정 RPS, P95 지연시간, 에러율 0% 유지 한계선.
   - LLM: 동시 요청 수별 TTFT(목표 < 1.5s), 초당 토큰 생성량(TPS), KV 캐시 포화 임계 동시성.
   - 테스트 스크립트 및 결과 리포트 문서화.
+- **실측 결과 (2026-12-23, [load-test-autoscaling-report.md](load-test-autoscaling-report.md))**:
+  - 외부 웹·API (`k6`, 15→40→70 VU, 3m20s): 총 `26,722건` (`133.52 RPS`), 에러율 `0.00%`, P95 `376.95ms`
+  - 내부 `lms-api` (`k6`, 20→40 VU, 90s): 총 `36,264건` (`402.84 RPS`), 에러율 `0.00%`, P95 `153.06ms`
+  - 실제 바둑이 GPU 2장 물리 분리(`GPU 1: vllm-shared [baduki-chat]` 가드레일 전용 + `GPU 2: vllm-ailab-qwen14b [ailab-qwen3-14b-fp8]` 본 답변 전용, `max_tokens: 800`, Short ~920 tok / Long ~1,250 tok 혼합) A/B 테스트:
+    - 가드레일 OFF(`model_only`) vs ON(`service`, `output_harm_check=True`): GPU 분리 덕분에 동시성 1~24 전 구간에서 가드레일 비중 `8.8~12.2%` (`output_guard` P95 `1.24s`)로 안정 유지, 동시성 16에서 처리량 포화(`44.6 Turns/min`, E2E P95 `21.21s`)
+    - 동시성 24(과부하)에서는 처리량 정체(`45.2 Turns/min`, +1.3%) 대비 GPU 2번 `generation TTFT P95`가 `3.11s → 12.17s`(3.9배)로 급증하며 E2E P95 `30.22s` 도달. 단, KV 캐시 피크는 GPU 1 `4.2%` / GPU 2 `25.9%`로 여유 확인 → `--max-num-seqs 16` 상향 튜닝 및 Circuit Breaker 도입 근거 확보.
 
 ### DEV-02. Istio L7 `AuthorizationPolicy`
 - **목적 (어필 포인트)**: Ambient Mesh의 L4 mTLS(`ztunnel`)를 넘어, Waypoint 기반 **Zero-Trust L7 서비스 간 최소 권한 인가** 구현.
@@ -131,6 +137,10 @@
   - DEV-01 k6 부하 테스트와 연계해 2단 확장/축소 전 과정을 실시간 관측.
 - **완료 기준 & 수집할 정량 지표**:
   - 부하 시작 후 HPA 파드 확장 소요 시간, Karpenter `t4g.large` Ready 소요 시간, 부하 종료 후 5분 내 파드·노드 축소 완료 Grafana 시계열 캡처.
+- **실측 결과 (2026-12-23, [load-test-autoscaling-report.md](load-test-autoscaling-report.md))**:
+  - `document` HPA: 부하 시작 후 `+67s` (`1→2`) → `+111s` (`2→3`, 피크 CPU `122%`) 확장 → 부하 종료 후 `3→1` 자동 축소 확인
+  - `lms-api` HPA + Karpenter `cpu-spot` 2단 스케일링: `lms-api` CPU `423%` 도달 → HPA `1→3` 확장 → 3번째 파드 `Pending` 진입 → Karpenter `cpu-spot-dn4rx` (`t4g.large`, Spot) **`+2.5s` Launched → `+21.4s` Registered → `+34.9s` Ready**로 자동 합류
+  - 자동 회수(Scale-Down): 부하 종료 후 `lms-api` HPA `3→1` 축소 → Karpenter `Underutilized` 판정 → 생성부터 NodeClaim 자동 삭제까지 총 **6분 20초** 만에 초기 노드 2대 상태로 완전 복귀 확인.
 
 ### DEV-09. FinOps 일일 비용 리포트 자동화 봇 (Cost Explorer → Lambda → Discord)
 - **목적 (어필 포인트)**: 비용 최적화 인프라를 구축하는 데서 멈추지 않고, 매일 실제 AWS 과금을 자동 집계·모니터링하는 FinOps/RPA 파이프라인 완성.
