@@ -71,10 +71,12 @@ export function DayPanel({
       <div className="flex-1 overflow-auto px-3.5 pt-2.5 pb-3.5">
         {!list ? (
           <p className="text-muted-foreground">
-            학습자 기록을 불러오고 있어요…
+            학습자 기록을 불러오는 중입니다.
           </p>
         ) : !list.length ? (
-          <p className="text-muted-foreground">이 날 학습한 학습자가 없어요.</p>
+          <p className="text-muted-foreground">
+            해당 날짜에 학습한 학생이 없습니다.
+          </p>
         ) : (
           <>
             <table className="w-full tabular-nums">
@@ -107,10 +109,6 @@ export function DayPanel({
                 더 보기 (남은 {num(list.length - shown)}명)
               </Button>
             )}
-            <p className="mt-3 text-muted-foreground">
-              이벤트가 많은 순이에요. 강의·난이도·기기 필터와 상관없이 전체
-              학습자 기준이고, 학습자 ID를 누르면 그 학습자의 화면으로 이동해요.
-            </p>
           </>
         )}
       </div>

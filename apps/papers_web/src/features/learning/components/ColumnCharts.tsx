@@ -120,7 +120,7 @@ export function StalledCard({
   return (
     <ChartCard id="stalled" span={span} title={title} desc={desc}>
       {!bins.some(Boolean) ? (
-        <EmptyNote>이 범위에는 완료하지 못한 콘텐츠가 없어요.</EmptyNote>
+        <EmptyNote>이 범위에는 완료하지 못한 콘텐츠가 없습니다.</EmptyNote>
       ) : (
         <>
           <Columns
@@ -166,7 +166,7 @@ export function ScoreDistCard({
       desc="5점 구간별 제출 횟수"
     >
       {!count ? (
-        <EmptyNote>이 범위에 제출한 퀴즈가 없어요.</EmptyNote>
+        <EmptyNote>이 범위에 제출한 퀴즈가 없습니다.</EmptyNote>
       ) : (
         <Columns
           name="5점 구간별 퀴즈 제출 횟수"

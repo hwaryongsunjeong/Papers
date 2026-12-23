@@ -54,7 +54,7 @@ export function activityBuckets(
       return {
         v: g.v,
         part,
-        label: `${g.k + 1}주${part ? '*' : ''}`,
+        label: `${g.k + 1}주`,
         sub: cal.md(g.from),
         tip: `${g.k + 1}주차 (${range}) · 이벤트 ${num(g.v)}건 · 하루 평균 ${num(avg)}건${part ? ` · ${g.days}일치` : ''}`,
       };
@@ -65,7 +65,7 @@ export function activityBuckets(
     return {
       v: g.v,
       part,
-      label: `${mo + 1}월${part ? '*' : ''}`,
+      label: `${groups.size > 12 ? String(y).slice(2) + '.' : ''}${mo + 1}월`,
       tip: `${y}.${String(mo + 1).padStart(2, '0')} (${range}) · 이벤트 ${num(g.v)}건 · 하루 평균 ${num(avg)}건${part ? ` · ${g.days}일치` : ''}`,
     };
   });

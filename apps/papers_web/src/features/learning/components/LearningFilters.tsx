@@ -62,11 +62,17 @@ export function LearningFilters({
       title={disabled ? '학습자 보기에서는 기기 필터를 쓰지 않아요' : undefined}
     >
       <FormSelect
+        wide={key === 'track'}
         aria-label={label}
         value={(!disabled && filter[key]) || ALL}
         disabled={disabled}
         onValueChange={(v) => onChange({ [key]: v === ALL ? null : v })}
-        className={cn('w-auto', pillClass, filter[key] && !disabled && onClass)}
+        className={cn(
+          'w-auto',
+          pillClass,
+          key === 'track' && 'w-72 max-w-full',
+          filter[key] && !disabled && onClass,
+        )}
       >
         {[{ value: ALL, label: allLabel }, ...options].map((o) => (
           <option key={o.value} value={o.value}>
@@ -90,7 +96,7 @@ export function LearningFilters({
         // 전 칸 위치는 그대로 둔다(12/18 사용자 요청).
         // 좁은 화면(681px 미만)은 필터가 4줄로 접혀 화면의 약 1/4을 가려서
         // 위에 붙이지 않고 페이지와 함께 올라가게 한다(12/21 사용자 결정)
-        'sticky top-[-24px] z-20 -mt-[18px] -mb-3 flex flex-wrap items-center gap-2 rounded-none border-0 px-0 pt-3 pb-1.5 max-[681px]:static',
+        'sticky top-[-24px] z-20 -mt-[18px] -mb-3 flex flex-wrap items-center gap-2 rounded-none border-0 px-0 pt-3 pb-4 max-[681px]:static',
       )}
     >
       <div className="w-full narrow:w-auto">

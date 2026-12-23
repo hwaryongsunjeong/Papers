@@ -37,7 +37,7 @@ export function unpackSample(input: Archive) {
       const event_name = input.events[event];
       return {
         event_time: dates[day],
-        user_id: 'learner' + String(user + 1).padStart(4, '0'),
+        user_id: 'archive:learner' + String(user + 1).padStart(4, '0'),
         content_id: 'C' + String(content + 1).padStart(3, '0'),
         device_os: input.devices[device],
         track_id,

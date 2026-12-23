@@ -77,8 +77,8 @@ function TreemapBox(props: {
 }
 
 /**
- * 비중 트리맵 그림 부분. 차이가 잘 보이도록 면적은 비중의 제곱.
- * 대시보드 카드와 정형 문서(학습 로그 통합본)가 같이 쓴다.
+ * 비중 트리맵 그림 부분. 강의별 인원에 비례하는 면적.
+ * 학습 로그 통합본에 사용한다.
  */
 export function ShareTreemap({
   rows,
@@ -138,11 +138,9 @@ export function ShareTreemap({
   );
 }
 
-/** 강의별 활동 비중(트리맵). 차이가 잘 보이도록 면적은 비중의 제곱 */
+/** 고정 크기 셀로 소규모 강의도 비교할 수 있도록 한다. */
 export function TreemapCard({
-  minHeight,
   rows,
-  desc,
   note,
 }: {
   rows: { label: string; value: number }[];
@@ -150,24 +148,64 @@ export function TreemapCard({
   note: string;
   minHeight?: number;
 }) {
-  const empty = !treemapRows(rows).length;
+  const sorted = [...rows].sort((a, b) => b.value - a.value);
+  const total = sorted.reduce((n, r) => n + r.value, 0);
+  const peak = sorted[0]?.value ?? 0;
   return (
-    <ChartCard id="treemap" span={7} title="강의별 활동 비중" desc={desc}>
-      {empty ? (
-        <EmptyNote>이 범위에는 학습 기록이 없어요.</EmptyNote>
+    <ChartCard
+      id="treemap"
+      span={7}
+      title="강의별 활동 비중"
+      desc="강의별 학습 활동 건수 및 비중"
+    >
+      {!total ? (
+        <EmptyNote>이 기간에는 학습 기록이 없습니다.</EmptyNote>
       ) : (
-        <>
-          <ShareTreemap
-            rows={rows}
-            minHeight={minHeight}
-            name="강의별 이벤트 비중"
-            countLabel="이벤트"
-            unit="건"
-          />
-          <Note
-            text={`상자 면적은 차이가 잘 보이도록 비중을 제곱해 그렸어요. 정확한 비중은 상자 안 숫자와 마우스를 올렸을 때 나오는 값을 보세요. ${note}`}
-          />
-        </>
+        <div className="@container flex flex-1 flex-col gap-4">
+          <ul className="m-0 grid flex-1 list-none auto-rows-fr grid-cols-[repeat(auto-fit,minmax(min(140px,100%),1fr))] gap-2 p-0">
+            {sorted.map(({ label, value }, i) => {
+              const share = value / total;
+              return (
+                <li
+                  key={i}
+                  style={heatTone(Math.sqrt(value / peak))}
+                  className="flex min-h-24 min-w-0 flex-col justify-between gap-3 rounded-xl p-3 @min-[460px]:p-4"
+                >
+                  <span
+                    title={label}
+                    className="truncate text-[13px] leading-5 font-semibold"
+                  >
+                    {label}
+                  </span>
+                  <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 tabular-nums">
+                    <strong className="text-lg leading-6 font-bold">
+                      {share > 0 && share < 0.001 ? '<0.1%' : pct(share)}
+                    </strong>
+                    <span className="text-xs">{num(value)}건</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>
+              강의 {num(sorted.length)}개 · 활동 {num(total)}건
+            </span>
+            <span className="inline-flex items-center gap-1">
+              적음
+              {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+                <i
+                  aria-hidden
+                  key={v}
+                  className="size-2.5 rounded-sm"
+                  style={heatTone(v)}
+                />
+              ))}
+              많음
+            </span>
+          </div>
+          {note && <Note text={note} />}
+        </div>
       )}
     </ChartCard>
   );
@@ -197,7 +235,7 @@ export function DonutCard({
   return (
     <ChartCard id="donut" span={5} title="강의 완료 현황" desc={desc}>
       {!total ? (
-        <EmptyNote>이 범위에는 학습 기록이 없어요.</EmptyNote>
+        <EmptyNote>이 범위에는 학습 기록이 없습니다.</EmptyNote>
       ) : (
         <div className="grid justify-items-center gap-3.5 py-1">
           <ChartContainer

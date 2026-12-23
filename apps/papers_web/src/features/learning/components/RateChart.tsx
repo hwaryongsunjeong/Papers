@@ -61,7 +61,7 @@ export function RateChart({
         <CartesianGrid vertical={false} stroke={C.line} />
         <XAxis
           dataKey="label"
-          interval={0}
+          interval={data.length > 9 ? Math.ceil(data.length / 5) - 1 : 0}
           height={40}
           // 첫 점 값 글자가 세로축 글자와 겹치지 않게 양 끝을 들인다(12/18)
           padding={{ left: 24, right: 8 }}
@@ -141,7 +141,8 @@ export function RateChart({
                 value?: unknown;
                 index?: number;
               };
-              if (value == null) return null;
+              if (value == null || (data.length > 9 && index !== best))
+                return null;
               return (
                 <text
                   x={x}

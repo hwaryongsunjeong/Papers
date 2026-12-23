@@ -42,6 +42,7 @@ export function FormSelect({
   defaultValue,
   onValueChange,
   name,
+  wide,
   required,
   disabled,
   className,
@@ -53,6 +54,7 @@ export function FormSelect({
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   name?: string;
+  wide?: boolean;
   required?: boolean;
   disabled?: boolean;
   className?: string;
@@ -98,7 +100,12 @@ export function FormSelect({
         <Select.Content
           position="popper"
           sideOffset={4}
-          className="z-100 max-h-[min(280px,var(--radix-select-content-available-height))] w-(--radix-select-trigger-width) min-w-0 overflow-auto rounded-lg border-0 bg-white p-1 text-xs text-foreground shadow-lg"
+          collisionPadding={wide ? 12 : undefined}
+          className={cn(
+            'z-100 max-h-[min(280px,var(--radix-select-content-available-height))] w-(--radix-select-trigger-width) min-w-0 overflow-auto rounded-lg border-0 bg-white p-1 text-xs text-foreground shadow-lg',
+            wide &&
+              'w-max min-w-(--radix-select-trigger-width) max-w-[calc(100vw-24px)] [&_[role=option]>span:first-child]:flex-1 [&_[role=option]>span:first-child]:truncate',
+          )}
         >
           <Select.Viewport>
             {options.map((option) => (

@@ -134,7 +134,7 @@ describe('차트 계산', () => {
   it('주 묶음은 3일짜리 마지막 주를 표시한다', () => {
     const b = activityBuckets('week', Array(59).fill(1), 0, cal);
     expect(b).toHaveLength(9);
-    expect(b.at(-1)).toMatchObject({ v: 3, part: true, label: '9주*' });
+    expect(b.at(-1)).toMatchObject({ v: 3, part: true, label: '9주' });
   });
 });
 
