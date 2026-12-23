@@ -48,7 +48,6 @@
       <aside>
         <b>이 페이지에서</b>
         <div id="toc"></div>
-        <a href="#main" id="up">↑ 맨 위로</a>
       </aside>
     </div>
     <dialog id="finder">
@@ -62,9 +61,29 @@
       </div>
       <div id="matches"></div>
     </dialog>
-    <dialog id="zoom">
-      <button onclick="this.closest('dialog').close()">닫기</button>
-      <div></div>
+    <button id="up" hidden aria-label="맨 위로" title="맨 위로">
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M5 11l7-7 7 7M12 4v16" />
+      </svg>
+    </button>
+    <dialog id="zoom" aria-label="이미지 확대 보기">
+      <div class="viewer-tools">
+        <button id="minus" aria-label="축소">−</button
+        ><output id="scale"></output
+        ><button id="plus" aria-label="확대">+</button>
+        <button id="fit">화면 맞춤</button>
+        <button id="closeZoom" aria-label="닫기" title="닫기 (Esc)">×</button>
+      </div>
+      <div id="stage"><div id="canvas"></div></div>
     </dialog>
     <div id="notice" role="status"></div>
     <!--APP-->

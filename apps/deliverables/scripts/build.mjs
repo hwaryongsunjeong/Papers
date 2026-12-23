@@ -36,9 +36,16 @@ for (const [key, title] of [
     );
   add(key, title, text, "서비스 구현", "README.md");
 }
-add("source-overview", "서비스 지도와 결정 사항", overview, "계약 명세");
+add(
+  "source-overview",
+  "서비스 지도와 결정 사항",
+  overview,
+  "계약 명세",
+  "",
+  "계약 명세",
+);
 for (const item of contract)
-  add("source-" + item.key, item.label, item.md, "계약 명세");
+  add("source-" + item.key, item.label, item.md, "계약 명세", "", "계약 명세");
 for (const [key, title, path] of [
   ["current-spec", "SPEC", "docs/SPEC.md"],
   ["current-plan", "기획서 v8", "docs/product/Papers_기획서_v8.md"],
@@ -90,6 +97,18 @@ for (const [key, title, file] of [
     folder + "/security/" + file,
     "보안",
   );
+for (const [key, title, file] of [
+  ["infra-code", "인프라 코드 저장소", "repository.md"],
+  ["infra-grafana", "Grafana 모니터링 대시보드", "grafana.md"],
+  [
+    "infra-incidents",
+    "인프라 운영 및 장애 대응 보고서",
+    "operations-and-incident-report.md",
+  ],
+]) {
+  const path = folder + "/infra/" + file;
+  add(key, title, read(path), "인프라 산출물", path, "인프라");
+}
 for (const [key, title, file, group] of [
   ["architecture", "인프라 아키텍처", "architecture-v8", "설계와 구축"],
   [
