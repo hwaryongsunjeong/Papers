@@ -9,6 +9,18 @@
     <a href="tracks/infra/docs/architecture-v8.md">인프라 구조</a> ·
     <a href="tracks/security/docs/test-records/README.md">보안 검증</a>
   </p>
+  <p>
+    <a href="https://paperbird.cloud/">Papers</a> ·
+    <a href="https://lms.paperbird.cloud/">LMS</a> ·
+    <a href="https://paperbird.cloud/deliverables">프로젝트 산출물</a> ·
+    <a href="https://paperbird.cloud/storybook/">디자인 시스템</a>
+  </p>
+  <p>
+    <a href="https://paperbird.cloud/deliverables#requirements">풀스택 산출물</a> ·
+    <a href="https://paperbird.cloud/deliverables#threats">보안 산출물</a> ·
+    <a href="https://paperbird.cloud/deliverables#infra-code">인프라 산출물</a> ·
+    <a href="https://paperbird.cloud/deliverables#source-overview">공통 계약 명세</a>
+  </p>
 </div>
 
 ![Papers 문서 보드에서 부서의 작성·검토·확정 진행 상황을 보는 화면](apps/papers_web/public/images/product/board.jpg)
