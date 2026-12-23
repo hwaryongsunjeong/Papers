@@ -295,11 +295,9 @@ const tracks = {
 
     ["current-spec", "설계와 운영"],
   ],
-  보안: [
-    ["threats", "위협 모델링 및 보안 요구사항"],
-    ["redteam", "AI 레드팀 검증"],
-    ["guardrails", "가드레일 정책 및 보안 관제"],
-  ],
+  보안: pages
+    .filter((p) => p.track === "보안")
+    .map((p) => [p.key, p.tab ?? p.title]),
   인프라: [
     ["infra-code", "코드 저장소"],
     ["infra-grafana", "Grafana 대시보드"],
@@ -406,7 +404,7 @@ function route() {
       "　/　" +
       String(i + 1).padStart(2, "0") +
       "<span>" +
-      (old ? "2026.12.15 · 계약 기준" : "2026.12.22") +
+      (old ? "2026.12.15 · 계약 기준" : esc(p.date ?? "2026.12.22")) +
       "</span>";
     article.innerHTML = DOMPurify.sanitize(
       p.key === "source-overview" ? p.body : marked.parse(p.body),
@@ -463,18 +461,18 @@ function route() {
         else if (!pages.some((d) => d.key === h.slice(1)))
           a.dataset.anchor = h.slice(1);
       } else if (!/^[a-z]+:/i.test(h)) {
-        const link = new URL(
-          h,
-          base +
-            (p.track === "보안"
-              ? "tracks/security/docs/reports/index.md"
-              : p.path),
-        );
+        const link = new URL(h, base + (p.linkBase ?? p.path));
+        const resolved = decodeURI(link.href.split("#")[0]);
         const linked = pages.find(
           (x) =>
             x.path &&
-            base + x.path === decodeURI(link.href.split("#")[0]) &&
-            !["requirements", "repository", "api"].includes(x.key),
+            !["requirements", "repository", "api"].includes(x.key) &&
+            (base + x.path === resolved ||
+              (x.track === "보안" &&
+                base +
+                  "tracks/security/docs/reports/" +
+                  x.path.split("/").at(-1) ===
+                  resolved)),
         );
         a.href = linked ? "#" + linked.key : link.href;
       }
