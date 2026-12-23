@@ -8,6 +8,17 @@ persistence:
 
 tempo:
   retention: 720h
+  metricsGenerator:
+    enabled: true
+    processor:
+      local_blocks:
+        filter_server_spans: false
+        flush_to_storage: true
+  overrides:
+    defaults:
+      metrics_generator:
+        processors:
+          - local-blocks
   receivers:
     otlp:
       protocols:
@@ -28,4 +39,4 @@ tempo:
       cpu: 50m
       memory: 128Mi
     limits:
-      memory: 384Mi
+      memory: 512Mi
