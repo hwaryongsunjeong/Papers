@@ -76,27 +76,24 @@ for (const [key, title, path] of [
     path,
   );
 }
-for (const [key, title, file] of [
-  [
-    "threats",
-    "위협 모델링 및 보안 요구사항",
-    "01-threat-modeling-and-security-requirements.md",
-  ],
-  ["redteam", "AI 서비스 레드팀 검증", "02-ai-redteam-verification-report.md"],
-  [
-    "guardrails",
-    "가드레일 정책 및 보안 관제",
-    "03-guardrail-policy-and-secops-report.md",
-  ],
-])
-  add(
+for (const { key, title, file, tab, date, linkBase } of JSON.parse(
+  asset("security/index.json"),
+)) {
+  if (!/^[a-z0-9-]+$/.test(key) || !/^[^/\\]+\.md$/.test(file))
+    throw new Error("보안 보고서 키 또는 파일명 오류: " + key);
+  const path = folder + "/security/" + file;
+  pages.push({
     key,
     title,
-    asset("security/" + file),
-    "보안 검증",
-    folder + "/security/" + file,
-    "보안",
-  );
+    tab,
+    date,
+    path,
+    linkBase: linkBase ?? "tracks/security/docs/reports/",
+    body: read(path),
+    group: "보안 검증",
+    track: "보안",
+  });
+}
 for (const [key, title, file] of [
   ["infra-code", "인프라 코드 저장소", "repository.md"],
   ["infra-grafana", "Grafana 모니터링 대시보드", "grafana.md"],
@@ -146,6 +143,8 @@ for (const [key, title, file, group] of [
   const path = "tracks/infra/docs/" + file + ".md";
   add(key, title, read(path), group, path, "인프라");
 }
+if (new Set(pages.map((p) => p.key)).size !== pages.length)
+  throw new Error("산출물 문서 키가 중복됩니다.");
 const moduleFile = (path) => read("apps/deliverables/node_modules/" + path);
 const notices = [
   "marked/LICENSE.md",
