@@ -77,6 +77,8 @@ LMS는 학습 로그와 강좌·학습자·동의 원본을 소유하고, Docume
 
 LMS와 AI Lab, Document는 원본 변경과 Outbox 기록을 같은 DB 트랜잭션에 남긴다. 별도 publisher(`document-event-publisher`, `lms-event-publisher`, `ailab-outbox`, `document-export-publisher`, `document-parent-mail-publisher`)가 Outbox를 읽어 SNS/SQS에 발행하고 소비자 워커(`omoki-indexer`, `document-lms-receiver`, `document-lab-receiver`, `document-export-worker`, `document-parent-mail-worker`)가 메시지를 반영한다. 실패한 메시지는 6개 전용 DLQ에 격리해 Grafana CloudWatch 알람으로 즉시 감지하고, 원인 수정 후 수동 Redrive로 재처리한다.
 
+비동기 전달의 정합성은 **At-Least-Once 발행(Outbox) + 소비자 멱등성(Transactional Inbox·Upsert)** 조합으로 보장한다. 발행 워커(`document/src/events/publisher.ts`)는 `FOR UPDATE SKIP LOCKED`와 60초 `lease_token`으로 다중 워커 간 동시 선점을 막고, SNS 접수 직후 DB 갱신에 실패하면 lease 만료 후 동일한 `event_id`로 재발행한다. 표준 SNS/SQS 특성상 중복·역순 전달이 발생할 수 있으므로 소비자 계층에서 멱등성을 강제한다. `document-lms-receiver`는 `document_inbox` 테이블에 `(event_id, consumer_name)` 키로 `ON DUPLICATE KEY UPDATE` 후 `FOR UPDATE` 락을 걸어 이미 처리된 이벤트를 건너뛰고, 하위 사본·집계 테이블(`document_learning_log`, `document_learning_detail`, `document_lms_review`, `document_lms_reference`, `document_learning_track_completion`)에도 모두 `ON DUPLICATE KEY UPDATE` 업서트를 적용한다. `document-export`는 `request_id`와 `request_hash` 기반 중복 방지를, `omoki-indexer`는 `event_id`와 문서 `version` 기준 최신 본문 조회 및 Qdrant 덮어쓰기(Upsert)를 통해 동일 이벤트 재수신 시에도 최종 상태가 일치하도록 보장한다.
+
 Document 내부에서는 쓰기 코드와 조회 코드를 나누고 같은 MySQL 스키마에 보고서용 사전 집계를 유지하는 CQRS 2단계를 기준으로 삼는다. API·이벤트 수신·집계·보고서 생성 작업을 별도 Deployment로 나눠 긴 작업이 사용자 요청 처리와 경쟁하지 않도록 구성했다.
 
 [학습 로그 경계](../../../../docs/SPEC.md), [LMS API](../../../../apps/lms_api/README.md), [자동 보고서](../../../../apps/document/LEARNING_REPORTS.md), [Outbox 전달](../../../../apps/document/OUTBOX_DELIVERY.md)을 근거로 한다.
