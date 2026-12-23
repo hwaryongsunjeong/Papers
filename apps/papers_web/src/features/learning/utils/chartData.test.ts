@@ -136,14 +136,14 @@ describe('차트 데이터(Recharts에 넘기는 행)', () => {
     ]);
   });
 
-  it('트리맵은 큰 순으로 정렬하고, 면적은 비중의 제곱, 진하기는 최소~최대를 0~1로 둔다', () => {
+  it('트리맵은 큰 순으로 정렬하고, 면적은 비중에 비례, 진하기는 최소~최대를 0~1로 둔다', () => {
     const rows = treemapRows([
       { label: '작음', value: 1 },
       { label: '없음', value: 0 },
       { label: '큼', value: 3 },
     ]);
     expect(rows.map((r) => [r.name, r.size, r.share, r.heat])).toEqual([
-      ['큼', 9, 0.75, 1],
+      ['큼', 3, 0.75, 1],
       ['작음', 1, 0.25, 0],
     ]);
     expect(treemapRows([])).toEqual([]);

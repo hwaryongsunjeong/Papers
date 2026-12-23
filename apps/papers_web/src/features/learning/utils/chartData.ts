@@ -182,7 +182,7 @@ export function donutRows(done: number, total: number, unit: string) {
 }
 
 /**
- * 강의별 활동 비중(트리맵): 큰 순. 차이가 잘 보이도록 면적(size)은 값의 제곱이다.
+ * 강의별 활동 비중(트리맵): 큰 순. 면적은 실제 비중에 비례한다.
  * heat = 가장 작은 값 0 ~ 가장 큰 값 1(색 진하기)
  */
 export function treemapRows(rows: readonly { label: string; value: number }[]) {
@@ -196,7 +196,7 @@ export function treemapRows(rows: readonly { label: string; value: number }[]) {
   return items.map((r) => ({
     name: r.label,
     value: r.value,
-    size: r.value * r.value,
+    size: r.value,
     share: r.value / total,
     heat: max > min ? (r.value - min) / (max - min) : 1,
   }));

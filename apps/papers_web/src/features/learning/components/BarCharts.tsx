@@ -31,17 +31,24 @@ export const countConfig = {
 } satisfies ChartConfig;
 
 export function TypeBarsCard({
+  full = false,
   rows,
   desc,
   note,
 }: {
   rows: { label: string; value: number }[];
   desc: string;
+  full?: boolean;
   note: string;
 }) {
   const data = typeBarRows(rows);
   return (
-    <ChartCard id="types" span={4} title="학습 행동 유형별 분포" desc={desc}>
+    <ChartCard
+      id="types"
+      span={full ? 12 : 4}
+      title="학습 행동 유형별 분포"
+      desc={desc}
+    >
       {!data.length ? (
         <EmptyNote>이 범위에는 학습 기록이 없어요.</EmptyNote>
       ) : (

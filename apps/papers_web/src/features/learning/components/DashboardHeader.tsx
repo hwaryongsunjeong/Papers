@@ -7,7 +7,6 @@ import { num } from '../utils/format';
 
 /** 학습 로그 머리말: 제목 · 기간 칩 · 문서 버튼. 강좌 로그(`CourseLogList`)의 머리말과 같은 모양 */
 export function DashboardHeader({
-  sourcePicker,
   overview,
   periodLabel,
   acts,
@@ -16,7 +15,6 @@ export function DashboardHeader({
   onSummary,
   onParent,
 }: {
-  sourcePicker?: React.ReactNode;
   overview?: LearningOverview;
   periodLabel?: string;
   acts: ReturnType<typeof learningActionsState>;
@@ -36,11 +34,10 @@ export function DashboardHeader({
           {periodLabel ??
             (overview
               ? `${period(overview.weeks)} · 콘텐츠 ${num(overview.meta.contents)}개 · 학습자 ${num(overview.meta.learners)}명`
-              : '학습 로그를 불러오고 있어요…')}
+              : '학습 로그를 불러오는 중입니다.')}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {sourcePicker}
         <Button
           variant="outline"
           disabled={csvAvailable === undefined ? acts.off : !csvAvailable}

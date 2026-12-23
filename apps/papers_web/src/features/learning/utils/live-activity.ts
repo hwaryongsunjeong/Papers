@@ -1,3 +1,4 @@
+import { eventLabels } from './live-format';
 import type { ChartRecord } from './sample';
 import { calendarOf, num, pct, shortDate, sum } from './format';
 import { kstDay, summarizeLogs } from './live-range';
@@ -38,8 +39,21 @@ export function liveActivity(
   const pairs = new Map<string, Observation>();
   const trackIds = summary.tracks.map((t) => t.label);
   const trackIndex = new Map(trackIds.map((id, i) => [id, i]));
+  const dayRows = (items: typeof summary.tracks) =>
+    items.map((item) => ({ ...item, days: Array<number>(7).fill(0) }));
+  const trackDays = dayRows(summary.tracks);
+  const eventDays = dayRows(summary.events);
+  const eventIndex = new Map(eventDays.map((row) => [row.label, row]));
+  const firstWeekday = (cal.dateOf(0).getUTCDay() + 6) % 7;
   for (const row of rows) {
     const day = Math.floor((Date.parse(row.event_time) - start) / dayMs);
+    const weekday = (firstWeekday + day) % 7;
+    const event =
+      row.event_name === 'course_complete'
+        ? '학습 완료'
+        : eventLabels[row.event_name];
+    eventIndex.get(event)!.days[weekday] += row.count ?? 1;
+    trackDays[trackIndex.get(row.track_id)!].days[weekday] += row.count ?? 1;
     const id = row.user_id;
     const entry: [string, number, number] = daily[day].get(id) ?? [id, 0, 0];
     entry[1] += row.count ?? 1;
@@ -59,7 +73,7 @@ export function liveActivity(
     pair.last = Math.max(day, pair.last);
     pair.progress = Math.max(pair.progress, row.progress_status);
     if (
-      source === 'sample'
+      source === 'sample' || row.count !== undefined
         ? row.event_name === 'course_complete'
         : row.event_name === 'quiz_submit' ||
           (row.event_name === 'video_complete' && row.progress_status >= 90)
@@ -138,14 +152,14 @@ export function liveActivity(
       lead: cal.md(peak) + ' 활동 학습자 ',
       em: num(active[peak]) + '명',
       tail: '',
-      detail: `활동일 ${summary.days.length}일 중 가장 많았어요. 이날 이벤트는 ${num(events[peak])}건이에요.`,
+      detail: `활동일 ${summary.days.length}일 중 최다 · 당일 활동 ${num(events[peak])}건`,
     },
     {
       label: '완료 현황',
       lead: '콘텐츠 완료율 ',
       em: pairs.size ? pct(done / pairs.size) : '—',
       tail: '',
-      detail: `학습자와 콘텐츠 조합 ${num(pairs.size)}건 중 ${num(done)}건을 완료했어요.`,
+      detail: `전체 학습 ${num(pairs.size)}건 중 ${num(done)}건 완료`,
     },
     {
       label: '멈춘 지점',
@@ -154,7 +168,7 @@ export function liveActivity(
         ? `${stalled * 10}~${stalled === 9 ? 100 : stalled * 10 + 9}%`
         : '없음',
       tail: '',
-      detail: `완료 기록 없이 진도 80% 이상인 학습은 ${num(near.length)}건이에요.`,
+      detail: `진도 80% 이상 미완료 ${num(near.length)}건`,
     },
   ];
   const quality = [
@@ -164,7 +178,10 @@ export function liveActivity(
     },
     {
       label: '기기 미분류',
-      value: rows.filter((r) => r.device_os === 'Other').length,
+      value: rows.reduce(
+        (n, r) => n + (r.device_os === 'Other' ? (r.count ?? 1) : 0),
+        0,
+      ),
     },
     {
       label: '완료 기준 미달 영상',
@@ -174,7 +191,7 @@ export function liveActivity(
     },
   ].map((item) => ({
     ...item,
-    share: rows.length ? item.value / rows.length : null,
+    share: summary.totals.logs ? item.value / summary.totals.logs : null,
   }));
   return {
     ...summary,
@@ -183,6 +200,8 @@ export function liveActivity(
     byDay,
     active,
     trackIds,
+    trackDays,
+    eventDays,
     starts,
     finishes,
     done,

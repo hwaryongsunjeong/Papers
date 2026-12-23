@@ -1,7 +1,7 @@
 'use client';
 // 학습자 선택: ID 검색 + 화살표·Enter·Esc. 필터에 맞는 학습자만, 80명까지 보여 준다.
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { CircleCheck, ChevronDown } from 'lucide-react';
 import {
   Input,
   Popover,
@@ -12,7 +12,9 @@ import { cn } from '@/lib/utils';
 import type { LearnerSummary } from '../schemas/learning';
 import { ACTIVITY_NAMES, learnerNo, num } from '../utils/format';
 
-type Choice = LearnerSummary | { id: string; consent?: never; events?: never };
+type Choice = (
+  LearnerSummary | { id: string; consent?: never; events?: never }
+) & { name?: string };
 const LIMIT = 80;
 
 export function Avatar({
@@ -53,6 +55,7 @@ function NoConsent() {
 }
 
 export function LearnerCombobox({
+  selectedName,
   learners,
   value,
   onChange,
@@ -63,6 +66,7 @@ export function LearnerCombobox({
   pill = false,
 }: {
   /** 지금 필터에 맞는 학습자 */
+  selectedName?: string;
   learners: readonly Choice[];
   value: string | null;
   onChange: (id: string | null) => void;
@@ -119,15 +123,23 @@ export function LearnerCombobox({
         )}
       >
         <Avatar
-          text={value ? learnerNo(value) : allowAll ? '전' : '?'}
+          text={
+            value
+              ? (picked?.name?.[0] ?? selectedName?.[0] ?? learnerNo(value))
+              : allowAll
+                ? '전'
+                : '?'
+          }
           on={!!value}
           small={compact}
         />
         <span className="truncate">
-          {value ??
+          {picked?.name ??
+            selectedName ??
+            value ??
             (allowAll
               ? `전체 학습자 · ${num(learners.length)}명`
-              : '학습자를 골라 주세요')}
+              : '학습자 선택')}
         </span>
         {showConsent && picked && !picked.consent && <NoConsent />}
         <ChevronDown
@@ -145,8 +157,8 @@ export function LearnerCombobox({
           type="search"
           autoFocus
           value={q}
-          placeholder="학습자 ID 검색 (예: 7)"
-          aria-label="학습자 ID 검색"
+          placeholder="이름 또는 ID 검색"
+          aria-label="학습자 이름 또는 ID 검색"
           autoComplete="off"
           className="mb-1 h-[38px] rounded-none border-b border-border bg-transparent text-base md:text-sm"
           onChange={(e) => {
@@ -191,9 +203,14 @@ export function LearnerCombobox({
               onPointerMove={() => setActive(i)}
               className="flex min-h-[42px] items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] aria-selected:bg-muted"
             >
-              <Avatar text={a ? learnerNo(a.id) : '전'} />
+              <Avatar text={a ? (a.name?.[0] ?? learnerNo(a.id)) : '전'} />
               <span>
-                {a ? a.id : '전체 학습자'}
+                {a ? (a.name ?? a.id) : '전체 학습자'}
+                {a?.name && (
+                  <small className="ml-2 text-xs text-muted-foreground">
+                    {a.id.replace(/^archive:/, '')}
+                  </small>
+                )}
                 {showConsent && a && !a.consent && <NoConsent />}
                 <small className="block text-xs font-normal text-muted-foreground">
                   {a
@@ -203,6 +220,13 @@ export function LearnerCombobox({
                     : `필터에 맞는 ${num(found.length)}명 전체`}
                 </small>
               </span>
+              {showConsent && a?.consent === true && (
+                <CircleCheck
+                  role="img"
+                  aria-label="보호자 수신 동의"
+                  className="ml-auto size-4 shrink-0 text-emerald-700"
+                />
+              )}
               {(a ? value === a.id : !value) && (
                 <span className="ml-auto font-bold text-primary">✓</span>
               )}
@@ -210,12 +234,12 @@ export function LearnerCombobox({
           ))}
           {found.length > LIMIT ? (
             <p className="p-2 text-xs text-muted-foreground">
-              {num(found.length - LIMIT)}명 더 있어요. ID를 입력해 좁혀 보세요.
+              {num(found.length - LIMIT)}명 더 있음
             </p>
           ) : (
             !found.length && (
               <p className="p-2 text-xs text-muted-foreground">
-                찾는 학습자가 없어요.
+                찾는 학습자가 없습니다.
               </p>
             )
           )}

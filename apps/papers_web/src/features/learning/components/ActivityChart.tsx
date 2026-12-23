@@ -88,7 +88,7 @@ export function ActivityChart({
     ) : (
       <XAxis
         dataKey="label"
-        interval={0}
+        interval={data.length > 10 ? Math.ceil(data.length / 6) - 1 : 0}
         tickLine={false}
         axisLine={false}
         height={unit === 'week' ? 40 : 24}

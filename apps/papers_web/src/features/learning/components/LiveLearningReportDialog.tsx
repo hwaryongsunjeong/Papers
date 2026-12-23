@@ -3,7 +3,8 @@ import { useApiMutation } from '@/lib/api/use-api-mutation';
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { FileCheck2 } from 'lucide-react';
+import { displayTitle, learnerDisplay } from '../utils/learner-display';
+import { CircleCheck, FileCheck2 } from 'lucide-react';
 import {
   learningReportDataSchema,
   type LearningDashboardResponse,
@@ -115,9 +116,9 @@ export function LiveLearningReportDialog({
         <Footer
           note={
             createdId
-              ? '검토 문서로 등록했어요.'
+              ? '검토 문서로 등록했습니다.'
               : create.isPending
-                ? '보고서를 생성하고 있어요. 이 창을 닫아도 작업은 계속됩니다.'
+                ? '보고서를 생성 중입니다. 이 창을 닫아도 작업은 계속됩니다.'
                 : '칸반 검토 열에 등록합니다. 메일은 발송하지 않습니다.'
           }
           onClose={() => onOpenChange(false)}
@@ -192,7 +193,8 @@ export function LiveLearningReportDialog({
                     setUserId(value);
                     create.reset();
                   }}
-                  className="w-52"
+                  wide
+                  className="w-72 max-w-full"
                 >
                   <option value="">
                     {kind === 'lms_parent' ? '학습자 선택' : '전체 학습자'}
@@ -202,7 +204,17 @@ export function LiveLearningReportDialog({
                   )}
                   {learners.map((a) => (
                     <option key={a.user_id} value={a.user_id}>
-                      {a.name} ({a.user_id})
+                      <span className="inline-flex w-full items-center gap-3">
+                        {learnerDisplay(a.user_id, a.name)} ({a.user_id})
+                        {kind === 'lms_parent' &&
+                          a.consent_granted === true && (
+                            <CircleCheck
+                              role="img"
+                              aria-label="보호자 수신 동의"
+                              className="ml-auto size-4 shrink-0 text-emerald-700"
+                            />
+                          )}
+                      </span>
                     </option>
                   ))}
                 </FormSelect>
@@ -210,13 +222,22 @@ export function LiveLearningReportDialog({
             }
           />
         </fieldset>
+        {kind === 'lms_parent' && (
+          <p className="m-0 mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+            <CircleCheck
+              aria-hidden
+              className="size-4 shrink-0 text-emerald-700"
+            />
+            초록색 체크는 보호자의 이메일 수신 동의를 뜻합니다.
+          </p>
+        )}
         {kind === 'lms_parent' && selected?.consent_granted === false && (
           <p
             role="note"
             className="m-0 mt-4 rounded-lg bg-(--pb-rejected-bg) px-3 py-2.5 text-[13px] text-(--pb-warning)"
           >
-            보호자 전달 동의가 없어요. 리포트는 만들 수 있지만 학부모에게 보낼
-            수는 없어요.
+            보호자 전달 동의가 없습니다. 리포트는 만들 수 있지만 학부모에게 보낼
+            수는 없습니다.
           </p>
         )}
         <div className="mt-4 flex flex-1 flex-col">
@@ -236,25 +257,38 @@ export function LiveLearningReportDialog({
             <Paper>
               <ParentReportPaper
                 period={overview.data.period}
-                learner={selected}
+                learner={{
+                  ...selected,
+                  name: learnerDisplay(selected.user_id, selected.name),
+                  progress: selected.progress.map((t) => ({
+                    ...t,
+                    title: displayTitle(t.title),
+                  })),
+                }}
               />
             </Paper>
           ) : (
             <Waiting fill>
               {createdId
                 ? snapshot.isPending
-                  ? '저장한 문서를 불러오고 있어요.'
-                  : '문서는 저장됐어요. 문서를 열어 내용을 확인해 주세요.'
+                  ? '저장한 문서를 불러오는 중입니다.'
+                  : '문서는 저장됐습니다. 문서를 열어 내용을 확인해 주십시오.'
                 : noLogs
-                  ? '선택한 기간에 학습 로그가 없어요.'
+                  ? '선택한 기간에 학습 로그가 없습니다.'
                   : overview.isPending
-                    ? '집계를 불러오고 있어요.'
+                    ? '집계를 불러오는 중입니다.'
                     : kind === 'lms_parent' && !selected
-                      ? '학습자를 선택하면 보고서를 미리 볼 수 있어요.'
+                      ? '학습자를 선택하면 보고서를 미리 볼 수 있습니다.'
                       : overview.data && (
                           <div className="w-full rounded-xl bg-background p-6 text-left text-foreground">
                             <h3 className="m-0 text-lg font-semibold">
-                              {selected?.name ?? '전체 학습자'} 학습 현황
+                              {selected
+                                ? learnerDisplay(
+                                    selected.user_id,
+                                    selected.name,
+                                  )
+                                : '전체 학습자'}{' '}
+                              학습 현황
                             </h3>
                             <p className="mt-2 text-sm text-muted-foreground">
                               {new Date(

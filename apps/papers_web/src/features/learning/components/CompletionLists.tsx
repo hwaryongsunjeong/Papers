@@ -49,6 +49,7 @@ export function CompletionListsCard({
   dayLabel,
   onPickLearner,
   onReport,
+  canReport,
   live = false,
 }: {
   desc: string;
@@ -66,11 +67,13 @@ export function CompletionListsCard({
   dayLabel: (off: number) => string;
   onPickLearner: (id: string) => void;
   onReport?: (id: string) => void;
+  canReport?: (id: string) => boolean;
   live?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>('done');
   const report = (id: string) =>
-    onReport && (
+    onReport &&
+    (!canReport || canReport(id)) && (
       <Button variant="outline" size="xs" onClick={() => onReport(id)}>
         리포트
       </Button>
@@ -81,8 +84,6 @@ export function CompletionListsCard({
     <p className="pt-3.5 text-[13px] text-muted-foreground">
       {num(n)}
       {unit} · {order}
-      {/* 한 번에 5줄이 보여서 5개 넘을 때만 스크롤 안내 */}
-      {n > 5 ? ' · 목록 안에서 스크롤해 모두 볼 수 있어요' : ''}
     </p>
   );
   return (
@@ -153,15 +154,12 @@ export function CompletionListsCard({
               </table>
             </div>
             {count(near.length, '건', '진도 높은 순')}
-            <p className="pt-1 text-[13px] text-muted-foreground">
-              진도 80% 이상에서 멈춘 학습이에요.
-            </p>
           </div>
         ) : (
-          <EmptyNote>이 범위에는 완료 직전 학습이 없어요.</EmptyNote>
+          <EmptyNote>이 범위에는 완료 직전 학습이 없습니다.</EmptyNote>
         )
       ) : !completed ? (
-        <EmptyNote>학습자 기록을 불러오고 있어요…</EmptyNote>
+        <EmptyNote>학습자 기록을 불러오는 중입니다.</EmptyNote>
       ) : completed.length ? (
         <div>
           <div className={cn(scroller, 'overflow-x-auto', narrowTable)}>
@@ -197,12 +195,9 @@ export function CompletionListsCard({
             </table>
           </div>
           {count(completed.length, '명', '완료 많은 순')}
-          <p className="pt-1 text-[13px] text-muted-foreground">
-            선택한 기간에 콘텐츠를 1개 이상 완료한 학습자예요.
-          </p>
         </div>
       ) : (
-        <EmptyNote>이 범위에는 완료한 학습자가 없어요.</EmptyNote>
+        <EmptyNote>이 범위에는 완료한 학습자가 없습니다.</EmptyNote>
       )}
     </ChartCard>
   );

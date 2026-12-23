@@ -6,14 +6,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
 import { heatTone } from '../utils/charts';
 import { num, type LearningCalendar } from '../utils/format';
-import {
-  ChartCard,
-  EmptyNote,
-  HoverTip,
-  Legend,
-  Note,
-  Swatch,
-} from './ChartCard';
+import { ChartCard, HoverTip, Legend, Note, Swatch } from './ChartCard';
 import { DayPanel } from './DayPanel';
 
 const hatch =
@@ -37,7 +30,7 @@ export function ProgressCalendarCard({
   values: number[];
   d0: number;
   cal: LearningCalendar;
-  /** 전체 기간 일별 활동 학습자 수(0이면 수집된 로그 없음) */
+  /** 전체 기간 일별 활동 학습자 수(0이면 학습 기록 없음) */
   activeDays: readonly number[];
   desc: string;
   note?: string;
@@ -74,26 +67,21 @@ export function ProgressCalendarCard({
   const [monthKey, setMonthKey] = useState<number | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const pickable = dayLearners !== undefined;
-  if (!values.some((v) => v > 0))
-    return (
-      <ChartCard id="calendar" span={5} title="학습 진도 캘린더" desc={desc}>
-        <EmptyNote>이 범위에는 학습 기록이 없어요.</EmptyNote>
-      </ChartCard>
-    );
   const cur =
     months.find((m) => m.k === monthKey) ??
     months.findLast((m) => values.slice(m.from, m.to + 1).some(Boolean)) ??
     months[0];
   const ci = months.indexOf(cur);
   const monthVals = values.slice(cur.from, cur.to + 1).filter((v) => v > 0);
-  const max = Math.max(1, ...monthVals),
-    min = monthVals.length ? Math.min(...monthVals) : 1;
+  const max = Math.max(0, ...monthVals);
   // 색 = 이 달 안에서 많은 순서(순위 비율)
   const rank = (v: number) =>
     monthVals.length > 1
       ? monthVals.filter((x) => x < v).length / (monthVals.length - 1)
       : 1;
-  const lead = (cal.dateOf(d0 + cur.from).getUTCDay() + 6) % 7;
+  const lead = (new Date(Date.UTC(cur.y, cur.m - 1, 1)).getUTCDay() + 6) % 7;
+  const days = new Date(Date.UTC(cur.y, cur.m, 0)).getUTCDate();
+  const first = d0 + cur.from - cal.dateOf(d0 + cur.from).getUTCDate() + 1;
   const toggle = (off: number) => setPicked((p) => (p === off ? null : off));
   const shownPick =
     picked != null && picked >= d0 && picked < d0 + values.length
@@ -107,9 +95,9 @@ export function ProgressCalendarCard({
       span={5}
       title="학습 진도 캘린더"
       desc={desc}
-      className="relative"
+      className="relative min-h-[370px] @min-[1000px]/learning:min-h-[500px]"
     >
-      <div className="mx-auto w-full max-w-[420px]">
+      <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col">
         <div
           role="group"
           aria-label="월 이동"
@@ -119,7 +107,10 @@ export function ProgressCalendarCard({
             type="button"
             className={nav}
             disabled={ci === 0}
-            onClick={() => setMonthKey(months[ci - 1].k)}
+            onClick={() => {
+              setPicked(null);
+              setMonthKey(months[ci - 1].k);
+            }}
             aria-label="이전 달"
           >
             ‹
@@ -131,7 +122,10 @@ export function ProgressCalendarCard({
             type="button"
             className={nav}
             disabled={ci === months.length - 1}
-            onClick={() => setMonthKey(months[ci + 1].k)}
+            onClick={() => {
+              setPicked(null);
+              setMonthKey(months[ci + 1].k);
+            }}
             aria-label="다음 달"
           >
             ›
@@ -147,13 +141,24 @@ export function ProgressCalendarCard({
         <div
           role={pickable ? 'group' : 'img'}
           aria-label={`${cur.y}년 ${cur.m}월 일별 ${what} 캘린더 · 이 달 하루 최대 ${num(max)}${unit}`}
-          className="grid grid-cols-7 gap-1"
+          className="grid flex-1 auto-rows-fr grid-cols-7 gap-1"
         >
           {Array.from({ length: lead }, (_, i) => (
             <span key={'b' + i} />
           ))}
-          {values.slice(cur.from, cur.to + 1).map((v, j) => {
-            const off = d0 + cur.from + j,
+          {Array.from({ length: days }, (_, j) => {
+            const off = first + j;
+            if (off < d0 || off >= d0 + values.length)
+              return (
+                <span
+                  key={off}
+                  aria-label={`${j + 1}일, 조회 기간 밖`}
+                  className="min-h-9 rounded-md bg-muted/40 p-1 text-[10px] text-muted-foreground"
+                >
+                  {j + 1}
+                </span>
+              );
+            const v = values[off - d0],
               gap = activeDays[off] === 0,
               h = rank(v),
               canPick = pickable && v > 0 && !gap,
@@ -161,7 +166,7 @@ export function ProgressCalendarCard({
             return (
               <HoverTip
                 key={off}
-                tip={`${cal.dayWithWeekday(off)} · ${gap ? '수집된 로그 없음' : v ? tip(v, off) + (canPick ? ' · 누르면 학습자 목록' : '') : '학습 기록 없음'}`}
+                tip={`${cal.dayWithWeekday(off)} · ${gap ? '학습 기록 없음' : v ? tip(v, off) + (canPick ? ' · 누르면 학습자 목록' : '') : '학습 기록 없음'}`}
               >
                 <span
                   {...(canPick
@@ -180,7 +185,7 @@ export function ProgressCalendarCard({
                       }
                     : {})}
                   className={cn(
-                    'relative grid aspect-square place-items-center rounded-[6px]',
+                    'relative grid min-h-9 place-items-center @min-[1000px]/learning:min-h-[54px] rounded-[6px]',
                     gap ? hatch : !v && 'bg-muted',
 
                     canPick && 'cursor-pointer',
@@ -193,7 +198,7 @@ export function ProgressCalendarCard({
                     {cal.dateOf(off).getUTCDate()}
                   </small>
                   {!gap && v > 0 && (
-                    <em className="text-[13px] text-inherit! font-semibold not-italic tabular-nums">
+                    <em className="mt-2 text-[11px] @min-[450px]/learning:text-[13px] text-inherit! font-semibold not-italic tabular-nums">
                       {num(v)}
                     </em>
                   )}
@@ -212,12 +217,11 @@ export function ProgressCalendarCard({
                 style={{ background: heatTone(x).background }}
               />
             ))}
-            많음 (색 = 이 달 안에서 많은 순서 · 하루 {num(min)}~{num(max)}
-            {unit})
+            많음
           </span>
           <span>
             <Swatch className={cn(hatch, 'border border-border')} />
-            수집된 로그 없음
+            학습 기록 없음
           </span>
         </Legend>
       </div>
