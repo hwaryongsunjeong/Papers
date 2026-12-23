@@ -10,6 +10,7 @@ export function DashboardHeader({
   overview,
   periodLabel,
   acts,
+  csvAvailable,
   onCsv,
   onSummary,
   onParent,
@@ -17,6 +18,7 @@ export function DashboardHeader({
   overview?: LearningOverview;
   periodLabel?: string;
   acts: ReturnType<typeof learningActionsState>;
+  csvAvailable?: boolean;
   onCsv: () => void;
   onSummary: () => void;
   onParent: () => void;
@@ -38,8 +40,8 @@ export function DashboardHeader({
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
-          disabled={acts.off}
-          title={acts.hint}
+          disabled={csvAvailable === undefined ? acts.off : !csvAvailable}
+          title={csvAvailable ? undefined : acts.hint}
           onClick={onCsv}
         >
           <Download aria-hidden />

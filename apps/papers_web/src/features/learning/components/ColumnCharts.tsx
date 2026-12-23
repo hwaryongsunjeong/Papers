@@ -60,7 +60,7 @@ export function Columns({
           isAnimationActive={false}
         >
           {data.map((d) => (
-            <Cell key={d.key} fill={d.highlight ? softBrand : C.quiet} />
+            <Cell key={d.key} fill={d.highlight ? softBrand : '#858591'} />
           ))}
           <LabelList
             dataKey="value"
@@ -128,7 +128,7 @@ export function StalledCard({
             bins={bins}
             label={(i) => String(i * 10)}
             tip={(n, i) => ({
-              title: `최고 진도 ${i * 10}~${i === 9 ? 99 : i * 10 + 9}%`,
+              title: `최고 진도 ${i * 10}~${i === 9 ? 100 : i * 10 + 9}%`,
               rows: [{ label: '미완료', value: `${num(n)}${unit}` }],
             })}
             highlight={(i) => i >= 8}
@@ -139,10 +139,10 @@ export function StalledCard({
               <Swatch style={{ background: softBrand }} />
               {near == null
                 ? '완료 직전(80% 이상)'
-                : `완료 직전(80~99%) ${num(near)}건`}
+                : `완료 직전(80% 이상) ${num(near)}건`}
             </span>
             <span>
-              <Swatch className="bg-zinc-300" />그 밖의 미완료
+              <Swatch className="bg-[#858591]" />그 밖의 미완료
             </span>
           </Legend>
         </>

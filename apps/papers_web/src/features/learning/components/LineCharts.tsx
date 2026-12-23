@@ -78,13 +78,8 @@ export function ScoreChart({
   brk?: boolean;
 }) {
   const days = cal.days - 1;
-  // 50점 아래는 바닥에 붙여 그린다(툴팁은 실제 점수)
-  const floor = (v: number | null) => (v == null ? null : Math.max(50, v));
-  const data = scoreRows(points, brk).map((r) => ({
-    ...r,
-    v: floor(r.v),
-    line: floor(r.line),
-  }));
+  const low = points.some((p) => p.v < 50);
+  const data = scoreRows(points, brk);
   const dots = data.filter((r) => r.v != null);
   return (
     <ChartContainer
@@ -102,7 +97,7 @@ export function ScoreChart({
         <XAxis
           type="number"
           dataKey="day"
-          domain={[0, days]}
+          domain={days ? [0, days] : [-1, 1]}
           ticks={cal.weeks.map((_, i) => i * 7)}
           tickFormatter={(d: number) =>
             shortDate(cal.weeks[Math.round(d / 7)]?.start ?? '')
@@ -113,8 +108,8 @@ export function ScoreChart({
           minTickGap={6}
         />
         <YAxis
-          domain={[50, 100]}
-          ticks={[50, 60, 70, 80, 90, 100]}
+          domain={[low ? 0 : 50, 100]}
+          ticks={low ? [0, 20, 40, 60, 80, 100] : [50, 60, 70, 80, 90, 100]}
           tickLine={false}
           axisLine={false}
           tick={tick}

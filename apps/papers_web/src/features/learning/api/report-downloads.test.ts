@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { authSessionSchema } from '@papers/schemas';
 import { generateLearningReport } from './reports-v2';
-import { readLearningCsv } from './log-csv-v2';
+import { activityLimit, readLearningCsv, readLearningRows } from './log-csv-v2';
 import {
   createDocumentExport,
   readDocumentExport,
@@ -186,4 +186,18 @@ it('cancels CSV pagination without returning partial rows', async () => {
     name: 'AbortError',
   });
   expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it('활동 분석 한도에서 다음 페이지가 있으면 일부 합계를 표시하지 않는다', async () => {
+  let page = 0;
+  const fetch = vi
+    .fn()
+    .mockImplementation(async () =>
+      Response.json({ items: [row], next_cursor: 'page' + ++page }),
+    );
+  vi.stubGlobal('fetch', fetch);
+  await expect(
+    readLearningRows(range, undefined, activityLimit),
+  ).rejects.toThrow(RangeError);
+  expect(fetch).toHaveBeenCalledTimes(activityLimit / 100);
 });

@@ -49,6 +49,7 @@ export function CompletionListsCard({
   dayLabel,
   onPickLearner,
   onReport,
+  live = false,
 }: {
   desc: string;
   /** null이면 학습자 기록을 불러오는 중 */
@@ -57,21 +58,23 @@ export function CompletionListsCard({
     learner: string;
     content: string;
     track: number;
-    level: number;
+    level?: number;
     progress: number;
     lastDay: number;
   }[];
   tracks: readonly string[];
   dayLabel: (off: number) => string;
   onPickLearner: (id: string) => void;
-  onReport: (id: string) => void;
+  onReport?: (id: string) => void;
+  live?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>('done');
-  const report = (id: string) => (
-    <Button variant="outline" size="xs" onClick={() => onReport(id)}>
-      리포트
-    </Button>
-  );
+  const report = (id: string) =>
+    onReport && (
+      <Button variant="outline" size="xs" onClick={() => onReport(id)}>
+        리포트
+      </Button>
+    );
   // 표 아래는 다른 카드의 차트→설명 간격(14px)과 맞추고, 아래 설명 줄은
   // 4px만 띄워 한 묶음으로 보이게 한다(12/18 사용자 결정)
   const count = (n: number, unit: string, order: string) => (
@@ -110,7 +113,7 @@ export function CompletionListsCard({
                     {[
                       '학습자',
                       '콘텐츠',
-                      '강의 · 난이도',
+                      live ? '강의' : '강의 · 난이도',
                       '최고 진도',
                       '마지막 학습',
                       '',
@@ -124,7 +127,7 @@ export function CompletionListsCard({
                 <tbody>
                   {near.map((n) => (
                     <tr
-                      key={n.learner + n.content}
+                      key={JSON.stringify([n.learner, n.track, n.content])}
                       className="border-b border-border last:border-0 hover:bg-muted/70"
                     >
                       <td className={td}>
@@ -132,7 +135,10 @@ export function CompletionListsCard({
                       </td>
                       <td className={td}>{n.content}</td>
                       <td className={td}>
-                        {tracks[n.track]} · {LEVEL_NAMES[n.level]}
+                        {tracks[n.track]}
+                        {n.level !== undefined && (
+                          <> · {LEVEL_NAMES[n.level]}</>
+                        )}
                       </td>
                       <td className={td}>
                         <ProgressBar value={n.progress} />
@@ -148,8 +154,7 @@ export function CompletionListsCard({
             </div>
             {count(near.length, '건', '진도 높은 순')}
             <p className="pt-1 text-[13px] text-muted-foreground">
-              진도 80% 이상에서 멈춘 학습이에요. 기간·강의·난이도 필터가
-              적용돼요.
+              진도 80% 이상에서 멈춘 학습이에요.
             </p>
           </div>
         ) : (
@@ -194,8 +199,6 @@ export function CompletionListsCard({
           {count(completed.length, '명', '완료 많은 순')}
           <p className="pt-1 text-[13px] text-muted-foreground">
             선택한 기간에 콘텐츠를 1개 이상 완료한 학습자예요.
-            기간·강의·난이도·기기 필터가 적용되고, 기간에 걸친 콘텐츠를 세서
-            강의 완료 현황(처음 기록된 주 기준)과 숫자가 조금 다를 수 있어요.
           </p>
         </div>
       ) : (
@@ -238,7 +241,13 @@ export function DataQualityCard({
             <b className="text-base font-bold tracking-[-0.02em] tabular-nums">
               {num(q.value)}
             </b>
-            <span className="text-xs font-semibold text-(--pb-warning)">
+            <span
+              className={
+                q.value
+                  ? 'text-xs font-semibold text-orange-800'
+                  : 'text-xs font-medium text-muted-foreground'
+              }
+            >
               {q.share == null ? '' : pct(q.share)}
             </span>
           </div>
