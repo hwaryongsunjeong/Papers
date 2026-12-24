@@ -38,3 +38,24 @@ spec:
       route:
         - destination:
             host: llm-gateway.ailab.svc.cluster.local
+---
+# EXP-01: Spot 노드 드레인·롤링 교체 중 Keep-Alive 연결 절단 503 방어를 위한 일시 연결 재시도
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: internal-retry-lms-api
+  namespace: lms
+  labels:
+    app.kubernetes.io/part-of: papers
+spec:
+  hosts:
+    - lms-api.lms.svc.cluster.local
+  http:
+    - timeout: 10s
+      retries:
+        attempts: 2
+        perTryTimeout: 2s
+        retryOn: connect-failure,refused-stream,reset,503
+      route:
+        - destination:
+            host: lms-api.lms.svc.cluster.local

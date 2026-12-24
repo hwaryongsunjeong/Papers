@@ -76,6 +76,14 @@ spec:
           limits:
             cpu: 500m
             memory: 512Mi
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - node
+              - -e
+              - setTimeout(()=>{},5000)
+      terminationGracePeriodSeconds: 30
       serviceAccountName: document
 ---
 apiVersion: v1

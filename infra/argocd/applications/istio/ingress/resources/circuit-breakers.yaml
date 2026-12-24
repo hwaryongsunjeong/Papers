@@ -1,0 +1,23 @@
+# DEV-06 2차 / EXP-06: Istio Circuit Breaker (DestinationRule).
+# - identity: 실제 503 장애 시 VirtualService 재시도(attempts: 2)로 인한 3배 Retry Storm(150건)을
+#   연속 5xx 5회 직후 서킷 OPEN(30초 격리)으로 차단(-96.7%)하고 호출 측(document)을 Fail-Fast(-80.7%) 보호한다.
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: cb-identity
+  namespace: papers
+  labels:
+    app.kubernetes.io/part-of: papers
+spec:
+  host: identity.papers.svc.cluster.local
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http1MaxPendingRequests: 50
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 100
