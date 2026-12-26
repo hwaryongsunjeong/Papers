@@ -1,52 +1,32 @@
 # AWS 환경과 담당 범위
 
-이 문서는 [이슈 #38](https://github.com/hwaryongsunjeong/Papers/issues/38)의 확인 사항과 후속 검토 항목을 기록한다. 프로젝트 기준은 [SPEC](../../../docs/SPEC.md)이며, 현재 연결 설계는 [v8 인프라 아키텍처](architecture-v8.md)를 따른다. 실제 AWS 구성이나 접속 성공을 확인한 문서는 아니다.
+이 문서는 Papers 프로젝트의 실제 운영 AWS 환경, 네트워크 진입 경계, 계정·권한 운영 기준을 최신 코드(`infra/terraform/`, `infra/argocd/`) 기준으로 정리한다. 전체 아키텍처는 [v8 인프라 아키텍처](architecture-v8.md)를 따른다.
 
-## 확인된 환경과 담당
+## 운영 환경과 담당
 
-| 항목 | 현재 확인 사항 |
+| 항목 | 현재 운영 기준 |
 | --- | --- |
-| AWS 계정 참조명 | Papers |
-| 환경 | 현재 존재하는 환경은 하나이며 `prod`다 |
-| 이번 문서의 검토 기준 | 현재 존재하는 `prod` 환경 |
-| 리전 | `us-east-1` (N. Virginia). 2026-12-15 `ap-northeast-1`에서 이전. state·plan S3 버킷만 `ap-northeast-1` 유지 |
-| 계정·과금 관리 | 인프라 담당 |
-| 인프라 변경 승인·운영 | 인프라 담당 |
-| 대체 담당 | 없음 |
+| AWS 계정 참조명 | Papers (단일 운영·검증 계정) |
+| 환경 | 단일 `prod` 환경 (시간제 EKS 종료·재기동 운영) |
+| 주 리전 | `us-east-1` (N. Virginia). 2026-12-15 `ap-northeast-1`에서 이전 완료. Terraform state·plan S3 버킷만 `ap-northeast-1` 유지 |
+| 계정·과금·인프라 운영 | 인프라 담당 (`papers-user1` EKS 관리자 전환, `papers-user2~4` 조회 및 EKS 관리자 역할 전환 지원) |
+| 변경 절차 | GitHub PR → Terraform 저장 plan 검토·apply / GitOps(`main` → Argo CD 자동 동기화) |
 
-계정 참조명은 팀에서 계정을 구분하는 이름이다. 실제 계정 식별자와 인증 정보는 공개 문서에 기록하지 않는다. 리전은 비용·쿼터·서비스 가용성과 기존 자원 이전 영향을 검토해 변경할 수 있다. 현재 환경의 수는 영구적인 단일 `prod` 정책이나 별도 개발 환경이 불필요하다는 결정이 아니다.
+## 구축 및 검증 완료된 네트워크 연결 경계
 
-## 작업 범위와 승인
-
-이슈 #38의 변경 범위는 인프라 트랙 문서에 계정·환경·담당과 네트워크 목표 및 후속 확인 조건을 기록하는 것이다. 대상 경로는 `tracks/infra/docs/aws-environment.md`와 `tracks/infra/docs/STATUS.md`다. 실제 AWS 작업은 해당 작업의 범위와 공통·인프라 하네스에 따른다.
-
-- 리소스 생성, IAM·네트워크 설정 변경과 비용·쿼터·버전 호환성 실측은 #38의 범위 밖이다.
-- 인프라 변경 승인 담당의 확인과 별개로, 배포 설정 변경은 [공통 규칙](../../../CLAUDE.md)과 [인프라 규칙](../CLAUDE.md)에 따라 팀장 확인과 ADR이 필요하다.
-
-## 목표 연결 범위
-
-아래는 아키텍처의 논리적·목표 경로이며, 현재 배포·외부 개방·접속 검증의 완료 상태를 뜻하지 않는다.
-
-| 경로 | 목표 설계와 경계 |
+| 경로 | 실제 구현 및 운영 구성 |
 | --- | --- |
-| 인터넷 사용자 | CloudFront VPC origin → 사설 NLB → Istio Ingress → SSR 웹 또는 사용자용 API. 내부 API, 워커, Qdrant와 모델 서버는 내부 경로에서 접근한다. |
-| 서브넷 배치 | EKS 노드와 클러스터 연결 ENI는 private subnet, RDS는 private DB subnet에 배치한다. 사설 NLB는 private subnet에 둔다. NAT Gateway 배치와 비용은 별도 검증한다. |
-| 관리 화면 | Argo CD와 Grafana는 CloudFront HTTPS로 공개하고 각 제품의 사용자 이름·비밀번호 로그인으로 제한한다. |
-| EKS 관리 | private·public endpoint를 사용한다. VPC 연결 CodeBuild와 노드는 private endpoint, 로컬 관리는 관리자 공인 IP CIDR로 제한한 public endpoint를 사용한다. IAM·Kubernetes 인증/인가는 별도로 확인하며 사용자 요청 경로와 구분한다. |
-| 외부 송신 | 관리 실행기와 노드에 필요한 AWS API, ECR, S3, Git·차트 저장소 및 서비스의 외부 API 경로를 검토한다. NAT 수·배치와 VPC endpoint 세부 구성은 비용·연결 검증 후 정한다. |
+| 인터넷 사용자 (서비스) | Route 53(`paperbird.cloud`, `lms.paperbird.cloud`) → CloudFront(`E1K8AID3DXERX2`) VPC Origin → 사설 NLB → Istio Ingress Gateway → SSR 웹 및 업무 API. 계획 종료 시 CloudFront가 점검 S3(`papers-maintenance-973042980684/maintenance/index.html`, HTTP 503)로 자동 전환된다. |
+| 인터넷 사용자 (정적 사이트) | `deliverables.paperbird.cloud` (`papers-deliverables-prod`, `E1XNFAZ3N5HUO6`), `storybook.paperbird.cloud` (`papers-storybook-prod`, `E2VWE935AD8CES`) 별도 S3 + CloudFront로 분리. |
+| 관리 화면 | `argocd.paperbird.cloud`, `grafana.paperbird.cloud`를 동일 CloudFront HTTPS로 공개하고 각 제품의 로그인 인증으로 접근을 제한한다. |
+| 서브넷 배치 | 전용 VPC(`foundation`)에 public(NAT Gateway)·private(EKS 노드, 사설 NLB, CodeBuild 러너)·DB(RDS MySQL 8.4 LTS) 서브넷을 분리 배치했다. |
+| EKS API 관리 | `endpoint_private_access = true` (노드·Pod·Private VPC CodeBuild 러너)와 운영자 승인 공인 IP(`/32`) 제한 `endpoint_public_access = true`를 병행한다. |
+| DB 관리 접근 | 비공개 RDS에 대해 SSM Session Manager 기반 Bastion(`t4g.nano`, 공개 IP 없음) 포트 포워딩 경로만 허용한다. |
+| 외부 송신 및 S3 우회 | 사설 서브넷 외부 송신은 `cluster` 수명 NAT Gateway를 사용하며, 동일 리전 S3(`papers-llm-models-prod`, ECR 백엔드 등) 대용량 전송은 VPC S3 Gateway Endpoint로 우회해 NAT 처리비를 차단했다. |
+| 서비스 간 내부 통신 | Istio Ambient Mesh(`STRICT` mTLS) + 네임스페이스별 `Waypoint` L7 `AuthorizationPolicy` 4종으로 비인가 내부 호출을 `403` 차단한다. |
 
-대상 VPC의 신규 구성·기존 VPC 사용 여부와 기존 VPC·외부망 연동 필요 여부는 미결이다. 구체 연결 대상·주소·CIDR이나 실제 접근 권한을 이 문서에서 확정하지 않는다.
+## 운영 보안 및 자동화 기준
 
-## 후속 확인과 검토 조건
-
-아래 항목은 분리·공개·변경 승인이 아니라 후속 검토 조건이다.
-
-| 항목 | 확인 담당 | 확인 시점과 내용 |
-| --- | --- | --- |
-| 기존 네트워크 연동 | 인프라 담당 | VPC·관리 경로 설계 및 실제 연결 승인 전에 신규/기존 VPC와 외부망 연동 필요 여부, 연결 대상·허용 범위를 확인한다. |
-| 외부 공개 | 인프라 담당 | 인터넷 서비스 개방 전에 외부 TLS 종료·인증서/ACM, DNS, origin 접근 제한, 공개 라우팅 및 사용자별 응답의 공유 캐시 제외를 확정하고 검증한다. 목표 공개 경로가 있다는 사실만으로 개방하지 않는다. |
-| 별도 환경 | 인프라 담당 | 검증이 운영 데이터·공유 자원에 영향을 주거나, 삭제·복구 시험 또는 독립 권한·승격 경로가 필요해질 때 분리 필요성과 승인 경로를 검토한다. 상세 아키텍처의 격리 복구 시험을 현재 `prod`에서 승인한 것으로 보지 않는다. |
-| 실제 AWS 작업 | 인프라 담당 | 필요한 접근과 작업·자원 범위를 확인한다. 배포 설정 변경은 팀장 확인과 ADR을 따른다. |
-| 대체 운영 | 인프라 담당 | 운영 절차 확정 전에 담당자 부재 시 대응·연락·권한 인계 방법을 확인한다. 현재 대체 담당자가 있다고 가정하지 않는다. |
-
-현재 환경은 `prod` 하나로 기록되어 있다. 비용 절감용 전체 종료·재기동은 운영 데이터와 격리된 검증 범위에서 먼저 시험한다. [작업 계획](platform-plan.md) 비용·버전 검토는 별도 이슈 범위에서 진행한다.
+- **자격증명 분리**: GitHub Actions는 장기 AWS 액세스 키 없이 GitHub OIDC(`sts:AssumeRoleWithWebIdentity`)로 최소 권한 역할을 취득하고, EKS 파드는 EKS Pod Identity로 AWS API에 접근한다.
+- **시크릿 관리**: 모든 DB·API·Webhook 비밀값은 AWS Secrets Manager / SSM Parameter Store에 저장하고 External Secrets Operator가 Kubernetes Secret으로 동기화한다.
+- **비용 및 상태 모니터링**: EventBridge Scheduler(`papers-eks-start-schedule` 평일 08:30 KST, `papers-finops-daily-schedule` 매일 09:00 KST)와 Discord 4종 알림 채널(EKS Start, Alertmanager, SQS DLQ, 일일 FinOps)로 팀 전체가 운영 상태를 상시 공유한다.

@@ -138,7 +138,37 @@ for (const [key, title, file, group] of [
     "stage7-8-services-observability-ai-report",
     "데이터와 서비스",
   ],
+  [
+    "gpu-architecture",
+    "GPU와 LLM 추론 아키텍처",
+    "gpu-llm-architecture",
+    "데이터와 서비스",
+  ],
   ["recovery", "재해 복구와 RTO · RPO", "dr-rto-rpo-report", "운영 연속성"],
+  [
+    "load-test",
+    "부하 테스트와 오토스케일링",
+    "load-test-autoscaling-report",
+    "운영 연속성",
+  ],
+  [
+    "resilience-experiments",
+    "장애 격리와 성능 튜닝 실험",
+    "resilience-and-tuning-experiments",
+    "운영 연속성",
+  ],
+  [
+    "infra-cost",
+    "AWS 비용 절감 보고서",
+    "presentation/cost",
+    "운영 연속성",
+  ],
+  [
+    "infra-automation",
+    "인프라 자동화와 운영 공유",
+    "presentation/automation",
+    "운영 연속성",
+  ],
 ]) {
   const path = "tracks/infra/docs/" + file + ".md";
   add(key, title, read(path), group, path, "인프라");
