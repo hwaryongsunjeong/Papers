@@ -157,12 +157,7 @@ for (const [key, title, file, group] of [
     "resilience-and-tuning-experiments",
     "운영 연속성",
   ],
-  [
-    "infra-cost",
-    "AWS 비용 절감 보고서",
-    "presentation/cost",
-    "운영 연속성",
-  ],
+  ["infra-cost", "AWS 비용 절감 보고서", "presentation/cost", "운영 연속성"],
   [
     "infra-automation",
     "인프라 자동화와 운영 공유",
