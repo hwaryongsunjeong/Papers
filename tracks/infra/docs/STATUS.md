@@ -1,5 +1,17 @@
 # 인프라 STATUS 및 인수인계
 
+## 2026-12-26 최종 구축·검증 완료 요약 (현행 `main` 기준)
+
+- **전체 고도화 로드맵(`DEV-01 ~ DEV-09`, `DASH-01`, `EXP-01 ~ EXP-06`) 완료** ([development-roadmap.md](development-roadmap.md)):
+  - **보안·메시 (`DEV-02`, `EXP-05`)**: Istio Ambient `1.32.1` (`STRICT` mTLS + Waypoint, 데이터플레인 `49m CPU / 131Mi RAM`) 및 L7 `AuthorizationPolicy` 4종(`document-internal`, `qdrant`, `llm-gateway`, `vllm-shared`) 비인가 `403` 차단 실증 완료.
+  - **DevSecOps (`DEV-03`)**: 전 7종 ARM64 이미지 및 IaC `Trivy` 취약점 스캔 CI 통과 완료.
+  - **DR·수명주기 (`DEV-04`)**: `EKS Start` `prepare-vpc-origin` 병렬화로 클러스터 재구축 RTO `39m 33s → 33m 15s` 단축 실증 ([dr-rto-rpo-report.md](dr-rto-rpo-report.md)). `papers-eks-start-schedule`(08:30 KST) `ENABLED` 운영 중.
+  - **복원력·카오스 (`DEV-05`, `DEV-06`, `EXP-01`, `EXP-02`, `EXP-06`)**: SQS DLQ 6종 Grafana 알람 실증, `document`·`lms-api` PDB(`maxUnavailable: 1`) Spot 드레인 방어 실증, `lms-api`·`document`·`identity` `preStop` 5초(`5xx 5건 → 0건`), `cb-identity` Circuit Breaker(3배 Retry Storm `150건 → 5건`, `-96.7%`) 및 `internal-retry-lms-api` 정식 반영([PR #334](https://github.com/hwaryongsunjeong/Papers/pull/334)).
+  - **관측성·대시보드 (`DEV-07`, `DASH-01`, `EXP-04`)**: 전 7종 앱 OTel `trace_id` 전파 및 Tempo ↔ Loki 1분 RCA 실증, Tempo `metricsGenerator` + `1536Mi` OOM 방지, 가상 모델 별칭별 LLM Grafana 대시보드(`papers-llm-model-alias`) 구축 완료.
+  - **부하·오토스케일링·AI 튜닝 (`DEV-01`, `DEV-08`, `EXP-03`)**: 외부 `k6` `133.52 RPS` + `document` HPA `1→3→1`, 내부 `lms-api` `402.84 RPS` + Karpenter `cpu-spot` `34.9s` 기동 / `6m 20s` 자동 회수, GPU 2장 물리 분리 바둑이 `--max-num-seqs 16 → 32` 튜닝(추가 비용 `$0`, 동시성 24 TTFT P95 `-67.6%`, 최대 `66.1 Turns/min` `+46.2%`) 정식 반영 ([load-test-autoscaling-report.md](load-test-autoscaling-report.md), [resilience-and-tuning-experiments.md](resilience-and-tuning-experiments.md)).
+  - **FinOps·정적 사이트 (`DEV-09`, PR #320, #333)**: 12월 1~23일 AWS 실제 사용 요금 **`$129.26`**(주말 종료일 `$0.72/일`, CloudWatch `$0.03`), 일일 FinOps Lambda(`09:00 KST`) 자동 실행 확인, `deliverables.paperbird.cloud` / `storybook.paperbird.cloud` S3+CloudFront CI/CD 구축 완료.
+- *(아래 날짜별 항목은 과거 구축 단계별 히스토리 기록으로 보존한다.)*
+
 ## 2026-12-22 산출물 공개 도메인 철회
 
 - 산출물과 Storybook의 별도 공개 호스트를 폐기한다. 전용 HTTPRoute 세 개와 CloudFront 별칭 두 개, Route 53 A·AAAA 네 개를 제거한다. 기존 서비스 도메인과 인증서는 유지한다.

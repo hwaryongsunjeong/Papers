@@ -45,14 +45,14 @@
 
 ### Phase 0. 사전 확인 및 백업 (약 5분)
 - [x] 👤 **버지니아(`us-east-1`) GPU Spot 쿼터 확인**: `All G and VT Spot Instance Requests` 확보 완료 (2026-12-15 확인)
-- [ ] 👤 **도쿄 수동 Secrets Manager 5개 값 메모/백업** (도쿄 삭제 후 버지니아에 재등록할 값 확인):
+- [x] 👤 **도쿄 수동 Secrets Manager 5개 값 메모/백업** (도쿄 삭제 후 버지니아에 재등록할 값 확인):
   1. `papers/ailab/llm-gateway` → 키: `LITELLM_MASTER_KEY`
   2. `papers/observability/grafana` → 키: `admin-user`, `admin-password`
   3. `papers/platform/argocd` → 키: `admin-password-bcrypt`
   4. `papers/omoki/deepseek` → 키: `api_key`
   5. `papers/omoki/openai` → 키: `api_key`
-- [ ] 👤 *(선택)* 도쿄 `s3://papers-maintenance-973042980684/maintenance/index.html` 파일이 있다면 로컬에 다운로드 백업
-- [ ] 👤 *(선택)* Grafana GUI에 꼭 살려야 할 커스텀 대시보드가 있다면 JSON 내보내기 백업 *(버지니아는 `mode=fresh`로 깨끗하게 기동)*
+- [x] 👤 *(선택)* 도쿄 `s3://papers-maintenance-973042980684/maintenance/index.html` 파일이 있다면 로컬에 다운로드 백업
+- [x] 👤 *(선택)* Grafana GUI에 꼭 살려야 할 커스텀 대시보드가 있다면 JSON 내보내기 백업 *(버지니아는 `mode=fresh`로 깨끗하게 기동)*
 
 ---
 
