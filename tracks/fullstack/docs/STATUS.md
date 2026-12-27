@@ -2,6 +2,10 @@
 
 # fullstack STATUS
 
+## 2026-12-27 강좌 로그 이중 스크롤 수정
+
+- [#336 운영 검증](operations/2026-12-27-course-log-scroll-production.md)에서 JavaScript Basic 강좌의 2508px·1440px·390px 화면 모두 외부 스크롤이 0px로 줄었다. 본문 스크롤 길이는 그대로 유지됐고 퀴즈·후기·개선 기록 탭 이동을 확인했다.
+
 ## 2026-12-23 학생 로그 통합 대시보드
 
 - [#326 운영 검증](operations/2026-12-23-unified-learning-production.md)에서 천재교육 합성 기록과 LMS 기록의 합계가 화면과 일치했다. 검증 당시 전체 기간의 학습 이벤트는 88,362건, 활동 학생은 3,046명이었다.
