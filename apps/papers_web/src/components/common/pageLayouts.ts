@@ -13,8 +13,9 @@ export const pageLayouts = {
   lab: '@container/lab relative flex w-full max-w-[1680px] self-center min-w-0 flex-1 flex-col gap-4',
   courseLogs:
     '@container/logs flex w-full max-w-[1200px] self-center min-w-0 flex-col gap-6 pb-10',
+  // 후기 차트의 sr-only 레이블이 본문 밖에 스크롤을 만들지 않도록 위치 기준을 둔다.
   courseAnalysis:
-    '@container/analysis flex w-full max-w-[1200px] self-center min-w-0 flex-col gap-7 pb-12',
+    '@container/analysis relative flex w-full max-w-[1200px] self-center min-w-0 flex-col gap-7 pb-12',
   modelCard:
     '@container/model relative flex min-w-0 flex-col overflow-hidden rounded-xl bg-[#f4f5f7] p-5',
 } as const;
