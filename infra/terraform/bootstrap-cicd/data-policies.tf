@@ -373,6 +373,7 @@ data "aws_iam_policy_document" "gha_tf_destroy_data" {
       "s3:GetObjectLockConfiguration",
       "s3:GetReplicationConfiguration",
       "s3:ListBucket",
+      "s3:PutBucketVersioning",
       "s3:PutBucketPublicAccessBlock",
       "s3:PutEncryptionConfiguration",
       "s3:PutLifecycleConfiguration",
